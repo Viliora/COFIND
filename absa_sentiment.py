@@ -68,6 +68,14 @@ def _map_label(label: str) -> str:
 
 def _load_model():
     global _model, _tokenizer, _id2label, _model_error
+    try:
+        from absa_metadata import absa_runtime_enabled
+
+        if not absa_runtime_enabled():
+            _model_error = _model_error or 'runtime_disabled'
+            return None
+    except ImportError:
+        pass
     if _model is not None or _model_error is not None:
         return _model
     with _lock:

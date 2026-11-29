@@ -82,6 +82,13 @@ def _load_model():
         return _model
 
 
+def preload_cross_encoder() -> bool:
+    """Muat CrossEncoder ke RAM (startup). Return True jika model siap."""
+    if not cross_encoder_enabled():
+        return False
+    return _load_model() is not None
+
+
 def score_pairs(query: str, texts: Sequence[str]) -> List[float]:
     """Skor relevansi query–teks; kosong jika modul mati atau gagal load."""
     if not cross_encoder_enabled() or not texts:

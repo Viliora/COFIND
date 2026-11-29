@@ -143,14 +143,14 @@ def login(email: str, password: str) -> dict:
             
             row = cursor.fetchone()
             if not row:
-                return {'success': False, 'error': 'Invalid email or password'}
+                return {'success': False, 'error': 'Username dan password salah'}
             
             user = dict_from_row(cursor, row)
             password_hash = user.pop('password_hash')
             
             # Verify password
             if not verify_password(password, password_hash):
-                return {'success': False, 'error': 'Invalid email or password'}
+                return {'success': False, 'error': 'Username dan password salah'}
 
             if password_hash_needs_upgrade(password_hash):
                 cursor.execute(

@@ -34,6 +34,10 @@ ENV/
 
 # Local tool clones (nested git repos, tidak untuk commit)
 .tools/agent-browser/
+google-maps-scraper/
+tools/google_maps_scraper*.exe
+data/gmaps_scraper_results.jsonl
+data/gmaps_scraper_results.jsonl.resume.json
 
 # IDE
 .vscode/

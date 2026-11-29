@@ -134,7 +134,7 @@ class PillKeywordCurationTests(unittest.TestCase):
     def test_keywords_follow_label_meaning(self):
         """Label = makna yang dituju; key hanya identitas teknis."""
         required = {
-            "ruangan_ac": {"sejuk", "adem"},          # "Ruangan sejuk", bukan hanya AC
+            "ruangan_dingin": {"sejuk", "adem"},          # "Ruangan sejuk", bukan hanya AC
             "meeting_sosialisasi": {"pertemuan"},     # "Meeting/Pertemuan"
             "instagrammable": {"selfie"},             # "Feeds Hunter": foto untuk feed sosmed
         }

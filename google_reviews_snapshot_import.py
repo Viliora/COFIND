@@ -18,6 +18,7 @@ from typing import Any
 
 from db_backend import get_connection
 from logging_config import get_logger
+from review_text_normalize import compute_review_text_normalized, ensure_review_text_normalized_schema
 
 logger = get_logger("google_reviews_import")
 
@@ -84,6 +85,8 @@ def ensure_reviews_unified_schema(conn) -> None:
         "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS author_display_name TEXT",
         "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS relative_time TEXT",
         "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS external_publish_time BIGINT",
+        "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS ingested_at TIMESTAMPTZ",
+        "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS review_text_normalized TEXT",
     ]
     for sql in stmts:
         try:
@@ -95,6 +98,26 @@ def ensure_reviews_unified_schema(conn) -> None:
         cur.execute("ALTER TABLE reviews ALTER COLUMN user_id DROP NOT NULL")
     except Exception:
         pass
+    try:
+        cur.execute(
+            """
+            UPDATE reviews
+            SET ingested_at = COALESCE(ingested_at, created_at, NOW())
+            WHERE ingested_at IS NULL
+            """
+        )
+        cur.execute("ALTER TABLE reviews ALTER COLUMN ingested_at SET DEFAULT NOW()")
+        cur.execute("ALTER TABLE reviews ALTER COLUMN ingested_at SET NOT NULL")
+    except Exception as err:
+        if "ingested_at" not in str(err).lower():
+            raise
+    cur.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_reviews_cofind_ingested
+        ON reviews (ingested_at DESC)
+        WHERE review_source IS NULL OR review_source = 'cofind'
+        """
+    )
     cur.execute(
         """
         CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_google_places_dedupe
@@ -109,6 +132,7 @@ def ensure_reviews_unified_schema(conn) -> None:
         """
     )
     conn.commit()
+    ensure_review_text_normalized_schema(conn)
     _migrate_legacy_google_maps_reviews_table(conn)
 
 
@@ -165,20 +189,23 @@ def _migrate_legacy_google_maps_reviews_table(conn) -> None:
         )
         if cur.fetchone():
             continue
+        text_body = text or ""
         cur.execute(
             """
             INSERT INTO reviews (
                 user_id, shop_id, place_id, rating, review_text,
+                review_text_normalized,
                 created_at, updated_at, review_source,
                 author_display_name, relative_time, external_publish_time
             )
-            VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 shop_id,
                 place_id,
                 rating,
-                text or "",
+                text_body,
+                compute_review_text_normalized(text_body),
                 created,
                 created,
                 GOOGLE_REVIEW_SOURCE,
@@ -207,6 +234,8 @@ def import_google_reviews_snapshot(
         "reviews_inserted": 0,
         "reviews_removed": 0,
         "shops_updated": 0,
+        "fts_refreshed": 0,
+        "fts_failed": 0,
         "skipped_place_ids": [],
         "warnings": [],
         "errors": [],
@@ -231,6 +260,8 @@ def import_google_reviews_snapshot(
         conn = get_connection()
     ensure_reviews_unified_schema(conn)
     cur = conn.cursor()
+    fts_pending_place_ids: list[str] = []
+    embedding_pending: list[tuple[int, str]] = []
 
     for shop in shops:
         if not isinstance(shop, dict):
@@ -267,6 +298,29 @@ def import_google_reviews_snapshot(
 
         cur.execute(
             """
+            SELECT id FROM reviews
+            WHERE place_id = ? AND review_source = ?
+            """,
+            (place_id, GOOGLE_REVIEW_SOURCE),
+        )
+        old_review_rows = cur.fetchall() or []
+        old_review_ids: list[int] = []
+        for old_row in old_review_rows:
+            if isinstance(old_row, dict):
+                rid = old_row.get("id")
+            else:
+                rid = old_row[0] if old_row else None
+            if rid is not None:
+                old_review_ids.append(int(rid))
+        if old_review_ids:
+            emb_ph = ",".join("?" * len(old_review_ids))
+            cur.execute(
+                f"DELETE FROM review_embeddings WHERE review_id IN ({emb_ph})",
+                tuple(old_review_ids),
+            )
+
+        cur.execute(
+            """
             DELETE FROM reviews
             WHERE place_id = ? AND review_source = ?
             """,
@@ -279,7 +333,8 @@ def import_google_reviews_snapshot(
         shop_trimmed: list[dict] = []
         for rev in reviews_raw:
             trimmed = trim_review_for_storage(rev)
-            if not trimmed.get("text") and trimmed.get("rating") is None:
+            text_body = (trimmed.get("text") or "").strip()
+            if not text_body:
                 continue
             author = str(trimmed.get("author_display_name") or "").strip() or "Google User"
             pub = trimmed.get("publish_time")
@@ -294,21 +349,24 @@ def import_google_reviews_snapshot(
                 rating_int = None
 
             created = _publish_time_to_created_at(pub_int)
+            text_body = trimmed.get("text") or ""
             cur.execute(
                 """
                 INSERT INTO reviews (
                     user_id, shop_id, place_id, rating, review_text,
+                    review_text_normalized,
                     created_at, updated_at, review_source,
                     author_display_name, relative_time, external_publish_time
                 )
-                VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
                 (
                     shop_id,
                     place_id,
                     rating_int,
-                    trimmed.get("text") or "",
+                    text_body,
+                    compute_review_text_normalized(text_body),
                     created,
                     created,
                     GOOGLE_REVIEW_SOURCE,
@@ -322,18 +380,13 @@ def import_google_reviews_snapshot(
                 new_row.get("id") if isinstance(new_row, dict) else None
             )
             if review_id:
-                try:
-                    from review_embedding_store import schedule_review_embedding_after_write
-                    schedule_review_embedding_after_write(
-                        int(review_id), trimmed.get("text") or ""
-                    )
-                except Exception as embed_err:
-                    logger.debug("embedding schedule skip: %s", embed_err)
+                embedding_pending.append((int(review_id), trimmed.get("text") or ""))
             inserted += 1
             shop_trimmed.append(trimmed)
 
         summary["reviews_inserted"] += inserted
         summary["shops_processed"] += 1
+        fts_pending_place_ids.append(place_id)
 
         cur.execute(
             "SELECT google_places_snapshot, rating, total_reviews FROM coffee_shops WHERE place_id = ?",
@@ -394,9 +447,173 @@ def import_google_reviews_snapshot(
     if own_conn:
         conn.close()
 
+    if embedding_pending:
+        try:
+            from review_embedding_store import schedule_review_embedding_after_write
+
+            for pending_id, pending_text in embedding_pending:
+                try:
+                    schedule_review_embedding_after_write(pending_id, pending_text)
+                except Exception as embed_err:
+                    logger.debug("embedding schedule skip(%s): %s", pending_id, embed_err)
+        except Exception as embed_import_err:
+            logger.warning("embedding batch setelah commit gagal: %s", embed_import_err)
+
+    if fts_pending_place_ids:
+        from shop_search_store import refresh_shop_search_document
+
+        for pid in fts_pending_place_ids:
+            try:
+                if refresh_shop_search_document(pid):
+                    summary["fts_refreshed"] += 1
+                else:
+                    summary["fts_failed"] += 1
+            except Exception as fts_err:
+                logger.warning("refresh_shop_search_document(%s) setelah impor: %s", pid, fts_err)
+                summary["fts_failed"] += 1
+
     logger.info(
-        "Impor snapshot selesai: %s toko, %s ulasan",
+        "Impor snapshot selesai: %s toko, %s ulasan, fts_ok=%s fts_fail=%s",
         summary["shops_processed"],
         summary["reviews_inserted"],
+        summary.get("fts_refreshed", 0),
+        summary.get("fts_failed", 0),
     )
     return summary
+
+
+def append_google_places_reviews(
+    place_id: str,
+    reviews: list[dict[str, Any]],
+    *,
+    min_rating: int = 5,
+    max_rating: int = 5,
+    conn=None,
+) -> dict[str, Any]:
+    """
+  Tambah ulasan google_places tanpa menghapus yang ada (top-up bucket bintang).
+    """
+    pid = (place_id or "").strip()
+    if not pid:
+        return {"success": False, "error": "place_id required", "inserted": 0}
+
+    own_conn = conn is None
+    if own_conn:
+        conn = get_connection()
+    ensure_reviews_unified_schema(conn)
+    cur = conn.cursor()
+
+    cur.execute("SELECT id FROM coffee_shops WHERE place_id = ?", (pid,))
+    shop_row = cur.fetchone()
+    if not shop_row:
+        if own_conn:
+            conn.close()
+        return {"success": False, "error": "shop not found", "inserted": 0}
+    shop_id = shop_row[0] if not isinstance(shop_row, dict) else shop_row.get("id")
+
+    inserted = 0
+    skipped_dup = 0
+    skipped_rating = 0
+    skipped_no_text = 0
+    embedding_pending: list[tuple[int, str]] = []
+
+    for rev in reviews or []:
+        trimmed = trim_review_for_storage(rev)
+        text_body = (trimmed.get("text") or "").strip()
+        if not text_body:
+            skipped_no_text += 1
+            continue
+        rating = trimmed.get("rating")
+        try:
+            rating_int = int(rating) if rating is not None else None
+        except (TypeError, ValueError):
+            rating_int = None
+        if rating_int is None or rating_int < min_rating or rating_int > max_rating:
+            skipped_rating += 1
+            continue
+
+        author = str(trimmed.get("author_display_name") or "").strip() or "Google User"
+        pub = trimmed.get("publish_time")
+        try:
+            pub_int = int(pub) if pub is not None else None
+        except (TypeError, ValueError):
+            pub_int = None
+
+        cur.execute(
+            """
+            SELECT 1 FROM reviews
+            WHERE place_id = ? AND review_source = ?
+              AND author_display_name = ? AND external_publish_time IS NOT DISTINCT FROM ?
+            """,
+            (pid, GOOGLE_REVIEW_SOURCE, author, pub_int),
+        )
+        if cur.fetchone():
+            skipped_dup += 1
+            continue
+
+        created = _publish_time_to_created_at(pub_int)
+        cur.execute(
+            """
+            INSERT INTO reviews (
+                user_id, shop_id, place_id, rating, review_text,
+                review_text_normalized,
+                created_at, updated_at, review_source,
+                author_display_name, relative_time, external_publish_time
+            )
+            VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            RETURNING id
+            """,
+            (
+                shop_id,
+                pid,
+                rating_int,
+                text_body,
+                compute_review_text_normalized(text_body),
+                created,
+                created,
+                GOOGLE_REVIEW_SOURCE,
+                author,
+                trimmed.get("relative_time"),
+                pub_int,
+            ),
+        )
+        new_row = cur.fetchone()
+        review_id = new_row[0] if new_row and not isinstance(new_row, dict) else (
+            new_row.get("id") if isinstance(new_row, dict) else None
+        )
+        if review_id:
+            embedding_pending.append((int(review_id), text_body))
+        inserted += 1
+
+    conn.commit()
+    if own_conn:
+        conn.close()
+
+    if embedding_pending:
+        try:
+            from review_embedding_store import schedule_review_embedding_after_write
+
+            for pending_id, pending_text in embedding_pending:
+                try:
+                    schedule_review_embedding_after_write(pending_id, pending_text)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+    if inserted:
+        try:
+            from shop_search_store import refresh_shop_search_document
+
+            refresh_shop_search_document(pid)
+        except Exception as fts_err:
+            logger.warning("refresh_shop_search_document(%s) setelah top-up: %s", pid, fts_err)
+
+    return {
+        "success": True,
+        "place_id": pid,
+        "inserted": inserted,
+        "skipped_duplicate": skipped_dup,
+        "skipped_rating": skipped_rating,
+        "skipped_no_text": skipped_no_text,
+    }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Dict, List, Sequence
+from typing import Dict, List, Optional, Sequence
 
 from logging_config import get_logger
 
@@ -19,26 +19,52 @@ def postgres_fts_enabled() -> bool:
     return bm25_backend() == 'postgres'
 
 
-def score_shops_fts(place_ids: Sequence[str], query_tokens: Sequence[str]) -> Dict[str, float]:
-    if not place_ids or not query_tokens:
+def _ts_lexeme(token: str) -> str:
+    safe = re.sub(r"[^\w]", "", str(token or ''), flags=re.UNICODE)
+    if not safe:
+        return ''
+    return safe.replace("'", "''")
+
+
+def build_fts_tsquery(
+    query_tokens: Sequence[str],
+    expansion_tokens: Optional[Sequence[str]] = None,
+) -> str:
+    """
+    Inti: AND antar token sparse. Expansion: OR antar sinonim (rescue).
+    Gabungan: (core & ...) | (syn1 | syn2 | ...).
+    """
+    core_parts = [_ts_lexeme(t) for t in (query_tokens or []) if str(t or '').strip()]
+    core_parts = [p for p in core_parts if p]
+    exp_parts = [_ts_lexeme(t) for t in (expansion_tokens or []) if str(t or '').strip()]
+    exp_parts = [p for p in exp_parts if p]
+
+    clauses: List[str] = []
+    if core_parts:
+        clauses.append('(' + ' & '.join(core_parts) + ')')
+    if exp_parts:
+        clauses.append('(' + ' | '.join(exp_parts) + ')')
+    if not clauses:
+        return ''
+    if len(clauses) == 1:
+        return clauses[0]
+    return ' | '.join(clauses)
+
+
+def score_shops_fts(
+    place_ids: Sequence[str],
+    query_tokens: Sequence[str],
+    *,
+    expansion_tokens: Optional[Sequence[str]] = None,
+) -> Dict[str, float]:
+    tsquery = build_fts_tsquery(query_tokens, expansion_tokens)
+    if not place_ids or not tsquery:
         return {}
     from db_backend import get_connection
     from shop_search_store import ensure_coffee_shop_search_columns
 
     if not ensure_coffee_shop_search_columns():
         return {}
-    tokens = [str(t or '').strip() for t in query_tokens if str(t or '').strip()]
-    if not tokens:
-        return {}
-    ts_parts = []
-    for tok in tokens:
-        safe = re.sub(r"[^\w]", "", tok, flags=re.UNICODE)
-        if not safe:
-            continue
-        ts_parts.append(safe.replace("'", "''"))
-    if not ts_parts:
-        return {}
-    tsquery = " & ".join(ts_parts)
     ids = [str(p).strip() for p in place_ids if str(p or '').strip()]
     if not ids:
         return {}

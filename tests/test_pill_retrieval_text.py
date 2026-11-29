@@ -45,9 +45,8 @@ class DenseQueryTests(unittest.TestCase):
     def test_dense_query_follows_label_meaning(self):
         expected = {
             "makanan_berat": {"menu", "minuman"},       # "Menu Lengkap (Makanan & Minuman)"
-            "ruangan_ac": {"sejuk"},                    # "Ruangan sejuk"
-            "buka_sampai_malam_24_hours": {"24"},       # "24 hours"
-            "ruang_privat": {"meeting"},                # "Ruang privat / meeting"
+            "ruangan_dingin": {"sejuk"},                    # "Ruangan sejuk"
+            "buka_24_jam": {"24"},       # "24 hours"
             "banyak_colokan_terminal": {"terminal"},    # "Banyak colokan / terminal"
             "meeting_sosialisasi": {"pertemuan"},       # "Meeting/Pertemuan"
             "instagrammable": {"feed"},                 # "Feeds Hunter"
@@ -79,7 +78,7 @@ class SparseLabelSeparationTests(unittest.TestCase):
             "instagrammable": {"feeds", "hunter"},
             "musholla": {"ada"},
             "makanan_berat": {"menu", "lengkap", "minuman"},
-            "buka_sampai_malam_24_hours": {"buka", "sampai", "malam"},
+            "buka_24_jam": {"buka", "sampai", "malam"},
             "wifi_kencang": {"kencang"},
             "parkir_luas": {"luas"},
             "toilet_bersih": {"bersih"},
@@ -128,10 +127,9 @@ class FacilityFieldsTests(unittest.TestCase):
     def test_semantic_mismatches_removed(self):
         ff = {p: PILL_MAPPING[p].get("facility_fields") or {} for p in FACILITY_ATTRIBUTE_PILLS}
         self.assertEqual(set(ff["parkir_luas"]["parking"]), {"lots_of_parking", "plenty_of_parking"})
-        self.assertNotIn("planning", ff["ruang_privat"])
         self.assertEqual(ff["suasana_tenang"]["atmosphere"], ["tenang"])
         # "Ruangan sejuk": "nyaman" (15/15 toko) bukan bukti sejuk.
-        self.assertEqual(ff["ruangan_ac"]["atmosphere"], ["sejuk"])
+        self.assertEqual(ff["ruangan_dingin"]["atmosphere"], ["sejuk"])
 
     def test_attribute_pills_keep_supporting_fields(self):
         """Field atribut hanya penguat; tetap ada walau datanya belum tersedia."""

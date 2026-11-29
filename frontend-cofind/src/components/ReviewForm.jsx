@@ -9,6 +9,7 @@ const ReviewForm = ({
   placeId,
   shopName,
   onReviewSubmitted,
+  compact = false,
 }) => {
   const { user, isAuthenticated } = useAuth();
   const [text, setText] = useState('');
@@ -38,13 +39,35 @@ const ReviewForm = ({
       setError('ID tempat tidak valid.');
       return;
     }
+    const submittedText = text.trim();
+    const tempId = `optimistic-${Date.now()}`;
+    const optimisticReview = {
+      id: tempId,
+      _pending: true,
+      place_id: placeId,
+      text: submittedText,
+      rating: 5,
+      user_id: user.id,
+      created_at: new Date().toISOString(),
+      like_count: 0,
+      user_has_liked: false,
+      profiles: { username: user?.username, full_name: user?.full_name },
+      username: user?.username,
+      full_name: user?.full_name,
+    };
+
+    onReviewSubmitted?.(optimisticReview);
+    resetForm();
+    setShowSuccessPopup(true);
+    setTimeout(() => setShowSuccessPopup(false), 2500);
+
     setLoading(true);
     try {
       const payload = {
         user_id: user.id,
         place_id: placeId,
         rating: 5,
-        text: text.trim(),
+        text: submittedText,
       };
       const response = await fetch(`${API_BASE}/api/reviews`, {
         method: 'POST',
@@ -53,26 +76,23 @@ const ReviewForm = ({
       });
       const data = await response.json();
       if (!response.ok || data.status !== 'success') {
+        onReviewSubmitted?.(null, { rollbackTempId: tempId });
         setError(data.message || 'Gagal menyimpan review.');
-        setLoading(false);
+        setText(submittedText);
         return;
       }
-      setSuccess('Review berhasil dikirim!');
-      setShowSuccessPopup(true);
-      if (onReviewSubmitted) {
-        onReviewSubmitted({
+      onReviewSubmitted?.(
+        {
           ...data.review,
           profiles: { username: user?.username, full_name: user?.full_name },
           source: 'local',
-        });
-      }
-      setTimeout(() => {
-        resetForm();
-        setSuccess('');
-      }, 1500);
-      setTimeout(() => setShowSuccessPopup(false), 2500);
+        },
+        { replaceTempId: tempId },
+      );
     } catch (err) {
+      onReviewSubmitted?.(null, { rollbackTempId: tempId });
       setError('Terjadi kesalahan: ' + (err.message || 'Unknown error'));
+      setText(submittedText);
     } finally {
       setLoading(false);
     }
@@ -80,16 +100,20 @@ const ReviewForm = ({
 
   if (!isAuthenticated) {
     return (
-      <div className="rounded-panel border border-cofind-rule bg-cofind-paper p-6">
+      <div className={`rounded-panel border border-cofind-rule bg-cofind-paper ${compact ? 'p-4 text-center' : 'p-6'}`}>
         <div className="text-center">
-          <h3 className="mb-2 font-display text-lg font-semibold text-cofind-ink">Ingin memberikan review?</h3>
-          <p className="mb-4 text-cofind-muted">Masuk atau daftar untuk menulis review tentang {shopName}</p>
+          <h3 className={`font-display font-semibold text-cofind-ink ${compact ? 'mb-1 text-base' : 'mb-2 text-lg'}`}>
+            Ingin memberikan ulasan?
+          </h3>
+          <p className={`text-cofind-muted ${compact ? 'mb-3 text-xs' : 'mb-4'}`}>
+            Masuk untuk menulis tentang {shopName}
+          </p>
           <Link
             to="/login"
             state={{ from: { pathname: `/shop/${placeId}`, search: '?scrollToReview=true' }, placeId, shopName, scrollToReview: true }}
-            className="inline-flex items-center gap-2 rounded-control bg-cofind-primary px-6 py-3 font-semibold text-cofind-on-primary transition-colors hover:bg-cofind-primary-hover"
+            className={`inline-flex items-center gap-2 rounded-control bg-cofind-primary font-semibold text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover ${compact ? 'px-4 py-2 text-sm' : 'px-6 py-3'}`}
           >
-            Masuk untuk Review
+            Masuk untuk ulasan
           </Link>
         </div>
       </div>
@@ -111,15 +135,21 @@ const ReviewForm = ({
         </div>
       )}
 
-      <div className="bg-white dark:bg-zinc-800 rounded-2xl border border-gray-200 dark:border-zinc-700 shadow-sm">
-        <div className="p-5 sm:p-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
+      <div
+        className={
+          compact
+            ? 'border-0 bg-transparent dark:bg-transparent'
+            : 'rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-800'
+        }
+      >
+        <div className={compact ? 'p-0' : 'p-5 sm:p-6'}>
+          <form onSubmit={handleSubmit} className={compact ? 'space-y-2.5' : 'space-y-4'}>
             <div>
               <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                rows={4}
-                className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-amber-500 focus:border-transparent resize-none"
+                rows={compact ? 3 : 4}
+                className="w-full resize-none rounded-control border border-cofind-rule bg-cofind-surface px-3 py-2 text-sm text-cofind-ink placeholder:text-cofind-muted focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25 dark:border-zinc-600 dark:bg-zinc-900 dark:text-gray-100"
                 placeholder="Bagikan pengalaman Anda tentang tempat ini"
               />
             </div>
@@ -131,13 +161,13 @@ const ReviewForm = ({
               <p className="text-sm text-green-600 dark:text-green-400 font-medium">{success}</p>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2 rounded-lg font-medium bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white transition-colors"
+                className={`rounded-control bg-cofind-primary font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover disabled:opacity-60 ${compact ? 'px-3 py-1.5 text-sm' : 'px-4 py-2'}`}
               >
-                {loading ? 'Mengirim...' : 'Posting'}
+                {loading ? 'Mengirim…' : 'Posting'}
               </button>
             </div>
           </form>

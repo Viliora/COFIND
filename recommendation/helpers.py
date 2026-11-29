@@ -41,6 +41,7 @@ from pipeline_telemetry import (
     begin_llm_usage_collection,
     reset_llm_usage_collection,
 )
+from review_text_normalize import shop_match_corpus_text
 from slang_normalize import normalize_text_with_slang, tokenize_normalized
 from recommendation.flags import recommendation_overall_experience_enabled
 from hybrid_retrieval import (
@@ -60,6 +61,11 @@ from hybrid_retrieval import (
     review_text,
 )
 from free_text_intent import MAX_FREE_TEXT_CHARS as FREE_TEXT_MAX_CHARS, extract_search_intent
+from free_text_guardrails import (
+    evaluate_input_guardrails,
+    output_fails_moderation,
+    policy_handling_from_guardrail,
+)
 from free_text_query_handling import (
     QUERY_CLASS_FALSE_PRESUP,
     apply_false_presupposition_retrieval,
@@ -721,8 +727,15 @@ def _review_quote_detail_fields(review):
     """Metadata rating + foto per review untuk tampilan modal (tanpa blob foto)."""
     if not isinstance(review, dict):
         return {}
+    author_name = str(
+        review.get('author_display_name')
+        or review.get('username')
+        or review.get('full_name')
+        or ''
+    ).strip()
     return {
         'review_id': review.get('id'),
+        'author_name': author_name or None,
         'rating_makanan': review.get('rating_makanan'),
         'rating_layanan': review.get('rating_layanan'),
         'rating_suasana': review.get('rating_suasana'),
@@ -1622,8 +1635,11 @@ def _plain_pill_label(label):
         if text.startswith(prefix):
             return text[len(prefix):]
     return text
-def _build_summary_output_entry(shop, summary, pills, search_keywords):
+def _build_summary_output_entry(
+    shop, summary, pills, search_keywords, *, opening_line=None,
+):
     """Bangun entri output rekomendasi yang seragam untuk semua jalur (cache/LLM/fallback)."""
+    _ = opening_line
     summary = _strip_structured_summary_labels(summary or '')
     if summary and summary[-1] not in '.!?':
         summary += '.'
@@ -1648,6 +1664,14 @@ def _build_summary_output_entry(shop, summary, pills, search_keywords):
         detail,
         reviews=_shop_reviews_for_facility_badge(shop),
     )
+    summary_for_ui = str(evidence_out.get('modal_quote_summary') or summary or '').strip() or summary
+    from recommendation.summary_evidence_spans import build_summary_evidence_spans
+
+    summary_evidence_spans = build_summary_evidence_spans(
+        summary_for_ui,
+        evidence_out.get('modal_display_quotes') or [],
+    )
+
     return {
         'place_id': shop['place_id'],
         'name': shop['name'],
@@ -1656,6 +1680,7 @@ def _build_summary_output_entry(shop, summary, pills, search_keywords):
         'ranking_source': 'llm' if llm_fit else 'hybrid',
         'llm_fit': llm_fit,
         'explanation': summary,
+        'summary_evidence_spans': summary_evidence_spans,
         'matched_facility_pills': matched_pills,
         'matched_facility_labels': matched_labels,
         # Kelengkapan pemenuhan pill: dipakai untuk jujur menyebut atribut yang
@@ -1744,16 +1769,29 @@ def _generate_llm_review_summary(
 
     # Rakit output sesuai urutan asli; skip shop tanpa bukti kutipan.
     output = []
-    for shop in top_shops:
-        summary = (
-            generated_summary_map.get(shop['place_id'])
-            or _build_review_summary_deterministic(
+    for rank_index, shop in enumerate(top_shops):
+        pack = generated_summary_map.get(shop['place_id'])
+        if isinstance(pack, dict):
+            opening = pack.get('opening') or ''
+            summary = pack.get('summary') or ''
+        elif isinstance(pack, str):
+            opening, summary = _split_opening_and_body(pack)
+            if not summary:
+                summary = pack
+        else:
+            opening, summary = '', ''
+        if not summary:
+            summary = _build_review_summary_deterministic(
                 shop, pills,
                 search_keywords=search_keywords,
                 user_intent_line=user_intent_line,
             )
+        _opening, summary = _finalize_summary_parts(
+            opening, summary, shop, pills, search_keywords, rank_index=rank_index,
         )
-        entry = _build_summary_output_entry(shop, summary, pills, search_keywords)
+        entry = _build_summary_output_entry(
+            shop, summary, pills, search_keywords,
+        )
         if entry is None:
             LOG_RECOMMEND.warning(
                 f"Summary: drop {shop.get('name')} — tanpa modal_display_quotes")
@@ -1920,6 +1958,368 @@ def _coerce_step5_summary_text(raw, shop):
     if not summary:
         summary = _plain_summary_from_llm_raw(raw, shop)
     return summary or ''
+
+
+def _llm_item_opening_text(item):
+    if not isinstance(item, dict):
+        return ''
+    for key in ('opening', 'pembuka', 'hook', 'opening_line'):
+        val = item.get(key)
+        if val is None or val == '':
+            continue
+        text = _strip_structured_summary_labels(_normalize_whitespace(str(val)))
+        if text:
+            return text
+    return ''
+
+
+def _extract_opening_field_loose(raw_text):
+    text = str(raw_text or '').strip()
+    if not text:
+        return ''
+    for pattern in (
+        r'"opening"\s*:\s*"((?:\\.|[^"\\])*)"',
+        r'"pembuka"\s*:\s*"((?:\\.|[^"\\])*)"',
+    ):
+        match = re.search(pattern, text, flags=re.I | re.S)
+        if not match:
+            continue
+        try:
+            return json.loads(f'"{match.group(1)}"')
+        except Exception:
+            return match.group(1).replace('\\"', '"').replace('\\n', ' ').strip()
+    return ''
+
+
+def _parse_single_shop_opening(raw, shop):
+    """Ambil kalimat pembuka dari JSON objek LLM."""
+    parsed = _parse_summary_json_local(raw, expected='any')
+    route = get_llm_run_route()
+    skip_llm_repair = route is not None and route.mode == 'gemini'
+    if parsed is None and llm_is_available() and not skip_llm_repair:
+        try:
+            parsed = _parse_llm_json_with_repair(
+                raw,
+                expected='any',
+                model=None,
+                max_llm_passes=1,
+                usage_stage='summary_json_repair',
+            )
+        except ValueError:
+            parsed = None
+    items = []
+    if isinstance(parsed, dict):
+        nested = parsed.get('recommendations') or parsed.get('items') or parsed.get('shops')
+        items = nested if isinstance(nested, list) else [parsed]
+    elif isinstance(parsed, list):
+        items = parsed
+    for item in items:
+        opening = _llm_item_opening_text(item)
+        if opening:
+            return opening
+    return _extract_opening_field_loose(raw) or ''
+
+
+def _strip_opening_prefix(summary, opening):
+    summary = _normalize_whitespace(summary or '')
+    opening = _normalize_whitespace(opening or '')
+    if not summary or not opening:
+        return summary
+    if summary.lower().startswith(opening.lower()):
+        rest = summary[len(opening):].lstrip(' .,–—-')
+        return rest or summary
+    return summary
+
+
+def _split_opening_and_body(text):
+    """Pisah kalimat pertama (pembuka) dari sisa paragraf."""
+    normalized = _normalize_whitespace(text or '')
+    if not normalized:
+        return '', ''
+    match = re.match(r'^(.+?[.!?])(\s+)(.+)$', normalized, flags=re.S)
+    if match and len(match.group(1)) >= 20:
+        return match.group(1).strip(), match.group(3).strip()
+    return '', normalized
+
+
+def _coerce_step5_summary_parts(raw, shop):
+    """Paragraf summary toko dari respons LLM (tanpa opening per toko)."""
+    opening = _parse_single_shop_opening(raw, shop)
+    summary = _coerce_step5_summary_text(raw, shop)
+    if opening and summary:
+        summary = _strip_opening_prefix(summary, opening) or summary
+    elif summary and not opening:
+        _lead, tail = _split_opening_and_body(summary)
+        if tail:
+            summary = tail
+    if summary and summary[-1] not in '.!?':
+        summary += '.'
+    return '', summary.strip()
+
+
+_ACTIVITY_SUITABILITY = {
+    'belajar': 'belajar, baca buku, atau mengerjakan tugas',
+    'kerja': 'kerja ringan, WFH, atau meeting santai',
+    'meeting_sosialisasi': 'diskusi kelompok atau hangout produktif',
+    'keluarga': 'ngopi bareng keluarga atau anak',
+    'ngopi_santai': 'ngopi santai tanpa agenda khusus',
+}
+
+
+def _activity_suitability_phrase(activity_pills):
+    phrases = []
+    seen = set()
+    for pill in activity_pills or []:
+        phrase = _ACTIVITY_SUITABILITY.get(str(pill).strip())
+        if phrase and phrase not in seen:
+            seen.add(phrase)
+            phrases.append(phrase)
+    if not phrases:
+        return 'ngopi atau nongkrong sambil memakai fasilitas yang Anda minta'
+    if len(phrases) == 1:
+        return phrases[0]
+    if len(phrases) == 2:
+        return f'{phrases[0]} maupun {phrases[1]}'
+    return ', '.join(phrases[:-1]) + f', maupun {phrases[-1]}'
+
+
+def _build_recommendation_opening_line(
+    pills,
+    search_keywords=None,
+    *,
+    user_intent_line=None,
+    query_text='',
+):
+    """2–3 kalimat universal: konteks user, metode, cocok untuk aktivitas apa."""
+    activities = [p for p in (pills or []) if p not in FACILITY_ATTRIBUTE_PILLS]
+    attributes = [p for p in (pills or []) if p in FACILITY_ATTRIBUTE_PILLS]
+    act_labels = [
+        _plain_pill_label(PILL_LABELS.get(p, p))
+        for p in activities[:4]
+        if _plain_pill_label(PILL_LABELS.get(p, p))
+    ]
+    attr_labels = [
+        _plain_pill_label(PILL_LABELS.get(p, p))
+        for p in attributes[:4]
+        if _plain_pill_label(PILL_LABELS.get(p, p))
+    ]
+    kw = _normalize_whitespace(str(query_text or '').strip())
+    intent = _normalize_whitespace(str(user_intent_line or '').strip())
+
+    need_bits = []
+    if act_labels:
+        need_bits.append('kegiatan seperti ' + ', '.join(act_labels))
+    if attr_labels:
+        need_bits.append('fasilitas ' + ', '.join(attr_labels))
+    if not need_bits and search_keywords:
+        kws = [_normalize_whitespace(str(k)) for k in (search_keywords or [])[:4] if str(k).strip()]
+        if kws:
+            need_bits.append('kata kunci ' + ', '.join(f'"{k}"' for k in kws))
+    if not need_bits and kw:
+        need_bits.append(f'permintaan Anda tentang "{kw[:120]}"')
+    if not need_bits:
+        need_bits.append('preferensi yang Anda pilih')
+
+    need_phrase = need_bits[0] if len(need_bits) == 1 else ' serta '.join(need_bits)
+    if intent and len(intent) > 8 and intent not in need_phrase:
+        need_phrase = f'{need_phrase} (maksud: {intent[:140]})'
+
+    sentence_one = (
+        f'Anda mencari coffee shop yang cocok untuk {need_phrase}.'
+    )
+    sentence_two = (
+        'Kami mengurutkan kandidat dari ulasan pengunjung yang paling sering '
+        'menyebut hal itu secara konsisten, bukan sekadar rating tinggi.'
+    )
+    suit = _activity_suitability_phrase(activities)
+    if activities:
+        sentence_three = (
+            f'Daftar di bawah paling masuk akal untuk {suit}, '
+            'dengan bukti kutipan yang mendukung kebutuhan Anda.'
+        )
+    elif attributes:
+        attr_join = ', '.join(attr_labels[:4]) if attr_labels else 'fasilitas yang Anda pilih'
+        sentence_three = (
+            f'Pilihan ini diutamakan untuk pengunjung yang mengutamakan {attr_join}.'
+        )
+    else:
+        sentence_three = (
+            f'Pilihan di bawah cocok untuk {suit}.'
+        )
+
+    return ' '.join((sentence_one, sentence_two, sentence_three))
+
+
+def _recommendation_opening_system_message(*, for_gemini=False):
+    base = (
+        'Anda menulis pembuka universal untuk modal rekomendasi coffee shop — '
+        'gaya santai seperti teman yang merangkum ulasan, bukan laporan formal/baku. '
+        'Sudut pandang orang ketiga; jangan pakai saya/aku/kami sebagai suara pembaca.\n'
+        'Buat satu kalimat pembuka yang langsung, kreatif, menjawab kebutuhan pengguna, '
+        'dan jelaskan alasan (the why) di balik rekomendasi. '
+        'Lanjutkan dengan 1–2 kalimat pendek (opsional) yang merangkum aktivitas yang cocok '
+        'dan mengapa daftar toko di bawah layak dipertimbangkan — total maksimal 3 kalimat. '
+        'Hanya menyimpulkan dari data preferensi & toko yang diberikan; tanpa mengarang fasilitas.'
+    )
+    if for_gemini:
+        base += ' Bahasa Indonesia. Tanpa markdown, tanpa code fence, tanpa teks di luar JSON.'
+    base += ' Jawab hanya JSON {"opening":"..."}.'
+    return base
+
+
+def _recommendation_opening_user_prompt(
+    pills,
+    recommendations,
+    search_keywords=None,
+    *,
+    user_intent_line=None,
+    query_text='',
+):
+    activity_pills, attribute_pills = _split_preference_pills(pills)
+    act_labels = [PILL_LABELS.get(p, p) for p in activity_pills]
+    attr_labels = [PILL_LABELS.get(p, p) for p in attribute_pills]
+    shops = [
+        str((row or {}).get('name') or '').strip()
+        for row in (recommendations or [])[:3]
+        if str((row or {}).get('name') or '').strip()
+    ]
+    kws = [
+        _normalize_whitespace(str(k))
+        for k in (search_keywords or [])[:8]
+        if str(k).strip()
+    ]
+    lines = [
+        '[Preferensi pengguna]',
+        f"Aktivitas: {', '.join(act_labels) if act_labels else '(tidak dipilih)'}",
+        f"Fasilitas/atribut: {', '.join(attr_labels) if attr_labels else '(tidak dipilih)'}",
+    ]
+    if kws:
+        lines.append(f"Kata kunci retrieval: {', '.join(kws)}")
+    qt = _normalize_whitespace(str(query_text or '').strip())
+    if qt:
+        lines.append(f"Teks bebas: {qt[:400]}")
+    if user_intent_line:
+        lines.append(f"Maksud: {str(user_intent_line).strip()[:400]}")
+    if shops:
+        lines.append(f"[Toko yang direkomendasikan] {', '.join(shops)}")
+    lines.append(
+        'Tulis opening universal untuk seluruh daftar (bukan per toko). '
+        'Jangan sebut semua nama toko satu per satu; fokus kebutuhan & alasan rekomendasi.'
+    )
+    return '\n'.join(lines)
+
+
+def _parse_recommendation_opening_raw(raw) -> str:
+    text = str(raw or '').strip()
+    if not text:
+        return ''
+    opening = _extract_opening_field_loose(text)
+    if opening:
+        return _strip_structured_summary_labels(opening)
+    parsed = _parse_summary_json_local(text, expected='object')
+    if isinstance(parsed, dict):
+        for key in ('opening', 'pembuka', 'hook', 'opening_line'):
+            val = parsed.get(key)
+            if isinstance(val, str) and val.strip():
+                return _strip_structured_summary_labels(val.strip())
+    return ''
+
+
+def _generate_recommendation_opening_line(
+    recommendations,
+    pills,
+    search_keywords=None,
+    *,
+    user_intent_line=None,
+    query_text='',
+):
+    """Pembuka modal via LLM; fallback template deterministik."""
+    fallback = _build_recommendation_opening_line(
+        pills,
+        search_keywords=search_keywords,
+        user_intent_line=user_intent_line,
+        query_text=query_text,
+    )
+    if not _llm_ready_for_recommend_run():
+        return fallback
+    prefer_gemini = _summary_use_gemini(get_llm_run_route().mode if get_llm_run_route() else None)
+    prompt = _recommendation_opening_user_prompt(
+        pills,
+        recommendations,
+        search_keywords,
+        user_intent_line=user_intent_line,
+        query_text=query_text,
+    )
+    try:
+        call_kw = _summary_llm_call_kwargs(
+            strict_json=prefer_gemini,
+            quality_boost=False,
+            prefer_gemini=prefer_gemini,
+        )
+        call_kw['usage_stage'] = 'recommendation_opening'
+        call_kw['max_tokens'] = min(320, int(call_kw.get('max_tokens') or 320))
+        call_kw['temperature'] = 0.35 if prefer_gemini else 0.45
+        raw, _usage = llm_chat_completions_create_with_usage(
+            messages=[
+                {
+                    'role': 'system',
+                    'content': _recommendation_opening_system_message(for_gemini=prefer_gemini),
+                },
+                {'role': 'user', 'content': prompt},
+            ],
+            **call_kw,
+        )
+        opening = _parse_recommendation_opening_raw(raw)
+        if len(opening) < 32:
+            LOG_RECOMMEND.info('Opening universal: LLM terlalu pendek, pakai fallback')
+            return fallback
+        if output_fails_moderation(opening):
+            LOG_RECOMMEND.info('Opening universal: moderasi gagal, pakai fallback')
+            return fallback
+        if opening[-1] not in '.!?':
+            opening += '.'
+        LOG_RECOMMEND.info(f'Opening universal: LLM ({len(opening)} chars)')
+        return opening
+    except Exception as err:
+        LOG_RECOMMEND.warning(f'Opening universal LLM gagal: {err}')
+        return fallback
+
+
+def _build_opening_line_deterministic(shop, pills, search_keywords=None, *, rank_index=0):
+    """Kalimat pembuka saat LLM tidak mengisi field opening."""
+    name = shop.get('name') or 'Coffee shop ini'
+    detail = shop.get('score_detail') or {}
+    covered = [
+        _plain_pill_label(PILL_LABELS.get(p, p))
+        for p in (detail.get('covered_pills') or [])[:3]
+    ]
+    pill_need = [
+        _plain_pill_label(PILL_LABELS.get(p, p))
+        for p in (pills or [])[:3]
+    ]
+    if not pill_need and search_keywords:
+        pill_need = [_normalize_whitespace(str(k)) for k in (search_keywords or [])[:2]]
+    need_phrase = ', '.join(pill_need) if pill_need else 'yang Anda cari'
+    proof = ', '.join(covered) if covered else 'kebutuhan itu di ulasan pengunjung'
+    if rank_index <= 0:
+        return (
+            f'Kami menempatkan {name} di urutan teratas karena ulasan paling kuat '
+            f'mendukung {need_phrase} — terutama soal {proof}.'
+        )
+    return (
+        f'{name} tetap masuk alternatif: masih ada bukti ulasan untuk {proof}, '
+        f'jadi layak Anda pertimbangkan untuk {need_phrase}.'
+    )
+
+
+def _finalize_summary_parts(opening, summary, shop, pills, search_keywords, *, rank_index=0):
+    _ = opening, shop, pills, search_keywords, rank_index
+    summary = _strip_structured_summary_labels(summary or '')
+    if summary and summary[-1] not in '.!?':
+        summary += '.'
+    return '', summary
+
+
 def _invalid_llm_summary_reason(summary, shop, all_shops):
     """Alasan menolak ringkasan LLM, atau None kalau lolos jaring pengaman."""
     if not summary:
@@ -1960,6 +2360,8 @@ def _invalid_llm_summary_reason(summary, shop, all_shops):
     unverified = _unverified_summary_quotes(summary, shop)
     if unverified:
         return f'kutipan tidak ada di review: {unverified[0][:60]}'
+    if output_fails_moderation(summary):
+        return 'output tidak memenuhi moderasi konten'
     return None
 def _looks_like_generic_praise(text):
     normalized = _normalize_keyword_phrase(text)
@@ -2002,7 +2404,7 @@ def _free_text_uncovered_keywords(shop, keywords, *, limit=6):
         return [], []
 
     reviews = (shop.get('profile') or {}).get('reviews') or []
-    corpus = shop_corpus_text(reviews)
+    corpus = shop_match_corpus_text(reviews)
     covered, uncovered = [], []
     for kw in cleaned:
         # Normalisasi slang/sinonim domain (sama seperti BM25/dense query) sebelum
@@ -2191,18 +2593,17 @@ def _single_shop_summary_prompt(
         example_block = (
             f"\nContoh gaya (isi harus dari data {shop_name}, jangan salin teks contoh; "
             f'natural, bukan laporan formal):\n'
-            f'{{"summary":"{shop_name} cukup pas buat kerja santai — ulasan bilang area '
-            f'duduknya nyaman dan AC-nya dingin. Colokan juga lumayan banyak di tiap meja, '
-            f'jadi enak buat yang bawa laptop. Sayangnya belum ada yang nyebut soal musholla '
-            f'di ulasan, jadi belum pasti ada atau tidak."}}'
+            f'{{"opening":"Kalau Anda cari tempat kerja santai, {shop_name} kami sorot '
+            f'karena ulasan bilang duduknya enak dan colokannya memadai.",'
+            f'"summary":"Area duduk nyaman dan AC dingin. Colokan lumayan banyak di meja. '
+            f'Belum ada yang nyebut musholla di ulasan, jadi belum pasti ada atau tidak."}}'
         )
     framing_block = ''
     if summary_framing:
         framing_block = f'Catatan framing (WAJIB diikuti):\n{summary_framing}\n\n'
     return (
-        f"Tulis 1 paragraf singkat ({COFIND_SUMMARY_MIN_SENTENCES}-4 kalimat, mengalir natural) "
-        f"tentang {shop_name} berdasarkan ulasan pelanggan — gaya rekomendasi dari teman, "
-        "bukan laporan formal.\n\n"
+        f"Tulis respons JSON untuk {shop_name} berdasarkan ulasan pelanggan — gaya rekomendasi "
+        "dari teman, bukan laporan formal.\n\n"
         f"Kebutuhan user: {intent_line}.\n\n"
         f"{framing_block}"
         "Cek blok \"Cakupan kebutuhan user vs ulasan\" di data: sebutkan secara natural (bukan "
@@ -2212,21 +2613,21 @@ def _single_shop_summary_prompt(
         f"{context_section}"
         f"{data_block}\n\n"
         "Aturan Penulisan:\n"
+        "0. Guardrail: netral dan berbasis ulasan; hindari kata sifat emosional ekstrem "
+        "(menjijikkan, sampah, dsb) dan jangan menyerang pemilik/staf secara personal.\n"
         "1. Faktual & Objektif tapi santai: sudut pandang orang ketiga, bahasa sehari-hari yang "
         "hangat (hindari \"berdasarkan hasil analisis\", \"secara eksplisit\", dsb). JANGAN "
         "menyalin kata 'saya'/'aku'/'kami' dari ulasan.\n"
-        "2. Kalimat Pembuka: sebutkan nama tempat dan hubungkan dengan kebutuhan user (hanya "
-        "jika didukung fakta ulasan).\n"
-        "3. Detail Konkret: 1-2 fasilitas/suasana spesifik dari kutipan (bukan klaim sepihak).\n"
+        '2. Field "opening": 1 kalimat langsung — jawab kebutuhan user dan jelaskan mengapa toko '
+        "ini direkomendasikan (alasannya).\n"
+        '3. Field "summary": detail 2-3 kalimat dari kutipan, tanpa mengulang opening.\n'
         "4. Cakupan Kebutuhan: selipkan 1 klausa natural soal kebutuhan yang belum ada buktinya "
         "(jika ada di data) — contoh gaya: \"belum ada yang nyebut soal musholla\", bukan "
         "\"BELUM terbukti: musholla\". Jangan klaim ada fasilitas yang justru belum terbukti.\n"
-        "5. Prioritaskan paragraf TUNTAS: lebih baik 3 kalimat selesai rapi daripada 4 kalimat "
-        "yang berisiko terpotong sebelum tanda baca penutup.\n"
-        "6. Output: satu paragraf utuh, tanpa judul/label.\n"
+        "6. Prioritaskan kalimat tuntas: lebih baik ringkas utuh daripada terpotong.\n"
         f"{example_block}\n"
         f"{_summary_output_requirements_block(strict=False)}\n\n"
-        'Balas HANYA dengan JSON murni: {"summary":"..."}'
+        'Balas HANYA dengan JSON murni: {"opening":"...","summary":"..."}'
     )
 def _parse_summary_json_local(raw_text, *, expected='any'):
     """Parse JSON tanpa panggilan LLM repair (json.loads + json_repair library)."""
@@ -2303,16 +2704,15 @@ def _step5_summary_system_message(*, strict_json=False, for_gemini=False):
         'Anda merangkum SATU coffee shop dari ulasan pelanggan untuk modal rekomendasi, '
         'dengan gaya rekomendasi santai dari teman — bukan laporan formal/baku. '
         'Sudut pandang orang ketiga; jangan menyalin kata saya/aku/kami. '
-        f'Satu paragraf {COFIND_SUMMARY_MIN_SENTENCES}-4 kalimat ringkas, hanya fakta dari '
-        'data kutipan, dan WAJIB selesai dengan tanda baca penutup (lebih baik 3 kalimat '
-        'tuntas daripada 4 kalimat terpotong). '
+        f'Field "summary" = {COFIND_SUMMARY_MIN_SENTENCES}-3 kalimat detail dari kutipan toko. '
+        'Hanya fakta dari data; WAJIB tanda baca penutup pada tiap field. '
         'Selipkan secara natural (bukan copy label) apakah kebutuhan user didukung ulasan '
         'toko ini atau belum, sesuai blok cakupan kebutuhan di data user. '
     )
     if for_gemini or strict_json:
         base += (
-            f'Field JSON "summary" WAJIB berisi minimal {COFIND_SUMMARY_MIN_SENTENCES} kalimat '
-            f'dan sekitar {COFIND_SUMMARY_MIN_CHARS}+ karakter, paragraf utuh Bahasa Indonesia. '
+            f'Field "summary" WAJIB minimal {COFIND_SUMMARY_MIN_SENTENCES} kalimat '
+            f'dan sekitar {COFIND_SUMMARY_MIN_CHARS}+ karakter total, Bahasa Indonesia. '
             'Tanpa markdown, tanpa code fence, tanpa teks di luar JSON. '
         )
     if strict_json:
@@ -2439,7 +2839,7 @@ def _llm_summary_for_one_shop(
             f"({round((time.perf_counter() - t0) * 1000, 1)} ms, "
             f"raw_chars={len(str(raw or ''))})")
         _log_summary_llm_response(shop.get('name'), raw, usage=usage, label='initial')
-        summary = _coerce_step5_summary_text(raw, shop)
+        opening, summary = _coerce_step5_summary_parts(raw, shop)
         reason = _invalid_llm_summary_reason(summary, shop, all_shops)
         if not summary and raw:
             LOG_RECOMMEND.info(
@@ -2497,13 +2897,13 @@ def _llm_summary_for_one_shop(
                 usage=usage_retry,
                 label=f'retry{attempt}',
             )
-            summary = _coerce_step5_summary_text(raw_retry, shop)
+            opening, summary = _coerce_step5_summary_parts(raw_retry, shop)
             reason = _invalid_llm_summary_reason(summary, shop, all_shops)
         if reason:
             LOG_RECOMMEND.warning(
                 f"Summary ditolak untuk {shop.get('name')}: {reason}")
             return None
-        return summary
+        return {'summary': summary}
     except Exception as e:
         LOG_RECOMMEND.warning(
             f"Summary error {shop.get('name')}: {e}")
@@ -2547,14 +2947,18 @@ def _llm_summaries_for_shops(
             raise RuntimeError('LLM strict mode aktif: summary butuh LLM tersedia.')
         LOG_RECOMMEND.warning("Summary: LLM tidak tersedia, pakai fallback deterministik")
         n = len(top_shops)
-        return {
-            s['place_id']: _build_review_summary_deterministic(
+        fallback_map = {}
+        for rank_index, s in enumerate(top_shops):
+            body = _build_review_summary_deterministic(
                 s, pills,
                 search_keywords=search_keywords,
                 user_intent_line=user_intent_line,
             )
-            for s in top_shops
-        }, {'summary_llm_count': 0, 'summary_fallback_count': n}
+            opening, summary = _finalize_summary_parts(
+                '', body, s, pills, search_keywords, rank_index=rank_index,
+            )
+            fallback_map[s['place_id']] = {'opening': opening, 'summary': summary}
+        return fallback_map, {'summary_llm_count': 0, 'summary_fallback_count': n}
 
     route = get_llm_run_route()
     summary_route_mode = route.mode if route else None
@@ -2591,20 +2995,39 @@ def _llm_summaries_for_shops(
 
     result_map = {}
     skipped = 0
-    for shop in top_shops:
-        summary = generated.get(shop['place_id'])
-        if not summary:
+    for rank_index, shop in enumerate(top_shops):
+        pack = generated.get(shop['place_id'])
+        if not pack:
             skipped += 1
             prefix = '[STRICT] ' if COFIND_DEV_LLM_STRICT else ''
             LOG_RECOMMEND.warning(
                 f"{prefix}Summary fallback deterministik untuk "
                 f"{shop.get('name')} ({shop.get('place_id')})")
-            summary = _build_review_summary_deterministic(
+            body = _build_review_summary_deterministic(
                 shop, pills,
                 search_keywords=search_keywords,
                 user_intent_line=user_intent_line,
             )
-        result_map[shop['place_id']] = summary
+            opening, summary = _finalize_summary_parts(
+                '', body, shop, pills, search_keywords, rank_index=rank_index,
+            )
+            pack = {'opening': opening, 'summary': summary}
+        elif isinstance(pack, str):
+            opening, summary = _finalize_summary_parts(
+                '', pack, shop, pills, search_keywords, rank_index=rank_index,
+            )
+            pack = {'opening': opening, 'summary': summary}
+        elif isinstance(pack, dict):
+            opening, summary = _finalize_summary_parts(
+                pack.get('opening') or '',
+                pack.get('summary') or '',
+                shop,
+                pills,
+                search_keywords,
+                rank_index=rank_index,
+            )
+            pack = {'opening': opening, 'summary': summary}
+        result_map[shop['place_id']] = pack
     llm_count = len(top_shops) - skipped
     LOG_RECOMMEND.info(
         f"Summary: {llm_count} LLM / {skipped} fallback dari {len(top_shops)} toko")
@@ -2659,6 +3082,7 @@ def _run_clause_sentiment_for_candidates(candidates, pills):
     verdicts, sentiment_telemetry = classify_clause_quotes(
         quotes,
         preference_line=_preference_line_for_sentiment(pills),
+        aspect_keys=list(pills or []),
     )
     telemetry.update(sentiment_telemetry or {})
     telemetry['verdicts'] = len(verdicts or {})

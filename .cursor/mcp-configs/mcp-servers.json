@@ -116,6 +116,11 @@
       "url": "https://search.parallel.ai/mcp",
       "description": "Parallel Web Search — LLM-optimized web_search and web_fetch tools that take an objective + queries and return citation-backed excerpts in a single call (replaces multiple keyword searches). Works key-free for anonymous use. For higher rate limits, add a headers block: { \"Authorization\": \"Bearer YOUR_PARALLEL_API_KEY_HERE\" } using a key from platform.parallel.ai."
     },
+    "searchapi": {
+      "type": "http",
+      "url": "https://www.searchapi.io/mcp",
+      "description": "SearchApi — Google/Bing/maps/web search APIs via MCP. OAuth on first connect in Cursor (recommended). Token auth: headers { \"X-MCP-Token\": \"${env:SEARCHAPI_MCP_TOKEN}\" } from dashboard; do not use Authorization header or token-in-URL. Docs: https://www.searchapi.io/integrations/mcp"
+    },
     "context7": {
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp@latest"],

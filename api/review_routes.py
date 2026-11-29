@@ -6,7 +6,6 @@ from flask import Blueprint, jsonify, request
 
 from auth_guards import (
     forbid_user_id_spoofing,
-    get_optional_authenticated_user,
     require_authenticated_user,
 )
 from auth_utils import get_user_by_id
@@ -32,7 +31,10 @@ LOG_API = get_logger('api')
 @bp.route('/api/reviews/latest', methods=['GET'])
 @bp.route('/api/reviews', methods=['GET'])
 def api_latest_reviews():
-    """Ulasan terbaru untuk tampilan publik (About / beranda / koleksi)."""
+    """Ulasan terbaru — hanya pengguna login."""
+    _, auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
     result = get_latest_reviews(request.args.get('limit', 10))
     if not result.get('success'):
         return jsonify({'status': 'error', 'message': result.get('error', 'Gagal memuat ulasan')}), 500
@@ -83,6 +85,9 @@ def api_create_review():
 def api_get_review(review_id):
     """Get a single review"""
     try:
+        _, auth_error = require_authenticated_user()
+        if auth_error:
+            return auth_error
         result = get_review(review_id)
         
         if result['success']:
@@ -234,6 +239,9 @@ def api_report_review(review_id):
 def api_get_shop_review_rating_summary(place_id):
     """Distribusi bintang 1–5 dari kolom reviews.rating."""
     try:
+        _, auth_error = require_authenticated_user()
+        if auth_error:
+            return auth_error
         result = get_review_star_counts(place_id)
         if not result.get('success'):
             return jsonify({'status': 'error', 'message': result.get('error', 'Gagal memuat ringkasan rating')}), 400
@@ -252,13 +260,14 @@ def api_get_shop_review_rating_summary(place_id):
 def api_get_shop_reviews(place_id):
     """Get all reviews for a coffee shop. user_has_liked dari sesi login (Bearer), bukan query user_id."""
     try:
+        auth_user, auth_error = require_authenticated_user()
+        if auth_error:
+            return auth_error
         limit = request.args.get('limit', 50, type=int)
-        auth_user = get_optional_authenticated_user()
-        if auth_user:
-            spoof_error = forbid_user_id_spoofing(auth_user, request.args.get('user_id'))
-            if spoof_error:
-                return spoof_error
-        current_user_id = auth_user['id'] if auth_user else None
+        spoof_error = forbid_user_id_spoofing(auth_user, request.args.get('user_id'))
+        if spoof_error:
+            return spoof_error
+        current_user_id = auth_user['id']
         result = get_reviews_for_shop(place_id, limit, current_user_id=current_user_id)
         
         if result['success']:
@@ -322,6 +331,9 @@ def api_get_user_public_profile(user_id):
 def api_get_user_reviews(user_id):
     """Get all reviews by a user"""
     try:
+        _, auth_error = require_authenticated_user()
+        if auth_error:
+            return auth_error
         limit = request.args.get('limit', 50, type=int)
         result = get_user_reviews(user_id, limit)
         

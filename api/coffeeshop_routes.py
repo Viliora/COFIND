@@ -43,11 +43,14 @@ def get_coffeeshops():
             ORDER BY rating DESC
         """)
         rows = cursor.fetchall()
-        
-        shops = [enrich_coffee_shop_row(dict_from_row(cursor, row)) for row in rows]
+
+        shops = [
+            enrich_coffee_shop_row(dict_from_row(cursor, row), for_catalog=True)
+            for row in rows
+        ]
         catalog_stats = fetch_catalog_stats(cursor)
         conn.close()
-        
+
         return jsonify({
             'status': 'success',
             'data': shops,
@@ -113,7 +116,10 @@ def get_coffeeshop_by_place_id(place_id):
                 'message': f'Coffee shop {place_id} not found'
             }), 404
 
-        data = enrich_coffee_shop_row(dict_from_row(cursor, row))
+        data = enrich_coffee_shop_row(
+            dict_from_row(cursor, row),
+            include_review_rating_summary=True,
+        )
         conn.close()
         return jsonify({
             'status': 'success',
@@ -163,7 +169,10 @@ def search_coffeeshops():
         ''', (search_term, search_term))
         
         rows = cursor.fetchall()
-        shops = [enrich_coffee_shop_row(dict_from_row(cursor, row)) for row in rows]
+        shops = [
+            enrich_coffee_shop_row(dict_from_row(cursor, row), for_catalog=True)
+            for row in rows
+        ]
         conn.close()
         
         return jsonify({

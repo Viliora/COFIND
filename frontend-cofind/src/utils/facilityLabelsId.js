@@ -1,7 +1,9 @@
 import { FACILITY_TAB_SPECS } from '../config/facilityTabsConfig';
+import { FACILITY_ATTRIBUTE_LABELS } from '../constants/reviewPills';
 
 /** Kunci snake_case / istilah Google → label tampilan Bahasa Indonesia */
 const EXTRA_FACILITY_LABELS_ID = {
+  quick_bite: 'Cemilan cepat',
   wheelchair_accessible_entrance: 'Akses kursi roda',
   wheelchair_accessible_restroom: 'Toilet ramah kursi roda',
   wheelchair_accessible_parking: 'Parkir ramah kursi roda',
@@ -73,6 +75,162 @@ const EXTRA_FACILITY_LABELS_ID = {
   tenang: 'Tenang',
   santai: 'Santai',
   kekinian: 'Kekinian',
+  restaurant: 'Restoran',
+  coffee: 'Kopi',
+  alcohol: 'Minuman beralkohol',
+  beer: 'Bir',
+  wine: 'Anggur',
+  cocktail: 'Koktail',
+  vegan: 'Menu vegan',
+  halal: 'Menu halal',
+  organic: 'Bahan organik',
+  bakery: 'Roti & pastry',
+  ice_cream: 'Es krim',
+  tea: 'Teh',
+  juice: 'Jus',
+  healthy: 'Menu sehat',
+  small_plates: 'Porsi kecil',
+  comfort_food: 'Makanan nyaman',
+  counter_service: 'Layanan di konter',
+  table_service: 'Layanan di meja',
+  drive_through: 'Layanan drive-through',
+  drive_thru: 'Layanan drive-through',
+  rooftop: 'Area rooftop',
+  scenic_view: 'Pemandangan indah',
+  waterfront: 'Tepi air',
+  fireplace: 'Perapian',
+  pet_friendly: 'Ramah hewan peliharaan',
+  dogs_allowed: 'Anjing boleh masuk',
+  cats_allowed: 'Kucing boleh masuk',
+  area_outdoor: 'Area outdoor',
+  suasana_tenang: 'Suasana tenang',
+  ruangan_dingin: 'Ruangan sejuk',
+  wifi_kencang: 'Wi‑Fi cepat',
+  banyak_colokan_terminal: 'Banyak colokan',
+  buka_24_jam: 'Buka 24 jam',
+  ramah_anak: 'Ramah anak',
+  ramah_hewan: 'Ramah hewan',
+  akses_kursi_roda: 'Akses kursi roda',
+  parkir_luas: 'Parkir luas',
+  toilet_bersih: 'Toilet bersih',
+  makanan_berat: 'Menu lengkap',
+  breakfast: 'Sarapan',
+  lunch: 'Makan siang',
+  dinner: 'Makan malam',
+  takeaway: 'Bawa pulang',
+  delivery: 'Antar pesanan',
+  dine_in: 'Makan di tempat',
+  reservable: 'Bisa reservasi',
+  groups: 'Berkelompok',
+  tourists: 'Wisatawan',
+  university_students: 'Mahasiswa',
+  lgbtq_friendly: 'Ramah LGBTQ+',
+  kids: 'Anak-anak',
+  families: 'Keluarga',
+  business_meeting: 'Rapat bisnis',
+  date_night: 'Kencan',
+  happy_hour: 'Happy hour',
+  all_you_can_eat: 'All you can eat',
+  buffet: 'Prasmanan',
+};
+
+/** Kata per segmen snake_case bila tidak ada entri utuh */
+const SNAKE_WORD_ID = {
+  quick: 'cepat',
+  bite: 'cemilan',
+  free: 'gratis',
+  good: 'baik',
+  for: 'untuk',
+  working: 'kerja',
+  on: 'di',
+  laptop: 'laptop',
+  late: 'larut',
+  night: 'malam',
+  food: 'makanan',
+  room: 'ruang',
+  dining: 'makan',
+  private: 'privat',
+  outdoor: 'luar ruangan',
+  seating: 'tempat duduk',
+  smoking: 'merokok',
+  area: 'area',
+  payment: 'pembayaran',
+  cards: 'kartu',
+  parking: 'parkir',
+  lot: 'area',
+  paid: 'berbayar',
+  valet: 'jockey',
+  wheelchair: 'kursi roda',
+  accessible: 'ramah',
+  entrance: 'pintu masuk',
+  restroom: 'toilet',
+  wifi: 'Wi‑Fi',
+  toilet: 'toilet',
+  neutral: 'netral',
+  gender: 'gender',
+  prayer: 'sholat',
+  kids: 'anak',
+  menu: 'menu',
+  high: 'tinggi',
+  chairs: 'kursi',
+  credit: 'kredit',
+  debit: 'debit',
+  cash: 'tunai',
+  only: 'saja',
+  nfc: 'nirsentuh',
+  lots: 'luas',
+  of: '',
+  available: 'tersedia',
+  accepts: 'menerima',
+  requires: 'wajib',
+  reservations: 'reservasi',
+  reservation: 'reservasi',
+  vegetarian: 'vegetarian',
+  options: 'pilihan',
+  serves: 'menyajikan',
+  alcohol: 'alkohol',
+  live: 'live',
+  music: 'musik',
+  fast: 'cepat',
+  service: 'layanan',
+  great: 'andalan',
+  cocktails: 'koktail',
+  cocktail: 'koktail',
+  sports: 'olahraga',
+  solo: 'sendiri',
+  groups: 'kelompok',
+  university: 'kampus',
+  students: 'mahasiswa',
+  friendly: 'ramah',
+  family: 'keluarga',
+  trending: 'trendi',
+  trendy: 'kekinian',
+  cozy: 'nyaman',
+  casual: 'santai',
+  quiet: 'tenang',
+  romantic: 'romantis',
+  small: 'kecil',
+  plates: 'porsi',
+  ice: 'es',
+  cream: 'krim',
+  drive: 'drive',
+  through: 'through',
+  thru: 'through',
+  pet: 'hewan',
+  dogs: 'anjing',
+  cats: 'kucing',
+  allowed: 'boleh',
+  scenic: 'indah',
+  view: 'pemandangan',
+  water: 'air',
+  front: 'tepi',
+  halal: 'halal',
+  vegan: 'vegan',
+  organic: 'organik',
+  healthy: 'sehat',
+  bakery: 'roti',
+  dessert: 'penutup',
+  brunch: 'sarapan akhir pekan',
 };
 
 const PHRASE_LABELS_ID = {
@@ -96,7 +254,7 @@ const PHRASE_LABELS_ID = {
 };
 
 function buildLookupFromConfig() {
-  const map = { ...EXTRA_FACILITY_LABELS_ID };
+  const map = { ...EXTRA_FACILITY_LABELS_ID, ...FACILITY_ATTRIBUTE_LABELS };
   FACILITY_TAB_SPECS.forEach((spec) => {
     Object.entries(spec.labelMap || {}).forEach(([key, label]) => {
       if (key && label) map[key] = label;
@@ -113,6 +271,35 @@ function normalizeFacilityKey(raw) {
     .toLowerCase()
     .replace(/-/g, '_')
     .replace(/\s+/g, '_');
+}
+
+function capitalizeLabel(text) {
+  const t = String(text || '').trim().replace(/_/g, ' ').replace(/\s+/g, ' ');
+  if (!t) return '';
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/**
+ * Terjemahkan kunci snake_case yang belum ada di kamus — tanpa underscore di output.
+ */
+export function humanizeFacilitySnakeCase(raw) {
+  const snake = normalizeFacilityKey(raw);
+  if (!snake) return '';
+
+  if (FACILITY_LABEL_LOOKUP[snake]) return FACILITY_LABEL_LOOKUP[snake];
+
+  const words = snake.split('_').filter(Boolean);
+  const translated = words
+    .map((word) => FACILITY_LABEL_LOOKUP[word] || SNAKE_WORD_ID[word] || word)
+    .filter(Boolean);
+  if (translated.length) {
+    const joined = translated.join(' ').replace(/\s+/g, ' ').trim();
+    if (joined && joined !== snake.replace(/_/g, ' ')) {
+      return capitalizeLabel(joined);
+    }
+  }
+
+  return capitalizeLabel(snake);
 }
 
 function looksMostlyIndonesian(text) {
@@ -156,5 +343,9 @@ export function localizeFacilityLabel(raw, labelMap = {}) {
     if (translated !== phraseKey) return translated;
   }
 
-  return FACILITY_LABEL_LOOKUP[snake] || text;
+  if (snake.includes('_') || text.includes('_')) {
+    return humanizeFacilitySnakeCase(snake || text);
+  }
+
+  return capitalizeLabel(text);
 }

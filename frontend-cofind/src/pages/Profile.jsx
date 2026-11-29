@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 import ReviewCard from '../components/ReviewCard';
+import ReviewsLoginGate from '../components/ReviewsLoginGate';
 
 import { API_BASE } from '../config/apiBase.js';
+import { authService } from '../services/authService';
 
 const Profile = () => {
   const { userId: urlUserId } = useParams();
-  const { user, profile, refreshProfile, signOut } = useAuth();
+  const { user, profile, refreshProfile, signOut, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [profileLoading, setProfileLoading] = useState(false);
   const [viewProfile, setViewProfile] = useState(null);
@@ -52,10 +54,13 @@ const Profile = () => {
       setViewProfile(null);
       setViewReviews([]);
       try {
-        const [profileRes, reviewsRes] = await Promise.all([
-          fetch(`${API_BASE}/api/users/${targetUserId}/profile`),
-          fetch(`${API_BASE}/api/users/${targetUserId}/reviews?limit=100`)
-        ]);
+        const profileRes = await fetch(`${API_BASE}/api/users/${targetUserId}/profile`);
+        let reviewsRes = { ok: false, json: async () => ({ status: 'error', reviews: [] }) };
+        if (isAuthenticated) {
+          reviewsRes = await fetch(`${API_BASE}/api/users/${targetUserId}/reviews?limit=100`, {
+            headers: authService.getAuthHeaders(),
+          });
+        }
         const profileData = await profileRes.json();
         const reviewsData = await reviewsRes.json();
 
@@ -96,7 +101,7 @@ const Profile = () => {
     };
 
     loadPublicProfileAndReviews();
-  }, [targetUserId]);
+  }, [targetUserId, isAuthenticated]);
 
   // Load stats for "my profile" (when no urlUserId, use current user)
   useEffect(() => {
@@ -186,7 +191,9 @@ const Profile = () => {
               {/* Daftar review di dalam card */}
               <div className="mt-6 border-t border-cofind-rule pt-6">
                 <h2 className="mb-4 font-display text-lg font-semibold text-cofind-ink">Semua Review</h2>
-                {viewReviews.length === 0 ? (
+                {!isAuthenticated ? (
+                  <ReviewsLoginGate compact returnPath={urlUserId ? `/profile/${urlUserId}` : '/profile'} />
+                ) : viewReviews.length === 0 ? (
                   <p className="text-cofind-muted">Belum ada review.</p>
                 ) : (
                   <ul className="space-y-4">

@@ -52,10 +52,10 @@ def pills_with_review_keyword_hits(shop: dict, pills: Sequence[str]) -> Set[str]
 
 
 def pills_covered_by_opening_hours(shop: dict, pills: Sequence[str]) -> Set[str]:
-    if 'buka_sampai_malam_24_hours' not in (pills or []):
+    if 'buka_24_jam' not in (pills or []):
         return set()
     if hours_indicate_24_7(shop_hours_display(shop)):
-        return {'buka_sampai_malam_24_hours'}
+        return {'buka_24_jam'}
     return set()
 
 
@@ -81,7 +81,7 @@ def supplemental_coverage_lines(shop: dict, pills: Sequence[str]) -> List[str]:
     """Baris tambahan untuk prompt LLM (profil/jam buka)."""
     lines: List[str] = []
     hours = shop_hours_display(shop)
-    if hours and 'buka_sampai_malam_24_hours' in (pills or []):
+    if hours and 'buka_24_jam' in (pills or []):
         tag = ' (mendukung pill 24 jam)' if hours_indicate_24_7(hours) else ''
         lines.append(f'  - Jam operasional toko (database): {hours}{tag}')
     gate = (shop.get('evidence') or {}).get('metadata_gate') or {}

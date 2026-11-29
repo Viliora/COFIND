@@ -134,6 +134,8 @@ def apply_snippet_to_quote_row(
     quote = str(out.get('quote') or out.get('text') or '').strip()
     if not quote:
         return out
+    if not str(out.get('quote_full') or '').strip():
+        out['quote_full'] = quote
     prefs = list(preference_keywords or [])
     if not prefs and out.get('matched_terms'):
         prefs = [str(t).strip() for t in (out.get('matched_terms') or []) if str(t).strip()]

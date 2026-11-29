@@ -83,6 +83,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         free_text_expansion = []
         free_text_dense_query = ''
         free_text_telemetry = {}
+        orchestrated = None
         user_intent_line = ''
         free_text_query_handling = {}
         free_text_response_message = None
@@ -99,6 +100,23 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         else:
             # --- Jalur free text: deteksi intent via LLM sebelum Fase 2 ---
             yield _recommendation_progress('intent')
+            guard_decision = evaluate_input_guardrails(query_text)
+            if guard_decision.blocked:
+                free_text_query_handling = policy_handling_from_guardrail(guard_decision)
+                free_text_telemetry = {
+                    'backend': 'guardrail',
+                    'query_class': free_text_query_handling.get('query_class'),
+                    'query_class_source': 'guardrail',
+                    'guardrail_risk': guard_decision.risk,
+                }
+                yield ('result', ({
+                    'status': 'success',
+                    'message': guard_decision.response_message,
+                    'recommendations': [],
+                    'query_handling': query_handling_for_api(free_text_query_handling),
+                }, 200))
+                return
+
             intent_t0 = time.perf_counter()
             intent_result = extract_search_intent(
                 query_text,
@@ -144,12 +162,23 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 }, 200))
                 return
 
+            from query_orchestrator import orchestrate_free_text_search
+
+            orchestrated = orchestrate_free_text_search(query_text, intent_result)
+            intent_result = orchestrated.intent or intent_result
+            free_text_telemetry.update(orchestrated.telemetry or {})
+
             valid_pills = []
             user_intent_line = query_text
-            free_text_keywords = [
-                str(k).strip() for k in (intent_result.get('keywords') or []) if str(k or '').strip()
-            ]
-            free_text_dense_query = str(intent_result.get('dense_query') or '').strip() or query_text
+            free_text_keywords = list(orchestrated.keywords or [])
+            free_text_dense_query = str(orchestrated.dense_query or '').strip() or query_text
+            free_text_orchestration = {
+                'patterns': list(orchestrated.patterns or ()),
+                'attribute_pill_hints': list(orchestrated.attribute_pill_hints or ()),
+                'activity_pill_hints': list(orchestrated.activity_pill_hints or ()),
+                'min_google_rating': orchestrated.min_google_rating,
+            }
+            free_text_telemetry['query_orchestration'] = free_text_orchestration
 
             if free_text_query_handling.get('query_class') == QUERY_CLASS_FALSE_PRESUP:
                 adjusted = apply_false_presupposition_retrieval(
@@ -164,6 +193,19 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             free_text_expansion = free_text_expansion_tokens(
                 intent_result, original_tokens=free_text_keywords,
             )
+            orch_exp = [
+                str(t).strip()
+                for t in (orchestrated.keyword_expansions or [])
+                if str(t or '').strip()
+            ]
+            if orch_exp:
+                seen_exp = {t.lower() for t in free_text_expansion}
+                for token in orch_exp:
+                    low = token.lower()
+                    if low in seen_exp:
+                        continue
+                    seen_exp.add(low)
+                    free_text_expansion.append(token)
             free_text_telemetry['keyword_expansions'] = free_text_expansion
 
             if not free_text_keywords:
@@ -247,12 +289,21 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 attribute_pills=attribute_pills,
             )
         else:
+            from query_orchestrator import quality_by_place_for_orchestration
+
+            orch_quality = {}
+            if orchestrated is not None:
+                orch_quality = quality_by_place_for_orchestration(
+                    profiles,
+                    orchestrated,
+                )
             retrieval = retrieve_top_k_by_text(
                 profiles,
                 query_tokens=free_text_keywords,
                 dense_query_text=free_text_dense_query,
                 top_k=retrieval_top_k(),
                 expansion_tokens=free_text_expansion,
+                quality_by_place=orch_quality or None,
             )
         retrieval_telemetry = dict(retrieval.get('telemetry') or {}, free_text=free_text_telemetry)
         query_tokens = retrieval.get('query_tokens') or []
@@ -347,7 +398,8 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             LOG_RECOMMEND.info(
                 f"ABSA kutipan: quotes={clause_sentiment_telemetry.get('quotes', 0)} "
                 f"verdicts={clause_sentiment_telemetry.get('verdicts', 0)} "
-                f"absa={clause_sentiment_telemetry.get('from_absa', 0)}")
+                f"absa={clause_sentiment_telemetry.get('from_absa', 0)} "
+                f"metadata_miss={clause_sentiment_telemetry.get('metadata_miss', 0)}")
         yield _recommendation_progress('scoring', candidates=len(scored_candidates))
 
         if not scored_candidates:

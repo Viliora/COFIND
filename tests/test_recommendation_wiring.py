@@ -44,7 +44,7 @@ class RecommendationWiringTests(unittest.TestCase):
             ],
             'community_signals': {'rating_counts': {'love': 2, 'like': 1}},
         }
-        pills = ['instagrammable', 'ruangan_ac', 'toilet_bersih']
+        pills = ['instagrammable', 'ruangan_dingin', 'toilet_bersih']
         detail = _score_shop_by_user_reviews(profile, pills, search_keywords=['instagrammable'])
         self.assertIn('per_pill_stats', detail)
         self.assertTrue(detail['per_pill_stats'].get('instagrammable'))

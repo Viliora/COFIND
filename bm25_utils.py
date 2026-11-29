@@ -8,7 +8,8 @@ Unit dokumen:
 
 from __future__ import annotations
 
-from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+import json
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
     from rank_bm25 import BM25Okapi
@@ -50,13 +51,110 @@ def review_row_text(review: dict) -> str:
     ).strip()
 
 
+def review_row_tokens_for_match(review: dict) -> List[str]:
+    from review_text_normalize import tokenize_review_for_match
+
+    return tokenize_review_for_match(review)
+
+
 def shop_document_text(reviews: Iterable[dict]) -> str:
+    """Gabungan teks ulasan saja (legacy helper)."""
     parts = []
     for review in reviews or []:
         text = review_row_text(review)
         if text:
             parts.append(text)
     return ' '.join(parts)
+
+
+def _json_dict_field(value: Any) -> Optional[dict]:
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return None
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+        return parsed if isinstance(parsed, dict) else None
+    return None
+
+
+def _flatten_facility_strings(node: Any, out: List[str], *, depth: int = 0) -> None:
+    if depth > 6:
+        return
+    if node is None:
+        return
+    if isinstance(node, str):
+        text = node.strip()
+        if text:
+            out.append(text)
+        return
+    if isinstance(node, dict):
+        for key, val in node.items():
+            if isinstance(key, str) and key.strip():
+                out.append(key.strip())
+            _flatten_facility_strings(val, out, depth=depth + 1)
+        return
+    if isinstance(node, (list, tuple, set)):
+        for item in node:
+            _flatten_facility_strings(item, out, depth=depth + 1)
+
+
+def coffee_shop_search_document_text(
+    shop: Optional[dict],
+    reviews: Iterable[dict],
+) -> str:
+    """
+    Satu dokumen FTS per café: metadata profil + seluruh ulasan.
+    
+    Dipakai Postgres review_tsv dan BM25 shop-level (memory).
+    """
+    parts: List[str] = []
+    shop = shop or {}
+
+    for field in (
+        'name',
+        'address',
+        'phone',
+        'website',
+        'opening_hours_display',
+        'business_status',
+    ):
+        text = str(shop.get(field) or '').strip()
+        if text:
+            parts.append(text)
+
+    snapshot = _json_dict_field(shop.get('google_places_snapshot'))
+    if snapshot:
+        editorial = snapshot.get('editorialSummary') or snapshot.get('editorial_summary')
+        if isinstance(editorial, dict):
+            summary = str(editorial.get('text') or '').strip()
+            if summary:
+                parts.append(summary)
+        primary = snapshot.get('primaryType') or snapshot.get('primary_type')
+        if primary:
+            parts.append(str(primary).strip())
+        types = snapshot.get('types') or []
+        if isinstance(types, list) and types:
+            parts.append(' '.join(str(t).strip() for t in types if str(t or '').strip()))
+
+    facility_blob = _json_dict_field(shop.get('facilities'))
+    if facility_blob:
+        facility_parts: List[str] = []
+        _flatten_facility_strings(facility_blob, facility_parts)
+        if facility_parts:
+            parts.append(' '.join(facility_parts))
+
+    reviews_text = shop_document_text(reviews)
+    if reviews_text:
+        parts.append(reviews_text)
+
+    return ' '.join(p for p in parts if p)
 
 
 def build_bm25_index(
@@ -76,7 +174,9 @@ def build_bm25_index(
         pid = str(profile.get('place_id') or '').strip()
         if not pid:
             continue
-        doc_text = shop_document_text(profile.get('reviews') or [])
+        doc_text = coffee_shop_search_document_text(
+            profile, profile.get('reviews') or [],
+        )
         tokens = tokenize_fn(doc_text)
         if not tokens:
             tokens = ['__empty__']
@@ -120,7 +220,7 @@ def build_bm25_review_index(
         if not pid:
             continue
         for review in profile.get('reviews') or []:
-            tokens = tokenize_fn(review_row_text(review))
+            tokens = review_row_tokens_for_match(review) or tokenize_fn(review_row_text(review))
             if not tokens:
                 continue
             rid = _review_id(review)

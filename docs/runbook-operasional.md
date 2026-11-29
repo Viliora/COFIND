@@ -22,13 +22,14 @@ Jalankan semua perintah dari **root repositori** (`cofind/`).
 flowchart LR
   A[sync_google_places_to_db] --> B[fetch_google_places_reviews]
   B --> C[import_google_reviews_from_snapshot]
-  C --> D[warm_semantic_cache]
+  C --> C2[backfill_shop_review_tsv]
+  C2 --> D[warm_semantic_cache]
   D --> E[backfill review_embeddings pgvector]
   E --> F[warm_clause_sentiment_cache]
   F --> G[Restart backend]
 ```
 
-Urutan disarankan: **metadata toko → snapshot ulasan → impor DB → cache/embedding → sentimen → restart**.
+Urutan disarankan: **metadata toko → snapshot ulasan → impor DB → backfill FTS (`review_tsv`) bila `COFIND_BM25_BACKEND=postgres` → cache/embedding → sentimen → restart**. Detail FTS: [sparse-fts.md](./sparse-fts.md).
 
 ---
 
@@ -54,6 +55,45 @@ python sync_google_places_to_db.py --limit 10
 **Exit code:** non-zero jika semua toko gagal.
 
 ---
+
+## 3a. Pengambilan ulasan (gosom/google-maps-scraper → snapshot)
+
+**Skrip:** `scripts/fetch_gmaps_scraper_reviews.py`  
+**Repo:** clone `gosom/google-maps-scraper` (opsional; pipeline memakai binary Windows di `tools/` atau Docker).
+
+```bash
+# Ekspor 59 URL/query dari coffee_shops
+python scripts/fetch_gmaps_scraper_reviews.py --export-only
+
+# Scrape penuh (15–45 menit; butuh Playwright, diunduh otomatis saat pertama jalan)
+python scripts/fetch_gmaps_scraper_reviews.py --scrape-only -c 2
+python scripts/fetch_gmaps_scraper_reviews.py --scrape-only -c 2 --resume   # lanjutkan
+
+# Konversi + metadata + impor DB
+python scripts/fetch_gmaps_scraper_reviews.py --convert-only
+python scripts/fetch_gmaps_scraper_reviews.py --apply-metadata
+python import_google_reviews_from_snapshot.py --path data/google_reviews_snapshot.json
+```
+
+**Catatan:** `-extra-reviews` aktif secara default (~5 ulasan/toko + metadata bisnis). Google sering membatasi ulasan anonim; tetap lebih kaya daripada Places API untuk phone/address/rating.
+
+## 3b. Pengambilan ulasan (SearchApi `google_maps_reviews`)
+
+**Env:** `SEARCH_API_KEY` di `.env` ([dokumentasi](https://www.searchapi.io/docs/google-maps-reviews)).  
+**Skrip:** `scripts/fetch_searchapi_gmaps_reviews.py` — default **dry-run** (tidak memanggil API).
+
+```bash
+# Rencana: data_id dari google_maps_url atau fallback place_id
+python scripts/fetch_searchapi_gmaps_reviews.py
+python scripts/fetch_searchapi_gmaps_reviews.py --json
+
+# Fetch sungguhan (hanya setelah Anda siap; pakai kuota SearchApi)
+python scripts/fetch_searchapi_gmaps_reviews.py --run --limit 2
+python scripts/fetch_searchapi_gmaps_reviews.py --run --max-pages 10 --max-reviews 100
+python scripts/fetch_searchapi_gmaps_reviews.py --run --import-db
+```
+
+Output: `data/searchapi_reviews_snapshot.json` → format impor sama dengan snapshot lain (`import_google_reviews_from_snapshot.py`).
 
 ## 3. Pengambilan ulasan (Places API → file snapshot)
 
@@ -90,9 +130,35 @@ python import_google_reviews_from_snapshot.py
 python import_google_reviews_from_snapshot.py --path data/google_reviews_snapshot.json
 ```
 
-**Efek:** Ulasan Google masuk korpus pipeline (`PIPELINE_REVIEW_SOURCES`); impor dapat menjadwalkan embedding (`schedule_review_embedding_after_write`) bila pgvector/async aktif.
+**Efek:** Ulasan Google masuk korpus pipeline (`PIPELINE_REVIEW_SOURCES`); impor menjadwalkan embedding (`schedule_review_embedding_after_write`) bila pgvector/async aktif, dan memperbarui **`review_tsv`** per toko setelah commit (`fts_refreshed` / `fts_failed` di ringkasan).
 
 **Verifikasi:** bandingkan jumlah review per `place_id`; UI badge Google; log Fase 1 `review_count`.
+
+---
+
+## 4b. Backfill sparse Postgres (`review_tsv`)
+
+**Prasyarat:** `COFIND_BM25_BACKEND=postgres` dan `COFIND_BM25_UNIT=shop`.
+
+**Skrip:** `scripts/backfill_shop_review_tsv.py`  
+**Modul:** `shop_search_store.backfill_shop_review_tsv`
+
+Jalankan setelah impor batch atau migrasi pertama ke Postgres FTS (impor snapshot sudah refresh otomatis, tetapi backfill penuh disarankan sekali).
+
+```bash
+python scripts/backfill_shop_review_tsv.py
+python scripts/backfill_shop_review_tsv.py --dry-run --limit 5
+python scripts/backfill_shop_review_tsv.py --json
+```
+
+**Verifikasi SQL:**
+
+```sql
+SELECT COUNT(*) FROM coffee_shops;
+SELECT COUNT(*) FROM coffee_shops WHERE review_tsv IS NOT NULL;
+```
+
+Request rekomendasi: telemetry `bm25_backend: postgres`.
 
 ---
 

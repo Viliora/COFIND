@@ -28,7 +28,7 @@ from __future__ import annotations
 
 PILL_MAPPING = {
     'belajar': {
-        'label': 'Belajar',
+        'label': 'Belajar/Baca Buku',
         'definition': (
             'Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, '
             'skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.'
@@ -41,7 +41,7 @@ PILL_MAPPING = {
         'review_keywords': [],
     },
     'kerja': {
-        'label': 'Kerja/WFC',
+        'label': 'Working Space/WFC',
         'definition': (
             'Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop '
             'dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.'
@@ -54,7 +54,7 @@ PILL_MAPPING = {
         'review_keywords': [],
     },
     'bermain game': {
-        'label': 'Nge-game',
+        'label': 'Main Game',
         'definition': (
             'Aktivitas bermain mobile/online game bersama teman (mabar) seperti Mobile Legends, '
             'PUBG, atau turnamen game.'
@@ -68,7 +68,7 @@ PILL_MAPPING = {
         'review_keywords': [],
     },
     'meeting_sosialisasi': {
-        'label': 'Meeting/Pertemuan',
+        'label': 'Meeting/Rapat',
         'definition': (
             'Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, '
             'arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja '
@@ -85,7 +85,7 @@ PILL_MAPPING = {
         'review_keywords': [],
     },
     'keluarga': {
-        'label': 'Keluarga',
+        'label': 'Ramah Keluarga',
         'definition': (
             'Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) '
             'yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.'
@@ -98,7 +98,7 @@ PILL_MAPPING = {
         'review_keywords': [],
     },
     'instagrammable': {
-        'label': 'Feeds Hunter',
+        'label': 'Foto-foto',
         'definition': (
             'Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan '
             'arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.'
@@ -107,7 +107,7 @@ PILL_MAPPING = {
             'Bukan tempat dengan visual kumuh, pencahayaan gelap/suram tanpa konsep estetik, '
             'atau kafe ruko polos tanpa elemen dekoratif visual.'
         ),
-        # Label branding "Feeds Hunter": datang untuk berfoto demi feed media sosial
+        # Label UI "Foto-foto": datang untuk berfoto demi feed media sosial
         # karena tempatnya estetik.
         'dense_query': 'tempatnya estetik, banyak spot foto bagus buat feed instagram dan konten sosmed',
         'review_keywords': [],
@@ -131,7 +131,7 @@ PILL_MAPPING = {
     # --- Preferensi lapis 2: atribut fasilitas ---------------------------------
     # Struktur identik dengan pill aktivitas, jadi seluruh pipeline (BM25,
     # evidence, rerank) otomatis mengenalinya tanpa cabang khusus.
-    'ruangan_ac': {
+    'ruangan_dingin': {
         # Label "Ruangan sejuk": sejuk karena AC maupun alami (adem), bukan hanya AC.
         'dense_query': 'ruangannya sejuk dan adem, ada AC, udaranya segar',
         # "nyaman" ada di semua toko, bukan bukti sejuk.
@@ -197,17 +197,7 @@ PILL_MAPPING = {
             'colokan', 'stop kontak', 'ngecas', 'charger',
         ],
     },
-    'ruang_privat': {
-        'dense_query': 'ada ruang privat, vip room, atau ruang meeting tertutup yang bisa dipesan',
-        # accepts_reservations = bisa reservasi meja, bukan bukti ruang privat.
-        'facility_fields': {
-            'offerings': ['private_dining_room'],
-        },
-        'review_keywords': [
-            'ruang privat', 'private room', 'vip room', 'meeting room',
-        ],
-    },
-    'buka_sampai_malam_24_hours': {
+    'buka_24_jam': {
         # Label "24 hours": buka 24 jam, bukan sekadar tutup larut.
         'dense_query': 'buka 24 jam nonstop, bisa datang kapan saja termasuk tengah malam',
         'facility_fields': {
@@ -278,6 +268,50 @@ PILL_MAPPING = {
             'dessert', 'cheesecake', 'cake', 'brownies', 'croissant', 'pastry', 'kue',
         ],
     },
+    'ramah_anak': {
+        'label': 'Ramah anak',
+        'dense_query': 'ramah anak, kids friendly, ada play area atau menu khusus anak kecil',
+        'facility_fields': {
+            'children': ['good_for_kids'],
+            'popular_for': ['good_for_kids'],
+        },
+        'review_keywords': [
+            'kids', 'anak', 'playground', 'kid friendly',
+        ],
+    },
+    'ramah_hewan': {
+        'label': 'Ramah hewan',
+        'dense_query': 'pet friendly, boleh bawa anjing atau kucing, ramah hewan peliharaan',
+        'facility_fields': {
+            'pets': ['dogs_allowed', 'allows_dogs'],
+        },
+        'review_keywords': [
+            'pet', 'anjing', 'kucing', 'dog friendly',
+        ],
+    },
+    'live_music': {
+        'label': 'Live music',
+        'dense_query': 'ada live music atau musik akustik, cocok nongkrong santai malam hari',
+        'facility_fields': {
+            'highlights': ['live_music'],
+        },
+        'review_keywords': [
+            'live music', 'akustik', 'musisi', 'band',
+        ],
+    },
+    'akses_kursi_roda': {
+        'label': 'Akses kursi roda',
+        'dense_query': 'akses kursi roda, ramah disabilitas dan stroller, ada ramp atau pintu lebar',
+        'facility_fields': {
+            'accessibility': [
+                'wheelchair_accessible_entrance',
+                'wheelchair_accessible_seating',
+            ],
+        },
+        'review_keywords': [
+            'kursi roda', 'wheelchair', 'disabilitas', 'stroller',
+        ],
+    },
 }
 
 # Pill lapis 2 dibedakan dari pill aktivitas hanya saat validasi input & pembatasan
@@ -285,27 +319,32 @@ PILL_MAPPING = {
 # Nilainya harus sama dengan FACILITY_ATTRIBUTE_GROUPS di
 # frontend-cofind/src/constants/reviewPills.js.
 FACILITY_ATTRIBUTE_PILLS = frozenset({
-    'ruangan_ac', 'suasana_tenang', 'area_outdoor', 'smoking_area',
-    'wifi_kencang', 'banyak_colokan_terminal', 'ruang_privat',
-    'buka_sampai_malam_24_hours', 'musholla', 'parkir_luas', 'toilet_bersih',
+    'ruangan_dingin', 'suasana_tenang', 'area_outdoor', 'smoking_area',
+    'wifi_kencang', 'banyak_colokan_terminal',
+    'buka_24_jam', 'musholla', 'parkir_luas', 'toilet_bersih',
     'makanan_berat', 'dessert',
+    'ramah_anak', 'ramah_hewan', 'live_music',
+    'akses_kursi_roda',
 })
 
 # Label lapis 2: fallback jika mapping fasilitas belum punya kunci `label`.
 _FACILITY_PILL_LABELS = {
-    'ruangan_ac': 'Ruangan sejuk',
+    'ruangan_dingin': 'Ruangan sejuk',
     'suasana_tenang': 'Suasana tenang',
     'area_outdoor': 'Outdoor area',
     'smoking_area': 'Smoking area',
-    'wifi_kencang': 'Wifi kencang',
-    'banyak_colokan_terminal': 'Banyak colokan / terminal',
-    'ruang_privat': 'Ruang privat / meeting',
-    'buka_sampai_malam_24_hours': '24 hours',
+    'wifi_kencang': 'Wi-Fi cepat',
+    'banyak_colokan_terminal': 'Banyak colokan',
+    'buka_24_jam': 'Buka 24 jam',
     'musholla': 'Ada musholla',
     'parkir_luas': 'Parkir luas',
     'toilet_bersih': 'Toilet bersih',
-    'makanan_berat': 'Menu Lengkap (Makanan & Minuman)',
+    'makanan_berat': 'Menu lengkap',
     'dessert': 'Dessert',
+    'ramah_anak': 'Ramah anak',
+    'ramah_hewan': 'Ramah hewan',
+    'live_music': 'Live music',
+    'akses_kursi_roda': 'Akses kursi roda',
 }
 
 PILL_LABELS = {}

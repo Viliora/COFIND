@@ -21,8 +21,8 @@ class RecommendationCoverageTests(unittest.TestCase):
             'profile': {'opening_hours_display': '24 jam'},
             'evidence': {},
         }
-        got = pills_covered_by_opening_hours(shop, ['buka_sampai_malam_24_hours', 'belajar'])
-        self.assertIn('buka_sampai_malam_24_hours', got)
+        got = pills_covered_by_opening_hours(shop, ['buka_24_jam', 'belajar'])
+        self.assertIn('buka_24_jam', got)
 
     def test_keyword_hits_cover_pill(self):
         shop = {
@@ -46,19 +46,19 @@ class RecommendationCoverageTests(unittest.TestCase):
             },
             'evidence': {},
         }
-        pills = ['belajar', 'wifi_kencang', 'banyak_colokan_terminal', 'buka_sampai_malam_24_hours']
+        pills = ['belajar', 'wifi_kencang', 'banyak_colokan_terminal', 'buka_24_jam']
         covered, uncovered = merge_pill_coverage(
             shop,
             pills,
             covered=['belajar'],
-            uncovered=['wifi_kencang', 'banyak_colokan_terminal', 'buka_sampai_malam_24_hours'],
-            facility_attribute_pills={'wifi_kencang', 'banyak_colokan_terminal', 'buka_sampai_malam_24_hours'},
+            uncovered=['wifi_kencang', 'banyak_colokan_terminal', 'buka_24_jam'],
+            facility_attribute_pills={'wifi_kencang', 'banyak_colokan_terminal', 'buka_24_jam'},
         )
         self.assertIn('belajar', covered)
         self.assertIn('banyak_colokan_terminal', covered)
         self.assertNotIn('wifi_kencang', covered)
-        self.assertNotIn('buka_sampai_malam_24_hours', covered)
-        self.assertEqual(uncovered, ['wifi_kencang', 'buka_sampai_malam_24_hours'])
+        self.assertNotIn('buka_24_jam', covered)
+        self.assertEqual(uncovered, ['wifi_kencang', 'buka_24_jam'])
 
 
 if __name__ == '__main__':

@@ -318,7 +318,7 @@ const Navbar = () => {
                   type="button"
                   onClick={() => setCollectionDropdownOpen(!collectionDropdownOpen)}
                   className={`relative inline-flex items-center justify-center gap-1.5 rounded-md px-3 lg:px-4 py-1.5 lg:py-2 text-xs lg:text-sm font-medium transition-all duration-300 ease-in-out outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 ${
-                    isActive('/favorite') || isActive('/want-to-visit')
+                    isActive('/favorite') || isActive('/rencana-kunjungan') || isActive('/want-to-visit')
                       ? 'bg-rose-600 text-white shadow-cofind-sm hover:bg-rose-700'
                       : collectionDropdownOpen
                         ? 'bg-rose-100 dark:bg-rose-900/50 text-rose-900 dark:text-rose-100 shadow-sm'
@@ -364,14 +364,14 @@ const Navbar = () => {
                       <span>Favorit</span>
                     </Link>
                     <Link
-                      to="/want-to-visit"
+                      to="/rencana-kunjungan"
                       onClick={() => setCollectionDropdownOpen(false)}
                       className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-all duration-300 ease-in-out hover:pl-5"
                     >
                       <svg className="w-4 h-4" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
                       </svg>
-                      <span>Want to Visit</span>
+                      <span>Rencana Kunjungan</span>
                     </Link>
                   </div>
                 )}
@@ -679,10 +679,10 @@ const Navbar = () => {
                   Favorit
                 </Link>
                 <Link
-                  to="/want-to-visit"
+                  to="/rencana-kunjungan"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ease-in-out ${
-                    isActive('/want-to-visit')
+                    isActive('/rencana-kunjungan') || isActive('/want-to-visit')
                       ? 'bg-cofind-secondary text-cofind-on-secondary shadow-cofind-sm'
                       : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-zinc-700/80 hover:shadow-sm hover:pl-5'
                   }`}
@@ -690,7 +690,7 @@ const Navbar = () => {
                   <svg className="w-4 h-4 transition-transform duration-300" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" stroke="currentColor" viewBox="0 0 24 24">
                     <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
                   </svg>
-                  Want to Visit
+                  Rencana Kunjungan
                 </Link>
               </div>
               <Link

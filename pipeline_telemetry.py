@@ -294,8 +294,10 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
         'runs_total': 0,
         'runs_success': 0,
         'avg_total_ms': None,
+        'max_total_ms': None,
         'avg_clause_sentiment_ms': None,
         'avg_llm_tokens': None,
+        'max_llm_tokens': None,
         'rerank_llm_rate': None,
         'clause_applied_rate': None,
         'avg_metadata_prior_applied': None,
@@ -319,10 +321,12 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                 SELECT COUNT(*) AS runs_total,
                        SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS runs_success,
                        AVG(total_ms) AS avg_total_ms,
+                       MAX(total_ms) AS max_total_ms,
                        AVG(clause_sentiment_ms) AS avg_clause_sentiment_ms,
                        AVG(CASE WHEN clause_sentiment_mode = 'applied' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
                        AVG(CASE WHEN rerank_backend = 'llm' THEN 1.0 ELSE 0.0 END) AS rerank_llm_rate,
                        AVG(llm_total_tokens) AS avg_llm_tokens,
+                       MAX(llm_total_tokens) AS max_llm_tokens,
                        AVG(metadata_prior_applied) AS avg_metadata_prior_applied
                 FROM recommendation_pipeline_runs
                 WHERE created_at >= NOW() - (%s * INTERVAL '1 day')
@@ -335,10 +339,12 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                 SELECT COUNT(*) AS runs_total,
                        SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS runs_success,
                        AVG(total_ms) AS avg_total_ms,
+                       MAX(total_ms) AS max_total_ms,
                        AVG(clause_sentiment_ms) AS avg_clause_sentiment_ms,
                        AVG(CASE WHEN clause_sentiment_mode = 'applied' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
                        AVG(CASE WHEN rerank_backend = 'llm' THEN 1.0 ELSE 0.0 END) AS rerank_llm_rate,
                        AVG(llm_total_tokens) AS avg_llm_tokens,
+                       MAX(llm_total_tokens) AS max_llm_tokens,
                        AVG(metadata_prior_applied) AS avg_metadata_prior_applied
                 FROM recommendation_pipeline_runs
                 WHERE datetime(created_at) >= datetime('now', ?)
@@ -352,6 +358,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
         if runs_total > 0:
             for key in (
                 'avg_total_ms',
+                'max_total_ms',
                 'avg_clause_sentiment_ms',
                 'avg_llm_tokens',
                 'avg_metadata_prior_applied',
@@ -359,6 +366,9 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                 val = rd.get(key)
                 if val is not None:
                     out[key] = round(float(val), 1)
+            max_tokens = rd.get('max_llm_tokens')
+            if max_tokens is not None:
+                out['max_llm_tokens'] = int(round(float(max_tokens)))
             for key in ('clause_applied_rate', 'rerank_llm_rate'):
                 val = rd.get(key)
                 if val is not None:

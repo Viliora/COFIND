@@ -64,6 +64,19 @@ Filter baris yang `export_error` / `response` kosong sebelum interpretasi peneli
 | `response` / `answer` | ya | Output user-facing (toko + alasan + bukti) |
 | `ground_truth` / `reference` | context P/R | Referensi naratif anotator |
 
+## Dense vs hybrid (E2E hingga respons user)
+
+Satu query free-text — bandingkan **hybrid RRF** (produksi) vs **dense-only** (patch Fase 2),
+tetap menjalankan ABSA, cross-encoder, dan ringkasan LLM:
+
+```powershell
+python scripts/eval/e2e_dense_hybrid_ablation.py "coffee shop nyaman belajar musala dingin"
+```
+
+Keluaran konsol + [`data/eval/e2e_dense_hybrid_ablation.json`](../../data/eval/e2e_dense_hybrid_ablation.json) (rekomendasi, kutipan, `stage_ms`).
+
+Retrieval saja (tanpa Step 5): [`single_query_dense_hybrid_ablation.py`](single_query_dense_hybrid_ablation.py).
+
 ## Dense vs hybrid (retrieval lane)
 
 Uji apakah **BM25+RRF** perlu dibanding **dense saja** (+ opsional CE rerank) pada ~33 golden query.

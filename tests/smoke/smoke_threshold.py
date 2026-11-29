@@ -20,7 +20,7 @@ import semantic_match as sm
 ASPECTS = {
     'wifi_kencang': ['wifi kencang', 'wifi', 'wifi cepat', 'wifi lancar', 'internet cepat', 'koneksi stabil'],
     'musholla': ['ada musholla', 'musholla', 'tempat sholat', 'ruang sholat'],
-    'ruangan_ac': ['ruangan sejuk', 'ac', 'adem', 'sejuk', 'ruangan dingin'],
+    'ruangan_dingin': ['ruangan sejuk', 'ac', 'adem', 'sejuk', 'ruangan dingin'],
 }
 
 # (aspek, klausa, relevan_topikal)
@@ -37,10 +37,10 @@ CASES = [
     ('musholla', 'tempat ibadahnya bersih dan wangi', True),
     ('musholla', 'toiletnya lumayan bersih', False),
     ('musholla', 'menunya banyak pilihan', False),
-    ('ruangan_ac', 'di dalam adem banget', True),
-    ('ruangan_ac', 'ruangannya panas dan pengap', True),
-    ('ruangan_ac', 'kursinya empuk dan luas', False),
-    ('ruangan_ac', 'wifi lancar buat meeting online', False),
+    ('ruangan_dingin', 'di dalam adem banget', True),
+    ('ruangan_dingin', 'ruangannya panas dan pengap', True),
+    ('ruangan_dingin', 'kursinya empuk dan luas', False),
+    ('ruangan_dingin', 'wifi lancar buat meeting online', False),
 ]
 
 if not sm.model_available():

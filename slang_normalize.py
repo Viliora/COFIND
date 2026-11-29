@@ -1,10 +1,10 @@
 """
 Normalisasi slang Indonesia untuk matching review / BM25.
 
-Memuat data/indonesia_slang_map.json
-dan menggabungkannya dengan canonical replacements domain coffee shop.
-Domain replacements selalu menang atas kamus slang umum.
-Parafrase dan bahasa beragam ditangani embedding, bukan kamus daerah.
+Memuat data/indonesia_slang_map.json, data/pontianak_melayu_map.json (CC BY-SA),
+dan canonical replacements domain coffee shop.
+Domain replacements selalu menang; lalu Pontianak; lalu kamus slang umum.
+Parafrase panjang tetap mengandalkan embedding; kamus Pontianak untuk leksikon lokal.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import os
 import re
 import unicodedata
 from functools import lru_cache
-from typing import Dict
+from typing import Dict, FrozenSet
 
 from logging_config import get_logger
 
@@ -22,6 +22,7 @@ logger = get_logger('slang')
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
 _SLANG_JSON_PATH = os.path.join(_ROOT, 'data', 'indonesia_slang_map.json')
+_PONTIANAK_MELAYU_JSON_PATH = os.path.join(_ROOT, 'data', 'pontianak_melayu_map.json')
 
 # Domain coffee shop / fasilitas — prioritas tertinggi.
 DOMAIN_CANONICAL_REPLACEMENTS: Dict[str, str] = {
@@ -61,7 +62,7 @@ def _basic_clean(text: str) -> str:
     return text
 
 
-def _pairs_from_mapping(raw: object) -> Dict[str, str]:
+def _pairs_from_mapping(raw: object, *, allow_multiword: bool = False) -> Dict[str, str]:
     if isinstance(raw, dict) and isinstance(raw.get('map'), dict):
         raw = raw.get('map')
     if not isinstance(raw, dict):
@@ -70,10 +71,61 @@ def _pairs_from_mapping(raw: object) -> Dict[str, str]:
     for src, dest in raw.items():
         s = _basic_clean(src)
         d = _basic_clean(dest)
-        if not s or not d or s == d or ' ' in s:
+        if not s or not d or s == d:
+            continue
+        if ' ' in s and not allow_multiword:
             continue
         out[s] = d
     return out
+
+
+def _merge_mapping_file(path: str, *, allow_phrases: bool = False) -> Dict[str, str]:
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            payload = json.load(handle)
+    except Exception as err:
+        logger.warning(f'Gagal load mapping {path}: {err}')
+        return {}
+    out: Dict[str, str] = {}
+    out.update(_pairs_from_mapping(payload))
+    if allow_phrases:
+        phrases = payload.get('phrases')
+        if isinstance(phrases, dict):
+            out.update(_pairs_from_mapping(phrases, allow_multiword=True))
+    return out
+
+
+@lru_cache(maxsize=1)
+def load_pontianak_melayu_map() -> Dict[str, str]:
+    """Kamus dialek Melayu Pontianak → Indonesia baku (unigram + frasa)."""
+    return _merge_mapping_file(_PONTIANAK_MELAYU_JSON_PATH, allow_phrases=True)
+
+
+@lru_cache(maxsize=1)
+def _pontianak_dialect_markers() -> FrozenSet[str]:
+    markers: set[str] = set(load_pontianak_melayu_map().keys())
+    if os.path.exists(_PONTIANAK_MELAYU_JSON_PATH):
+        try:
+            with open(_PONTIANAK_MELAYU_JSON_PATH, 'r', encoding='utf-8') as handle:
+                payload = json.load(handle)
+            for item in payload.get('markers') or []:
+                token = _basic_clean(str(item or ''))
+                if token and ' ' not in token:
+                    markers.add(token)
+        except Exception:
+            pass
+    return frozenset(markers)
+
+
+def pontianak_dialect_hits(text: str) -> int:
+    """Jumlah token khas Pontianak pada teks mentah (sebelum substitusi)."""
+    cleaned = _basic_clean(text)
+    if not cleaned:
+        return 0
+    tokens = set(cleaned.split())
+    return len(tokens & _pontianak_dialect_markers())
 
 
 @lru_cache(maxsize=1)
@@ -95,10 +147,11 @@ def load_slang_map() -> Dict[str, str]:
 def get_replacement_pairs() -> tuple:
     """
     Daftar (src, dest) untuk normalisasi, diurutkan panjang src menurun.
-    Domain canonical menang; slang mengisi sisanya.
+    Domain canonical menang atas Pontianak dan slang umum.
     """
     merged: Dict[str, str] = {}
     merged.update(load_slang_map())
+    merged.update(load_pontianak_melayu_map())
     for src, dest in DOMAIN_CANONICAL_REPLACEMENTS.items():
         merged[_basic_clean(src)] = _basic_clean(dest)
 

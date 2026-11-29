@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Export case RAGAS dari pipeline rekomendasi (Gemini-only, query eval pill).
+Export case RAGAS dari pipeline rekomendasi (Gemini-only): query pill atau free text.
 
   python scripts/eval/export_ragas_dataset.py --dry-run
   python scripts/eval/export_ragas_dataset.py --limit 18
@@ -97,21 +97,40 @@ def _ground_truth_from_query(query: Dict[str, Any]) -> str:
     return str((query.get("input") or {}).get("query_text") or query.get("id") or "")
 
 
-def _run_pipeline(pills: List[str], auth_user: Dict[str, Any]) -> Dict[str, Any]:
+def _run_pipeline(
+    pills: List[str],
+    auth_user: Dict[str, Any],
+    *,
+    query_text: str = "",
+) -> Dict[str, Any]:
     import app
 
     with app.app.test_request_context():
-        for kind, payload in app._recommendation_pipeline_events(pills, auth_user):
+        for kind, payload in app._recommendation_pipeline_events(
+            pills, auth_user, query_text=query_text
+        ):
             if kind == "result":
                 body, status = payload
                 return {"status": status, "body": body}
     return {"status": 500, "body": {"recommendations": []}}
 
 
-def export_case(query: Dict[str, Any], auth_user: Dict[str, Any]) -> Dict[str, Any]:
+def _pipeline_inputs_from_query(query: Dict[str, Any]) -> tuple[List[str], str]:
     inp = query.get("input") or {}
-    pills = list(inp.get("pills") or [])
-    result = _run_pipeline(pills, auth_user)
+    route = str(query.get("route") or "").strip().lower()
+    raw_text = (inp.get("query_text") or "").strip()
+    pills = [str(p).strip() for p in (inp.get("pills") or []) if str(p).strip()]
+
+    if route == "free_text" or (not pills and raw_text):
+        from free_text_intent import normalize_free_text_query
+
+        return [], normalize_free_text_query(raw_text)
+    return pills, ""
+
+
+def export_case(query: Dict[str, Any], auth_user: Dict[str, Any]) -> Dict[str, Any]:
+    pills, query_text = _pipeline_inputs_from_query(query)
+    result = _run_pipeline(pills, auth_user, query_text=query_text)
     body = result.get("body") or {}
     recs = body.get("recommendations") or []
     row: Dict[str, Any] = {

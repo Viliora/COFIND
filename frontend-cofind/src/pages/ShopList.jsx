@@ -20,10 +20,12 @@ import {
   loadLastRecommendationSession,
   saveLastRecommendationSession,
 } from '../utils/lastRecommendationSession';
+import { buildFeedbackPreferences } from '../constants/recommendationFeedback';
 import heroBgImage from '../assets/1R modern cafe 1.5.jpg';
+import LazyFadeIn from '../components/ui/LazyFadeIn';
+import PageLoadingShell from '../components/ui/PageLoadingShell';
 import { useAuth } from '../context/authContext';
 import { authService } from '../services/authService';
-import LatestReviewsAside from '../components/LatestReviewsAside';
 // API Configuration
 import { API_BASE } from '../config/apiBase.js';
 
@@ -87,7 +89,7 @@ function HorizontalCatalogScroller({ children, className = '' }) {
   return (
     <div
       ref={scrollerRef}
-      className={`flex gap-4 overflow-x-auto pb-4 snap-x snap-proximity ${className}`}
+      className={`slide-scroll-hover flex gap-4 overflow-x-auto pb-4 snap-x snap-proximity ${className}`}
     >
       {children}
     </div>
@@ -216,48 +218,48 @@ export default function ShopList() {
   }, []);
 
   useEffect(() => {
+    if (authLoading) {
+      return undefined;
+    }
+    if (hasLoadedRef.current) {
+      return undefined;
+    }
+
     let isMounted = true;
+    const controller = new AbortController();
+    let timedOut = false;
+
     const timeoutId = setTimeout(() => {
-      if (isMounted && !hasLoadedRef.current) {
-        console.error('[ShopList] ❌ Timeout after 10 seconds - Backend is not responding');
-        if (isMounted) {
-          setCoffeeShops([]);
-          setIsLoading(false);
-          setError('⚠️ Backend server is not responding. Please check your connection.');
-          hasLoadedRef.current = true;
-        }
+      if (!isMounted || hasLoadedRef.current) {
+        return;
       }
-    }, 10000); // 10 second timeout
+      timedOut = true;
+      controller.abort();
+    }, 45000);
 
     const loadShops = async () => {
       try {
         setError(null);
-        
-        if (authLoading) {
-          console.log('[ShopList] Waiting for auth to complete...');
-          return;
-        }
-        
-        if (hasLoadedRef.current) {
-          console.log('[ShopList] Already loaded, skipping');
-          return;
-        }
-        
         console.log('[ShopList] Loading coffee shops from backend API...');
-        
+
         const response = await fetch(`${API_BASE}/api/coffeeshops`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-          }
+          },
+          signal: controller.signal,
         });
-        
+
         if (!response.ok) {
           throw new Error(`API error: ${response.status}`);
         }
-        
+
         const result = await response.json();
-        
+
+        if (!isMounted) {
+          return;
+        }
+
         if (result.status === 'success' && result.data) {
           console.log('[ShopList] ✅ Loaded from backend:', result.data.length, 'shops');
           ensureCoffeeShopImageMap(result.data);
@@ -272,16 +274,27 @@ export default function ShopList() {
         } else {
           throw new Error(result.message || 'Failed to load shops');
         }
-        
       } catch (err) {
-        console.error('[ShopList] Error loading data:', err);
-        if (isMounted) {
-          setError(err.message || 'Failed to load coffee shops');
-          setCoffeeShops([]);
-          setCatalogStats(null);
-          setIsLoading(false);
-          hasLoadedRef.current = true;
+        if (!isMounted) {
+          return;
         }
+        if (err?.name === 'AbortError') {
+          if (timedOut && !hasLoadedRef.current) {
+            console.error('[ShopList] ❌ Timeout — backend tidak merespons');
+            setError('Server tidak merespons. Pastikan Flask jalan, lalu coba lagi.');
+            setCoffeeShops([]);
+            setCatalogStats(null);
+            setIsLoading(false);
+            hasLoadedRef.current = true;
+          }
+          return;
+        }
+        console.error('[ShopList] Error loading data:', err);
+        setError(err.message || 'Failed to load coffee shops');
+        setCoffeeShops([]);
+        setCatalogStats(null);
+        setIsLoading(false);
+        hasLoadedRef.current = true;
       }
     };
 
@@ -290,6 +303,7 @@ export default function ShopList() {
     return () => {
       isMounted = false;
       clearTimeout(timeoutId);
+      controller.abort();
     };
   }, [authLoading]);
 
@@ -320,32 +334,6 @@ export default function ShopList() {
       .sort((a, b) => b.featuredScore - a.featuredScore)
       .slice(0, 5);
   }, [coffeeShops]);
-
-  // Hidden gem: rating Google ≥ 4.4, total ulasan Google di bawah 100
-  const newestShops = useMemo(() => {
-    if (coffeeShops.length === 0) return [];
-    
-    return coffeeShops
-      .filter(
-        (shop) => getGoogleRating(shop) >= 4.4 && getGoogleReviewCount(shop) < 100
-      )
-      .sort((a, b) => {
-        // Sort berdasarkan rating Google tertinggi, lalu review paling sedikit (hidden gem)
-        const ratingA = getGoogleRating(a);
-        const ratingB = getGoogleRating(b);
-        const reviewsA = getGoogleReviewCount(a);
-        const reviewsB = getGoogleReviewCount(b);
-        
-        // Jika rating berbeda, urutkan berdasarkan rating tertinggi
-        if (ratingB !== ratingA) {
-          return ratingB - ratingA;
-        }
-        // Jika rating sama, urutkan berdasarkan review paling sedikit
-        return reviewsA - reviewsB;
-      })
-      .slice(0, 5);
-  }, [coffeeShops]);
-
 
   // Dapatkan Top Rated Coffee Shops (rating 4.5-5.0)
   const topRatedShops = useMemo(() => {
@@ -651,6 +639,16 @@ export default function ShopList() {
     }
   };
 
+  const recommendationFeedbackPreferences = useMemo(
+    () =>
+      buildFeedbackPreferences(
+        confirmedPills,
+        confirmedAttributes,
+        confirmedSearchKeyword,
+      ),
+    [confirmedPills, confirmedAttributes, confirmedSearchKeyword],
+  );
+
   // Peta shop berdasarkan place_id / nama (untuk modal rekomendasi)
   const shopsByKey = useMemo(() => {
     const map = {};
@@ -760,19 +758,7 @@ export default function ShopList() {
   }, [featuredShops, isLoading]); // featuredShops sudah di-memoize, aman digunakan sebagai dependency
 
   if (isLoading && coffeeShops.length === 0) {
-    return (
-      <div className="text-center p-8 sm:p-12 md:p-16">
-        <h1 className="text-xl sm:text-2xl md:text-3xl text-cofind-primary font-semibold px-4">Loading Coffee Shops in Pontianak...</h1>
-        <div className="mt-4 flex justify-center">
-          <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-cofind-primary"></div>
-        </div>
-        {import.meta.env.DEV && (
-          <p className="mt-4 text-sm text-gray-500">
-            💡 Development mode: Data fetched fresh from Supabase (caching disabled)
-          </p>
-        )}
-      </div>
-    );
+    return <PageLoadingShell variant="home" />;
   }
 
   return (
@@ -793,15 +779,17 @@ export default function ShopList() {
 
       {/* Hero Swiper - Auto-playing carousel */}
       {!error && !isLoading && coffeeShops.length > 0 && (
-        <HeroSwiper coffeeShops={coffeeShopsByGoogleOrder} />
+        <LazyFadeIn eager>
+          <HeroSwiper coffeeShops={coffeeShopsByGoogleOrder} />
+        </LazyFadeIn>
       )}
 
       <main className="w-full py-4 sm:py-6 md:py-8 px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-6 lg:gap-8 items-start">
-        <div className="min-w-0"> 
+        <div className="min-w-0 w-full max-w-full">
         {/* Statistics Cards - sesuai data yang tampil di aplikasi (filteredShops) */}
         {!error && !isLoading && coffeeShops.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+          <LazyFadeIn className="mb-6 sm:mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             <div className="rounded-panel border border-cofind-primary/30 bg-cofind-primary p-4 sm:p-5 text-cofind-on-primary shadow-cofind-md">
               <div className="text-2xl sm:text-3xl font-bold font-display mb-1">{stats.total}</div>
               <div className="text-xs sm:text-sm opacity-90">Coffee Shops</div>
@@ -828,11 +816,13 @@ export default function ShopList() {
               <div className="text-xs mt-1 opacity-75">dari pengguna · database</div>
             </div>
           </div>
+          </LazyFadeIn>
         )}
 
         {/* Konteks aktivitas (pill) + kata kunci — rekomendasi butuh login */}
         {!error && !isLoading && coffeeShops.length > 0 && (
-          <div className="mb-6 sm:mb-8">
+          <LazyFadeIn className="mb-6 sm:mb-8">
+          <div>
             <div className="mb-3">
               <h3 className="text-sm sm:text-base font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 Sesuaikan preferensi anda:
@@ -996,10 +986,12 @@ export default function ShopList() {
               </div>
             )}
           </div>
+          </LazyFadeIn>
         )}
 
         {/* Featured Coffee Shops */}
         {!error && !isLoading && featuredShops.length > 0 && (
+          <LazyFadeIn className="mb-8 sm:mb-10">
           <div className="mb-8 sm:mb-10">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
@@ -1029,11 +1021,13 @@ export default function ShopList() {
               </HorizontalCatalogScroller>
             </div>
           </div>
+          </LazyFadeIn>
         )}
 
         {/* Modern Hero Banner with Background Image - Dipindahkan ke antara Featured dan Terbaru */}
         {!error && !isLoading && coffeeShops.length > 0 && (
-          <div className="relative h-48 sm:h-56 md:h-64 flex items-center justify-center mb-6 sm:mb-8 overflow-hidden w-full">
+          <LazyFadeIn className="mb-6 sm:mb-8">
+          <div className="relative h-48 sm:h-56 md:h-64 flex items-center justify-center overflow-hidden w-full">
             {/* Background Image with Overlay */}
             <div 
               className="absolute inset-0 bg-cover bg-center"
@@ -1066,10 +1060,12 @@ export default function ShopList() {
             {/* Bottom Gradient Fade */}
             <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-cofind-background to-transparent"></div>
           </div>
+          </LazyFadeIn>
         )}
 
         {/* Top Rated Coffee Shops (4.5-5.0) */}
         {!error && !isLoading && topRatedShops.length > 0 && (
+          <LazyFadeIn className="mb-8 sm:mb-10">
           <div className="mb-8 sm:mb-10">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
@@ -1096,40 +1092,12 @@ export default function ShopList() {
               </HorizontalCatalogScroller>
             </div>
           </div>
-        )}
-
-        {/* Newest Coffee Shops */}
-        {!error && !isLoading && newestShops.length > 0 && (
-          <div className="mb-8 sm:mb-10">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                <span className="text-2xl">💎</span>
-                Hidden Gem Coffee Shops
-              </h2>
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            Coffee shop Hidden Gem (rating tinggi dengan sedikit review)
-            </p>
-            
-            <div className="relative min-w-0">
-              <HorizontalCatalogScroller>
-                {newestShops.map((shop) => (
-                  <div
-                    key={shop.place_id}
-                    className={`${SHOP_CAROUSEL_ITEM_CLASS} hover:shadow-2xl transition duration-300 group`}
-                  >
-                    <div className="relative">
-                      <CoffeeShopCard shop={shop} />
-                    </div>
-                  </div>
-                ))}
-              </HorizontalCatalogScroller>
-            </div>
-          </div>
+          </LazyFadeIn>
         )}
 
         {/* Recently Viewed Coffee Shops - Tampilkan di atas All Coffee Shops */}
         {!error && !isLoading && recentlyViewedShops.length > 0 && (
+          <LazyFadeIn className="mb-8 sm:mb-10">
           <div className="mb-8 sm:mb-10">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
@@ -1149,10 +1117,12 @@ export default function ShopList() {
               ))}
             </div>
           </div>
+          </LazyFadeIn>
         )}
 
         {/* Peta Leaflet + lokasi — di atas All Coffee Shops */}
         {!error && !isLoading && coffeeShops.length > 0 && (
+          <LazyFadeIn className="mb-8" defer placeholderClassName="min-h-[24rem]">
           <CoffeeShopMap
             coffeeShops={coffeeShops}
             userLocation={userLocation}
@@ -1163,9 +1133,11 @@ export default function ShopList() {
             getCurrentLocation={getCurrentLocation}
             shopsInRadius={shopsInRadius}
           />
+          </LazyFadeIn>
         )}
 
-        <div className="flex items-center justify-between mb-4 sm:mb-6 flex-wrap gap-2">
+        <LazyFadeIn className="mb-4 sm:mb-6">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-200 border-b pb-2 flex-1">
             All Coffee Shops ({filteredShops.length})
           </h2>
@@ -1177,6 +1149,7 @@ export default function ShopList() {
             )}
           </div>
         </div>
+        </LazyFadeIn>
 
         {error && (
           <div className="bg-red-50 dark:bg-red-900/20 border-l-4 border-red-400 p-4 mb-6">
@@ -1213,13 +1186,15 @@ export default function ShopList() {
         {!error && filteredShops.length > 0 && (
           <>
             <div className={SHOP_CATALOG_GRID_CLASS}>
-              {catalogShopsVisible.map((shop) => (
-                <div
+              {catalogShopsVisible.map((shop, index) => (
+                <LazyFadeIn
                   key={shop.place_id}
-                  className="block hover:shadow-2xl transition duration-300"
+                  staggerMs={Math.min(index * 55, 330)}
                 >
-                  <CoffeeShopCard shop={shop} />
-                </div>
+                  <div className="block hover:shadow-2xl transition duration-300">
+                    <CoffeeShopCard shop={shop} />
+                  </div>
+                </LazyFadeIn>
               ))}
             </div>
             {catalogVisibleCount < filteredShops.length && (
@@ -1252,9 +1227,6 @@ export default function ShopList() {
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Check if the backend is returning data correctly.</p>
           </div>
         )}
-        
-        </div>
-        <LatestReviewsAside className="lg:sticky lg:top-24" />
         </div>
       </main>
 
@@ -1411,7 +1383,6 @@ export default function ShopList() {
         isOpen={showRecommendationModal}
         onClose={() => setShowRecommendationModal(false)}
         recommendations={llmRecommendations}
-        otherOptions={llmOtherOptions}
         shopsByKey={shopsByKey}
         confirmedPills={confirmedPills}
         confirmedAttributes={confirmedAttributes}
@@ -1419,6 +1390,8 @@ export default function ShopList() {
         userLocation={userLocation}
         totalDurationSeconds={recommendationTotalSeconds}
         responseNotice={recommendationResponseNotice}
+        feedbackPreferences={recommendationFeedbackPreferences}
+        canSubmitFeedback={Boolean(user?.id)}
       />
     </div>
   );

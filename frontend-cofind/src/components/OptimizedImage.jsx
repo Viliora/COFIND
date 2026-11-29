@@ -28,7 +28,7 @@ const OptimizedImage = ({
     const svg = `
       <svg width="800" height="400" xmlns="http://www.w3.org/2000/svg">
         <rect width="800" height="400" fill="${fallbackColor}"/>
-        <text x="50%" y="50%" font-family="Arial, sans-serif" font-size="48" fill="#FFFFFF" text-anchor="middle" dy=".3em">☕</text>
+        <text x="50%" y="50%" font-family="Georgia, serif" font-size="32" fill="#faf6f0" text-anchor="middle" dy=".3em" opacity="0.6">Cofind</text>
       </svg>
     `.trim();
     return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
@@ -96,11 +96,7 @@ const OptimizedImage = ({
     <div className="relative w-full h-full overflow-hidden" ref={imgRef}>
       {/* Skeleton Loading State */}
       {imageState === 'loading' && (
-        <div className="absolute inset-0 animate-pulse bg-cofind-paper">
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-4xl opacity-30">☕</div>
-          </div>
-        </div>
+        <div className="absolute inset-0 skeleton-shimmer" aria-hidden />
       )}
 
       {/* Actual Image */}
@@ -108,9 +104,9 @@ const OptimizedImage = ({
         <img
           src={imageSrc}
           alt={alt}
-          className={`${className} ${
-            imageState === 'loaded' ? 'opacity-100' : 'opacity-0'
-          } transition-opacity duration-500 ease-in-out`}
+          className={`${className} lazy-image-fade ${
+            imageState === 'loaded' ? 'lazy-image-fade--ready' : ''
+          }`}
           style={{
             ...style,
             ...(isHero ? {
@@ -133,12 +129,6 @@ const OptimizedImage = ({
         />
       )}
 
-      {/* Loading Spinner Overlay (opsional) */}
-      {imageState === 'loading' && imageSrc && (
-        <div className="absolute inset-0 flex items-center justify-center bg-cofind-paper">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-cofind-rule border-t-cofind-primary" />
-        </div>
-      )}
     </div>
   );
 };

@@ -580,25 +580,6 @@
       "discovery_query": "coffee shop Pontianak"
     },
     {
-      "place_id": "ChIJ81gXuG9ZHS4RSapv9vDcC4w",
-      "name": "NUTRICULA COFFEE",
-      "address": "X84J+VC6, Jl. Moh. Sohor No.3, Akcaya, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78113, Indonesia",
-      "latitude": -0.0428091,
-      "longitude": 109.3310384,
-      "types": [
-        "cafe",
-        "establishment",
-        "food",
-        "point_of_interest",
-        "store"
-      ],
-      "rating": 4.8,
-      "total_reviews": 119,
-      "business_status": "OPERATIONAL",
-      "source": "text_search",
-      "discovery_query": "coffee shop Pontianak"
-    },
-    {
       "place_id": "ChIJsRvRUgBZHS4RH4POl5N1OyQ",
       "name": "Point Coffe H. Rais A Rahman",
       "address": "Jl. H. Rais A. Rachman Gg. Bersama 3 No.Samping, Sungai Jawi Dalam, Kec. Pontianak Bar., Kota Pontianak, Kalimantan Barat 78244, Indonesia",

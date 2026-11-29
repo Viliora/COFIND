@@ -115,11 +115,11 @@ const HeroSwiper = ({ coffeeShops }) => {
                   <div className="max-w-4xl">
                     {/* Badge */}
                     <div className="flex items-center gap-3 mb-4">
-                      <span className="inline-flex items-center px-3 py-1 bg-cofind-surface/95 text-cofind-ink rounded-control text-sm font-semibold">
+                      <span className="inline-flex items-center px-3 py-1 rounded-control text-sm font-semibold text-white border border-white/40 bg-white/10 backdrop-blur-sm">
                         {shop.rating} ★
                       </span>
                       {shop.user_ratings_total > 0 && (
-                        <span className="inline-flex items-center px-3 py-1 bg-cofind-surface/90 text-cofind-ink rounded-control text-sm">
+                        <span className="inline-flex items-center px-3 py-1 rounded-control text-sm text-white border border-white/40 bg-white/10 backdrop-blur-sm">
                           {shop.user_ratings_total} reviews
                         </span>
                       )}
@@ -189,6 +189,27 @@ const HeroSwiper = ({ coffeeShops }) => {
           -webkit-transform: translateZ(0) scale(1.05);
         }
 
+        /* Nav & pagination transparan sampai kursor di area hero */
+        .hero-swiper-container .swiper-button-next,
+        .hero-swiper-container .swiper-button-prev {
+          opacity: 0;
+          transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .hero-swiper-container:hover .swiper-button-next,
+        .hero-swiper-container:hover .swiper-button-prev,
+        .hero-swiper-container:focus-within .swiper-button-next,
+        .hero-swiper-container:focus-within .swiper-button-prev {
+          opacity: 1;
+        }
+        .hero-swiper-container .swiper-pagination {
+          opacity: 0.35;
+          transition: opacity 0.2s ease;
+        }
+        .hero-swiper-container:hover .swiper-pagination,
+        .hero-swiper-container:focus-within .swiper-pagination {
+          opacity: 1;
+        }
+
         /* Custom Navigation Buttons */
         .hero-swiper .swiper-button-next,
         .hero-swiper .swiper-button-prev {
@@ -199,7 +220,7 @@ const HeroSwiper = ({ coffeeShops }) => {
           width: 50px;
           height: 50px;
           border-radius: 0;
-          transition: all 0.3s;
+          transition: opacity 0.2s ease, transform 0.2s ease;
         }
 
         .hero-swiper .swiper-button-next {
@@ -209,8 +230,7 @@ const HeroSwiper = ({ coffeeShops }) => {
         .hero-swiper .swiper-button-next:hover,
         .hero-swiper .swiper-button-prev:hover {
           background: transparent;
-          transform: scale(1.1);
-          opacity: 0.8;
+          transform: scale(1.08);
         }
 
         .hero-swiper .swiper-button-next::after,

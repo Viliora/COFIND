@@ -75,7 +75,8 @@ def apply_clause_triage(
         ambiguous.append(clause)
 
     cross_scores: Dict[str, float] = {}
-    if ambiguous and cross_encoder_enabled():
+    triage_ce = _env_flag('COFIND_CLAUSE_TRIAGE_CE', False)
+    if ambiguous and triage_ce and cross_encoder_enabled():
         scores = score_pairs(preference_line, ambiguous)
         if scores and len(scores) == len(ambiguous):
             cross_scores = dict(zip(ambiguous, scores))

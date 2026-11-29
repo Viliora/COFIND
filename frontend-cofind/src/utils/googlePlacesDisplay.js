@@ -345,6 +345,29 @@ export function displayTypes(snapshot) {
  * Satu sumber metadata toko: utamakan google_places_snapshot (fetch terbaru),
  * fallback ke kolom coffee_shops jika snapshot kosong.
  */
+/**
+ * Timpa rating Google dengan agregat reviews.rating di DB (sumber sama dengan rating-summary).
+ */
+export function mergePlacesMetaWithReviewSummary(meta, reviewSummary) {
+  if (!meta) return null;
+  const out = { ...meta };
+  if (!reviewSummary) {
+    return out;
+  }
+  const total = Number(reviewSummary.review_star_total ?? 0);
+  const avg = reviewSummary.average_rating;
+  if (total > 0 && avg != null && !Number.isNaN(Number(avg))) {
+    out.rating = Number(avg);
+    out.userRatingsTotal = total;
+    out.ratingsFromReviews = true;
+  } else if (total === 0) {
+    out.rating = null;
+    out.userRatingsTotal = 0;
+    out.ratingsFromReviews = true;
+  }
+  return out;
+}
+
 export function resolveShopPlacesMeta(detail, googleSnapshot) {
   const snap = googleSnapshot || {};
   const agg = snap.aggregates || {};

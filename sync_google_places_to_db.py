@@ -43,7 +43,6 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.from_staging:
-        import json
         from pathlib import Path
 
         from google_places_sync import sync_shops_by_place_ids

@@ -4,7 +4,10 @@ import {
   CONTEXT_PILL_THEMES,
   CONTEXT_PILL_THEME_DEFAULT,
   FACILITY_ATTRIBUTE_GROUPS,
+  FACILITY_ATTRIBUTE_OPTIONS,
 } from '../constants/reviewPills';
+import FacilityTagCarousel from './FacilityTagCarousel';
+import FacilitySelectedStrip from './FacilitySelectedStrip';
 
 /** Sinkron recommendation/request_prefs.py _MAX_ATTRIBUTE_PILLS */
 export const MAX_FACILITY_ATTRIBUTES = 3;
@@ -49,11 +52,11 @@ export default function PreferencePillPicker({
   };
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-gray-50/80 p-3 sm:p-4 dark:border-zinc-700 dark:bg-zinc-900/40">
+    <div className="rounded-panel border border-cofind-rule bg-cofind-surface p-3 sm:p-4 shadow-cofind-sm">
       <div
         role="tablist"
         aria-label="Preferensi pill"
-        className="mb-3 flex gap-1 rounded-full bg-white p-1 shadow-sm dark:bg-zinc-800"
+        className="mb-4 grid grid-cols-2 gap-px rounded-panel border border-cofind-rule bg-cofind-rule p-px"
       >
         {TABS.map((tab) => {
           const count = tab.id === 'activity' ? activityCount : facilityCount;
@@ -63,36 +66,51 @@ export default function PreferencePillPicker({
               key={tab.id}
               type="button"
               role="tab"
+              id={`tab-${tab.id}`}
               aria-selected={selected}
+              aria-controls={`panel-${tab.id}`}
               disabled={disabled}
               onClick={() => setActiveTab(tab.id)}
-              className={`
-                flex-1 rounded-full px-3 py-2 text-xs sm:text-sm font-semibold transition-colors
-                disabled:opacity-50 disabled:cursor-not-allowed
-                ${
-                  selected
-                    ? 'bg-cofind-primary text-cofind-on-primary shadow-cofind-sm'
-                    : 'text-cofind-muted hover:bg-cofind-paper'
-                }
-              `}
+              className={[
+                'min-h-[2.75rem] rounded-[calc(var(--cofind-radius-panel)-1px)] px-3 py-2 text-sm font-semibold transition-colors',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cofind-secondary',
+                'disabled:cursor-not-allowed disabled:opacity-50',
+                selected
+                  ? 'bg-cofind-surface text-cofind-ink shadow-cofind-sm'
+                  : 'bg-cofind-paper text-cofind-muted hover:text-cofind-ink',
+              ].join(' ')}
             >
-              {tab.label}
-              {count > 0 ? (
-                <span className="ml-1.5 inline-flex min-w-[1.25rem] justify-center rounded-full bg-white/25 px-1 text-[10px] font-bold">
-                  {count}
-                </span>
-              ) : null}
+              <span className="inline-flex items-center justify-center gap-1.5">
+                {tab.label}
+                {count > 0 ? (
+                  <span
+                    className={[
+                      'inline-flex min-w-[1.25rem] justify-center rounded-control px-1 text-[11px] font-bold tabular-nums',
+                      selected
+                        ? 'bg-cofind-primary text-cofind-on-primary'
+                        : 'bg-cofind-rule text-cofind-ink',
+                    ].join(' ')}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+              </span>
             </button>
           );
         })}
       </div>
 
       {activeTab === 'activity' && (
-        <div role="tabpanel" aria-labelledby="tab-activity" className="space-y-2">
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+        <div
+          role="tabpanel"
+          id="panel-activity"
+          aria-labelledby="tab-activity"
+          className="space-y-3"
+        >
+          <p className="text-sm text-cofind-muted">
             Pilih satu aktivitas (opsional jika Anda hanya butuh fasilitas).
           </p>
-          <div className="flex flex-wrap gap-2 sm:gap-3">
+          <div className="flex flex-wrap gap-2">
             {CONTEXT_PILL_OPTIONS.map((field) => {
               const isSelected = selectedActivities.includes(field.value);
               const theme = CONTEXT_PILL_THEMES[field.value] || CONTEXT_PILL_THEME_DEFAULT;
@@ -102,20 +120,15 @@ export default function PreferencePillPicker({
                   type="button"
                   disabled={disabled}
                   onClick={() => toggleActivity(field.value)}
-                  className={`
-                    px-3 sm:px-4 py-2 rounded-full text-sm font-semibold
-                    transition-shadow duration-200 ease-out
-                    focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary
-                    disabled:opacity-50 disabled:cursor-not-allowed
-                    ${isSelected ? theme.selected : theme.idle}
-                  `}
+                  className={[
+                    'min-h-[2.75rem] rounded-control px-3 py-2 text-sm font-semibold sm:px-4',
+                    'transition-colors duration-200 ease-out',
+                    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cofind-secondary',
+                    'disabled:cursor-not-allowed disabled:opacity-50',
+                    isSelected ? theme.selected : theme.idle,
+                  ].join(' ')}
                 >
                   {field.label}
-                  {isSelected && (
-                    <span className="ml-1.5 text-xs opacity-95" aria-hidden>
-                      ✓
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -126,8 +139,8 @@ export default function PreferencePillPicker({
             );
             if (!selectedActivity?.desc) return null;
             return (
-              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
-                💡 <span className="font-semibold">{selectedActivity.label}:</span>{' '}
+              <p className="rounded-control border border-cofind-rule bg-cofind-paper px-3 py-2 text-sm text-cofind-ink">
+                <span className="font-semibold">{selectedActivity.label}:</span>{' '}
                 {selectedActivity.desc}
               </p>
             );
@@ -136,67 +149,60 @@ export default function PreferencePillPicker({
       )}
 
       {activeTab === 'facility' && (
-        <div role="tabpanel" aria-labelledby="tab-facility" className="space-y-3">
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Pilih fasilitas yang Anda butuhkan (maks. {maxFacilities}, tanpa wajib pilih aktivitas).
-          </p>
-          {facilityLimitReached && (
-            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-              Batas {maxFacilities} fasilitas — hapus satu untuk menukar.
+        <div
+          role="tabpanel"
+          id="panel-facility"
+          aria-labelledby="tab-facility"
+          className="space-y-4"
+        >
+          <div className="space-y-1">
+            <p className="text-sm text-cofind-muted">
+              Pilih hingga {maxFacilities} atribut fasilitas. Aktivitas tidak wajib.
             </p>
-          )}
-          {FACILITY_ATTRIBUTE_GROUPS.map((group) => (
-            <fieldset key={group.id}>
-              <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                {group.label}
-              </legend>
-              <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                {group.options.map((option) => {
-                  const checked = selectedFacilities.includes(option.value);
-                  const blocked = !checked && facilityLimitReached;
-                  return (
-                    <label
-                      key={option.value}
-                      className={`
-                        flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm select-none transition-colors
-                        ${disabled || blocked ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
-                        ${
-                          checked
-                            ? 'bg-cofind-paper font-medium text-cofind-ink border border-cofind-rule'
-                            : 'text-cofind-ink hover:bg-cofind-paper'
-                        }
-                      `}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={disabled || blocked}
-                        onChange={() => toggleFacility(option.value)}
-                        className="h-4 w-4 rounded border-cofind-rule text-cofind-primary focus:ring-cofind-secondary"
-                      />
-                      <span aria-hidden>{option.icon}</span>
-                      <span>{option.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ))}
-          <div className="flex items-center justify-between border-t border-gray-200 pt-2 dark:border-zinc-700">
-            <span className="text-xs text-gray-500 dark:text-gray-400">
-              {facilityCount > 0
-                ? `${facilityCount}/${maxFacilities} fasilitas dipilih`
-                : 'Belum ada fasilitas dipilih'}
-            </span>
-            <button
-              type="button"
-              disabled={disabled || facilityCount === 0}
-              onClick={() => onFacilitiesChange([])}
-              className="rounded-full px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-zinc-800"
-            >
-              Reset fasilitas
-            </button>
+            {facilityLimitReached && (
+              <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+                Batas {maxFacilities} tercapai — lepas satu pilihan untuk mengganti.
+              </p>
+            )}
           </div>
+
+          <FacilitySelectedStrip
+            selectedValues={selectedFacilities}
+            maxSelected={maxFacilities}
+            disabled={disabled}
+            onRemove={toggleFacility}
+            onClear={() => onFacilitiesChange([])}
+          />
+
+          <div className="space-y-4">
+            {FACILITY_ATTRIBUTE_GROUPS.map((group) => (
+              <FacilityTagCarousel
+                key={group.id}
+                groupId={group.id}
+                groupLabel={group.label}
+                options={group.options}
+                selectedValues={selectedFacilities}
+                onToggle={toggleFacility}
+                disabled={disabled}
+                limitReached={facilityLimitReached}
+              />
+            ))}
+          </div>
+
+          {selectedFacilities.length > 0 && (
+            <div className="space-y-2 rounded-panel border border-cofind-rule bg-cofind-paper px-3 py-2.5">
+              <p className="text-xs font-semibold text-cofind-muted">Catatan pilihan</p>
+              {selectedFacilities.map((value) => {
+                const opt = FACILITY_ATTRIBUTE_OPTIONS.find((o) => o.value === value);
+                if (!opt?.desc) return null;
+                return (
+                  <p key={value} className="text-sm text-cofind-ink">
+                    <span className="font-semibold">{opt.label}:</span> {opt.desc}
+                  </p>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

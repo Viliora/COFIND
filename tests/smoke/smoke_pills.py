@@ -29,11 +29,11 @@ print('pill konteks lapis 1:', sorted(context_values))
 
 payload = {
     'preferences': ['belajar', 'wifi_kencang', 'pill_ngawur'],
-    'attributes': ['musholla', 'ruangan_ac', 'musholla'],
+    'attributes': ['musholla', 'ruangan_dingin', 'musholla'],
 }
 with app.app.test_request_context(json=payload):
-    combined = app._read_recommendation_preferences()
-print('prefs gabungan:', combined)
+    combined, query_text = app._read_recommendation_preferences()
+print('prefs gabungan:', combined, 'query:', repr(query_text))
 print('valid di PILL_MAPPING:', [p for p in combined if p in app.PILL_MAPPING])
 print('seed keywords (12):', app._seed_search_keywords(['belajar', 'wifi_kencang', 'musholla'])[:12])
 print('frasa acuan wifi   :', app._semantic_reference_terms(['wifi_kencang'])[:8])

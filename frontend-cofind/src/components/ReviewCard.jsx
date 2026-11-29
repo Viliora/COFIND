@@ -31,7 +31,16 @@ function numericRatingToVoteKey(rating) {
 const REVIEWER_NAME_CLASS =
   'font-bold text-gray-900 dark:text-white truncate block transition-colors';
 
-const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyword = '' }) => {
+const ReviewCard = ({
+  review,
+  placeId,
+  onDelete,
+  onDeleteFailed,
+  onUpdate,
+  onLike,
+  highlightKeyword = '',
+  compact = false,
+}) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -48,6 +57,8 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
   const [likeCount, setLikeCount] = useState(review.like_count ?? 0);
   const [userHasLiked, setUserHasLiked] = useState(review.user_has_liked ?? false);
   const [likeLoading, setLikeLoading] = useState(false);
+  const [likeError, setLikeError] = useState('');
+  const likeInFlightRef = useRef(false);
   const editTextareaRef = useRef(null);
 
   React.useEffect(() => {
@@ -172,10 +183,21 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
       return;
     }
     
-    setLoading(true);
     setEditError('');
     setSuccess('');
 
+    const previousText = review.text;
+    const previousRating = review.rating;
+    const optimisticReview = {
+      ...review,
+      text: editText.trim(),
+      rating: editRating,
+    };
+
+    setIsEditing(false);
+    if (onUpdate) onUpdate(optimisticReview);
+
+    setLoading(true);
     try {
       console.log('[ReviewCard] Updating review:', review.id);
       
@@ -191,6 +213,10 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
 
       const payload = await response.json();
       if (!response.ok || payload.status !== 'success') {
+        if (onUpdate) {
+          onUpdate({ ...review, text: previousText, rating: previousRating });
+        }
+        setIsEditing(true);
         setEditError('Gagal menyimpan perubahan: ' + (payload.message || 'Unknown error'));
         setLoading(false);
         return;
@@ -205,7 +231,6 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
 
       console.log('[ReviewCard] ✅ Review updated successfully:', updatedReview.id);
       
-      setIsEditing(false);
       setSuccess('Review berhasil diperbarui!');
       
       // Callback to parent dengan data lengkap
@@ -227,6 +252,10 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
       
     } catch (err) {
       console.error('[ReviewCard] ❌ Exception updating review:', err);
+      if (onUpdate) {
+        onUpdate({ ...review, text: previousText, rating: previousRating });
+      }
+      setIsEditing(true);
       setEditError('Gagal menyimpan perubahan: ' + (err.message || 'Unknown error'));
     } finally {
       setLoading(false);
@@ -242,11 +271,11 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
       return;
     }
     
-    setLoading(true);
+    if (onDelete) onDelete(review.id);
 
     try {
       console.log('[ReviewCard] Deleting review:', review.id);
-      
+
       const response = await fetch(`${API_BASE}/api/reviews/${review.id}`, {
         method: 'DELETE',
         headers: authService.getAuthHeaders({ 'Content-Type': 'application/json' }),
@@ -255,28 +284,16 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
 
       const payload = await response.json();
       if (!response.ok || payload.status !== 'success') {
+        onDeleteFailed?.(review.id);
         alert('Gagal menghapus review: ' + (payload.message || 'Unknown error'));
-        setLoading(false);
         return;
       }
 
       console.log('[ReviewCard] ✅ Review deleted successfully');
-      
-      // Callback to parent - PASTIKAN dipanggil
-      if (onDelete) {
-        try {
-          onDelete(review.id);
-          console.log('[ReviewCard] ✅ onDelete callback executed');
-        } catch (callbackError) {
-          console.error('[ReviewCard] Error in onDelete callback:', callbackError);
-        }
-      }
-      
     } catch (err) {
       console.error('[ReviewCard] ❌ Delete exception:', err);
+      onDeleteFailed?.(review.id);
       alert('Terjadi kesalahan saat menghapus review: ' + (err.message || 'Unknown error'));
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -322,7 +339,19 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
   };
 
   const handleLikeClick = async () => {
-    if (!user?.id || isOwner || likeLoading) return;
+    if (!user?.id || isOwner || likeInFlightRef.current) return;
+
+    const prevLiked = userHasLiked;
+    const prevCount = likeCount;
+    const nextLiked = !prevLiked;
+    const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
+
+    setLikeError('');
+    setUserHasLiked(nextLiked);
+    setLikeCount(nextCount);
+    if (onLike) onLike(review.id, { like_count: nextCount, user_has_liked: nextLiked });
+
+    likeInFlightRef.current = true;
     setLikeLoading(true);
     try {
       const response = await fetch(`${API_BASE}/api/reviews/${review.id}/like`, {
@@ -335,10 +364,19 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
         setLikeCount(data.like_count);
         setUserHasLiked(data.liked);
         if (onLike) onLike(review.id, { like_count: data.like_count, user_has_liked: data.liked });
+      } else {
+        setUserHasLiked(prevLiked);
+        setLikeCount(prevCount);
+        if (onLike) onLike(review.id, { like_count: prevCount, user_has_liked: prevLiked });
+        setLikeError('Gagal memperbarui like. Coba lagi.');
       }
     } catch {
-      // ignore
+      setUserHasLiked(prevLiked);
+      setLikeCount(prevCount);
+      if (onLike) onLike(review.id, { like_count: prevCount, user_has_liked: prevLiked });
+      setLikeError('Gagal memperbarui like. Coba lagi.');
     } finally {
+      likeInFlightRef.current = false;
       setLikeLoading(false);
     }
   };
@@ -410,7 +448,14 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
   // Klik kartu review (oleh pemilik ataupun user lain) langsung membuka detail shop
   // dan auto-scroll ke review yang bersangkutan.
   const effectivePlaceId = placeId || review.place_id || review.placeId || '';
-  const canOpenShop = Boolean(effectivePlaceId) && Boolean(review.id) && !isEditing && !menuOpen && !showReportConfirm;
+  const isPendingReview = Boolean(review._pending) || String(review.id).startsWith('optimistic-');
+  const canOpenShop =
+    Boolean(effectivePlaceId)
+    && Boolean(review.id)
+    && !isPendingReview
+    && !isEditing
+    && !menuOpen
+    && !showReportConfirm;
 
   const handleCardClick = (e) => {
     if (!canOpenShop) return;
@@ -421,8 +466,16 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
   return (
     <div
       onClick={handleCardClick}
-      className={`bg-white dark:bg-zinc-800 rounded-xl border border-gray-200 dark:border-zinc-700 p-4 sm:p-5 relative ${
-        canOpenShop ? 'cursor-pointer transition-shadow hover:shadow-md hover:border-amber-300 dark:hover:border-amber-600' : ''
+      className={`relative border ${
+        compact
+          ? 'rounded-control border-cofind-rule bg-cofind-paper/30 p-3 dark:border-zinc-600 dark:bg-zinc-900/25'
+          : 'rounded-xl border-gray-200 bg-white p-4 sm:p-5 dark:border-zinc-700 dark:bg-zinc-800'
+      } ${isPendingReview ? 'opacity-80' : ''} ${
+        canOpenShop
+          ? compact
+            ? 'cursor-pointer transition-[box-shadow,border-color] duration-200 hover:border-cofind-secondary/40 hover:shadow-cofind-sm'
+            : 'cursor-pointer transition-shadow hover:border-amber-300 hover:shadow-md dark:hover:border-amber-600'
+          : ''
       }`}
       title={canOpenShop ? 'Lihat coffee shop & review ini' : undefined}
     >
@@ -463,9 +516,9 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
       )}
 
       {/* Header: Foto profil, nama, total ulasan, kebab menu */}
-      <div className="flex items-start gap-3 mb-3">
+      <div className={`flex items-start gap-2.5 ${compact ? 'mb-2' : 'mb-3'}`}>
         {/* Avatar dengan border */}
-        <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-200 dark:bg-zinc-700 flex-shrink-0 ring-2 ring-amber-400/50 dark:ring-amber-500/50">
+        <div className={`flex-shrink-0 overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-700 ${compact ? 'h-8 w-8 ring-1 ring-cofind-rule' : 'h-10 w-10 ring-2 ring-amber-400/50 dark:ring-amber-500/50'}`}>
           {review.profiles?.avatar_url ? (
             <img
               src={review.profiles.avatar_url}
@@ -473,7 +526,7 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-cofind-primary text-sm font-semibold text-cofind-on-primary">
+            <div className={`flex h-full w-full items-center justify-center bg-cofind-primary font-semibold text-cofind-on-primary ${compact ? 'text-xs' : 'text-sm'}`}>
               {displayName.toString().charAt(0).toUpperCase()}
             </div>
           )}
@@ -546,7 +599,7 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
       </div>
 
       {/* Kapan diupload + badge rating */}
-      <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
+      <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? 'mb-2' : 'mb-3'}`}>
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs text-gray-500 dark:text-gray-400">{timeAgo}</span>
           {isNewReview() && (
@@ -596,7 +649,7 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
           </div>
         ) : (
           <>
-            <p className="text-gray-700 dark:text-gray-300 text-sm leading-relaxed mb-3 whitespace-pre-wrap">
+            <p className={`whitespace-pre-wrap leading-relaxed text-cofind-ink dark:text-gray-300 ${compact ? 'mb-2 text-sm' : 'mb-3 text-sm'}`}>
               {renderHighlightedReviewText()}
             </p>
           </>
@@ -608,12 +661,16 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
       </>
 
       {/* Like button - hanya ulasan Cofind */}
+      {isPendingReview && (
+        <p className="text-xs text-amber-600 dark:text-amber-400 mb-2">Sedang dikirim ke server…</p>
+      )}
+
       {!isEditing && (
-        <div className="pt-3 flex items-center">
+        <div className={`flex flex-col items-start gap-1 ${compact ? 'pt-1.5' : 'pt-3'}`}>
           <button
             type="button"
             onClick={handleLikeClick}
-            disabled={likeLoading || !user?.id || isOwner}
+            disabled={isPendingReview || likeLoading || !user?.id || isOwner}
             className={`inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-transparent text-gray-600 dark:text-gray-400 transition-colors disabled:opacity-50 ${
               isOwner
                 ? 'cursor-default'
@@ -632,6 +689,9 @@ const ReviewCard = ({ review, placeId, onDelete, onUpdate, onLike, highlightKeyw
             )}
             <span className="text-sm font-medium">{likeCount}</span>
           </button>
+          {likeError ? (
+            <p className="text-xs text-red-600 dark:text-red-400">{likeError}</p>
+          ) : null}
         </div>
       )}
 

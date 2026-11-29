@@ -14,10 +14,11 @@ See also [cache-and-persistence.md](cache-and-persistence.md).
 ## Setup
 
 1. Apply migrations: `python scripts/run_pgvector_migration.py` (001 + optional 002 `reviews.place_id` index).
-2. Backfill: `set COFIND_EMBEDDING_STORE=pgvector` then `python scripts/backfill_review_embeddings.py`
-3. Enable in production (Railway): `COFIND_EMBEDDING_STORE=pgvector`, `COFIND_DENSE_USE_ANN=true` (default when pgvector).
-4. Verify: `python scripts/verify_embedding_parity.py`, `python scripts/smoke_ann_search.py`
-5. Admin dashboard: coverage % on `/api/admin/dashboard` → `charts.embedding_stats`.
+2. Sparse (jika `COFIND_BM25_BACKEND=postgres`): `python scripts/backfill_shop_review_tsv.py` — lihat [sparse-fts.md](sparse-fts.md)
+3. Backfill dense: `set COFIND_EMBEDDING_STORE=pgvector` then `python scripts/backfill_review_embeddings.py` (jika skrip ada) atau jadwal embedding saat impor
+4. Enable in production (Railway): `COFIND_EMBEDDING_STORE=pgvector`, `COFIND_DENSE_USE_ANN=true` (default when pgvector).
+5. Verify: `python scripts/verify_embedding_parity.py`, `python scripts/smoke_ann_search.py`
+6. Admin dashboard: coverage % on `/api/admin/dashboard` → `charts.embedding_stats`.
 
 ## ANN (scoped)
 

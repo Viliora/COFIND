@@ -28,6 +28,23 @@ from recommendation_feedback_utils import ensure_recommendation_feedback_table
 from pipeline_telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
 from redis_utils import ping_redis
 from review_embedding_store import fetch_embedding_coverage_stats
+
+REVIEW_AUTHOR_COALESCE_SQL = """
+    COALESCE(
+        NULLIF(TRIM(u.username), ''),
+        NULLIF(TRIM(p.full_name), ''),
+        NULLIF(TRIM(r.author_display_name), '')
+    )
+"""
+
+
+def _review_author_display(row: dict) -> str:
+    """Nama penulis: akun Cofind, lalu profil, lalu author_display_name (Google)."""
+    for key in ('username', 'full_name', 'author_display_name'):
+        val = str((row or {}).get(key) or '').strip()
+        if val:
+            return val
+    return 'Anonim'
 from semantic_match import semantic_embedding_cache_stats
 from llm_clause_sentiment import cache_stats as clause_sentiment_cache_stats
 from pros_cons_utils import fetch_pros_cons_stats_batch, refresh_pros_cons
@@ -245,10 +262,11 @@ def admin_dashboard():
         # --- Ringkasan aktivitas (hanya review & laporan; user baru tidak ditonjolkan) ---
         activities = []
 
-        recent_reviews = cursor.execute('''
-            SELECT r.id, u.username, c.name AS shop_name, r.created_at
+        recent_reviews = cursor.execute(f'''
+            SELECT r.id, {REVIEW_AUTHOR_COALESCE_SQL} AS username, c.name AS shop_name, r.created_at
             FROM reviews r
             LEFT JOIN users u ON u.id = r.user_id
+            LEFT JOIN user_profiles p ON p.user_id = u.id
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             ORDER BY r.created_at DESC
             LIMIT 5
@@ -258,7 +276,7 @@ def admin_dashboard():
             activities.append({
                 'type': 'review',
                 'title': f"Review baru untuk {rd['shop_name'] or 'Coffee Shop'}",
-                'description': f"Oleh {rd['username'] or 'Anonim'}",
+                'description': f"Oleh {rd.get('username') or 'Anonim'}",
                 'created_at': _normalize_activity_created_at(rd['created_at']),
             })
 
@@ -925,10 +943,11 @@ def admin_get_reviews():
             where_clauses.append('('
                 'LOWER(COALESCE(r.review_text, '')) LIKE ? '
                 'OR LOWER(COALESCE(u.username, '')) LIKE ? '
+                'OR LOWER(COALESCE(r.author_display_name, '')) LIKE ? '
                 'OR LOWER(COALESCE(c.name, '')) LIKE ?'
             ')')
             like = f'%{search}%'
-            params.extend([like, like, like])
+            params.extend([like, like, like, like])
 
         if place_id:
             where_clauses.append('r.place_id = ?')
@@ -951,9 +970,11 @@ def admin_get_reviews():
             cursor,
             f'''
             SELECT r.id, r.place_id, r.rating, r.review_text, r.created_at,
-                   u.username, c.name AS shop_name
+                   r.review_source, r.author_display_name,
+                   u.username, p.full_name, c.name AS shop_name
             FROM reviews r
             LEFT JOIN users u ON u.id = r.user_id
+            LEFT JOIN user_profiles p ON p.user_id = u.id
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             {where_sql}
             ORDER BY r.created_at DESC
@@ -967,11 +988,14 @@ def admin_get_reviews():
         items = []
         for rd in row_dicts:
             like_count = cursor.execute('SELECT COUNT(*) FROM review_likes WHERE review_id = ?', (rd['id'],)).fetchone()[0]
+            author = _review_author_display(rd)
             items.append({
                 'id': rd['id'],
                 'place_id': rd['place_id'],
                 'shop_name': rd['shop_name'],
-                'username': rd['username'],
+                'username': author,
+                'author_display_name': (rd.get('author_display_name') or '').strip() or None,
+                'review_source': rd.get('review_source') or 'cofind',
                 'rating': rd['rating'],
                 'text': rd['review_text'],
                 'created_at': rd['created_at'],

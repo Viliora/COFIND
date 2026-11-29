@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 import { adminService } from '../services/adminService';
@@ -21,15 +21,7 @@ import {
   shopFormFromRecord,
   shopPayloadFromForm,
 } from '../utils/adminCoffeeShop';
-
-const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', description: 'Grafik kualitas LLM, kontribusi user, dan tren konten.' },
-  { id: 'users', label: 'Users', description: 'Kelola akun, role admin, dan status user.' },
-  { id: 'facilities', label: 'Coffee Shop', description: 'Kelola coffee shop, fasilitas, dan koordinat lokasi.' },
-  { id: 'reviews', label: 'Reviews', description: 'Moderasi ulasan dan pantau engagement.' },
-  { id: 'reports', label: 'Reports', description: 'Moderasi laporan review dari user.' },
-  { id: 'settings', label: 'Settings', description: 'Informasi sistem admin dan konfigurasi LLM.' },
-];
+import { ADMIN_NAV_ITEMS, adminSectionElementId } from '../config/adminNav';
 
 const DEFAULT_USER_FORM = {
   id: null,
@@ -85,6 +77,54 @@ function Toolbar({ search, onSearchChange, filters }) {
         className="w-full cursor-text rounded-control border border-cofind-rule bg-cofind-paper px-4 py-2.5 text-sm text-cofind-ink shadow-cofind-sm transition-colors duration-200 hover:border-cofind-secondary hover:bg-cofind-surface focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25 lg:max-w-md"
       />
       {filters ? <div className="flex flex-wrap items-center gap-2">{filters}</div> : null}
+    </div>
+  );
+}
+
+function DashboardRecentActivity({ items, formatDate, onOpenReports, onOpenReviews }) {
+  const list = items || [];
+  return (
+    <div className="rounded-panel border border-cofind-rule bg-cofind-surface p-5 shadow-cofind-sm">
+      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h4 className="text-base font-semibold text-cofind-ink">Aktivitas terbaru</h4>
+          <p className="mt-0.5 text-xs text-cofind-muted">Review baru dan laporan yang butuh perhatian.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onOpenReviews}
+            className="cursor-pointer rounded-control border border-cofind-rule bg-cofind-paper px-3 py-1.5 text-xs font-medium text-cofind-ink hover:border-cofind-secondary"
+          >
+            Buka Reviews
+          </button>
+          <button
+            type="button"
+            onClick={onOpenReports}
+            className="cursor-pointer rounded-control border border-cofind-rule bg-cofind-paper px-3 py-1.5 text-xs font-medium text-cofind-ink hover:border-cofind-secondary"
+          >
+            Buka Reports
+          </button>
+        </div>
+      </div>
+      {list.length === 0 ? (
+        <p className="text-sm text-cofind-muted">Belum ada aktivitas terbaru.</p>
+      ) : (
+        <div className="space-y-2">
+          {list.map((item, index) => (
+            <div
+              key={`${item.type}-${index}`}
+              className="flex items-start justify-between gap-3 rounded-panel border border-cofind-rule/80 bg-cofind-paper/50 px-4 py-3"
+            >
+              <div>
+                <p className="text-sm font-medium text-cofind-ink">{item.title}</p>
+                <p className="mt-0.5 text-sm text-cofind-muted">{item.description}</p>
+              </div>
+              <span className="shrink-0 text-xs text-cofind-muted">{formatDate(item.created_at)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -162,9 +202,6 @@ export default function Admin() {
   const [reviewReportsLoading, setReviewReportsLoading] = useState(false);
   const [reviewReportsError, setReviewReportsError] = useState('');
 
-  const [settings, setSettings] = useState(null);
-  const [settingsLoading, setSettingsLoading] = useState(false);
-
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [userModalMode, setUserModalMode] = useState('edit');
   const [userForm, setUserForm] = useState(DEFAULT_USER_FORM);
@@ -183,6 +220,52 @@ export default function Admin() {
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reportSubmitting, setReportSubmitting] = useState(false);
+  const activeSectionMeta = useMemo(
+    () => ADMIN_NAV_ITEMS.find((item) => item.id === activeSection),
+    [activeSection],
+  );
+
+  const adminScrollSectionRef = useRef(null);
+
+  const handleAdminSearchNavigate = useCallback(({ tabId, sectionId }) => {
+    if (!tabId) return;
+    setActiveSection(tabId);
+    adminScrollSectionRef.current = sectionId || null;
+  }, []);
+
+  useEffect(() => {
+    const sectionId = adminScrollSectionRef.current;
+    if (!sectionId) return undefined;
+
+    let cancelled = false;
+    let attempts = 0;
+
+    const tryScroll = () => {
+      if (cancelled) return;
+      const el = document.getElementById(adminSectionElementId(sectionId));
+      if (el) {
+        adminScrollSectionRef.current = null;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('outline', 'outline-2', 'outline-offset-2', 'outline-cofind-secondary/50');
+        window.setTimeout(() => {
+          el.classList.remove('outline', 'outline-2', 'outline-offset-2', 'outline-cofind-secondary/50');
+        }, 2200);
+        return;
+      }
+      attempts += 1;
+      if (attempts < 12) {
+        window.setTimeout(tryScroll, 100);
+      } else {
+        adminScrollSectionRef.current = null;
+      }
+    };
+
+    window.setTimeout(tryScroll, 50);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSection, dashboardLoading]);
+
   const [reportForm, setReportForm] = useState({
     id: null,
     review_id: null,
@@ -330,21 +413,10 @@ export default function Admin() {
     }
   }, []);
 
-  const loadSettings = useCallback(async () => {
-    setSettingsLoading(true);
-    try {
-      const result = await adminService.getSettings();
-      setSettings(result.settings || null);
-    } finally {
-      setSettingsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     if (!isAdmin) return;
     loadDashboard();
-    loadSettings();
-  }, [isAdmin, loadDashboard, loadSettings]);
+  }, [isAdmin, loadDashboard]);
 
   useEffect(() => {
     if (!isAdmin || activeSection !== 'users') return;
@@ -667,7 +739,7 @@ export default function Admin() {
         <div className="text-xs text-stone-600 space-y-1">
           <p>{row.review_count} review</p>
           <p>{row.favorite_count} favorit</p>
-          <p>{row.want_to_visit_count} want-to-visit</p>
+          <p>{row.want_to_visit_count} rencana kunjungan</p>
         </div>
       ),
     },
@@ -964,7 +1036,12 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-cofind-background px-3 py-6 sm:px-4 md:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        <AdminTopbar profile={profile} onLogout={handleLogout} />
+        <AdminTopbar
+          profile={profile}
+          onLogout={handleLogout}
+          onNavigateSection={handleAdminSearchNavigate}
+          activeSectionLabel={activeSectionMeta?.label}
+        />
 
         {feedback ? (
           <div className={`rounded-2xl px-4 py-3 text-sm font-medium ${
@@ -977,21 +1054,21 @@ export default function Admin() {
         ) : null}
 
         <div className="flex flex-col lg:flex-row gap-6">
-          <AdminSidebar items={NAV_ITEMS} activeSection={activeSection} onChangeSection={setActiveSection} />
+          <AdminSidebar items={ADMIN_NAV_ITEMS} activeSection={activeSection} onChangeSection={setActiveSection} />
 
           <main className="flex-1 space-y-6">
             {activeSection === 'dashboard' ? (
               <>
                 <SectionHeader
                   title="Dashboard"
-                  description="Metrik penting: kualitas rekomendasi LLM, kontribusi user, dan tren konten coffee shop."
+                  description="Ringkasan operasional: pengguna, konten, moderasi, dan aktivitas terbaru."
                   actions={
                     <button
                       type="button"
                       onClick={loadDashboard}
                       className="cursor-pointer rounded-panel bg-cofind-primary px-4 py-2 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
                     >
-                      Refresh
+                      Refresh data
                     </button>
                   }
                 />
@@ -1002,67 +1079,48 @@ export default function Admin() {
                   </div>
                 ) : null}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-4">
+                <div
+                  id={adminSectionElementId('dashboard-ringkasan-metrik')}
+                  className="scroll-mt-28 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5"
+                >
                   <AdminStatCard
-                    label="Tingkat membantu LLM"
+                    label="Pengguna"
+                    tone="primary"
+                    value={dashboardLoading ? '…' : dashboard.stats?.total_users ?? 0}
+                    helper="Total akun terdaftar di sistem."
+                  />
+                  <AdminStatCard
+                    label="Coffee shop"
+                    value={dashboardLoading ? '…' : dashboard.stats?.total_coffee_shops ?? 0}
+                    helper="Entri katalog yang dapat dikelola admin."
+                  />
+                  <AdminStatCard
+                    label="Reviews"
+                    tone="success"
+                    value={dashboardLoading ? '…' : dashboard.stats?.total_reviews ?? 0}
+                    helper="Kontribusi komunitas untuk pengayaan data."
+                  />
+                  <AdminStatCard
+                    label="Laporan pending"
+                    tone="warning"
+                    value={dashboardLoading ? '…' : dashboard.stats?.pending_reports ?? 0}
+                    helper={
+                      (dashboard.stats?.pending_reports ?? 0) > 0
+                        ? 'Buka tab Reports untuk moderasi.'
+                        : 'Tidak ada laporan yang menunggu.'
+                    }
+                  />
+                  <AdminStatCard
+                    label="Kualitas LLM"
+                    tone="primary"
                     value={
                       dashboardLoading
-                        ? '...'
+                        ? '…'
                         : dashboard.charts?.recommendation_feedback?.helpful_rate != null
                           ? `${dashboard.charts.recommendation_feedback.helpful_rate}%`
                           : '—'
                     }
-                    helper="Persentase feedback 'membantu' vs total feedback rekomendasi."
-                  />
-                  <AdminStatCard
-                    label="Feedback rekomendasi"
-                    value={dashboardLoading ? '...' : dashboard.charts?.recommendation_feedback?.total ?? 0}
-                    helper={`${dashboard.charts?.recommendation_feedback?.helpful ?? 0} membantu · ${dashboard.charts?.recommendation_feedback?.not_helpful ?? 0} tidak`}
-                  />
-                  <AdminStatCard
-                    label="Total Reviews"
-                    value={dashboardLoading ? '...' : dashboard.stats?.total_reviews ?? 0}
-                    helper="Kontribusi user yang memperkaya info coffee shop."
-                  />
-                  <AdminStatCard
-                    label="Perlu tindak lanjut"
-                    value={dashboardLoading ? '...' : dashboard.stats?.pending_reports ?? 0}
-                    helper={`${dashboard.stats?.pending_reports ?? 0} laporan review`}
-                  />
-                  <AdminStatCard
-                    label="Coverage embedding"
-                    value={
-                      dashboardLoading
-                        ? '...'
-                        : dashboard.charts?.embedding_stats?.coverage_percent != null
-                          ? `${dashboard.charts.embedding_stats.coverage_percent}%`
-                          : '—'
-                    }
-                    helper={
-                      dashboard.charts?.embedding_stats
-                        ? `${dashboard.charts.embedding_stats.embedded_count ?? 0} / ${dashboard.charts.embedding_stats.embeddable_count ?? 0} · ${dashboard.charts.embedding_stats.store_mode ?? 'cache'}`
-                        : 'pgvector review_embeddings'
-                    }
-                  />
-                  <AdminStatCard
-                    label="Run rekomendasi (14h)"
-                    value={dashboardLoading ? '...' : dashboard.charts?.pipeline_telemetry?.runs_total ?? 0}
-                    helper={`${dashboard.charts?.pipeline_telemetry?.runs_success ?? 0} sukses · hybrid ${dashboard.charts?.pipeline_telemetry?.avg_hybrid_retrieval_ms ?? '—'} ms · ANN ${dashboard.charts?.pipeline_telemetry?.ann_usage_rate ?? '—'}%`}
-                  />
-                  <AdminStatCard
-                    label="Token LLM / run"
-                    value={
-                      dashboardLoading
-                        ? '...'
-                        : dashboard.charts?.pipeline_telemetry?.avg_llm_tokens != null
-                          ? Math.round(dashboard.charts.pipeline_telemetry.avg_llm_tokens)
-                          : '—'
-                    }
-                    helper={
-                      dashboard.charts?.embedding_stats?.model_id
-                        ? `Model embed: ${dashboard.charts.embedding_stats.model_id}`
-                        : 'Rata-rata agregat (rerank + ringkasan + sentimen klausa).'
-                    }
+                    helper={`${dashboard.charts?.recommendation_feedback?.total ?? 0} feedback rekomendasi · detail di grafik`}
                   />
                 </div>
 
@@ -1074,45 +1132,44 @@ export default function Admin() {
                   <AdminDashboardCharts charts={dashboard.charts} />
                 )}
 
-                <div className="rounded-panel border border-cofind-rule bg-cofind-surface p-5 shadow-cofind-sm">
-                  <h4 className="text-lg font-semibold text-stone-800 mb-1">Aktivitas terbaru</h4>
-                  <p className="text-xs text-stone-500 mb-4">Review baru dan laporan yang perlu perhatian.</p>
-                  <div className="space-y-3">
-                    {(dashboard.recent_activity || []).length === 0 ? (
-                      <p className="text-sm text-stone-500">Belum ada aktivitas terbaru.</p>
-                    ) : (
-                      dashboard.recent_activity.map((item, index) => (
-                        <div key={`${item.type}-${index}`} className="rounded-xl border border-stone-200/60 bg-stone-100/40 p-4">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <p className="font-medium text-stone-800">{item.title}</p>
-                              <p className="text-sm text-stone-500">{item.description}</p>
-                            </div>
-                            <span className="text-xs text-stone-500">{formatDate(item.created_at)}</span>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
+                <div
+                  id={adminSectionElementId('dashboard-aktivitas-terbaru')}
+                  className="scroll-mt-28"
+                >
+                  <DashboardRecentActivity
+                    items={dashboard.recent_activity}
+                    formatDate={formatDate}
+                    onOpenReports={() => setActiveSection('reports')}
+                    onOpenReviews={() => setActiveSection('reviews')}
+                  />
                 </div>
               </>
             ) : null}
 
             {activeSection === 'users' ? (
               <>
-                <SectionHeader
-                  title="Users"
-                  description="Kelola akun, role admin, dan status aktif user."
-                  actions={
-                    <button
-                      type="button"
-                      onClick={openUserCreateModal}
-                      className="cursor-pointer rounded-panel bg-cofind-primary px-4 py-2 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
-                    >
-                      Tambah user
-                    </button>
-                  }
-                />
+                <div
+                  id={adminSectionElementId('users-kelola-akun')}
+                  className="scroll-mt-28"
+                >
+                  <SectionHeader
+                    title="Users"
+                    description="Kelola akun, role admin, dan status aktif user."
+                    actions={
+                      <button
+                        type="button"
+                        onClick={openUserCreateModal}
+                        className="cursor-pointer rounded-panel bg-cofind-primary px-4 py-2 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
+                      >
+                        Tambah user
+                      </button>
+                    }
+                  />
+                </div>
+                <div
+                  id={adminSectionElementId('users-daftar-filter')}
+                  className="scroll-mt-28 space-y-6"
+                >
                 <Toolbar
                   search={usersSearch}
                   onSearchChange={setUsersSearch}
@@ -1148,24 +1205,34 @@ export default function Admin() {
                   onPageChange={(p) => loadUsers(p, usersSearch, userRoleFilter, userStatusFilter)}
                   emptyMessage="Belum ada user yang cocok dengan filter."
                 />
+                </div>
               </>
             ) : null}
 
             {activeSection === 'facilities' ? (
               <>
-                <SectionHeader
-                  title="Coffee Shop"
-                  description="Kelola coffee shop di Postgres: lokasi, metadata Google, kontak, fasilitas (JSONB), dan pros/cons."
-                  actions={
-                    <button
-                      type="button"
-                      onClick={openShopCreateModal}
-                      className="cursor-pointer rounded-panel bg-cofind-primary px-4 py-2 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
-                    >
-                      Tambah coffee shop
-                    </button>
-                  }
-                />
+                <div
+                  id={adminSectionElementId('facilities-kelola-toko')}
+                  className="scroll-mt-28"
+                >
+                  <SectionHeader
+                    title="Coffee Shop"
+                    description="Kelola coffee shop di Postgres: lokasi, metadata Google, kontak, fasilitas (JSONB), dan pros/cons."
+                    actions={
+                      <button
+                        type="button"
+                        onClick={openShopCreateModal}
+                        className="cursor-pointer rounded-panel bg-cofind-primary px-4 py-2 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
+                      >
+                        Tambah coffee shop
+                      </button>
+                    }
+                  />
+                </div>
+                <div
+                  id={adminSectionElementId('facilities-daftar-filter')}
+                  className="scroll-mt-28 space-y-6"
+                >
                 <Toolbar
                   search={shopsSearch}
                   onSearchChange={setShopsSearch}
@@ -1190,11 +1257,15 @@ export default function Admin() {
                   onPageChange={(p) => loadShops(p, shopsSearch, shopsProsConsMissingOnly)}
                   emptyMessage="Belum ada coffee shop yang cocok."
                 />
+                </div>
               </>
             ) : null}
 
             {activeSection === 'reviews' ? (
-              <>
+              <div
+                id={adminSectionElementId('reviews-moderasi')}
+                className="scroll-mt-28 space-y-6"
+              >
                 <SectionHeader title="Reviews" description="Moderasi review user, cek skor, foto, dan engagement." />
                 <Toolbar
                   search={reviewsSearch}
@@ -1223,11 +1294,14 @@ export default function Admin() {
                   onPageChange={(p) => loadReviews(p, reviewsSearch, reviewShopFilter)}
                   emptyMessage="Belum ada review yang cocok."
                 />
-              </>
+              </div>
             ) : null}
 
             {activeSection === 'reports' ? (
-              <>
+              <div
+                id={adminSectionElementId('reports-moderasi')}
+                className="scroll-mt-28 space-y-6"
+              >
                 <SectionHeader title="Review Reports" description="Moderasi laporan review: cek alasan, review terkait, dan beri status tindak lanjut." />
                 <Toolbar
                   search={reviewReportsSearch}
@@ -1236,7 +1310,7 @@ export default function Admin() {
                     <select
                       value={reviewReportsStatusFilter}
                       onChange={(event) => setReviewReportsStatusFilter(event.target.value)}
-                      className="rounded-xl border border-stone-300/70 bg-stone-50 px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="rounded-control border border-cofind-rule bg-cofind-paper px-3 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
                     >
                       <option value="">Semua status</option>
                       <option value="pending">pending</option>
@@ -1255,51 +1329,9 @@ export default function Admin() {
                   onPageChange={(p) => loadReviewReports(p, reviewReportsSearch, reviewReportsStatusFilter)}
                   emptyMessage="Belum ada review report."
                 />
-              </>
+              </div>
             ) : null}
 
-            {activeSection === 'settings' ? (
-              <>
-                <SectionHeader title="Settings" description="Ringkasan konfigurasi admin dan LLM." />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-panel border border-cofind-rule bg-cofind-surface p-5 shadow-cofind-sm">
-                    <h4 className="font-semibold text-stone-800 mb-3">Konfigurasi sistem</h4>
-                    {settingsLoading ? (
-                      <p className="text-sm text-stone-500">Memuat settings...</p>
-                    ) : (
-                      <div className="space-y-3 text-sm">
-                        <p><span className="font-medium">LLM tersedia:</span> {settings?.llm_available ? 'Ya' : 'Tidak'}</p>
-                        <p><span className="font-medium">Model LLM:</span> {settings?.llm_model || '-'}</p>
-                        <p><span className="font-medium">Cache rerank:</span> {settings?.rerank_cache_expiry_days ?? '-'} hari</p>
-                        <p>
-                          <span className="font-medium">Sentimen klausa (Fase 2b):</span>{' '}
-                          {settings?.pipeline_config?.clause_sentiment?.enabled ? 'Aktif' : 'Nonaktif'}
-                        </p>
-                        <p>
-                          <span className="font-medium">Rerank LLM:</span>{' '}
-                          {settings?.pipeline_config?.rerank ? 'Aktif' : 'Nonaktif'}
-                        </p>
-                        <p>
-                          <span className="font-medium">Embedding store:</span>{' '}
-                          {settings?.pipeline_config?.embedding_store ?? '-'}
-                        </p>
-                        <p>
-                          <span className="font-medium">Dense ANN:</span>{' '}
-                          {settings?.pipeline_config?.dense_use_ann ? 'Aktif' : 'Nonaktif'}
-                          {settings?.pipeline_config?.ann_top_k != null
-                            ? ` (top-K ${settings.pipeline_config.ann_top_k})`
-                            : ''}
-                        </p>
-                        <p>
-                          <span className="font-medium">Embed async (Celery):</span>{' '}
-                          {settings?.pipeline_config?.embedding_async ? 'Aktif' : 'Nonaktif'}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </>
-            ) : null}
           </main>
         </div>
       </div>

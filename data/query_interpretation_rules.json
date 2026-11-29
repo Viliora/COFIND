@@ -1,0 +1,94 @@
+{
+  "version": "1",
+  "description": "Aturan NLU non-harfiah: vibe, persona, hiperbola. Dialek Pontianak via slang_normalize.",
+  "vibe_subjective": {
+    "trigger_any": [
+      "buntu", "pusing", "inspirasi", "healing", "galau", "stress", "stres",
+      "burnout", "adem", "santai banget", "gak bikin pusing", "ga bikin pusing",
+      "tidak bikin pusing", "minimalis", "cozy", "teduh", "adem nyaman",
+      "musik pelan", "sepi", "kalem", "mindful", "fokus deep"
+    ],
+    "suppress_tokens": [
+      "buntu", "pusing", "galau", "stress", "stres", "burnout"
+    ],
+    "keywords": ["tenang", "cozy", "nyaman"],
+    "expansions": [
+      "adem", "sepi", "kalem", "teduh", "minimalis", "musik pelan",
+      "minim ribut", "tidak bising", "suasana hangat"
+    ],
+    "dense_query": "coffee shop suasana tenang cozy teduh minim musik bising nyaman untuk fokus",
+    "attribute_pill_hints": ["suasana_tenang", "ruangan_dingin"],
+    "activity_pill_hints": ["belajar", "kerja"]
+  },
+  "persona_activity": [
+    {
+      "id": "gen_z_nugas",
+      "match_any": [
+        "gen z", "genz", "gen-z", "anak muda", "nugas", "mahasiswa", "mahasiswi",
+        "skripsi", "deadline", "wfc", "laptopan"
+      ],
+      "keywords": ["wifi", "colokan", "kerja"],
+      "expansions": ["wfc", "stopkontak", "ngecas", "internet stabil", "nugas", "laptop"],
+      "dense_query": "cafe wifi kencang colokan banyak cocok kerja nugas laptop lama",
+      "attribute_pill_hints": ["wifi_kencang", "banyak_colokan_terminal"],
+      "activity_pill_hints": ["kerja", "belajar"]
+    },
+    {
+      "id": "comfort_anti_pegal",
+      "match_any": [
+        "jompo", "anti pegal", "anti-pegal", "pegal", "nyaman duduk", "sandaran",
+        "kursi empuk", "ortu", "orang tua", "lansia", "gamers tua"
+      ],
+      "keywords": ["nyaman", "kursi", "ac"],
+      "expansions": [
+        "sandaran", "empuk", "dingin", "indoor", "luas", "keluarga", "tenang"
+      ],
+      "dense_query": "coffee shop kursi nyaman sandaran bagus ruangan adem indoor cocok duduk lama",
+      "attribute_pill_hints": ["ruangan_dingin", "suasana_tenang", "smoking_area"],
+      "activity_pill_hints": ["keluarga", "nongkrong_hangout", "meeting_sosialisasi"]
+    },
+    {
+      "id": "smoker_ac",
+      "match_any": [
+        "perokok", "merokok", "smoking", "hisap", "rokok", "area merokok"
+      ],
+      "keywords": ["smoking", "ac"],
+      "expansions": ["merokok", "indoor smoking", "ruang merokok ber ac"],
+      "dense_query": "cafe ada smoking area ber ac indoor nyaman",
+      "attribute_pill_hints": ["smoking_area", "ruangan_dingin"],
+      "activity_pill_hints": ["nongkrong_hangout"]
+    }
+  ],
+  "hyperbole_quality": {
+    "trigger_any": [
+      "nendang", "nendang parah", "lumer", "melt", "juara", "juara banget",
+      "mantep parah", "mantap parah", "divine", "legend", "top tier", "best ever",
+      "enak banget", "enak parah", "review bagus"
+    ],
+    "suppress_tokens": ["parah", "banget", "nendang"],
+    "min_google_rating": 4.5,
+    "menu_focus": [
+      {
+        "match_any": ["kopi susu", "es kopi susu", "latte", "cappuccino", "cappucino"],
+        "keywords": ["kopi susu"],
+        "expansions": ["latte", "susu", "creamy", "manis", "signature kopi"],
+        "dense_query": "ulasan memuji kopi susu enak creamy rating tinggi"
+      },
+      {
+        "match_any": ["pastry", "pastri", "croissant", "donat", "donut", "roti", "cake", "kue"],
+        "keywords": ["pastry", "roti"],
+        "expansions": ["croissant", "donat", "kue", "manis", "fresh", "lumer"],
+        "dense_query": "ulasan pastry roti enak lumer rekomendasi menu signature rating tinggi"
+      },
+      {
+        "match_any": ["matcha", "croissant", "cromboloni"],
+        "keywords": ["matcha"],
+        "expansions": ["matcha latte", "green tea", "signature"],
+        "dense_query": "ulasan matcha enak rating tinggi"
+      }
+    ],
+    "default_keywords": ["enak", "rekomendasi"],
+    "default_expansions": ["favorite", "best seller", "wajib coba", "rating tinggi"],
+    "default_dense_query": "coffee shop ulasan sangat positif menu enak rating agregat tinggi"
+  }
+}

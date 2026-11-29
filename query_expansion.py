@@ -2,20 +2,25 @@
 Query expansion BM25: sinonim, slang, singkatan, dan ejaan informal hasil LLM.
 
 Sumber expansion:
-  - Pill: data/lexicon/query_expansion.json (`pills.<pill_id>.expansions`), dibangkitkan
-    offline oleh scripts/build_pill_query_expansion.py lalu dikurasi manual. Sengaja
-    terpisah dari `review_keywords` di pill_config.py (kebijakan kurasi ulasan nyata).
+  - Pill: data/lexicon/query_expansion.json (`expansion_groups` per pill: standard 1,
+    typo 1-2, english 1-2, local 1 → max 5 frasa), offline + kurasi manual.
+    Legacy `expansions` flat masih dibaca. Terpisah dari `review_keywords`.
   - Free text: field `keyword_expansions` pada respons intent LLM (free_text_intent.py),
     jadi tidak ada panggilan LLM tambahan per request.
 
-Expansion hanya masuk lane sparse (BM25) dengan bobot lebih rendah dari token asli;
-dense tidak berubah.
+Expansion masuk lane sparse: bobot lebih rendah di BM25 memory; di Postgres FTS
+digabung OR pada tsquery (build_fts_tsquery). Dense tidak berubah.
 
 Env:
   COFIND_QUERY_EXPANSION            aktifkan query expansion (default: false)
   COFIND_QUERY_EXPANSION_WEIGHT     bobot skor BM25 expansion vs query asli (default: 0.5)
-  COFIND_QUERY_EXPANSION_MAX_TERMS  batas token expansion per query (default: 8)
-  COFIND_QUERY_EXPANSION_PATH       path JSON (default: data/lexicon/query_expansion.json)
+  COFIND_QUERY_EXPANSION_MAX_TERMS   batas total token expansion per query (default: 25)
+  COFIND_QUERY_EXPANSION_PER_PILL    maks frasa per pill (default: 5; slot: 1+1+2+1)
+  COFIND_QUERY_EXPANSION_PATH        path JSON (default: data/lexicon/query_expansion.json)
+
+Runtime: setelah baca JSON sekali, frasa per pill disimpan di `_PILL_EXPANSION_PHRASES_RAM`
+(dict pill_id → tuple[str, …], ~5 string) untuk lookup O(1) sebelum RRF. Panggil
+`warm_query_expansion_cache()` di startup.
 """
 
 from __future__ import annotations
@@ -24,7 +29,7 @@ import json
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Sequence
+from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
 from logging_config import get_logger
 
@@ -33,6 +38,16 @@ logger = get_logger('recommend')
 ROOT = Path(__file__).resolve().parent
 DEFAULT_QUERY_EXPANSION_PATH = ROOT / 'data' / 'lexicon' / 'query_expansion.json'
 _MIN_TOKEN_CHARS = 3
+_EXPANSION_GROUP_ORDER = ('standard', 'typo', 'english', 'local')
+_EXPANSION_GROUP_LIMITS: Dict[str, int] = {
+    'standard': 1,
+    'typo': 2,
+    'english': 2,
+    'local': 1,
+}
+
+# Hash map RAM: pill_id → tuple frasa pendek (rata-rata ≤5). Dibangun sekali dari JSON.
+_PILL_EXPANSION_PHRASES_RAM: Dict[str, Tuple[str, ...]] = {}
 
 
 def _env_flag(name: str, default: bool) -> bool:
@@ -58,10 +73,73 @@ def query_expansion_weight() -> float:
 def query_expansion_max_terms() -> int:
     raw = (os.getenv('COFIND_QUERY_EXPANSION_MAX_TERMS') or '').strip()
     try:
-        value = int(raw) if raw else 8
+        value = int(raw) if raw else 25
     except ValueError:
-        value = 8
-    return max(1, min(20, value))
+        value = 25
+    return max(1, min(40, value))
+
+
+def query_expansion_per_pill() -> int:
+    raw = (os.getenv('COFIND_QUERY_EXPANSION_PER_PILL') or '').strip()
+    try:
+        value = int(raw) if raw else 5
+    except ValueError:
+        value = 5
+    return max(0, min(10, value))
+
+
+def expansion_group_limits() -> Dict[str, int]:
+    return dict(_EXPANSION_GROUP_LIMITS)
+
+
+def _phrases_from_expansion_groups(groups: object) -> List[str]:
+    """Urutan: standard → typo → english → local (batas per grup di _EXPANSION_GROUP_LIMITS)."""
+    if not isinstance(groups, dict):
+        return []
+    phrases: List[str] = []
+    for key in _EXPANSION_GROUP_ORDER:
+        cap = _EXPANSION_GROUP_LIMITS.get(key, 2)
+        items = groups.get(key) or []
+        if not isinstance(items, list):
+            continue
+        added = 0
+        for term in items:
+            if added >= cap:
+                break
+            text = str(term or '').strip()
+            if text:
+                phrases.append(text)
+                added += 1
+    return phrases
+
+
+def _phrases_for_pill_spec(spec: dict) -> List[str]:
+    groups = spec.get('expansion_groups')
+    if isinstance(groups, dict):
+        return _phrases_from_expansion_groups(groups)
+    return [
+        str(t).strip() for t in (spec.get('expansions') or []) if str(t or '').strip()
+    ]
+
+
+def _rebuild_pill_phrases_ram(data: Dict[str, Any]) -> None:
+    global _PILL_EXPANSION_PHRASES_RAM
+    limit = query_expansion_per_pill()
+    pills = data.get('pills') or {}
+    ram: Dict[str, Tuple[str, ...]] = {}
+    if isinstance(pills, dict):
+        for pill_id, spec in pills.items():
+            if not isinstance(spec, dict):
+                continue
+            key = str(pill_id or '').strip()
+            if not key:
+                continue
+            phrases = _phrases_for_pill_spec(spec)
+            if limit > 0:
+                phrases = phrases[:limit]
+            if phrases:
+                ram[key] = tuple(phrases)
+    _PILL_EXPANSION_PHRASES_RAM = ram
 
 
 def query_expansion_path() -> Path:
@@ -79,7 +157,9 @@ def _load_query_expansion_file(path_str: str) -> Dict[str, Any]:
     except Exception as err:
         logger.warning(f"query_expansion.json tidak valid ({path}): {str(err)[:160]}")
         return {}
-    return data if isinstance(data, dict) else {}
+    data = data if isinstance(data, dict) else {}
+    _rebuild_pill_phrases_ram(data)
+    return data
 
 
 def load_query_expansion() -> Dict[str, Any]:
@@ -88,6 +168,31 @@ def load_query_expansion() -> Dict[str, Any]:
 
 def reload_query_expansion_cache() -> None:
     _load_query_expansion_file.cache_clear()
+    global _PILL_EXPANSION_PHRASES_RAM
+    _PILL_EXPANSION_PHRASES_RAM = {}
+    load_query_expansion()
+
+
+def warm_query_expansion_cache() -> int:
+    """Muat JSON (sekali) dan isi hash map sinonim per pill di RAM; aman dipanggil berulang."""
+    if not _PILL_EXPANSION_PHRASES_RAM:
+        load_query_expansion()
+    return len(_PILL_EXPANSION_PHRASES_RAM)
+
+
+def pill_expansion_phrases_ram() -> Dict[str, Tuple[str, ...]]:
+    """Salinan read-only referensi map RAM (untuk inspeksi/tests)."""
+    warm_query_expansion_cache()
+    return dict(_PILL_EXPANSION_PHRASES_RAM)
+
+
+def lookup_pill_expansion_phrases(pill_id: str) -> Tuple[str, ...]:
+    """Lookup O(1) daftar frasa sinonim (~5 string) untuk satu pill."""
+    key = str(pill_id or '').strip()
+    if not key:
+        return ()
+    warm_query_expansion_cache()
+    return _PILL_EXPANSION_PHRASES_RAM.get(key, ())
 
 
 def expansion_stop_terms() -> FrozenSet[str]:
@@ -137,11 +242,7 @@ def sanitize_expansion_terms(
 
 
 def pill_expansion_phrases(pill: str) -> List[str]:
-    pills = load_query_expansion().get('pills') or {}
-    spec = pills.get(pill) if isinstance(pills, dict) else None
-    if not isinstance(spec, dict):
-        return []
-    return [str(t).strip() for t in (spec.get('expansions') or []) if str(t or '').strip()]
+    return list(lookup_pill_expansion_phrases(pill))
 
 
 def pill_query_expansion_tokens(

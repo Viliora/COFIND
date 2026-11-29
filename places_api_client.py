@@ -42,6 +42,13 @@ NEW_SEARCH_FIELD_MASK = (
     "places.businessStatus"
 )
 
+MODERN_DISCOVERY_FIELD_MASK = (
+    "places.id,places.displayName,places.formattedAddress,places.location,"
+    "places.rating,places.userRatingCount,places.priceLevel,places.types,"
+    "places.primaryType,places.businessStatus,places.editorialSummary,"
+    "places.reviews"
+)
+
 
 def resolve_api_key() -> tuple[str, str]:
     invalid: list[str] = []
@@ -194,6 +201,62 @@ def legacy_place_details(
             "message": data.get("error_message") or data.get("status"),
         }
     return data.get("result") or {}
+
+
+def places_search_text_body(
+    session: requests.Session,
+    api_key: str,
+    body: dict[str, Any],
+    *,
+    field_mask: str = MODERN_DISCOVERY_FIELD_MASK,
+    page_token: str | None = None,
+) -> dict[str, Any]:
+    """Text Search (New) dengan body penuh — tidak menulis database."""
+    payload = dict(body)
+    if page_token:
+        payload["pageToken"] = page_token
+    resp = session.post(
+        PLACES_TEXT_SEARCH_URL,
+        headers=headers(field_mask, api_key),
+        json=payload,
+        timeout=30,
+    )
+    if resp.status_code != 200:
+        return {
+            "_error": True,
+            "status_code": resp.status_code,
+            "message": resp.text[:800],
+            "places": [],
+            "nextPageToken": None,
+        }
+    data = resp.json()
+    return {
+        "places": data.get("places") or [],
+        "nextPageToken": data.get("nextPageToken"),
+    }
+
+
+def iter_places_search_text_body(
+    session: requests.Session,
+    api_key: str,
+    body: dict[str, Any],
+    *,
+    field_mask: str = MODERN_DISCOVERY_FIELD_MASK,
+    max_pages: int = 3,
+) -> Iterator[dict[str, Any]]:
+    token: str | None = None
+    for _ in range(max_pages):
+        page = places_search_text_body(
+            session, api_key, body, field_mask=field_mask, page_token=token
+        )
+        if page.get("_error"):
+            yield {"_page_error": page}
+            return
+        for place in page.get("places") or []:
+            yield place
+        token = page.get("nextPageToken")
+        if not token:
+            break
 
 
 def places_text_search_page_new(

@@ -51,7 +51,19 @@ def fetch_catalog_stats(cursor) -> dict[str, Any]:
     }
 
 
-def enrich_coffee_shop_row(data: Optional[dict]) -> Optional[dict]:
+def _slim_snapshot_for_catalog(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Hilangkan reviews di snapshot untuk daftar toko (hemat bandwidth)."""
+    slim = dict(snapshot)
+    slim.pop("reviews", None)
+    return slim
+
+
+def enrich_coffee_shop_row(
+    data: Optional[dict],
+    *,
+    for_catalog: bool = False,
+    include_review_rating_summary: bool = False,
+) -> Optional[dict]:
     if not data:
         return data
     out = dict(data)
@@ -60,7 +72,20 @@ def enrich_coffee_shop_row(data: Optional[dict]) -> Optional[dict]:
     if facilities is not None:
         out['facilities'] = facilities
     if snapshot is not None:
-        out['google_places_snapshot'] = snapshot
+        if for_catalog and isinstance(snapshot, dict):
+            out['google_places_snapshot'] = _slim_snapshot_for_catalog(snapshot)
+        else:
+            out['google_places_snapshot'] = snapshot
     if out.get('total_reviews') is not None and out.get('user_ratings_total') is None:
         out['user_ratings_total'] = out['total_reviews']
+    if include_review_rating_summary and out.get('place_id'):
+        from review_utils import get_review_star_counts
+
+        summary = get_review_star_counts(str(out['place_id']))
+        if summary.get('success'):
+            out['review_rating_summary'] = {
+                'star_counts': summary.get('star_counts') or {},
+                'review_star_total': summary.get('review_star_total') or 0,
+                'average_rating': summary.get('average_rating'),
+            }
     return out

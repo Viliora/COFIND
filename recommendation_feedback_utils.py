@@ -8,6 +8,9 @@ Vote:
 Data dipakai untuk evaluasi sistem dan state UI (thumbs di modal).
 Vote not_helpful tidak lagi mengecualikan toko dari pipeline rekomendasi;
 jika LLM rerank tetap memilih toko tersebut, hasil tetap ditampilkan.
+
+Umpan balik tingkat sesi (seluruh modal rekomendasi) memakai place_id sentinel
+SESSION_FEEDBACK_PLACE_ID — bukan per coffee shop.
 """
 
 from __future__ import annotations
@@ -22,6 +25,9 @@ from logging_config import get_logger
 logger = get_logger('feedback')
 
 VOTE_OPTIONS = ('helpful', 'not_helpful')
+
+# Satu vote per user + preferences_key untuk keseluruhan set rekomendasi di modal.
+SESSION_FEEDBACK_PLACE_ID = '__recommendation_session__'
 
 _TABLE_READY = False
 
@@ -325,6 +331,7 @@ def get_not_helpful_place_ids(user_id, preferences):
     return {
         pid for pid, item in feedback_map.items()
         if item.get('vote') == 'not_helpful'
+        and pid != SESSION_FEEDBACK_PLACE_ID
     }
 
 

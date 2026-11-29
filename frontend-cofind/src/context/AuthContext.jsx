@@ -133,7 +133,12 @@ function AuthProvider({ children }) {
       const result = await authService.login(email, password);
 
       if (!result.success) {
-        return { error: { message: result.error || 'Login failed' } };
+        const raw = result.error || 'Login failed';
+        const message =
+          /invalid email or password/i.test(raw) || raw === 'Login failed'
+            ? 'Username dan password salah'
+            : raw;
+        return { error: { message } };
       }
 
       // Update state

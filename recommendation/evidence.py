@@ -89,7 +89,7 @@ def _quote_ui_extras(src):
     if not isinstance(src, dict):
         return {}
     out = {}
-    for k in ('review_id', 'rating_makanan', 'rating_layanan', 'rating_suasana'):
+    for k in ('review_id', 'author_name', 'rating_makanan', 'rating_layanan', 'rating_suasana'):
         if src.get(k) is not None:
             out[k] = src[k]
     if 'has_photos' in src:

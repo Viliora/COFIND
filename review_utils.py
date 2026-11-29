@@ -3,13 +3,14 @@ Review Management Utilities
 CRUD operations for coffee shop reviews
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from auth_utils import get_db_connection
 from db_backend import dict_from_row
 from review_embedding_store import (
     delete_review_embedding,
     schedule_review_embedding_after_write,
 )
+from review_text_normalize import compute_review_text_normalized, ensure_review_text_normalized_schema
 
 def _validate_rating(r, allow_none=False):
     if allow_none and r is None:
@@ -33,21 +34,27 @@ def create_review(user_id, place_id, rating, text=''):
             return {'success': False, 'error': 'Coffee shop not found'}
         shop_id = shop[0]
 
+        now = datetime.now(timezone.utc).isoformat()
+        text_body = text or ''
+        normalized_body = compute_review_text_normalized(text_body)
         cursor.execute('''
             INSERT INTO reviews (
                 user_id, shop_id, place_id, rating, review_text,
-                created_at, updated_at, review_source
+                review_text_normalized,
+                created_at, updated_at, review_source, ingested_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
             user_id,
             shop_id,
             place_id,
             rating,
-            text or '',
-            datetime.utcnow().isoformat(),
-            datetime.utcnow().isoformat(),
+            text_body,
+            normalized_body,
+            now,
+            now,
             'cofind',
+            now,
         ))
         review_id = cursor.lastrowid
 
@@ -112,6 +119,7 @@ PIPELINE_REVIEW_SOURCES = (REVIEW_SOURCE_COFIND, REVIEW_SOURCE_GOOGLE_PLACES)
 
 _REVIEW_SELECT_SQL = '''
     SELECT r.id, r.user_id, r.shop_id, r.place_id, r.rating, r.review_text,
+           r.review_text_normalized,
            r.created_at, r.updated_at, r.review_source, r.author_display_name,
            r.relative_time,
            COALESCE(u.username, r.author_display_name) AS display_name
@@ -132,6 +140,11 @@ def _pipeline_review_source_sql(alias: str = 'r') -> str:
 def _cofind_community_review_source_sql(alias: str = 'r') -> str:
     """Predicate SQL: hanya ulasan komunitas Cofind (stat user, edit/hapus, aside)."""
     return f"COALESCE({alias}.review_source, '{REVIEW_SOURCE_COFIND}') = '{REVIEW_SOURCE_COFIND}'"
+
+
+def _review_input_timestamp_sql(alias: str = 'r') -> str:
+    """Timestamp masuk DB (bukan publish Google) untuk urutan 'terbaru'."""
+    return f"COALESCE({alias}.ingested_at, {alias}.created_at)"
 
 
 def _numeric_rating_to_vote_key(rating):
@@ -205,6 +218,7 @@ def _review_row_to_api_dict(
     place_id = row.get('place_id')
     rating = row.get('rating')
     text = row.get('review_text') or row.get('text')
+    text_normalized = str(row.get('review_text_normalized') or '').strip()
     created_at = row.get('created_at')
     updated_at = row.get('updated_at')
     review_source = row.get('review_source') or 'cofind'
@@ -229,6 +243,8 @@ def _review_row_to_api_dict(
         'place_id': place_id,
         'rating': rating,
         'text': text or '',
+        'text_normalized': text_normalized or None,
+        'review_text_normalized': text_normalized or None,
         'created_at': created_at,
         'updated_at': updated_at,
         'review_source': review_source,
@@ -397,7 +413,13 @@ def get_reviews_for_recommendation_batch(place_ids):
 
 
 def get_latest_reviews(limit=10):
-    """Ambil ulasan terbaru tanpa filter umur, untuk aside publik."""
+    """
+    Aside Latest Reviews: ulasan komunitas (review_source cofind), urut waktu masuk DB.
+
+    INSERT langsung ke tabel reviews: pakai DEFAULT review_source / ingested_at, atau isi
+    ingested_at = NOW() agar muncul di atas sesuai tanggal input.
+    Ulasan Google Places tidak ditampilkan di aside.
+    """
     try:
         limit = min(max(int(limit), 1), 20)
     except (TypeError, ValueError):
@@ -408,17 +430,19 @@ def get_latest_reviews(limit=10):
         conn = get_db_connection()
         cursor = conn.cursor()
         cofind_only = _cofind_community_review_source_sql('r')
+        input_ts = _review_input_timestamp_sql('r')
         rows = cursor.execute(
             f'''
-            SELECT r.id, r.place_id, r.created_at,
-                   u.username,
+            SELECT r.id, r.place_id,
+                   {input_ts} AS input_at,
+                   COALESCE(u.username, r.author_display_name) AS username,
                    c.name AS shop_name,
                    c.address
             FROM reviews r
             LEFT JOIN users u ON u.id = r.user_id
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             WHERE {cofind_only}
-            ORDER BY r.created_at DESC
+            ORDER BY {input_ts} DESC NULLS LAST, r.id DESC
             LIMIT ?
             ''',
             (limit,),
@@ -426,13 +450,15 @@ def get_latest_reviews(limit=10):
         items = []
         for row in rows:
             rd = dict_from_row(cursor, row) or {}
+            input_at = rd.get('input_at')
             items.append({
                 'id': rd.get('id'),
                 'place_id': rd.get('place_id'),
                 'shop_name': rd.get('shop_name') or 'Coffee shop',
                 'address': rd.get('address') or '',
-                'username': rd.get('username') or 'Anonim',
-                'created_at': rd.get('created_at'),
+                'username': (rd.get('username') or '').strip() or 'Anonim',
+                'created_at': input_at,
+                'ingested_at': input_at,
             })
         return {'success': True, 'items': items}
     except Exception as e:
@@ -524,14 +550,16 @@ def update_review(review_id, user_id, rating=None, text=None):
         if rating is not None and not _validate_rating(rating):
             conn.close()
             return {'success': False, 'error': 'Rating must be between 1 and 5'}
+        new_normalized = compute_review_text_normalized(new_text or '')
         cursor.execute('''
             UPDATE reviews
-            SET rating = ?, review_text = ?, updated_at = ?
+            SET rating = ?, review_text = ?, review_text_normalized = ?, updated_at = ?
             WHERE id = ?
         ''', (
             new_rating,
             new_text,
-            datetime.utcnow().isoformat(),
+            new_normalized,
+            datetime.now(timezone.utc).isoformat(),
             review_id,
         ))
         conn.commit()

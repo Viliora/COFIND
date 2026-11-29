@@ -1,0 +1,1041 @@
+{
+  "generated_at": "2026-11-23T06:50:05.612887+00:00",
+  "source": "searchapi.io/google_maps_reviews",
+  "reviews_sort": "stratified_star_sample",
+  "shop_count": 2,
+  "error_count": 0,
+  "shops": [
+    {
+      "db_place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "db_name": "Anomali Coffee & Kitchen - Pontianak",
+      "google_place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "google_data_id": "0x2e1d590c5aabcd01:0xba763f7a2d56ee7b",
+      "google_rating": 4.7,
+      "google_user_rating_count": 315,
+      "google_maps_uri": "https://maps.google.com/?cid=13435996332285685371",
+      "matched_display_name": "Anomali Coffee & Kitchen - Pontianak",
+      "matched_formatted_address": "Jl. Mujahidin No.4, Akcaya, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78121, Indonesia",
+      "reviews_count_returned": 55,
+      "reviews": [
+        {
+          "rating": 1,
+          "text": "16 september malem kemarin disini, niatnya emang buat nongki sekalian tiup lilin karna doi lagi ulang tahun, kami emang bawa cake dari luar (cake birthday) tapi kami disana tetep beli minuman dan makanan, habis tiup lilin kami emang ada cicip kuenya (wajar ga si?), sehabis itu kami nambah minuman pas dianter kami ditegur “gaboleh bawa makanan dari luar meskipun cake” kata karyawan cewe disitu yg juga melayani kami di kasir sebelumnya, kami sbnrnya mengerti tapi apakah tempat ini juga ga tau moment customer yg berkunjung?? kami beli loh minuman dan ‘makanan’ nya bukan hanya numpang berkunjung buat makan kue, ini bikin aku mikir beberapa hr ini\n(oh iya ini tema cafe nya audio lagunya langsung dari karyawan ya? soalnya kebetulan sy duduk di belakang bar dr awal ngedengerin mereka yg nyanyi dan gaada audio music sm sekali)",
+          "publish_time": 1790168127,
+          "relative_time": "sebulan lalu",
+          "author_display_name": "Annisa Nur Syahrir",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25Zek9VaG5lWE0yUXpCT1UwNU5NQzFMTlV4emIxRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "Such a truly terrible experience. What’s the point of a service tax if the service is this bad? The prices on the display and what I actually paid were miles apart. I wanted to just relax and enjoy the vibe, but instead, I was made uncomfortable by the poor service. Not everyone was bad, but there was this one person whose service was absolutely awful. Yes, I know the closing time is 11:00 PM, but at 11:40 PM we were reminded to clear the area by 11:45 PM. While we were already packing up, we got reprimanded and reminded yet again.",
+          "publish_time": 1783353852,
+          "relative_time": "4 bulan lalu",
+          "author_display_name": "Eldo",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21zMmRscGFSR0pLVkV4VU9WVldPRGRhUWpoMU1FRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "nama sesuai dengan pengalaman dan service yang diberikan. Bahwasanya kepuasan pelanggan harus diutamakan dan toleransi sebagai sesama makhluk sosial. Kejadian saya beserta rekan ingin beristirahat menikmati makanan yang telah kami beli. Harusnya dari awal sudah diberitahukan untuk tidak boleh membawa makanan dari luar setelah memesan baru dikasih tau. Pengalaman yang tidak menyenangkan saya harap kedepannya akan ada evaluasi. Harga makananan juga relatif tinggi untuk ukuran menu makanan cafe dan setting fasilitas yang diberikan",
+          "publish_time": 1793334985,
+          "relative_time": "3 minggu lalu",
+          "author_display_name": "Vito Sidajaya",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21KR2R6Vm9iMkZ4WWs1MlUydEdWVGh2ZG1GUFVrRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "Saat hidangan tongseng kambing menghampiri meja kami, tercium aroma indomie. Ternyata benar tongseng kambingnya rasa indomie soto, bumbu aromatik khas tongseng malah tidak terasa dan seperti tidak pakai santan.\n\nKarna ada masalah fatal pada menu tongseng, kami diberi pastry coklat sebagai compliment. Asli rasanya coklatnya tidak enak, seperti sudah lama dan tidak berasa real coklat, lebih terasa sangat manis.\n\nDengan biaya yang jauh dari rata2 harga coffe shop di Pontianak, sungguh kami sangat amat kecewa.",
+          "publish_time": 1789268274,
+          "relative_time": "2 bulan lalu",
+          "author_display_name": "Ipakk Belangii",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xSM2VsVjNOV1JuZG5sQk9IaFhVMEZ4WDFCcFNtYxAB"
+        },
+        {
+          "rating": 1,
+          "text": "Untuk harga dan tingkat pelayanan sangat tidak sebanding,mohon diperbaiki lagi,padahal dri jauh uda nenteng makanan krna belanja sekitaran,dri awal tidak ditegur,pas uda pesan makanan paymnt bayar bru ditegur tidak boleh bawa makanan dri luar,dri awal jika lihat konsumen bawa makanan tegur aja jdi kami nga perlu pesan di cafe lu,ini pas uda pesan bayar dll bru dikasi tau,sengaja amat,untuk sekelas harga segitu sudah bisa beli starbuck dengan pelayanan yg lebih oke",
+          "publish_time": 1793333914,
+          "relative_time": "3 minggu lalu",
+          "author_display_name": "Melisa",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2twRk9XNW1SMmhaVTFGNGJ6aElSbUk1TlVoSlZIYxAB"
+        },
+        {
+          "rating": 1,
+          "text": "Biasanya saya pesan kopi di coffee shop anomali Jakarta kalau pesan varian coffee selalu bisa utk difasilitasi air putih cup kecil utk konsumen biar gak kering kerongkongan. Tapi di anomali coffee pontianak beda, ownernya bilang kalau tokonya menyediakan tap water utk konsumen. Namun, pegawainya mas Luckky bilang SOP mereka “harus pesen air mineral yg mereka jual”. Jadi yang benar yang mana? Owner dan SOP yang dijalankan pegawainya tidak sama..",
+          "publish_time": 1780676189,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Annisa Pratiwi",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xkT1FVUlNXR05rV2w4d1NWUnJiMnhKTmpONE1sRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "Sangat kecewa dengan pelayanan di sini. Harga menu tergolong mahal, tapi pelayanannya sangat jelek. Yang paling parah, aturan tidak boleh bawa makanan luar baru diberitahu setelah kami selesai memesan, bukan di awal sejak masuk. Pantesan kafe ini jadi yang paling sepi di lingkungan sekitar sini, wajar sekali kalau jadi tidak ada orang yang mau datang ke sini lagi. Semoga bisa segera diperbaiki manajemen dan pelayanannya.",
+          "publish_time": 1793333615,
+          "relative_time": "3 minggu lalu",
+          "author_display_name": "xLavi",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT20xUU5IVnNiVEJrYkRVMlQxZE1NeTEyZG1ZMFRXYxAB"
+        },
+        {
+          "rating": 1,
+          "text": "Tempat ny bagus  , cuma karyawan ny kurang ramah cuek banget , dan pada berisik banget lagi , ngerjain sesuatu jdi gk fokus  , tolong perbaiki lagi menejemen SDM ny  , blum bsa jdi tempat rekomendasi menurut aku",
+          "publish_time": 1789464550,
+          "relative_time": "2 bulan lalu",
+          "author_display_name": "Muhammad Muslimin",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT205MFVFVnlPVXBOWjBjMFJEVXhVWGQyWDJ0MFYxRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "pelayanan kurang, masa belum selesai makan udah ditanyain piringnya udah apa belum dan itu gak sekali nanya, bolak balik nanyainnya. harga dengan pelayanan kek gitu jadi gak sebanding aja",
+          "publish_time": 1757678971,
+          "relative_time": "setahun lalu",
+          "author_display_name": "N A",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21vMWEweEVWalZoUms5c1Z6UjJkSG8zVlVVeGJGRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "The opening hours are wrong on Google maps. They are open until 12 am on weekends. So only during the mornings...",
+          "publish_time": 1772349187,
+          "relative_time": "8 bulan lalu",
+          "author_display_name": "Jobke Moens",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25wV1VWQldXWGh6TFVkRVpraEZTbTVpWmprMVFVRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "pelayanan nya lama minuman dan makanan ga enak",
+          "publish_time": 1771688731,
+          "relative_time": "9 bulan lalu",
+          "author_display_name": "Ridha Amalia",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25aR1NVeE1PRFU1UjI1ek1HazVjVjgxYkdGTFVrRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "pelayanannya skrg jelek, judes2 klo dlu engga",
+          "publish_time": 1791634858,
+          "relative_time": "sebulan lalu",
+          "author_display_name": "cheikha rania",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pCbE4yMXFUV0ppUldGT1NWcGpVVWhVUVhkWFEzYxAB"
+        },
+        {
+          "rating": 1,
+          "text": "Colokannya mati kopinya 50k",
+          "publish_time": 1791638435,
+          "relative_time": "sebulan lalu",
+          "author_display_name": "Tazfadila Dimas P",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25vMWVtUTBhM2xxTFdoR1JuYzJZM0JNVlhZNU9GRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "Gak enak gak nyaman",
+          "publish_time": 1776609976,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Resnovia Anggi",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21sUmNHTjRaR2RSTkVWemQzTkRSamRJUm1ORlZrRRAB"
+        },
+        {
+          "rating": 2,
+          "text": "Kedua kali ke anomali, yg pertama gak kebagian tempat duduk indoor soalnya bawa 1 balita dan 1 newborn jadi nyari tempat duduk indoor, untuk produk ok, , saya pesan magic, magic black pearlnya enak, sama creme brulee ice, untuk creme brulee ekpektasi saya ya ada caramel yg di torch mengingat harganya di atas 50k, ternyata cuma saus caramel biasa aja, air mineral ya biasa lah seperti mineral pada umumnya, matcha burn cheesecakenya enak banget, worth to buy untuk harga 40rb an potongannya besar, creme brulee donatnya lembut banget, dari pumpkin ya kayaknya,enak manisnya juga gak over. Minusnya adalah  ya disini kan ada service charge ya, mungkin runnernya boleh lebih ramah saat antar pesanan, gak susah kan bilang permisi dan silahkan, saat clear up juga, ya kami tau tempat terbatas, tapi ya gak ngusir orang pake clear up piring yang makanannya masih ada 75%, untung saya liat, soalnya hampir gak kedengaran dia bilang permisi atau memang gak bisa bilang permisi,sayanya lagi nunduk benerin baju anak bayi saya, saya juga tau diri kok kalo memang semua yang sudah saya beli untuk dine in itu habis ya pasti saya pergi, lagi pula banyak kok di belakang dan di depan saya meja yang sudah dihuni lebih lama dibanding saya. Gak sopan tau. Posisi kopi saya masih ada, burnt cheese cake saya masih bnyk, masa udah diangkat piring saya kayak disuruh pergi secara halus, saya duduk juga baru hitungan menit. O iya lalatnya banyak ya padahal indoor, bisa rajin clear up masa gak bisa usir lalat, lalatnya ikutan nongkrong bahkan sblm makanan saya diantar. Tapi plusnya toiletnya bersih dan gak bau, tukang parkirnya bahkan lebih ramah lho dari pada runner dan si tukang clear up",
+          "publish_time": 1758452737,
+          "relative_time": "setahun lalu",
+          "author_display_name": "dinda fariola",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tnMFJHbHdNV3RtYUUxcVUyWm5VMUZpTFdKT1NFRRAB"
+        },
+        {
+          "rating": 2,
+          "text": "Untuk makanan dengan harga premium, kualitas nya malah jauh dibanding kaki 5 yang lebih segar. Ayamnya keras, nasinya kering.\nBeli smoked brisket, alot kayak permen karet",
+          "publish_time": 1762059414,
+          "relative_time": "setahun lalu",
+          "author_display_name": "Erwin Lay",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xOdVJXSlViR0ZKWTNGdFVrMXRVV3BZUXpSalpsRRAB"
+        },
+        {
+          "rating": 2,
+          "text": "Bikin space buat wfc tapi colokan gabisa semua, benerin kek",
+          "publish_time": 1778654630,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "Muhammad Rafli",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2twSFpsVlpTMHB5VlVsYWVrSnliVWRvV1hSNVNWRRAB"
+        },
+        {
+          "rating": 2,
+          "text": "Tempat mahal minuman enak tapi donut ny kurang enak 🤮🤮",
+          "publish_time": 1765426951,
+          "relative_time": "11 bulan lalu",
+          "author_display_name": "Honesta Raffaza",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT205dk1XaHdXRzlqVVZnM1V6QlRhRjlqY2t0UE5GRRAB"
+        },
+        {
+          "rating": 3,
+          "text": "I used to consider this coffeeshop one of my favorite spots in Jakarta years ago, so I walked in with quite high expectations, perhaps too high.\n​The one thing that hasn't changed is the ambience. The place is still homey and great for WFC.\n​However, I have to express my disappointment regarding the food quality. While I won't complain about the price, as it is a well-known brand and premium pricing is expected, the food itself was sorely lacking.\n​I ordered a doughnut that was quite a letdown, it had a hard texture and simply didn't taste fresh or enjoyable. The main disappointment, however, was the Beef Stroganoff. The Stroganoff itself was just okay, but the white rice was damn cold. It tasted like leftover rice from yesterday, not hot at all.\n​Honestly, I left feeling unhappy with the experience.",
+          "publish_time": 1761374329,
+          "relative_time": "setahun lalu",
+          "author_display_name": "amer capparents",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2kxamNXVXdhR0UzVmxaM1JsRk9RVXBOY0VGaldtYxAB"
+        },
+        {
+          "rating": 3,
+          "text": "Tempat nya luas, dan bersih banget, untuk minuman nya ya lumayan lah, tapi yang sangat disayangkan adalah rasa makanan nya, tadi aku mesen ayam balado sama dendeng.. rasanya asam bgt bgt bgt,kayak ayam bumbu dikasi jeruk yang banyak, aku gatau itu ciri khas makanan nya atau gimana, tapi itu beneran asam bgt untuk makanan, aku juga pecinta asam si, cuman buat rasa nya terlalu asem sampe ga kemakan:(\nterus nasi nya juga.. tipe nasi yang menggumpal dan tidak pulen, buat harga segitu menurut aku ga worth it.. maaf yaa.. semoga bisa diperbaiki lagi makanan nya🥰🙏🏻",
+          "publish_time": 1758819073,
+          "relative_time": "setahun lalu",
+          "author_display_name": "dina amanda",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pKSFZFcEVXblZSVEZGeU5Vc3lja2RMVFRkVFNtYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "Anomali Cafe & Kitchen in Pontianak is a wonderful place to enjoy good food, a relaxing atmosphere, and great service. The dishes are consistently delicious, well-prepared, and flavorful, making it a reliable spot whether you come for a full meal or just a light bite. Their cakes are also a highlight—soft, tasty, and perfect for dessert or an afternoon treat.\n\nOne of the things I appreciate most is the fast and attentive service. The staff are friendly, responsive, and make sure that orders come out quickly, which is perfect for people who are working or in a bit of a hurry.\n\nThe ambience is calm and comfortable, making this café an excellent choice for Work From Café (WFC). The seating is cozy, the environment is quiet enough to focus, and the overall vibe feels relaxing. They also provide a smoking room area, which is convenient for guests who need it without disturbing others.\n\nAlthough the prices are a bit on the higher side, the quality of the food, drinks, and overall experience makes it feel worth it. Anomali Cafe & Kitchen is a great spot to unwind, work, or enjoy good food in a peaceful setting.",
+          "publish_time": 1763981529,
+          "relative_time": "11 bulan lalu",
+          "author_display_name": "Jarajatu",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2sxMFpEbDJMVXRhZVRCQlJWcFRja2hmTVhZM2JtYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "Bring National Brand in Town! The idea of having Anomali in Pontianak is like bringing Jakarta in Pontianak. Because I visited Anomali in Jakarta for the first time. I would say this place is generally more expensive than other local coffee shops (of which many are amazing places). We ordered americano & creamy pistachio. My friend liked his pistachio. We had pizza (with lots of cheese) but it wasn’t as tasty as I thought it would be. I like the type of pizza they make (thin dough). Overall, it is fine.",
+          "publish_time": 1765681810,
+          "relative_time": "11 bulan lalu",
+          "author_display_name": "Adi Gangga",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25GeVZFdFdjWGhOUVVOM1Jua3Raa2MzY0RWaE1GRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Harga menunya anomali bgt kalo dibandingkan standar cafe-cafe Pontianak wkwk. Tapi sesuai sih sama rasa yang emang premium. Pizzanya enak bgt. Minuman Cokelatnya juga oke. Mungkin cocoknya lebih untuk meeting / ngetreat client / tamu kali yak. Soalnya vibesnya cozy, elegant, rapi. Kalau untuk wfc, menurutku harganya terlalu pricey, sayang aja sih. Tapi balik ke preferensi masing-masing aja.",
+          "publish_time": 1779079848,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "Sherenanda Audina",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2s5VVV6SXhaR0pqYzNoNmEyZzJSazFUV0hCRFdVRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Cafenya sebenarnya enak, terutama buat aku yang suka wfc, ada tempat sholat yg nyaman plus kursinya juga enak buat laptopan tapi untuk minuman dan makanan bisa di tingkatin lagi rasanya soalnya harganya lumayan mahal kalo dibanding cafe lain dengan kualitas yang sama, overall good experience tapi mikir mikir juga kalau mau sering-sering nongkrong disini.",
+          "publish_time": 1760021249,
+          "relative_time": "Diedit setahun lalu",
+          "author_display_name": "Sylth Farn",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2taNFFqbDBiRkJJU2xCS1JYQnlaMFpJYmxCZmQxRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Banyak pilihan minuman maupun makanan, mulai dari pizza, nasi, mie ayam, ramen dll.\nYang special disini minumannya sih, terutama manual brew. Harga terlalu mahal untuk ukuran coffee shop di Pontianak, tapi karena ini cabang dari Jakarta dengan kualitas dan standar Jakarta maka wajar harganya segitu.",
+          "publish_time": 1765770995,
+          "relative_time": "11 bulan lalu",
+          "author_display_name": "Cherly Suanto",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xCbGRHTmlRWEJpYUVwM1NqSkxWVFV5ZVhwVGFuYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "Penyajian minum cepat dan kopinya enak. Makanan enak tapi penyajiannya sangat lama sampai harus ditanyakan 3x. Not so worth it to buy 61K dan menunggu 40 menit untuk seporsi Hainan.",
+          "publish_time": 1757827626,
+          "relative_time": "setahun lalu",
+          "author_display_name": "Nurish Mey",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT20xaFdFWm1TRTh5TTBWMFVXRk1NMXB5WjJaZk1YYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "So far okay kok, lagi pengen makan donatnya sih, tapi kayaknya beda sama yang dijakarta, tapi bisa sedikit melepaskan kangen ngopi di outlet sini",
+          "publish_time": 1771405346,
+          "relative_time": "9 bulan lalu",
+          "author_display_name": "Hendri Syahputra",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tGa2Nua3lNVGQ0WVVRdE1raDVTRWh0VUdkRlkzYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "Kopinya smooth, cocok banget.. tempatnya cozy, staffnya ramah, harga worth it dengan rasa dan suasana yang kita dapat..",
+          "publish_time": 1787222218,
+          "relative_time": "Diedit 3 bulan lalu",
+          "author_display_name": "Mario Khim",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2sxMGFrZGZjbFJ6TFVzMmJWTTFaV1pDUVhwbE9YYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "Spaghetti aglio olio kepedesan better next bisa tanyain dulu konsumennya sukanya pedes sedang, atau pedes banget 😁👍🏻",
+          "publish_time": 1787410582,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "Lusiana Gabriella",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25aZmIxQkJjakpVVlhWaFlVMUhTVzlzVTBGNmJXYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "Untuk kuenya, agak kering tapi karena ada kasih saus coklat, jadinya agak membantu.",
+          "publish_time": 1785715879,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "Katherine H (Qanuya)",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xoTlp5MXVNSGx1VlhWbWRtUkJYekYxT0dKV1psRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Buat rasa oke, tapi ukuran Pontianak agak pricey. Contoh singkong goreng 52.000",
+          "publish_time": 1778305510,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "Ferdinan Simanullang",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25WVlNTMUJUVU5CWVdzM1pUTk9SRXB4Y2poVmMxRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Surprisingly calm atmosphere, especially in the morning.",
+          "publish_time": 1785507900,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "Bagus Barrysakti Putra",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21obmVGWjNOVWxOTW1kaExVMWhUbVpRVjFVM1NYYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "Coffee quite good.\nSalt bread kind of hard.",
+          "publish_time": 1794653179,
+          "relative_time": "seminggu lalu",
+          "author_display_name": "Bas",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25wa2RFYzBPRzg1TVhWVmIwVkNaR1UwYjNsWVJsRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Untuk piza dan minuman coklatnya cukup enak",
+          "publish_time": 1777716828,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "Paan",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2poM2JVNWZlRWxXVkdkcFkwdFpVVlpUTUZaTVVVRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Modern, menu variatif",
+          "publish_time": 1779159030,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "Wuri Prasetyo",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xoQk5sQlBNR05hUkMxM1NFTnBVV2R2WDJGc1NIYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "hmmmm semoga owner ny baca....\nkalau menurut aku seh\nharga minuman nya overprice......\nharga nya kisaran 40-50k plus pajak tp porsi minuman nya dikit gelas kecil gk kek d ig nya pake cup besar...\nharga UMR jakarta.......\nsedang kn UMR pontianak msh kcil\nmungkin target ny menengah ke atas...bkn kaum mendang mending.....\ncobain d sini ma tmn ber 3 minum doank ampir 200k plus donut 1........\nkalau harga minuman nya msh  seharga UMR jakarta seh gk bakal bisa survive seh percyalah aku uda cobain ampir rata2 coffe shop d pontianak....apa lgi ini saingan tetangga dia 3 nama besar\nnordu,tumbuh,toko kami....kalau gk d ubah seh harga nya y gk bakal survive,.minimal kalau 50k minuman pake gelas besar jgn  gelas lilin😁\ntempat nya seh AC nya dingin....\npkok nya kaum mendang mending jgn coba ke sini seh...✌️\nbuat anak game kurang cocok krna colokan nya susah.....",
+          "publish_time": 1761719125,
+          "relative_time": "setahun lalu",
+          "author_display_name": "initialz D",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21SRFowSkxkRXB2VVZkRFYwaFBUekpZY3pkUGIwRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Now open Anomali Coffee. Dari sekian banyak cabang di Jakarta akhirnya merapatkan barisan ke Pontianak. Untuk yang suka manual brew, sangat direkomendasikan untuk icip-icip kopi disini karena mereka terkenal dengan salah satu top-tier coffee shop di Indonesia. Biji kopi, banyak. Pesen gunung halu, ada hint berrynya. Selain itu ada Gayo, Flores, Bali Kintamani, Toraja, just named it. Hazelnut cokelat nya juga enak, sayang almond croissant nya kurang panas.\nUntuk harga, menengah ke atas kalau di compare dengan coffeeshop lain di Pontianak. Ada harga ada kualitas karena target konsumennya lebih segmented. Semoga rival nya Tanamera dan Common ground juga bisa meramaikan pasar perkopian di Pontianak.",
+          "publish_time": 1757600040,
+          "relative_time": "setahun lalu",
+          "author_display_name": "fikrian dinata",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2s5Vlh6WXRNak5OTTB0aWIwVnRSRkpQYnpKdlozYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "salah satu coffee shop yang udah terkurasi dengan baik di pontianak. Ngopi disini berasa banget coffee shop jakarta nya (menurut pemahaman pribadi saya)\n\nAku suka banget disini, karna mereka sudah kasi akses lengkap kebutuhan kita terhadap coffeeshop itu sendiri.\n\nKopi aren, kopi butter, makanan mereka menurut ku gak ada yang fail. ARABICA BEANS mereka \"No JOKES\" ... kane bais\n\nUdah ada smoking AC lagii.. jawaban buat ahli hisap 🙏🏻\n\nAku selalu betah lama lama disini, jujur seluruh aspek udah terlalu winning 😭😭",
+          "publish_time": 1781097189,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "fathurrahmi ami",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25Rd1FYQk1kakZyYUUxUk5UWmlUazV1ZUdkTVkxRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Tempatnya Bagus , suasananya juga Enak , bikin Mood jadi lebih baik\nUtk harga memang sedikit lebih mahal\nTapi sesuai dgn tempat nya , dan sesuai juga dgn kualitas makanan nya yg enak dgn menu menu yg spesial\nDan lumayan lengkap\nUtk Rapat , utk kerja, utk pertemuan dgn relasi  juga sangat cocok\nTersedia Outdoor dan indoor\nAda jg ruangan smoking room yg ber AC\nSemuanya bersih , sampai ke toilet jg bersih\nAda Mushola nya juga",
+          "publish_time": 1781781307,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "edwin chandra kusuma",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pCeGFrRkxjVTFZZWswNFdscFFTbTEwYTB3emVsRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Cozy place buat hangout atau kerja. Kopinya bervarian, klo mau nyobain rasa asli kopi dr bbrpa daerah bs banget disini, The Best one picolo, rasanya unik dannn matcha-nya enakkk, authentic banget karena dibuat dengan chasen (bamboo whisk) — rich and smooth taste! Makanan enak, black pearl steaknya enakkk, dgn hrga segitu sangat sesuai dgn porsinya. Staff nya ramah semua, cekatann. Definitely recommended spot in Pontianak",
+          "publish_time": 1758522101,
+          "relative_time": "setahun lalu",
+          "author_display_name": "Munadian",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tWVVQxRmpWVTFHZW1ob2RqSlhUSFJSWjNOVWFXYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Rekomendasi Ngopi dan Makan di Pontianak. Lokasi strategis di belakang Masjid Mujahidin. Banyak pilihan menu makan dan minuman. Latte hot nya mantep dengan beans Black Pearl. Ada pastry nya juga. Menjual beans signature dari Anomali. Ada Indoor dan Outdoor. Toilet nya bersih. Pelayanan ramah. Parkiran luas.",
+          "publish_time": 1767060733,
+          "relative_time": "Diedit 10 bulan lalu",
+          "author_display_name": "Anang Maulana",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tod05rSmpWbEJCWTFsTWFtSlhjVzVaUTNsUVZsRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Tiap ke sini selalu pesen Dendeng Batokok nya suka banget. Semua makanan disini porsinya besar dan rasanya juga enak-enak. Harga sesuai dengan makanan juga pelayanannya.\n\nTempanya nyaman, apalagi kalo datang bersama keluarga. Kopinya juga enak. Sukses terus Anomali cabang Pontianak! 🫶🏻",
+          "publish_time": 1764605110,
+          "relative_time": "11 bulan lalu",
+          "author_display_name": "Abigail Kristianti",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25Cb1oyRnNkbU4xU3kxbU5uZHFRVWR6ZEZBNFZHYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Cafe Anomali has a comfortable and tranquil atmosphere, perfect for relaxing or working. The coffee is high-quality with a distinctive Indonesian flavor, the service is friendly, and the place is clean. Highly recommended for coffee lovers and those looking for a comfortable hangout😊👍",
+          "publish_time": 1780747618,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Yessi Pratiwi",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xaRFRVTlRMWEoxTjJwa1ZGQTRRVzFNUVRCT1VVRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Tempat yang cocok buat ngobrol santai sama temen atau keluarga dan bisa juga buat jadi tempat wfc yang tenang. Kemarin cuma nyoba minuman ajaa dan enakk! Next bakalan coba makanannya. Area outdoor dan indoor luas, dan yang paling penting ada musholaa 👍🏻✨",
+          "publish_time": 1760442151,
+          "relative_time": "setahun lalu",
+          "author_display_name": "dhilla dewanti",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2sxalRIQlBSMVZYZWxaV05Ya3lRbXAxZVd0NVowRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "suasana yang teduh dan nyaman untuk nongkrong, indoor yang sangat nyaman untuk wfh terlebih ac bisa smoking dan untuk makanan sangat berkualitas bintang lima namun harga masih terjangkau. pelayanan yang sangat ramah dan profesional",
+          "publish_time": 1762170760,
+          "relative_time": "setahun lalu",
+          "author_display_name": "Aditiya Prasetyo",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pWeFFYZHRSRTF3ZEdnM2QyRnhhM0JUTVVsd1ZYYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Cafe yang belum lama ini buka di Pontianak. Tempatnya enak, suasananya ramai tapi tidak bising. Makanannya enak. Speciality nya disini kopinya, sih. Tapi belum sempat cobain hehe. Next time bakal kesini lagi buat cobain kopinya 👍🏻",
+          "publish_time": 1758465042,
+          "relative_time": "setahun lalu",
+          "author_display_name": "Dhea Rani Salsabila",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2t0RWEySXlWUzFXUW1SaVRsOTZTa05WZFZwT1dIYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Tempat nya nyaman, makanannya juga enak2, udh nyobain iga bakarnya anak ku suka, nasi goreng nya juga enak, steiknya juga worthed harga 200rb tp bisa makan rame2 kenyang poll.. untuk kopi nya ak suka tp lupa namanya",
+          "publish_time": 1758464700,
+          "relative_time": "setahun lalu",
+          "author_display_name": "Aliya Athallah",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25SbVFqaHhUVVZRUld4TFRVTXhWa3c1V1VWRU9WRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "d food, wow, d caffe..4 me is javanese, its taste good, try 3 type already, always go there w/ 4 peoples n fam, nice. GG..ooo waittt, d air con....very cool, like it very much, couse ponti is very very very hot",
+          "publish_time": 1780419113,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Jaqualine Tjong",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21ScFNqaDNTSEp1VFV0bU5FcHBZazFIYTAxVWJWRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Pemakaian plastiknya minim bahkan sedotan pun dari singkong petani Indonesia jadi eco-friendly. Ruang indoornya comfy jadi enak buat wfc. Karna banyak varian kopi, baristanya rekomendasi sesuai preferensi.",
+          "publish_time": 1757739708,
+          "relative_time": "setahun lalu",
+          "author_display_name": "Ms Olivia",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21JMFpraFViSGRCYTBobGNqbFZlbEJmTTI5c05tYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "yg ditunggu2 akhirnya dtg juga, happy bgt ada Anomali coffee kitchen di Pontianak, coffee & makanannya enak, tempatnya super nyaman & estetik, tikum bareng keluarga/ temen, pas bgt!",
+          "publish_time": 1757855438,
+          "relative_time": "setahun lalu",
+          "author_display_name": "Melati Fiarty Assifina",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2taT2MySmtaREpMUVVSMlNXbG9TekJwYUVaWlVrRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Tempatnya nyaman buat nongkrong maupun kerja. Kopinya enak dan konsisten, staff juga ramah dan helpful. Suasananya tenang, cocok buat meeting atau sekedar me time. Recommended!",
+          "publish_time": 1781488844,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Alda Pratiwi",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21KNGQzSnBWa1JwU2xSR2NWQjBOakl6V1daTVMyYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Interiornya modern dan berkelas. Setiap detail terasa diperhatikan dengan baik, dari rasa hingga service. Sangat recommended. Perfect spot untuk menikmati waktu dengan tenang.",
+          "publish_time": 1770790360,
+          "relative_time": "9 bulan lalu",
+          "author_display_name": "Rizki Dea Amanda",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xkbWRYZENVVWhpVFRWNlptazJSa3AxWkMxSWFYYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Buat tempatnya bagus bengett pokoknya,apalagi buat foto ootd cocok sekali karna spot fotonya bnyak dan juga minuman makanannya enak cocok dilidah yg nggak bisa terlalu manis",
+          "publish_time": 1758465300,
+          "relative_time": "setahun lalu",
+          "author_display_name": "10. Chika dhenia launuru",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25wcVVscHhNMWhMYjNkaWIzZEVjMUJIVG1oZk1rRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Tempatnya cozy banget, enak buat ngumpul bareng kelaurga, pelayanannya ramah dan cepat, makanannya jg lumayan dari tampilannya menggugah selera. Nice to try 😇🥰",
+          "publish_time": 1762171861,
+          "relative_time": "setahun lalu",
+          "author_display_name": "rista lestari",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25GV2VVSnVPSFJ0YUd0NFlsZzJUVlEwZVY5V1dWRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Makanan enak. Kopi enak dan banyak rasa. Pengen pizza cuma sold. Tempatnya cozy dan gakberisiki. Pelayanan cepat. Bisa non tunai. Harga agak pricey ya.",
+          "publish_time": 1774191004,
+          "relative_time": "8 bulan lalu",
+          "author_display_name": "Betty Siagian",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2t0Wk9UZ3djMlUyVGsxUE0xSlNTRVV0UmpCb2IxRRAB"
+        }
+      ],
+      "review_collection": {
+        "status": "partial",
+        "method": "searchapi_google_maps_reviews",
+        "collected": 55,
+        "expected": 315,
+        "reason": null
+      },
+      "error": null,
+      "searchapi": {
+        "sort_by": "stratified_star_sample",
+        "sort_phases": [
+          "lowest_rating",
+          "highest_rating",
+          "newest",
+          "highest_rating"
+        ],
+        "max_pages": 12,
+        "max_reviews_cap": 100,
+        "raw_pool_cap": 600,
+        "star_stratified_sample": {
+          "per_star_pool": {
+            "1": 14,
+            "2": 4,
+            "3": 2,
+            "4": 15,
+            "5": 135
+          },
+          "per_star_selected": {
+            "1": 14,
+            "2": 4,
+            "3": 2,
+            "4": 15,
+            "5": 20
+          },
+          "final_count": 55,
+          "cap": 100
+        },
+        "small_shop_text_only_fetch": false,
+        "db_total_reviews": 315
+      }
+    },
+    {
+      "db_place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "db_name": "Butu Kopi",
+      "google_place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "google_data_id": "0x2e1d59001004929d:0x2311b02e23fdcf06",
+      "google_rating": 4.5,
+      "google_user_rating_count": 93,
+      "google_maps_uri": "https://maps.google.com/?cid=2526994578150379270",
+      "matched_display_name": "Butu Kopi",
+      "matched_formatted_address": "Jl. Gajah Mada No.46, RT.04, Benua Melayu Darat, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78243, Indonesia",
+      "reviews_count_returned": 63,
+      "reviews": [
+        {
+          "rating": 5,
+          "text": "Kalau pas sepi, tempatnya nyaman",
+          "publish_time": 1794619798,
+          "relative_time": "seminggu lalu",
+          "author_display_name": "Huibert umboh",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2s1cFFVdFlUa2RVU1VvMlR6bHBXRFZXVGsxTFMyYxAB"
+        },
+        {
+          "rating": 3,
+          "text": "pas pesen gak diinfoin klo sdh tdk ada meja lagi\nakhirnya nyari sana sini, untung ad yg baik hati mejanya dikasi ke kita\nenak sih minumannya, cuma saran next kl kesini cek ketersediaan mejanya dulu aja drpd udh pesen tp gak ada tempat",
+          "publish_time": 1794283426,
+          "relative_time": "seminggu lalu",
+          "author_display_name": "发财",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25GMlJ6SkJRamRrY2poamVYSllWR2w2VXkwMWJYYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "makanny enak semua, pegawainy pun ramah-ramah🥇",
+          "publish_time": 1794197334,
+          "relative_time": "2 minggu lalu",
+          "author_display_name": "Dea riskianty",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25OcFlsVm5MVmhMVjFoSk9YWkVkMTlMTmtWQmFuYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Americano nya enak banget!!!!",
+          "publish_time": 1794026183,
+          "relative_time": "2 minggu lalu",
+          "author_display_name": "Bismillah Amin",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25KMmRHcHNWMWMyVGsxRE1uSTJjMTlITkdzdFRVRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Kalau lagi pengen ngopi cepat sambil ngelamun atau hangout dengan skala group kecil, biasanya pasti ke BUTU\n\nSelalu pesan Tamarind Black tiap kali ngopi di sini, udh coba beberapa menu lain kayak Butu Aren dan Srikaya. Tetap selalu balik lagi ke Tamarind Black.\n\nUntuk makananya okee okee juga, walaupun belom pernah nyobain langsung. Tapi info dari temanku yg makan sih enak-enak\n\nUntuk lokasi strategis betul untuk nyantai, armosfer tempat juga okee buat hangout. Selalu senang dan nyaman singgah ke BUTU",
+          "publish_time": 1790995693,
+          "relative_time": "sebulan lalu",
+          "author_display_name": "mykaidavi",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xOaFYzSTRWMjg1VkhGM2IyVjFORWg2VVZCblNrRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "PELAYANANNN NYAAA BESTTTT BGTTTT, RAMAH RAMAHH PEGAWAII NYAA, BETAHHH BGTT UNTUK NONGKIII, SPOT FOTOO NYAAA BANYAKKK, POKOKNYAAAAA BESTT LAAA👍🏻🫶🏻🫰🏻😽😆😙🤍🩷💗💞",
+          "publish_time": 1790941437,
+          "relative_time": "sebulan lalu",
+          "author_display_name": "Shakila Ayesha",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tkeE5rTnVZVWhpYTBWaE4wVjBaMkk1Y0VsdFQwRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Suasana tempat nyaman dingin sayang di ruangan ber ac ada yg pod",
+          "publish_time": 1789790365,
+          "relative_time": "2 bulan lalu",
+          "author_display_name": "Irwansyah _",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pneE5VdEpjbWd6VDJJMVFUbEdha015YzFsSVNuYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Ambience-nya nyaman.\nMakanan dan minumannya enak, disajikan dengan baik, dan pelayanan jg baik.\nDefinitely a lovely place to come back to.",
+          "publish_time": 1789489104,
+          "relative_time": "2 bulan lalu",
+          "author_display_name": "Oktapiani Putri",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21jeVFqSXRjbWMwTm5reFIxUkpMVE5WUjFKd2JVRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "rasa seperti minuman modern biasanya. tempat nyaman. tapi kalau sudah ramai kurang nyaman karena saking ramainya. harga relatif, bisa lihat foto menunya",
+          "publish_time": 1788831047,
+          "relative_time": "2 bulan lalu",
+          "author_display_name": "Leo Chandra",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xoS09FbE1MVXBPU0dsbU5HdHdhMGR1V2xRMGExRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "I ordered some drinks and snacks by online.\n🥤Cendol Macchiato: Wow! The cendol is really something. It's even tastier than the versions I've bought at hyped stores.\n🥤Tamarind Black: If you like strong coffee with a refreshing twist, you definitely need to order this.\n🥤Chocolate Almond: The chocolate taste uniquely reminds me of Pad**e P*p ice cream!\n🥤Butu Aren: Tastes just like ordinary iced coffee milk.\n🥤Matcha: Standard flavor, just like any other matcha drinks.\n🥤Srikaya Macchiato & Roasted Almond: Decent options to try.\n\n🍰 Potato Wedges: This is so yummy and unique! The crispy skin surprisingly tastes just like cireng.\n🍰Choux Vanilla: The vanilla cream filling is delicious and wonderfully overflowing, but unfortunately, it arrived completely squished.\n🍰Banana Cake: Very satisfying, the banana aroma is quite strong.\n🍰Egg Tart: Just okay, I am not too fond of it. Other store's are better than here.\n🍰Coffee Bun: The coffee flavor is a bit lacking and barely noticeable.\n\nThe flavor selection here is quite diverse with a few standout items, though the snack packaging definitely needs improvement.\nMy choux pastry arrived completely squished and dented because the packaging lacked structural support. I hope the team improves the food packaging so everything stays intact for delivery.",
+          "publish_time": 1788513423,
+          "relative_time": "2 bulan lalu",
+          "author_display_name": "Gu F",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xBdGFIZEtaMlZ6TnpsUWR6WlJiMTkxVEY5aE1rRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Malam minggu ke sini, rame bangeeeet sampe susah cari tempat duduk. Sistemnya pesen di kasir, nanti makanan dianter, kalo minuman diambil sndri pake suara bib kalo dah bunyi. Tapi suara bibnya jadi berisik kalo duduknya jauh dari kasir.\n\nBanyak menu makanan minuman dan kue, harga lumayan terjangkau, kayak harga² cafe.\nPesen siomay ponti, tapi ternyata kurang suka.\nSup wonton seger tapi dominan aroma bawangnya.",
+          "publish_time": 1787492626,
+          "relative_time": "2 bulan lalu",
+          "author_display_name": "Hesti",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tkTFNqaEtNazF6VW5SUlpXOTVaakpKZDFGaWVIYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "kopinya enak, makanannya enak, snack dan pastrynya juga enak! I LOVEEEE BUTU KOPI💓",
+          "publish_time": 1787280239,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "Shafa Azzuhra",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT20xUFJVZDNRVXRaY2pGVVUyRktXRU5YTVdkVGFuYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Suka bgt karna harga kue kuenya murah😭🫶🏻🫶🏻",
+          "publish_time": 1787211055,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "Feni Afrila",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pSS09FNUpjbnB3UTBWWGVsZFhYMDAxTWpWb1EzYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Singkat saja cafe ini paket lengkap. Tempatnya adem karena ada ac nya , kopi nya mantap, makanannya enak, pelayanannya sangat ramah 💯, harga terjangkau dan suasananya juga syahdu. Cobain dach teh asam Jawa nya rasanya segar.  Mie gorengnya enak banget. Wifi kencang gak leled cocok untuk kamu kerjain tugas kuliah disini. Minus nya kalau sore ke malam selalu rame 🤣",
+          "publish_time": 1787125053,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "Yu Lie",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tKaWQzWkVWSGRhWDI5eVVraGhha1JpYkhJd2NYYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Bgs",
+          "publish_time": 1786910760,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "gajah2 gajah2",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25wclkzbERkVEZmY1RjeE1sVnhNMEpLTTBaMmNuYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Coffee nya enak, tp space nya kurang luas but tetap nyaman",
+          "publish_time": 1786907379,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "Udin beat",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT20xUmNIUlRZazV1TkZKNVNXMXNaMGxZTVdaQk1WRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "Mau pesan di tolak karna pergantian shift.",
+          "publish_time": 1786438083,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "Rza",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT201blJWVkhPSG8yTWtkek9FbEZXRzVuY0VaNVJWRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "salah satu tempat coffieshop yang makanan dan minuman nya enak enak, ditambah lagi semua staff nya ramah ramah. bakalan balik lagi dan lagi kesini, BUTU KOPI 💚",
+          "publish_time": 1785559870,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "qeisya sugianto",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xNMGFrSlVaelpMVldoTFIwWmlNbGh1VlRSVVNrRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "love this coffee shop, the design is really nice, cozy, and the vibes are on point. donut coklatnya enak banget ak sukaaa, and the cendol was sooo good, literally my favorite.. mau balik lg beli cendolnya WKWK.\n\njust one small thing, area lantai 2 yang deket WC itu smoking area ya? it was kinda hot, sampe keringetan bgt bgt. pas dateng juga indoor sama outdoor full, jadi akhirnya ak pindah ke coffee shop lain.\n\noverall still a lovely place. definitely will come back, hopefully next time dapet spot yang lebih nyaman aja :))",
+          "publish_time": 1785150466,
+          "relative_time": "3 bulan lalu",
+          "author_display_name": "kie",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25wNk1WZ3lOV2hTVEdwRFZ5MVNabEU0TUdOWGRFRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "A mixed feeling, they have very decent food but also have a very delicious coffee. Quite a comfortable indoor room but also vape accessible that are not mixed with the outdoor smoking area.",
+          "publish_time": 1784070933,
+          "relative_time": "4 bulan lalu",
+          "author_display_name": "Humble",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xBeGExVlpkakZ4UmtWVWMweElUR1pGTFZaWFZHYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Salah satu coffee shop yang bakal aku rekomendasiin kalau ada yang nanya \"wfc dimana?\" tapi harus pagii, karena sore pasti rame. Pelayanan juara! Kakak2 dan abang2nya ramah banget. Minuman dan makanannya enak. Ada babychair dan mushola. Area indoor dan outdoor sama -sama ademm + banyak spot foto ✨",
+          "publish_time": 1783638921,
+          "relative_time": "4 bulan lalu",
+          "author_display_name": "dhilla dewanti",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT210M2NscEJSalZwUlVac09YQlZTMWs0WXpaZk4xRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Cake pisangnya enak",
+          "publish_time": 1783465398,
+          "relative_time": "4 bulan lalu",
+          "author_display_name": "Rana Tarap",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25Gb2RXTm9kRmhwVXpSNllWaDJVMHAyYVVGMFIzYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "tempatnya cozy bangettt dan photoableeee",
+          "publish_time": 1783333825,
+          "relative_time": "4 bulan lalu",
+          "author_display_name": "Nova Pertiwi",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25STmRHNDJaRUZ6ZWxaM1JXb3hTbFpXWDFkalVYYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Butu Kopi yang berlokasi di kawasan strategis Gajah Mada, Pontianak, merupakan salah satu kedai kopi dan rumah makan yang menarik perhatian karena konsep menu racikannya yang unik dan ramah di kantong.\n\nSalah satu menu andalan butu kopi adalah butu aren👍",
+          "publish_time": 1781335883,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Vhie Sobat",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25wT2IyRlhTbFZmVlhndFQxbzBkR2RuUnpab1NXYxAB"
+        },
+        {
+          "rating": 1,
+          "text": "dateng tgl 10 kemaren, padahal pilihan menunya dikit tapi mau pesen non coffee aja matcha sama coklatnya abis.  cm ada cendol macchiato :) aneh bgt",
+          "publish_time": 1781144177,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Putri Sajida Khairillah Sri Mulyani",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2taTVptd3RNemxGTmxWYVpVSkZabEl0VG5sSGMxRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Salah satu best choice buat wisatawan atau warga Pontianak yang cari coffee shop area Jalan Gajahmada.\n\nInteriornya cakep, foto random aja bisa estetik wkwk. Warna dan ornamennya juga Pontianak banget, banyak unsur seperti corak insang, pemilihan warna hijau, juga penggunaan kayu belian.\n\nSeating area outdoornya ngarah ke Jl. Gajahmada, cocok buat people watching + menikmati suasana Pontianak.\n\nTersedia musala di lantai 3\n\nBanyak cermin, bisaa mirror selfie dimanapun wkwk\n\nRekomendasi menu:\n📌Kopi kaleng : Almond\n📌Tamarind Black (asem segar)\n📌Cendol Macchiato + add on espresso\n📌Potato Wedges\n📌 Banana Bread\n\nTapii jujur agak susah dapat tempat karena selalu RAME, opsinya bisa pilih di jam 2 siang atau menghindari jam istirahat/ pulang kerja sih.\n\nSayangnya gak kids friendly ya, karena di area indoornya bisa ngepods",
+          "publish_time": 1781090433,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "mya idw",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25KSWFGRmxRbGwxVGtVMU5UaDJPR2hoUVdOS09GRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Cendooolll!!!",
+          "publish_time": 1780735575,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Eko Susanto",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2taU2RuRlRiM0pPT1c1VE9UZDBkak5OZUhaYWRrRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "kopi dan makanan nya enak, tempatnya juga enjoy banget karena terletak di pedestrian jalan gadjahmada. Butu Kopi selalu jadi pilihan yang baiklah buat nongkrong 🤌🏼",
+          "publish_time": 1780133415,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Fahreza Uray",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xnd2VrMDFkV3hQVGt4U1ltMXhWVFIzZUhKVWEyYxAB"
+        },
+        {
+          "rating": 1,
+          "text": "Saklar listriknya selalu mati dan tidak pernah di perhatikan",
+          "publish_time": 1779805045,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Rama Dhani",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21oaVgwMXVOMGt6T1hWWk9UZFViMDkzZWtReU1GRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "pertama kali ke butu, kopi nya enak dan strong banget dan bolu pisang nya okelah",
+          "publish_time": 1779626808,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "fahri pemalu",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tSRU1XUmpSbFZPY1ZaUFpHZGZOamt5YlZJeGIzYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Selalu seneng ngopi di sini, kopi enak, makanan juga enak 👍🏻 apalagi kalau duduk di lantai dua sambil mandang jalan Gajahmada yang rame",
+          "publish_time": 1779584677,
+          "relative_time": "5 bulan lalu",
+          "author_display_name": "Irma Puspita",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21kMlkzUjJUR2h3UjNZM1NYQlBiWEV5YVVkS1kxRRAB"
+        },
+        {
+          "rating": 1,
+          "text": "came here on a random night, so of course the place was packed. got a seat, but no table, so i was literally just sitting there with my drink next to me.\n\nasked one of the staff, “do you have any extra tables?” and got “i work in the kitchen.” like okay…? i get that everyone has their own role, but you can’t just leave customers hanging like that. at least tell someone who actually handles it…\nbut ga terlalu permasalahin ini.\n\nafter ordering, i asked the cashier the same thing and just got a “no.”\n\nat that point, this feels more like a management problem.\n\nno matter how nice the table setup is, once it gets crowded, people are obviously gonna move tables and chairs around from empty spots to wherever they’re sitting. so other customers end up getting a seat with no table or a table with no chair. can’t even blame them, anyone would do the same.\n\nwhat’s crazy is there were literally no backup tables or chairs at all, so customers were basically just expected to figure it out themselves.\n\nfor a place that gets this crowded, you’d think they’d be a little more prepared.",
+          "publish_time": 1778934979,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "loui",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25GVlMyTkNabmxIZFhJemJFVmFSMGRNUW01dVptYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Pagi-pagi butuh kopi, with a view",
+          "publish_time": 1778908024,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "Team Cozy",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tKVFdIUjBYM2RIYTFkM1lrTTFabVJNU1VkU1RGRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Luas banget!!! semuanya enak!🩷",
+          "publish_time": 1778752732,
+          "relative_time": "Diedit 6 bulan lalu",
+          "author_display_name": "Frizka csnvaa",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xRM1EwdFRRVTEwWkdNeVpUVmlTVWRxYWtNeFMzYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Butu arennya rasanya bold, tamarinnya enak, sama beli banana breadnya kejunya beh, yang juara chese tart nya juarakkj",
+          "publish_time": 1778647682,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "Nico Robin",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tGV2FXaHhOVk5uVDFoelpYcDFSVTVVVFRKeGJXYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Enak banget kate orang arab ini",
+          "publish_time": 1778647510,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "rahmawwatii -",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pWUlowTmpOR2s0Tm1jd1FVVkpiMlV6TW5kcGVYYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Nyaman. Kopi srikayanya enak.\nAda wifi. Buka sampai jam 11",
+          "publish_time": 1778406847,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "Mastri Dihita Sagala",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2psclNIUkJjVU4xVTB4TVN6aFBTRE5yTXkxa1ozYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Tamarind black🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻",
+          "publish_time": 1777441455,
+          "relative_time": "6 bulan lalu",
+          "author_display_name": "devana yuliandini",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2t0bFkzbHVPVTkzTVc4M01UWm9WRXROVjNZeVpIYxAB"
+        },
+        {
+          "rating": 1,
+          "text": "kasir nya yg pakai hijab nda ramah judes",
+          "publish_time": 1776395099,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "kepo yaaa",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tKaFpYRnNVeTB0YmpKZlYxZGpiMEYxWWxoSVVsRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Pertama kali coba ke Butu Kopi, bisa kepoin menu makanan dan minumnya di instagram nya langsung ya,\n\nSecara pelayanan dan rasa, ini sudah terasa pas dan boleh dicoba, area indoor nya terasa sejuk full AC dan ada juga semi outdoor ya.\nCocok untuk dijadikan opsi WFC juga, sebelum jam makan siang, maupun weekend di malam harinya ya, supaya tidak terlalu penuh dan bersempitan.",
+          "publish_time": 1776249120,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Kelly Valerie",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21wdFdsWnhaMGhhY0hoSmFEUkdXR2wzVldaSFVFRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Tipe kopi nya strong 8/10\nCoffe bun 8.5/10\nBanana Cake 9/10\nTempatnya instagrammable, cocok buat nongkrong ramean, tdk utk wfc ya🫰🏻",
+          "publish_time": 1776096493,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Tiara",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xSR1dtWlFRemhtTkVGRWVtbGZVMjB3WXpWck9VRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Minuman favoritku disini Thamarind Black dan Kopi Srikaya Matchiato😍 makanannya juga enak2 banget👌🏼",
+          "publish_time": 1775730850,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Zurriyati",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pGSk9GUkVUMjUzVTJGaGJXMDRaV1JMUW1kTlZYYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Semua karyawan nya ramah\" selalu ngasi service terbaik tiap kali datang",
+          "publish_time": 1775612652,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "pito pabayo",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tNM2JYSmFhVVoyTFhnd1NrMTRZMnRRZGtGeE9IYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Arsitektur Cafe nya fotogenic dari segala sisi, cakep banget, nasi gorengnya enak, best place to go buat siang ato malem, siangnya ga kerasa panas",
+          "publish_time": 1775580908,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Fuksen",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21OS1JsSjFXV3d6WkVaVlpFOVlRM1l5YzA5aFprRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Two storey with indoor n outdoor seatings. Modern industrial design.\nThe drinks are too sweet even with ice, the butter chicken rice is good.",
+          "publish_time": 1775554462,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "luzzu wang",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pkUU0ydFlRVE14UzB4cE0ySTFjM2hsZFRWbmVGRRAB"
+        },
+        {
+          "rating": 4,
+          "text": "Coffee shop ptk.. buat duduk santai ngopi dan ngemil..ada jual makanan berat juga loh",
+          "publish_time": 1775322698,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "devi yenz",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21WRlZVeHFNVzlrYkdsaWNERXlUMmw2ZUV0QmRGRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Rameee terus herannn... Kalau buat solo kayaknya ga memungkinkan deh karena terlalu rame 😅😅 untuk kopinya lumayanlah, tapi kalau mau yg kayak tuku gitu, pesannya less sugar trus extra shot tambah 6k. Mantap sih itu. Banana cake nya juga enak, ada keju ditengahnya, rasanya juga pas ga kemanisan.",
+          "publish_time": 1775313426,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Eve NV",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xGMVlXRldkSGRNVEZsd2NVeE1RemRTUVZwUGNsRRAB"
+        },
+        {
+          "rating": 3,
+          "text": "Jujurrr untuk tempat baru begini kalau banyak lalat aku rada ga nyaman buat makan nya 😭 gatau kenapa kemarin pergi jd banyak lalat nya di L1 dkt kasir. Terus untuk minuman \"srikaya kopsu\" itu memang setengah saja kaah? mohon pengertian nya ya.... 🙏🥺",
+          "publish_time": 1775190681,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Pramoza c.n",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2prd1p6QXhiRXd5TFdaU1JUWk1aRVpOYUhSa05XYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "makanan nya lumayan enak dan harga nya cukup terjangkau",
+          "publish_time": 1775038798,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Maura pia Tiara",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21GMmRWWm5XSEJJUVRGc2R6STFZa1pGYkd0bllYYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "tempatnya enak, kopinya juga enak, suasananya enak",
+          "publish_time": 1775031604,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Nexthetic",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2toQmFIaFFMVXBoZFMxckxXSXlZVTU2UlhkR1ozYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "minumaan nya enak!",
+          "publish_time": 1774782834,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Alya athira",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xaU09VSkhVbFkzWVU5SE5UQnZVa2s1UjB4d2NGRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "mie goreng gajah mada dan tamarind black wajib coba!!!!",
+          "publish_time": 1774763708,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Bintang Budidarma",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25oNWIzTmxWelV3ZFdwYU9XNTFjRmhaVkV4NlMyYxAB"
+        },
+        {
+          "rating": 1,
+          "text": "Yg buat makanan baru kepasar saat makanan dipesan or gimana sih??\nLama sekalii makanan datang harusnya mikirlah org pesanan makanan krn butuh makanan. Janganlah gak dipikirkan kyk sengaja dilama²kan gak wajar udah 1 jam makanan satupun blm ada datang.\nAwalnya mood bagus pengen nyantai jd mikir lagi kesini kalo pelayanan kyk gini.",
+          "publish_time": 1774580212,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Maria Damai",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25aUmREZENhM2RrYmtneU0yTnNaemhWYjB0aWMzYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Makanan semua enak. Kopi enak. Pelayanan cepat dan ramah . Bisa bayar pake non tunai ya. Parkiran mobil aja mau pandai 2 cari karena di gajahmada suka macet.",
+          "publish_time": 1774312882,
+          "relative_time": "7 bulan lalu",
+          "author_display_name": "Betty Siagian",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2twMmEzbGtiWFpZTW0xcWFsTlJVREJMVmxCMVpHYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "PLISS GUYSS, TEMPAT INI BENER BENER ENAK BANGET BUAT SENDIRIAN KALAU SORE MENJELANG MALAM. KAK SYIFAA UR SO HUMBLE BANGETTT SEMANGAT TERUS KA SYIFAAA. KAK SYIFAA NAIKIN GAJINYA PLIS MIN😭🙏 DIA RAMAH DAN ASIK, HOSPITALITYNYA KEREN BANGETTTT. SO LUV THIS PLACE, AMBIENCENYA GA MAIN MAIN SE ENAK ITUUU PLIS😭😭🙏🙏🙏🙏🙏🙏🙏 DAN 1 LAGI HARGANYA GA OVERPRICEEEEEERE",
+          "publish_time": 1773918542,
+          "relative_time": "8 bulan lalu",
+          "author_display_name": "Realme Fortune",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pjMlFqRmZkblJPZEhOblh6VllaVlZMWjNGQk1WRRAB"
+        },
+        {
+          "rating": 2,
+          "text": "Untuk rasa french fries nya enak, cuma penyajian nya lama sekali. Pesan french fries harus menunggu 40 menit lebih untuk bisa diantarkan. Lalu untuk lantai 2 bagian outdoor nya kurang dibersihkan. Harapannya bisa diperbaiki untuk waktu penyajian dan kebersihan tempatnya. Terima kasih.",
+          "publish_time": 1773857614,
+          "relative_time": "8 bulan lalu",
+          "author_display_name": "Warsyan Salsabil",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT205WmRVdHJka3d4WTJSc2NsbFFMVzlwTVVKM1pVRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "semua nya terbaik 👍🏼👍🏼👍🏼",
+          "publish_time": 1772086455,
+          "relative_time": "8 bulan lalu",
+          "author_display_name": "Rafif Pratama",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT201YUxVZDNjR3h3U2s1c2IxOVZlbVp0VlRac2NFRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Tempat nya cozy banget",
+          "publish_time": 1772086449,
+          "relative_time": "8 bulan lalu",
+          "author_display_name": "rezky aulyanfe",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tNd2VtNXlNelpIY3pRM1RHUm1Za2h0ZDFwTGJtYxAB"
+        },
+        {
+          "rating": 4,
+          "text": "desain kafenya estetik, futuristik dan minimalis. pilihan warna cream coklat dan hijaunya juga memberi kesan hangat dan cozy. seneng karena banyak mirror. untuk harga masi oke untuk ukuran kafe cozy bua hangout dan wfc. services-nya juga baik. enjoy pengalaman pertama ke butu kopi so much!",
+          "publish_time": 1771472894,
+          "relative_time": "9 bulan lalu",
+          "author_display_name": "KEZIA JESI PARUNTU",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tOUmRGVjBjbHBmT1hkSUxXSTNaak5IYlVrNVNFRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Cobe matcha dan kue2nye abang kakak...rupe ade Cendol pula...manajemen juga mau mendampingi kasi saran menu dan berbagi cerita...humble benarrr....Alhamdulillah mau ngulang lg...nice job BUTU",
+          "publish_time": 1771293366,
+          "relative_time": "9 bulan lalu",
+          "author_display_name": "Nabil Zafran",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT214eVJIaE5jMHBCVW5SbWRtWXhNSFkyUTA1YWNHYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Overall enak semua makanan besttt kopi enak bakal balik lagi",
+          "publish_time": 1770730849,
+          "relative_time": "9 bulan lalu",
+          "author_display_name": "yosua wurangian",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2taa016TlBOMkpYY1cxNVFUbEJjMWhOYkRGTU1FRRAB"
+        },
+        {
+          "rating": 5,
+          "text": "Dilantai 3 ada musholah",
+          "publish_time": 1770345678,
+          "relative_time": "9 bulan lalu",
+          "author_display_name": "aula fadlia",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2xwc1QzSmtSWGxzTlVsTFNHeHlZMFE1WjJOMWVtYxAB"
+        },
+        {
+          "rating": 5,
+          "text": "Terbaik , betah seharian duduk di lantai 2 karna dingin 🥶",
+          "publish_time": 1770293868,
+          "relative_time": "9 bulan lalu",
+          "author_display_name": "Fitra Apriandy",
+          "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21GU1puTnBibU5JTTBwRk5qVktjak5uY0hOaWVsRRAB"
+        }
+      ],
+      "review_collection": {
+        "status": "partial",
+        "method": "searchapi_google_maps_reviews",
+        "collected": 63,
+        "expected": 93,
+        "reason": null
+      },
+      "error": null,
+      "searchapi": {
+        "sort_by": "fetch_all_with_text",
+        "sort_phases": [
+          "newest"
+        ],
+        "max_pages": 30,
+        "max_reviews_cap": 93,
+        "raw_pool_cap": 93,
+        "star_stratified_sample": null,
+        "small_shop_text_only_fetch": true,
+        "db_total_reviews": 93
+      }
+    }
+  ]
+}

@@ -113,7 +113,7 @@ if HF_API_TOKEN:
             api_key=HF_API_TOKEN,
             timeout=None,
         )
-        logger.info("LLM fallback HF Router (tanpa batas timeout klien)")
+        logger.debug("LLM fallback HF Router (tanpa batas timeout klien)")
     except Exception as e:
         logger.warning(f"HF OpenAI client init gagal: {e}")
         hf_client = None

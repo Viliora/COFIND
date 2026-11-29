@@ -114,6 +114,10 @@ def upsert_review_embedding(review_id: int, review_text: str) -> bool:
     conn = get_connection()
     try:
         cur = conn.cursor()
+        cur.execute("SELECT 1 FROM reviews WHERE id = %s", (review_id,))
+        if not cur.fetchone():
+            logger.debug("upsert_review_embedding(%s) dilewati: review tidak ada", review_id)
+            return False
         sql = (
             "INSERT INTO review_embeddings (review_id, embedding, model_id, source_text_hash, updated_at) "
             "VALUES (%s, %s::vector, %s, %s, %s) "
@@ -185,8 +189,16 @@ def embedding_async_enabled() -> bool:
     return raw in ("1", "true", "yes", "on")
 
 
+def review_embeddings_deferred() -> bool:
+    """Tunda embedding (mis. batch fetch ulasan dulu, backfill belakangan)."""
+    raw = (os.getenv("COFIND_DEFER_REVIEW_EMBEDDING") or "").strip().lower()
+    return raw in ("1", "true", "yes", "on")
+
+
 def schedule_review_embedding_after_write(review_id: int, review_text: str) -> None:
     """Sync upsert atau queue Celery bila COFIND_EMBEDDING_ASYNC=true."""
+    if review_embeddings_deferred():
+        return
     if not use_pgvector_store():
         return
     if embedding_async_enabled():

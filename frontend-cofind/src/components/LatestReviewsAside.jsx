@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/authContext';
 import { ensureCoffeeShopImageMap, getCoffeeShopImage } from '../utils/coffeeShopImages';
+import ReviewsLoginGate from './ReviewsLoginGate';
 
 import { API_BASE } from '../config/apiBase.js';
+import { authService } from '../services/authService';
 
 async function fetchLatestReviews() {
   const urls = [
@@ -11,7 +14,9 @@ async function fetchLatestReviews() {
   ];
   for (const url of urls) {
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: authService.getAuthHeaders(),
+      });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.status === 'success') {
         return Array.isArray(data.items) ? data.items : [];
@@ -24,10 +29,18 @@ async function fetchLatestReviews() {
 }
 
 export default function LatestReviewsAside({ className = '' }) {
+  const { isAuthenticated, initialized } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!initialized) return undefined;
+    if (!isAuthenticated) {
+      setItems([]);
+      setLoading(false);
+      return undefined;
+    }
+
     let cancelled = false;
     const load = async () => {
       setLoading(true);
@@ -43,21 +56,30 @@ export default function LatestReviewsAside({ className = '' }) {
       }
     };
     load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, []);
+  }, [initialized, isAuthenticated]);
 
   return (
     <aside
       className={`rounded-panel border border-cofind-rule bg-cofind-surface px-3 py-3 sm:px-4 sm:py-4 shadow-cofind-sm ${className}`}
     >
       <h2 className="font-display text-lg font-bold tracking-tight text-cofind-ink">
-        Latest Reviews
+        Ulasan terbaru
       </h2>
       <div className="mt-1.5 h-px w-full bg-cofind-rule" />
 
-      {loading ? (
+      {!initialized ? (
+        <p className="py-8 text-sm text-cofind-muted">Memuat…</p>
+      ) : !isAuthenticated ? (
+        <ReviewsLoginGate compact className="mt-3 border-0 bg-transparent px-0 py-4 shadow-none" />
+      ) : loading ? (
         <p className="py-8 text-sm text-stone-400">Memuat ulasan...</p>
       ) : items.length === 0 ? (
         <p className="py-8 text-sm text-stone-400">Belum ada ulasan.</p>

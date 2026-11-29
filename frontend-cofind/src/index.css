@@ -76,6 +76,31 @@ button:not([class*="rounded-"]) {
   scrollbar-width: none;  /* Firefox */
 }
 
+/* Horizontal slide scroll: thumb transparan sampai kursor di atas area scroll */
+.slide-scroll-hover {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.slide-scroll-hover:hover,
+.slide-scroll-hover:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--cofind-muted) 65%, transparent) transparent;
+}
+.slide-scroll-hover::-webkit-scrollbar {
+  height: 5px;
+}
+.slide-scroll-hover::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slide-scroll-hover::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+.slide-scroll-hover:hover::-webkit-scrollbar-thumb,
+.slide-scroll-hover:focus-within::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--cofind-muted) 55%, transparent);
+}
+
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth;
@@ -135,6 +160,89 @@ html, body {
 
 .animate-fadeIn {
   animation: fadeIn 0.3s ease-in-out;
+}
+
+/* Lazy load — fade konten & placeholder (editorial, ease-out) */
+@keyframes lazyContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-lazy-content-in {
+  animation: lazyContentIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Scroll reveal — naik dari bawah (opacity + translateY) */
+.lazy-fade-reveal {
+  opacity: 0;
+  transform: translate3d(0, 2rem, 0);
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.lazy-fade-reveal--in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes cofindShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    105deg,
+    var(--cofind-paper) 0%,
+    var(--cofind-rule) 45%,
+    var(--cofind-paper) 90%
+  );
+  background-size: 200% 100%;
+  animation: cofindShimmer 1.35s ease-in-out infinite;
+}
+
+.lazy-image-fade {
+  opacity: 0;
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lazy-image-fade--ready {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-lazy-content-in {
+    animation: none;
+  }
+
+  .lazy-fade-reveal,
+  .lazy-fade-reveal--in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .skeleton-shimmer {
+    animation: none;
+    background: var(--cofind-paper);
+  }
+
+  .lazy-image-fade {
+    opacity: 1;
+    transition: none;
+  }
 }
 
 /* Backdrop filter support for Safari */

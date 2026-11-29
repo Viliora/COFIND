@@ -46,6 +46,7 @@ from bm25_utils import (
 )
 from logging_config import get_logger
 from semantic_match import score_documents, score_reviews_by_id
+from review_text_normalize import review_match_text, tokenize_review_for_match
 from slang_normalize import normalize_text_with_slang, tokenize_normalized
 
 from activity_lexicon import (
@@ -254,14 +255,22 @@ def _sentence_has_rejection_phrase(sentence: str) -> bool:
     return any(normalize_text_with_slang(phrase) in norm for phrase in rejection_phrases())
 
 
-def lexical_review_score(text: str, query_tokens: Sequence[str]) -> float:
+def lexical_review_score(
+    text: str,
+    query_tokens: Sequence[str],
+    *,
+    review: object = None,
+) -> float:
     """Porsi token query yang muncul di ulasan (0..1), termasuk imbuhan ringan."""
     q = [t for t in (query_tokens or []) if t]
     if not q:
         return 0.0
-    if not str(text or '').strip():
+    if review is not None:
+        tokens = set(tokenize_review_for_match(review))
+    elif not str(text or '').strip():
         return 0.0
-    tokens = set(tokenize_for_match(text))
+    else:
+        tokens = set(tokenize_for_match(text))
     if not tokens:
         return 0.0
     unique_q = list(dict.fromkeys(q))
@@ -489,8 +498,8 @@ def _select_reviews_for_embedding(
     def rank_key(row: object) -> tuple:
         text = review_text(row)
         activity = activity_text_score(text, activity_matcher)
-        primary = lexical_review_score(text, primary_tokens or [])
-        full = lexical_review_score(text, query_tokens)
+        primary = lexical_review_score(text, primary_tokens or [], review=row)
+        full = lexical_review_score(text, query_tokens, review=row)
         return (activity, primary, full)
 
     ranked = sorted(usable, key=rank_key, reverse=True)
@@ -559,10 +568,10 @@ def rank_reviews_for_query(
         text = texts[idx]
         act_hit = activity_text_score(text, matcher) if matcher.get('pills') else 0.0
         act_lex = act_hit if act_hit else (
-            lexical_review_score(text, act_tokens) if act_tokens else 0.0
+            lexical_review_score(text, act_tokens, review=row) if act_tokens else 0.0
         )
-        attr_lex = lexical_review_score(text, attr_tokens) if attr_tokens else 0.0
-        full_lex = lexical_review_score(text, query_tokens)
+        attr_lex = lexical_review_score(text, attr_tokens, review=row) if attr_tokens else 0.0
+        full_lex = lexical_review_score(text, query_tokens, review=row)
         act_dense = max(0.0, float(act_cosines[idx]) if idx < len(act_cosines) else 0.0)
         full_dense = max(0.0, float(full_cosines[idx]) if idx < len(full_cosines) else 0.0)
         if matcher.get('pills'):
@@ -874,7 +883,7 @@ def shop_has_activity_signal(
         lowered = raw.lower()
         if any(p in lowered for p in needles):
             return True
-        norm = normalize_text_with_slang(raw)
+        norm = review_match_text(row)
         if any(np and np in norm for np in norm_needles):
             return True
     return False
@@ -926,14 +935,14 @@ def shop_activity_lexical_max(
         if activity_matcher:
             best = max(best, activity_text_score(text, activity_matcher))
         else:
-            best = max(best, lexical_review_score(text, activity_tokens))
+            best = max(best, lexical_review_score(text, activity_tokens, review=row))
         if best >= 1.0:
             break
     return best
 
 
-def text_matches_tokens(text: str, tokens: Sequence[str]) -> bool:
-    return lexical_review_score(text, tokens) > 0
+def text_matches_tokens(text: str, tokens: Sequence[str], *, review: object = None) -> bool:
+    return lexical_review_score(text, tokens, review=review) > 0
 
 
 def compute_pill_coverage(
@@ -1008,8 +1017,7 @@ def score_bm25_for_hybrid_retrieval(
     Skor BM25 sparse untuk Fase 2: default per-ulasan + agregasi ke toko.
     Postgres FTS hanya dipakai bila COFIND_BM25_UNIT=shop.
 
-    `expansion_tokens` (query expansion LLM) dan document expansion
-    (COFIND_DOC_EXPANSION) hanya berlaku untuk BM25 memory per-ulasan.
+    `expansion_tokens`: BM25 memory (bobot rendah) atau Postgres FTS (OR pada tsquery).
     """
     meta: Dict[str, object] = {}
     clean_tokens = [str(t).strip() for t in (query_tokens or []) if str(t or '').strip()]
@@ -1033,17 +1041,7 @@ def score_bm25_for_hybrid_retrieval(
                 'postgres FTS shop-level; pakai memory per-ulasan'
             )
         from query_expansion import query_expansion_weight
-        from review_expansion_store import doc_expansion_enabled
 
-        doc_expansions: Dict[int, str] = {}
-        if doc_expansion_enabled():
-            try:
-                import review_expansion_store
-
-                doc_expansions = review_expansion_store.doc_expansions_for_profiles(profiles)
-            except Exception as err:
-                logger.warning(f"Document expansion gagal dimuat: {str(err)[:160]}")
-                meta['doc_expansion_error'] = str(err)[:200]
         bm25_raw, bm25_meta = score_shops_bm25_review_level(
             profiles,
             clean_tokens,
@@ -1052,16 +1050,16 @@ def score_bm25_for_hybrid_retrieval(
             top_n=bm25_review_top_n(),
             expansion_tokens=clean_expansion,
             expansion_weight=query_expansion_weight(),
-            expansion_by_review_id=doc_expansions,
         )
         meta['bm25_backend'] = 'memory_review'
         meta['bm25_review'] = bm25_meta
         return bm25_raw, meta
 
-    if clean_expansion:
-        meta['bm25_query_expansion_skipped'] = 'postgres FTS shop-level'
     meta['bm25_backend'] = 'postgres'
-    return score_shops_fts(place_ids, clean_tokens), meta
+    meta['bm25_query_expansion_terms'] = len(clean_expansion)
+    return score_shops_fts(
+        place_ids, clean_tokens, expansion_tokens=clean_expansion,
+    ), meta
 
 
 def reciprocal_rank_fusion(
@@ -1342,39 +1340,29 @@ def retrieve_top_k(
         'pill_retrieval_unified': True,
     }
 
-    query_tokens = build_sparse_query_tokens(
-        pills, pill_labels=pill_labels, pill_mapping=pill_mapping,
+    from pill_lexicon import lookup_pill_retrieval
+
+    lex = lookup_pill_retrieval(
+        list(pills or []),
+        pill_labels=pill_labels,
+        pill_mapping=pill_mapping,
+        activity_pills=activity_list,
+        attribute_pills=attribute_list,
     )
-    activity_matcher = compile_activity_matcher(
-        activity_list, pill_labels=pill_labels, pill_mapping=pill_mapping,
-    ) if activity_list else empty_activity_matcher()
-    activity_tokens = list(activity_matcher.get('bm25_tokens') or [])
-    if not activity_tokens and activity_list:
-        activity_tokens = activity_signal_tokens(
-            build_sparse_query_tokens(
-                activity_list, pill_labels=pill_labels, pill_mapping=pill_mapping,
-            ),
-            activity_list,
-        )
-    activity_phrase_list = list(activity_matcher.get('phrases') or [])
-    attribute_tokens = build_sparse_query_tokens(
-        attribute_list, pill_labels=pill_labels, pill_mapping=pill_mapping,
-    ) if attribute_list else []
-    query_text = build_dense_query_text(
-        pills, pill_labels=pill_labels, pill_mapping=pill_mapping,
-    )
+    query_tokens = lex.sparse_tokens
+    activity_matcher = lex.activity_matcher
+    activity_tokens = lex.activity_tokens
+    activity_phrase_list = lex.activity_phrases
+    attribute_tokens = lex.attribute_tokens
+    query_text = lex.dense_query_text
     activity_query_text = query_text
+    bm25_tokens = lex.bm25_tokens
+    bm25_expansion = lex.expansion_tokens
     telemetry['query_tokens'] = len(query_tokens)
     telemetry['activity_tokens'] = len(activity_tokens)
     telemetry['attribute_tokens'] = len(attribute_tokens)
     telemetry['dense_query'] = query_text
-
-    from query_expansion import pill_query_expansion_tokens
-
-    bm25_tokens = query_tokens or attribute_tokens or activity_tokens
-    bm25_expansion = pill_query_expansion_tokens(
-        list(pills or []), original_tokens=bm25_tokens,
-    )
+    telemetry['query_expansion_tokens'] = len(bm25_expansion)
     return _hybrid_retrieve_rrf_core(
         profiles,
         bm25_tokens=bm25_tokens,

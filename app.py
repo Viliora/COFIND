@@ -183,6 +183,46 @@ if COFIND_SEMANTIC_PRELOAD and semantic_gate_enabled():
         daemon=True,
     ).start()
 
+COFIND_CE_PRELOAD = os.getenv('COFIND_CE_PRELOAD', 'true').strip().lower() in (
+    '1', 'true', 'yes', 'on',
+)
+
+
+def _preload_cross_encoder_startup() -> None:
+    try:
+        from cross_encoder import cross_encoder_enabled, preload_cross_encoder
+
+        if not COFIND_CE_PRELOAD or not ce_rerank_enabled() or not cross_encoder_enabled():
+            return
+        LOG_STARTUP.info('Cross-encoder preload: muat reranker di background...')
+        preload_cross_encoder()
+    except Exception as err:
+        LOG_STARTUP.warning('Cross-encoder preload gagal: %s', err)
+
+
+if COFIND_CE_PRELOAD:
+    import threading as _ce_threading
+
+    _ce_threading.Thread(
+        target=_preload_cross_encoder_startup,
+        name='cofind-ce-preload',
+        daemon=True,
+    ).start()
+
+try:
+    from query_expansion import warm_query_expansion_cache
+
+    warm_query_expansion_cache()
+except Exception as _expansion_warm_err:
+    LOG_STARTUP.warning('Query expansion RAM warm gagal: %s', _expansion_warm_err)
+
+
+try:
+    from clause_aspect_sentiment_store import ensure_clause_aspect_sentiments_schema
+
+    ensure_clause_aspect_sentiments_schema()
+except Exception as _cas_schema_err:
+    LOG_STARTUP.warning('Schema clause_aspect_sentiments: %s', _cas_schema_err)
 
 try:
     _migrated_votes = migrate_review_ratings_to_votes()
@@ -246,17 +286,13 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
             )
             time.sleep(delay)
 
-    if fb_ok:
-        LOG_STARTUP.info("Table recommendation_feedback siap.")
-    else:
+    if not fb_ok:
         LOG_STARTUP.warning(
             "Table recommendation_feedback belum siap — periksa internet/VPN dan "
             "DATABASE_URL (hostname pooler Supabase) di .env."
         )
-    if fts_ok:
-        LOG_STARTUP.info("Kolom coffee_shops review_tsv siap.")
-    elif not fb_ok:
-        LOG_STARTUP.warning("Kolom review_tsv belum siap (sama seperti di atas).")
+    elif not fts_ok:
+        LOG_STARTUP.warning("Kolom coffee_shops review_tsv belum siap.")
 
 
 try:

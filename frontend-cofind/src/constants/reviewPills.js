@@ -1,32 +1,32 @@
 /** Pill konteks aktivitas di beranda (rekomendasi berbasis review). */
 export const CONTEXT_PILL_OPTIONS = [
   {
-    label: 'Belajar',
+    label: 'Belajar/Baca Buku',
     value: 'belajar',
     desc: 'Suasana tenang dan kondusif untuk membaca buku atau mengerjakan tugas/skripsi.',
   },
   {
-    label: 'Kerja/WFC',
+    label: 'Working Space/WFC',
     value: 'kerja',
     desc: 'Kebutuhan kerja remote/WFC berdurasi lama, laptopan, dan fokus deadline.',
   },
   {
-    label: 'Nge-game',
+    label: 'Main Game',
     value: 'bermain game',
     desc: 'Koneksi stabil untuk mabar game online tanpa pembatasan waktu ketat.',
   },
   {
-    label: 'Meeting/Pertemuan',
+    label: 'Meeting/Rapat',
     value: 'meeting_sosialisasi',
     desc: 'Kapasitas meja kelompok dan ruang yang nyaman untuk diskusi/rapat.',
   },
   {
-    label: 'Keluarga',
+    label: 'Ramah Keluarga',
     value: 'keluarga',
     desc: 'Tempat luas, ramah anak, nyaman untuk keluarga, dan menu variatif.',
   },
   {
-    label: 'Feeds Hunter',
+    label: 'Foto-foto',
     value: 'instagrammable',
     desc: 'Estetika visual, pencahayaan bagus, dan spot foto untuk konten/feeds.',
   },
@@ -38,44 +38,118 @@ export const CONTEXT_PILL_OPTIONS = [
 ];
 
 /**
- * Atribut fasilitas (tab Fasilitas). Bisa dipilih sendiri atau bersama aktivitas.
- * Nilai `value` = kunci preferensi di API (sama pentingnya dengan pill aktivitas).
+ * Atribut fasilitas (tab Fasilitas). Multi-select per kluster carousel horizontal.
+ * Nilai `value` = kunci preferensi di API (sinkron pill_config.FACILITY_ATTRIBUTE_PILLS).
  */
 export const FACILITY_ATTRIBUTE_GROUPS = [
   {
-    id: 'kenyamanan',
-    label: 'Kenyamanan',
+    id: 'suasana',
+    label: 'Suasana & atmosfer',
     options: [
-      { label: 'Ruangan sejuk', value: 'ruangan_ac', icon: '❄️' },
-      { label: 'Suasana tenang', value: 'suasana_tenang', icon: '🔇' },
-      { label: 'Outdoor area', value: 'area_outdoor', icon: '🌿' },
-      { label: 'Smoking area', value: 'smoking_area', icon: '🚬' },
+      {
+        label: 'Suasana tenang',
+        value: 'suasana_tenang',
+        desc: 'Untuk introvert, fokus belajar, atau kerja remote yang butuh ketenangan.',
+      },
+      {
+        label: 'Outdoor area',
+        value: 'area_outdoor',
+        icon: '🌿',
+        desc: 'Ruang terbuka hijau atau area luar yang nyaman.',
+      },
+      {
+        label: 'Ruangan sejuk',
+        value: 'ruangan_dingin',
+        icon: '❄️',
+        desc: 'Ruangan adem, AC atau sirkulasi udara nyaman.',
+      },
+      {
+        label: 'Smoking area',
+        value: 'smoking_area',
+        icon: '🚬',
+        desc: 'Area merokok terpisah yang nyaman.',
+      },
+      {
+        label: 'Live music',
+        value: 'live_music',
+        icon: '🎵',
+        desc: 'Hiburan musik langsung, cocok nongkrong malam.',
+      },
     ],
   },
   {
     id: 'produktivitas',
-    label: 'Produktivitas',
+    label: 'Kerja & digital',
     options: [
-      { label: 'Wifi kencang', value: 'wifi_kencang', icon: '📶' },
-      { label: 'Banyak colokan / terminal', value: 'banyak_colokan_terminal', icon: '🔌' },
-      { label: '24 hours', value: 'buka_sampai_malam_24_hours', icon: '🌙' },
+      {
+        label: 'Wi-Fi cepat',
+        value: 'wifi_kencang',
+        icon: '📶',
+        desc: 'Internet stabil, cepat untuk unggah/unduh.',
+      },
+      {
+        label: 'Banyak colokan',
+        value: 'banyak_colokan_terminal',
+        icon: '🔌',
+        desc: 'Steker listrik melimpah di meja.',
+      },
+      {
+        label: 'Buka 24 jam',
+        value: 'buka_24_jam',
+        icon: '🌙',
+        desc: 'Shift malam, begadang, atau kuliner tengah malam.',
+      },
+    ],
+  },
+  {
+    id: 'keluarga_akses',
+    label: 'Keluarga, hewan & akses',
+    options: [
+      {
+        label: 'Ramah anak',
+        value: 'ramah_anak',
+        icon: '👶',
+        desc: 'Fasilitas bermain atau menu khusus anak.',
+      },
+      {
+        label: 'Ramah hewan',
+        value: 'ramah_hewan',
+        icon: '🐾',
+        desc: 'Boleh membawa hewan peliharaan (anjing/kucing).',
+      },
+      {
+        label: 'Akses kursi roda',
+        value: 'akses_kursi_roda',
+        icon: '♿',
+        desc: 'Ramah disabilitas, lansia, atau pengguna stroller.',
+      },
+      {
+        label: 'Parkir luas',
+        value: 'parkir_luas',
+        icon: '🅿️',
+        desc: 'Parkir mobil dan motor aman tanpa membingungkan.',
+      },
     ],
   },
   {
     id: 'fasilitas_umum',
     label: 'Fasilitas umum',
     options: [
-      { label: 'Ada musholla', value: 'musholla', icon: '🕌' },
-      { label: 'Parkir luas', value: 'parkir_luas', icon: '🅿️' },
-      { label: 'Toilet bersih', value: 'toilet_bersih', icon: '🚻' },
+      { label: 'Ada musholla', value: 'musholla', icon: '🕌', desc: 'Tempat beribadah orang muslim (salat).' },
+      { label: 'Toilet bersih', value: 'toilet_bersih', icon: '🚻', desc: 'WC terawat dan higienis.' },
     ],
   },
   {
     id: 'menu',
     label: 'Menu',
     options: [
-      { label: 'Menu Lengkap (Makanan & Minuman)', value: 'makanan_berat', icon: '🍽️' },
-      { label: 'Dessert', value: 'dessert', icon: '🍰' },
+      {
+        label: 'Menu lengkap',
+        value: 'makanan_berat',
+        icon: '🍽️',
+        desc: 'Makanan berat dan minuman lengkap.',
+      },
+      { label: 'Dessert', value: 'dessert', icon: '🍰', desc: 'Kue, pastry, dan pencuci mulut.' },
     ],
   },
 ];

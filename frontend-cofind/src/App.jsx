@@ -8,6 +8,7 @@ import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import { initializeSessionFix } from './utils/sessionFix';
+import PageLoadingShell from './components/ui/PageLoadingShell';
 
 // Lazy load page components for code splitting
 // This reduces initial bundle size and improves FCP/LCP
@@ -26,17 +27,6 @@ const Admin = lazy(() => import('./pages/Admin'));
  * Loading fallback component - ditampilkan saat page sedang di-load
  * Minimal styling untuk tidak menambah weight
  */
-function PageLoadingFallback() {
-  return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cofind-primary mx-auto mb-4"></div>
-        <p className="text-cofind-muted font-sans">Loading...</p>
-      </div>
-    </div>
-  );
-}
-
 /**
  * Guard untuk halaman user biasa: jika admin, redirect ke /admin
  */
@@ -45,6 +35,16 @@ function UserRoute({ children }) {
   if (!initialized || loading) return null;
   if (isAdmin) return <Navigate to="/admin" replace />;
   return children;
+}
+
+function PageLoadingFallback() {
+  const { pathname } = useLocation();
+  const variant =
+    pathname === '/login' ? 'login'
+      : pathname === '/' ? 'home'
+        : pathname.startsWith('/shop/') ? 'detail'
+          : 'route';
+  return <PageLoadingShell variant={variant} />;
 }
 
 function AppContent() {
@@ -57,23 +57,28 @@ function AppContent() {
   const hideChrome = isLoginPage || isAdminPage || isAdmin;
 
   return (
-    <div 
-      className={`${isLoginPage ? 'fixed inset-0 overflow-hidden' : 'min-h-screen'} bg-cofind-background w-full`}
-      style={isLoginPage ? { width: '100vw', height: '100vh', minHeight: '100vh' } : {}}
+    <div
+      className={`${isLoginPage ? 'fixed inset-0 h-dvh w-full overflow-hidden' : 'min-h-screen'} bg-cofind-background w-full`}
     >
       {/* Navbar - disembunyikan di login & untuk admin */}
       {!hideChrome && <Navbar />}
       
-      <main 
-        className={isLoginPage ? 'w-full' : hideChrome ? 'w-full' : 'pt-14 sm:pt-16 w-full'}
-        style={isLoginPage ? { width: '100vw', height: '100vh', minHeight: '100vh' } : {}}
+      <main
+        className={
+          isLoginPage
+            ? 'h-full min-h-0 w-full overflow-hidden'
+            : hideChrome
+              ? 'w-full'
+              : 'pt-14 sm:pt-16 w-full'
+        }
       > 
         <Routes>
           {/* Halaman user biasa — admin akan di-redirect ke /admin */}
           <Route path="/" element={<UserRoute><Suspense fallback={<PageLoadingFallback />}><ShopList /></Suspense></UserRoute>} /> 
           <Route path="/shop/:id" element={<UserRoute><Suspense fallback={<PageLoadingFallback />}><ShopDetail /></Suspense></UserRoute>} />
           <Route path="/favorite" element={<UserRoute><Suspense fallback={<PageLoadingFallback />}><Favorite /></Suspense></UserRoute>} />
-          <Route path="/want-to-visit" element={<UserRoute><Suspense fallback={<PageLoadingFallback />}><WantToVisit /></Suspense></UserRoute>} />
+          <Route path="/rencana-kunjungan" element={<UserRoute><Suspense fallback={<PageLoadingFallback />}><WantToVisit /></Suspense></UserRoute>} />
+          <Route path="/want-to-visit" element={<Navigate to="/rencana-kunjungan" replace />} />
           <Route path="/about" element={<UserRoute><Suspense fallback={<PageLoadingFallback />}><About /></Suspense></UserRoute>} />
           <Route path="/login" element={<Suspense fallback={<PageLoadingFallback />}><Login /></Suspense>} />
           <Route path="/profile/:userId" element={<UserRoute><Suspense fallback={<PageLoadingFallback />}><Profile /></Suspense></UserRoute>} />

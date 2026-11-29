@@ -3,15 +3,16 @@ Document expansion (doc2query) per ulasan untuk BM25.
 
 LLM memprediksi query/kata yang dijawab sebuah ulasan (sinonim, slang, singkatan).
 Hasil disimpan di tabel Postgres `review_expansions` (satu baris per review_id),
-dibangun offline oleh scripts/build_review_expansions.py, lalu ditempel ke token
-ulasan saat indeks BM25 per-ulasan dibangun (bm25_utils.build_bm25_review_index).
+dibangun offline oleh scripts/build_review_expansions.py. Tidak dipakai pipeline
+rekomendasi live; hanya utilitas offline / uji `expansion_by_review_id` di bm25_utils.
 
 `source_text_hash` menandai versi teks ulasan; bila ulasan diedit, expansion lama
 diabaikan sampai skrip dijalankan ulang.
 
 Env:
-  COFIND_DOC_EXPANSION                aktifkan document expansion di BM25 (default: false)
   COFIND_DOC_EXPANSION_CACHE_SECONDS  umur cache proses tabel expansion (default: 300)
+  Catatan: pipeline rekomendasi tidak lagi membaca COFIND_DOC_EXPANSION; modul ini
+  hanya untuk skrip offline (build_review_expansions) / eksperimen.
 """
 
 from __future__ import annotations
@@ -39,8 +40,8 @@ _cache_loaded_at = 0.0
 
 
 def doc_expansion_enabled() -> bool:
-    raw = (os.getenv('COFIND_DOC_EXPANSION') or '').strip().lower()
-    return raw in ('1', 'true', 'yes', 'on')
+    """Deprecated: pipeline rekomendasi tidak memakai document expansion."""
+    return False
 
 
 def _cache_seconds() -> int:

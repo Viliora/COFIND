@@ -24,7 +24,6 @@ _INSERT_RETURNING_TABLES = frozenset({
     "reviews",
     "coffee_shops",
     "review_reports",
-    "review_photos",
     "recommendation_feedback",
     "preference_suggestions",
 })

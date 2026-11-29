@@ -1,8 +1,8 @@
 """
 Analisis sentimen aspek per klausa (ABSA lokal + triase bi/cross-encoder).
 
-Alur: klausa → triase e5/Jina → damasukma/indobert-absa untuk yang ambigu,
-lalu digabung menjadi verdict per kutipan (supporting/caveat/irrelevant).
+Alur runtime (default): lookup metadata `clause_aspect_sentiments` (isi via
+warm_review_absa_metadata.py). Opsional COFIND_ABSA_RUNTIME=true untuk infer live.
 
 Env:
   COFIND_ABSA_ENABLED                   aktifkan ABSA (default: true)
@@ -49,7 +49,10 @@ def _env_int(name: str, default: int, *, min_value: int, max_value: int) -> int:
 
 def clause_sentiment_enabled() -> bool:
     from absa_sentiment import absa_enabled
+    from absa_metadata import absa_metadata_enabled
 
+    if absa_metadata_enabled():
+        return True
     return absa_enabled()
 
 
@@ -90,10 +93,13 @@ def clause_structured_output_enabled() -> bool:
 
 def sentiment_config() -> Dict[str, object]:
     from absa_sentiment import absa_model_name
+    from absa_metadata import absa_metadata_enabled, absa_runtime_enabled
 
+    backend = 'absa_metadata' if absa_metadata_enabled() else 'absa'
     return {
         'enabled': clause_sentiment_enabled(),
-        'backend': 'absa',
+        'backend': backend,
+        'absa_runtime': absa_runtime_enabled(),
         'absa_model': absa_model_name(),
         'batch_size': batch_size(),
         'max_clauses': max_clauses_per_request(),
@@ -188,12 +194,14 @@ def _classify_clauses(
     clauses: Sequence[str],
     *,
     preference_line: str,
+    aspect_keys: Optional[Sequence[str]] = None,
     chat_fn: Optional[Callable[..., str]] = None,
     parse_json_fn: Optional[Callable] = None,
 ) -> Tuple[Dict[str, dict], Dict[str, object]]:
-    """Verdict per klausa unik (cache legacy + ABSA lokal)."""
+    """Verdict per klausa unik (metadata DB atau ABSA lokal)."""
     _ = chat_fn, parse_json_fn
-    from absa_sentiment import classify_clauses_absa
+    from absa_metadata import absa_metadata_enabled, classify_clauses_from_metadata
+    from absa_sentiment import absa_min_confidence, classify_clauses_absa
 
     telemetry: Dict[str, object] = {
         'clauses': len(clauses),
@@ -229,10 +237,24 @@ def _classify_clauses(
     llm_targets, alias_map = _dedup_clauses_by_embedding(pending)
     telemetry['dedup_aliases'] = max(0, len(pending) - len(llm_targets))
 
-    absa_verdicts, absa_telemetry = classify_clauses_absa(
-        llm_targets,
-        preference_line=preference_line,
-    )
+    if absa_metadata_enabled():
+        keys = list(aspect_keys or [])
+        if not keys:
+            from absa_metadata import aspect_keys_from_preference_line
+
+            keys = aspect_keys_from_preference_line(preference_line)
+        absa_verdicts, absa_telemetry = classify_clauses_from_metadata(
+            llm_targets,
+            aspect_keys=keys,
+            min_confidence=absa_min_confidence(),
+        )
+        telemetry['from_absa'] = int(absa_telemetry.get('from_metadata') or 0)
+        telemetry['metadata_miss'] = absa_telemetry.get('metadata_miss')
+    else:
+        absa_verdicts, absa_telemetry = classify_clauses_absa(
+            llm_targets,
+            preference_line=preference_line,
+        )
     telemetry.update(absa_telemetry or {})
     telemetry['llm_calls'] = int(telemetry.get('absa_batches') or 0)
 
@@ -279,6 +301,7 @@ def classify_quotes(
     quotes: Sequence[str],
     *,
     preference_line: str,
+    aspect_keys: Optional[Sequence[str]] = None,
     chat_fn: Optional[Callable[..., str]] = None,
     parse_json_fn: Optional[Callable] = None,
     max_clauses: Optional[int] = None,
@@ -331,6 +354,7 @@ def classify_quotes(
     clause_verdicts, clause_telemetry = _classify_clauses(
         unique_clauses,
         preference_line=preference_line,
+        aspect_keys=aspect_keys,
         chat_fn=chat_fn,
         parse_json_fn=parse_json_fn,
     )

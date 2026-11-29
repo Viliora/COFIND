@@ -1,0 +1,694 @@
+{
+  "generated_at": "2026-11-20T10:47:34.320905+00:00",
+  "api_key_env": "GOOGLE_PLACES_API_KEY",
+  "field_mask": "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.priceLevel,places.types,places.primaryType,places.businessStatus,places.editorialSummary,places.reviews",
+  "location_restriction": {
+    "rectangle": {
+      "low": {
+        "latitude": -0.08,
+        "longitude": 109.28
+      },
+      "high": {
+        "latitude": 0.02,
+        "longitude": 109.42
+      }
+    }
+  },
+  "discovery_queries": [
+    "modern aesthetic specialty coffee shop pastry roastery workspace in Pontianak",
+    "modern specialty coffee aesthetic cafe in Pontianak",
+    "coffee shop Pontianak",
+    "specialty coffee Pontianak",
+    "coffee roastery Pontianak",
+    "café Pontianak Kalimantan Barat"
+  ],
+  "search_bodies": [
+    {
+      "languageCode": "id",
+      "regionCode": "ID",
+      "minRating": 4.3,
+      "priceLevels": [
+        "PRICE_LEVEL_MODERATE",
+        "PRICE_LEVEL_EXPENSIVE"
+      ],
+      "rankPreference": "RELEVANCE",
+      "pageSize": 20,
+      "locationRestriction": {
+        "rectangle": {
+          "low": {
+            "latitude": -0.08,
+            "longitude": 109.28
+          },
+          "high": {
+            "latitude": 0.02,
+            "longitude": 109.42
+          }
+        }
+      },
+      "textQuery": "modern aesthetic specialty coffee shop pastry roastery workspace in Pontianak",
+      "includedType": "coffee_shop",
+      "strictTypeFiltering": false
+    },
+    {
+      "languageCode": "id",
+      "regionCode": "ID",
+      "minRating": 4.3,
+      "priceLevels": [
+        "PRICE_LEVEL_MODERATE",
+        "PRICE_LEVEL_EXPENSIVE"
+      ],
+      "rankPreference": "RELEVANCE",
+      "pageSize": 20,
+      "locationRestriction": {
+        "rectangle": {
+          "low": {
+            "latitude": -0.08,
+            "longitude": 109.28
+          },
+          "high": {
+            "latitude": 0.02,
+            "longitude": 109.42
+          }
+        }
+      },
+      "textQuery": "modern specialty coffee aesthetic cafe in Pontianak",
+      "includedType": "cafe",
+      "strictTypeFiltering": false
+    },
+    {
+      "languageCode": "id",
+      "regionCode": "ID",
+      "minRating": 4.3,
+      "priceLevels": [
+        "PRICE_LEVEL_MODERATE",
+        "PRICE_LEVEL_EXPENSIVE"
+      ],
+      "rankPreference": "RELEVANCE",
+      "pageSize": 20,
+      "locationRestriction": {
+        "rectangle": {
+          "low": {
+            "latitude": -0.08,
+            "longitude": 109.28
+          },
+          "high": {
+            "latitude": 0.02,
+            "longitude": 109.42
+          }
+        }
+      },
+      "textQuery": "coffee shop Pontianak",
+      "includedType": "coffee_shop",
+      "strictTypeFiltering": false
+    },
+    {
+      "languageCode": "id",
+      "regionCode": "ID",
+      "minRating": 4.3,
+      "priceLevels": [
+        "PRICE_LEVEL_MODERATE",
+        "PRICE_LEVEL_EXPENSIVE"
+      ],
+      "rankPreference": "RELEVANCE",
+      "pageSize": 20,
+      "locationRestriction": {
+        "rectangle": {
+          "low": {
+            "latitude": -0.08,
+            "longitude": 109.28
+          },
+          "high": {
+            "latitude": 0.02,
+            "longitude": 109.42
+          }
+        }
+      },
+      "textQuery": "specialty coffee Pontianak",
+      "includedType": "cafe",
+      "strictTypeFiltering": false
+    },
+    {
+      "languageCode": "id",
+      "regionCode": "ID",
+      "minRating": 4.3,
+      "priceLevels": [
+        "PRICE_LEVEL_MODERATE",
+        "PRICE_LEVEL_EXPENSIVE"
+      ],
+      "rankPreference": "RELEVANCE",
+      "pageSize": 20,
+      "locationRestriction": {
+        "rectangle": {
+          "low": {
+            "latitude": -0.08,
+            "longitude": 109.28
+          },
+          "high": {
+            "latitude": 0.02,
+            "longitude": 109.42
+          }
+        }
+      },
+      "textQuery": "coffee roastery Pontianak",
+      "includedType": "coffee_shop",
+      "strictTypeFiltering": false
+    },
+    {
+      "languageCode": "id",
+      "regionCode": "ID",
+      "minRating": 4.3,
+      "priceLevels": [
+        "PRICE_LEVEL_MODERATE",
+        "PRICE_LEVEL_EXPENSIVE"
+      ],
+      "rankPreference": "RELEVANCE",
+      "pageSize": 20,
+      "locationRestriction": {
+        "rectangle": {
+          "low": {
+            "latitude": -0.08,
+            "longitude": 109.28
+          },
+          "high": {
+            "latitude": 0.02,
+            "longitude": 109.42
+          }
+        }
+      },
+      "textQuery": "café Pontianak Kalimantan Barat",
+      "includedType": "cafe",
+      "strictTypeFiltering": false
+    }
+  ],
+  "page_errors": [],
+  "counts": {
+    "raw_from_api": 18,
+    "kept_after_heuristics": 18,
+    "rejected": 0
+  },
+  "pool": [
+    {
+      "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+      "name": "Toko Diantara Kopi - Perdana",
+      "address": "Komp. Perdana Avenue (Middle building inside Perdana Avenue, Jl. Perdana, Parit Tokaya, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78115",
+      "latitude": -0.055909799999999996,
+      "longitude": 109.34153599999999,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "point_of_interest",
+        "store",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.6,
+      "total_reviews": 249,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "coffee shop Pontianak",
+      "aesthetic_score": 8,
+      "keyword_hits": [
+        "estetik",
+        "instagrammable",
+        "luas",
+        "minimalis",
+        "modern",
+        "pastry",
+        "wfc",
+        "work from cafe"
+      ]
+    },
+    {
+      "place_id": "ChIJM-xZPo5ZHS4REACV49b23rA",
+      "name": "Shokunin",
+      "address": "Jl. Karya Baru No.17, Parit Tokaya, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78115",
+      "latitude": -0.051981799999999995,
+      "longitude": 109.3368373,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "store",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.7,
+      "total_reviews": 799,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern aesthetic specialty coffee shop pastry roastery workspace in Pontianak",
+      "aesthetic_score": 7,
+      "keyword_hits": [
+        "croissant",
+        "estetik",
+        "instagramable",
+        "luas",
+        "minimalis",
+        "pastry",
+        "wfc"
+      ]
+    },
+    {
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "name": "Anomali Coffee & Kitchen - Pontianak",
+      "address": "Jl. Mujahidin No.4, Akcaya, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78121",
+      "latitude": -0.041822,
+      "longitude": 109.3355648,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "store",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.7,
+      "total_reviews": 315,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern aesthetic specialty coffee shop pastry roastery workspace in Pontianak",
+      "aesthetic_score": 4,
+      "keyword_hits": [
+        "ambience",
+        "estetik",
+        "pastry",
+        "wfc"
+      ]
+    },
+    {
+      "place_id": "ChIJB5BhElZZHS4RZH1x1bhMPH0",
+      "name": "SUA",
+      "address": "Jl. Puyuh No.58, Mariana, Kec. Pontianak Kota, Kota Pontianak, Kalimantan Barat 78112",
+      "latitude": -0.0190293,
+      "longitude": 109.3297647,
+      "types": [
+        "cafe",
+        "food_store",
+        "food",
+        "store",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "food_store",
+      "rating": 4.7,
+      "total_reviews": 287,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern specialty coffee aesthetic cafe in Pontianak",
+      "aesthetic_score": 3,
+      "keyword_hits": [
+        "ambience",
+        "luas",
+        "wfc"
+      ]
+    },
+    {
+      "place_id": "ChIJQd43Br1ZHS4RNfDsmM11E6c",
+      "name": "Starbucks Coffee",
+      "address": "W8XW+H5M, Parit Tokaya, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78113",
+      "latitude": -0.0510425,
+      "longitude": 109.34541879999999,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "point_of_interest",
+        "store",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.5,
+      "total_reviews": 1502,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "coffee shop Pontianak",
+      "aesthetic_score": 3,
+      "keyword_hits": [
+        "luas",
+        "pastry",
+        "wfc"
+      ]
+    },
+    {
+      "place_id": "ChIJ8dcIZwRZHS4RcAbeV7-773w",
+      "name": "Deal Kopi",
+      "address": "Jl. Uray Bawadi No.17a, Sungai Bangkong, Kec. Pontianak Kota, Kota Pontianak, Kalimantan Barat 78116",
+      "latitude": -0.0405518,
+      "longitude": 109.3225631,
+      "types": [
+        "cafe",
+        "coffee_shop",
+        "food_store",
+        "food",
+        "store",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "cafe",
+      "rating": 4.5,
+      "total_reviews": 1085,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern specialty coffee aesthetic cafe in Pontianak",
+      "aesthetic_score": 3,
+      "keyword_hits": [
+        "interior",
+        "luas",
+        "modern"
+      ]
+    },
+    {
+      "place_id": "ChIJrRJTD5BZHS4RaITri8RlMXQ",
+      "name": "House of Le Gita",
+      "address": "Jl. A. Yani 1 no 2AB, Lt 2-3, Bangka Belitung Laut, Kec. Pontianak Tenggara, Kota Pontianak, Kalimantan Barat 78112",
+      "latitude": -0.06246669999999999,
+      "longitude": 109.3556912,
+      "types": [
+        "cafe",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "cafe",
+      "rating": 4.9,
+      "total_reviews": 350,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern specialty coffee aesthetic cafe in Pontianak",
+      "aesthetic_score": 2,
+      "keyword_hits": [
+        "pastry",
+        "wfc"
+      ]
+    },
+    {
+      "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+      "name": "Toko Diantara Kopi - Pattimura, 23",
+      "address": "Jl. Patimura No.23, RW.25, Darat Sekip, Kec. Pontianak Kota, Kota Pontianak, Kalimantan Barat 78243",
+      "latitude": -0.0253761,
+      "longitude": 109.3378463,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "store",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.6,
+      "total_reviews": 701,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern aesthetic specialty coffee shop pastry roastery workspace in Pontianak",
+      "aesthetic_score": 2,
+      "keyword_hits": [
+        "luas",
+        "wfc"
+      ]
+    },
+    {
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "name": "GOFFEE PONTIANAK",
+      "address": "Jl. S. Parman No.21, Benua Melayu Darat, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78243",
+      "latitude": -0.0352812,
+      "longitude": 109.33749759999999,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "store",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.6,
+      "total_reviews": 390,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern aesthetic specialty coffee shop pastry roastery workspace in Pontianak",
+      "aesthetic_score": 2,
+      "keyword_hits": [
+        "interior",
+        "luas"
+      ]
+    },
+    {
+      "place_id": "ChIJ8Vc1IgBZHS4RZExuus-mWhE",
+      "name": "Mafiola Cafe and Lounge",
+      "address": "Jl. Karimata No.63, RW.50, Sungai Bangkong, Kec. Pontianak Kota, Kota Pontianak, Kalimantan Barat 78243",
+      "latitude": -0.030552999999999997,
+      "longitude": 109.325976,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "store",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.9,
+      "total_reviews": 32,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern aesthetic specialty coffee shop pastry roastery workspace in Pontianak",
+      "aesthetic_score": 1,
+      "keyword_hits": [
+        "modern"
+      ]
+    },
+    {
+      "place_id": "ChIJRVo_g11ZHS4RFP2DC8ykTTk",
+      "name": "Starbucks HOS Cokroaminoto",
+      "address": "Jl. Hos Cokroaminoto No.274, Darat Sekip, Kec. Pontianak Kota, Kota Pontianak, Kalimantan Barat 78117",
+      "latitude": -0.0303035,
+      "longitude": 109.3360118,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "point_of_interest",
+        "store",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.6,
+      "total_reviews": 884,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "coffee shop Pontianak",
+      "aesthetic_score": 1,
+      "keyword_hits": [
+        "luas"
+      ]
+    },
+    {
+      "place_id": "ChIJNR5TvVlYHS4RojdDt3YYkPA",
+      "name": "JCO DONUTS & COFFEE - MATAHARI MALL",
+      "address": "Matahari Mall, Jl. Jendral Urip Ground Floor, Tengah, Kec. Pontianak Kota, Kota Pontianak, Kalimantan Barat 78243",
+      "latitude": -0.024695599999999998,
+      "longitude": 109.3371995,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "family_restaurant",
+        "restaurant",
+        "food",
+        "point_of_interest",
+        "store",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.5,
+      "total_reviews": 1264,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "coffee shop Pontianak",
+      "aesthetic_score": 1,
+      "keyword_hits": [
+        "instagrammable"
+      ]
+    },
+    {
+      "place_id": "ChIJFxHLllNYHS4RE6hIlKn3uIA",
+      "name": "Expresso Beano",
+      "address": "Jl. Jend Sudirman, Benua Melayu Darat, Kec. Pontianak Kota, Kota Pontianak, Kalimantan Barat 78122",
+      "latitude": -0.0240066,
+      "longitude": 109.33790259999999,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "point_of_interest",
+        "store",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.5,
+      "total_reviews": 442,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "coffee shop Pontianak",
+      "aesthetic_score": 1,
+      "keyword_hits": [
+        "estetik"
+      ]
+    },
+    {
+      "place_id": "ChIJVeVT4rBZHS4Rp0XQBYHYO7k",
+      "name": "Notty Granny",
+      "address": "Jl. Adi Perdana No.A17, Parit Tokaya, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78115",
+      "latitude": -0.0599838,
+      "longitude": 109.33919669999999,
+      "types": [
+        "cafe",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ],
+      "primary_type": "cafe",
+      "rating": 4.5,
+      "total_reviews": 30,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "modern specialty coffee aesthetic cafe in Pontianak",
+      "aesthetic_score": 1,
+      "keyword_hits": [
+        "pastry"
+      ]
+    },
+    {
+      "place_id": "ChIJ21ZGegBZHS4R7IwWnIZHkuc",
+      "name": "Point Coffe Komyos Sudarso B01 (TSPZ)",
+      "address": "Jl. Pembangunan Nipah Kuning, Sungai Beliung, Kec. Pontianak Bar., Kota Pontianak, Kalimantan Barat 78244",
+      "latitude": -0.0064037,
+      "longitude": 109.28903559999999,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "point_of_interest",
+        "store",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 5,
+      "total_reviews": 109,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "coffee shop Pontianak",
+      "aesthetic_score": 0,
+      "keyword_hits": []
+    },
+    {
+      "place_id": "ChIJU_cNzCNZHS4RD-_wVs_SAOA",
+      "name": "Rumah Kopi Purnama",
+      "address": "Gg. Purnama Dalam No.21, Akcaya, Kec. Pontianak Sel., Kota Pontianak, Kalimantan Barat 78113",
+      "latitude": -0.0535335,
+      "longitude": 109.3274052,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "supplier",
+        "wholesaler",
+        "food",
+        "store",
+        "point_of_interest",
+        "service",
+        "establishment"
+      ],
+      "primary_type": "food_store",
+      "rating": 5,
+      "total_reviews": 92,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "specialty coffee Pontianak",
+      "aesthetic_score": 0,
+      "keyword_hits": []
+    },
+    {
+      "place_id": "ChIJ1QYlPaJZHS4R0mBi1tDDNdA",
+      "name": "Masterpiece Signature Pontianak",
+      "address": "Jl. Jendral Urip Nomor 4 Gedung Midpoint Square Lt. 5 - 7, Tengah, Kec. Pontianak Kota, Kota Pontianak, Kalimantan Barat 78111",
+      "latitude": -0.0248173,
+      "longitude": 109.33604539999999,
+      "types": [
+        "karaoke",
+        "bar",
+        "cafe",
+        "night_club",
+        "restaurant",
+        "point_of_interest",
+        "food",
+        "establishment"
+      ],
+      "primary_type": "bar",
+      "rating": 4.8,
+      "total_reviews": 559,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "café Pontianak Kalimantan Barat",
+      "aesthetic_score": 0,
+      "keyword_hits": []
+    },
+    {
+      "place_id": "ChIJP2MIbExbHS4RrtxWnxL0x8E",
+      "name": "Starbucks Gaia Bumi Raya City",
+      "address": "D'Colony, Gaia Bumi Raya City Lobby GF, Sungai Raya, Kec. Sungai Raya, Kabupaten Kubu Raya, Kalimantan Barat",
+      "latitude": -0.0778856,
+      "longitude": 109.3676281,
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food_store",
+        "food",
+        "point_of_interest",
+        "store",
+        "establishment"
+      ],
+      "primary_type": "coffee_shop",
+      "rating": 4.5,
+      "total_reviews": 68,
+      "price_level": "PRICE_LEVEL_MODERATE",
+      "business_status": "OPERATIONAL",
+      "source": "places_search_text_new",
+      "discovery_query": "coffee shop Pontianak",
+      "aesthetic_score": 0,
+      "keyword_hits": []
+    }
+  ],
+  "rejected": []
+}

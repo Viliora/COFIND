@@ -34,7 +34,7 @@ class PrefPillLimitTests(unittest.TestCase):
         app = Flask(__name__)
         payload = {
             "preferences": ["kerja", "belajar", "wifi_kencang"],
-            "attributes": ["musholla", "ruangan_ac", "parkir_luas", "banyak_colokan_terminal"],
+            "attributes": ["musholla", "ruangan_dingin", "parkir_luas", "banyak_colokan_terminal"],
         }
         with app.test_request_context(json=payload):
             pills, query = read_recommendation_preferences()

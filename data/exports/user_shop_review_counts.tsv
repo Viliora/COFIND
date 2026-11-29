@@ -1,0 +1,51 @@
+No	Nama Coffee Shop	Total Ulasan Google	Ulasan pipeline DB	Sumber
+1	2818 Coffee Roasters	104	0	snapshot (belum di coffee_shops)
+2	5 CM Coffee and Eatery	0	0	tidak ditemukan
+3	Aming Coffee	4048	0	snapshot (belum di coffee_shops)
+4	Aming Coffee Ilham	1393	0	snapshot (belum di coffee_shops)
+5	Aming Coffee Podomoro	3125	0	snapshot (belum di coffee_shops)
+6	Aoi Matcha & Coffee, Podomoro	136	0	snapshot (belum di coffee_shops)
+7	Askara Coffee	149	0	staging (belum diimpor)
+8	Butu Kopi	93	37	DB coffee_shops
+9	CW Coffee (Jl. Hijas No.38-40, Benua Melayu Darat, …)	822	0	staging (belum diimpor)
+10	CW Coffee (JNE, Jl. Gusti Hamzah No.6F, Seberang, K…)	806	0	staging (belum diimpor)
+11	CW Coffee (Jl. Karel Satsuit Tubun No.2e, Akcaya, K…)	632	0	staging (belum diimpor)
+12	CW Coffee (X8HH+5JM, Jl. Merdeka, Mariana, Kec. Pon…)	373	0	staging (belum diimpor)
+13	CW Coffee (Jl. Komodor Yos Sudarso No.1A, Sungai Be…)	308	0	staging (belum diimpor)
+14	CW Coffee (Jl. Husein Hamzah No.39, Pal Lima, Kec. …)	219	0	staging (belum diimpor)
+15	CW Coffee & Eatery Ayani Megamal	333	0	staging (belum diimpor)
+16	CW Coffee Siantan	353	0	staging (belum diimpor)
+17	CW Coffee Tanjung Raya	449	0	staging (belum diimpor)
+18	CW COFFEE TANJUNG SARI CWTS	792	0	staging (belum diimpor)
+19	Disela Coffee & Roastery	0	0	tidak ditemukan
+20	Fore Coffee - Gajah Mada, Pontianak	117	0	snapshot (belum di coffee_shops)
+21	Franco’s Cafe	190	41	DB coffee_shops
+22	Get Coffee	153	0	staging (belum diimpor)
+23	Haruna Cafe	656	50	DB coffee_shops
+24	KOKOTUKU	1690	54	DB coffee_shops
+25	lokale coffee - Dr Wahidin	318	0	snapshot (belum di coffee_shops)
+26	Lokale Coffee Danau Sentarum	146	0	snapshot (belum di coffee_shops)
+27	Lokale Imbon	558	0	snapshot (belum di coffee_shops)
+28	Lokale KHW Hasyim	412	55	DB coffee_shops
+29	lokale select - M Sohor	558	59	DB coffee_shops
+30	lokale Select Purnama	346	0	snapshot (belum di coffee_shops)
+31	Lokale Setia Budi	361	0	snapshot (belum di coffee_shops)
+32	lokale Tanjung Raya 2	154	0	snapshot (belum di coffee_shops)
+33	NUTRICULA COFFEE	190	38	DB coffee_shops
+34	NUTRICULA COFFEE	190	38	DB coffee_shops
+35	Point Coffe Komyos Sudarso B01 (TSPZ)	109	0	snapshot (belum di coffee_shops)
+36	POINT COFFEE, TEUKU UMAR PTK	112	0	staging (belum diimpor)
+37	Rice 'N Shine (RnS)	100	39	DB coffee_shops
+38	Silang Coffee	241	0	snapshot (belum di coffee_shops)
+39	Stelsel Kopi Tiam	167	0	staging (belum diimpor)
+40	TOMORO COFFEE - Ruko Patimura Pontianak	169	0	staging fuzzy
+41	Toss Cafe Siantan	399	0	staging (belum diimpor)
+42	Toss Cafe Suwignyo	216	0	staging (belum diimpor)
+43	Tropic di Suprapto	294	60	DB coffee_shops
+44	tumbuh	875	55	DB coffee_shops
+45	Upz Coffee Space	350	60	DB coffee_shops
+46	Weng Coffee	227	0	staging (belum diimpor)
+47	Weng Coffee M. Sohor	214	0	staging (belum diimpor)
+48	Weng Coffee Serdam	167	0	staging (belum diimpor)
+49	Weng Coffee Signature	443	0	staging (belum diimpor)
+50	YessCafe	119	0	staging (belum diimpor)

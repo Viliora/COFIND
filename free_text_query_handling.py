@@ -20,12 +20,14 @@ QUERY_CLASS_STANDARD = 'standard'
 QUERY_CLASS_NEGATIVE = 'negative_sentiment'
 QUERY_CLASS_FALSE_PRESUP = 'false_presupposition'
 QUERY_CLASS_OFF_DOMAIN = 'off_domain'
+QUERY_CLASS_POLICY = 'policy_violation'
 
 _VALID_QUERY_CLASSES = frozenset({
     QUERY_CLASS_STANDARD,
     QUERY_CLASS_NEGATIVE,
     QUERY_CLASS_FALSE_PRESUP,
     QUERY_CLASS_OFF_DOMAIN,
+    QUERY_CLASS_POLICY,
 })
 
 _TOKEN_RE = re.compile(r'[a-z0-9]+', re.IGNORECASE)
@@ -85,6 +87,9 @@ def _normalize_class(raw: object) -> str:
         'off_domain': QUERY_CLASS_OFF_DOMAIN,
         'nonsense': QUERY_CLASS_OFF_DOMAIN,
         'unanswerable': QUERY_CLASS_OFF_DOMAIN,
+        'policy_violation': QUERY_CLASS_POLICY,
+        'policy': QUERY_CLASS_POLICY,
+        'toxic': QUERY_CLASS_POLICY,
     }
     return aliases.get(value, QUERY_CLASS_STANDARD)
 
@@ -146,6 +151,10 @@ def query_handling_for_api(handling: Dict[str, object]) -> Dict[str, object]:
     qr = handling.get('query_relaxation')
     if qr:
         payload['query_relaxation'] = qr
+    if handling.get('guardrail_risk'):
+        payload['guardrail_risk'] = handling.get('guardrail_risk')
+    if handling.get('guardrail_layer'):
+        payload['guardrail_layer'] = handling.get('guardrail_layer')
     return payload
 
 

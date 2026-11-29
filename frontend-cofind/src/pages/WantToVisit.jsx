@@ -9,82 +9,122 @@ import {
   CollectionPageHeader,
   CollectionPageLayout,
 } from '../components/CollectionPageLayout';
+import {
+  RENCANA_KUNJUNGAN_PATH,
+  RENCANA_KUNJUNGAN_TITLE,
+} from '../constants/rencanaKunjungan';
 
 import { API_BASE } from '../config/apiBase.js';
+import { authService } from '../services/authService';
+
+function mapWantEntryToShop(item) {
+  if (!item?.place_id || !item?.shop?.name) return null;
+  return {
+    place_id: item.place_id,
+    name: item.shop.name,
+    address: item.shop.address,
+    vicinity: item.shop.address,
+    rating: item.shop.rating,
+    user_ratings_total: item.shop.user_ratings_total,
+    photos: item.shop.photos || null,
+  };
+}
 
 const WantToVisit = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, initialized, loading: authLoading } = useAuth();
   const [wantToVisitShops, setWantToVisitShops] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const loadWantToVisit = useCallback(async () => {
+    if (!isAuthenticated || !user?.id) return;
+
     try {
       setIsLoading(true);
-
-      if (isAuthenticated && user?.id) {
-        const response = await fetch(`${API_BASE}/api/users/${user.id}/want-to-visit`, {
-          method: 'GET',
-        });
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`);
-        }
-        const payload = await response.json();
-        const wantList = Array.isArray(payload.want_to_visit) ? payload.want_to_visit : [];
-        const shops = wantList
-          .filter((item) => item.shop)
-          .map((item) => ({
-            place_id: item.place_id,
-            name: item.shop.name,
-            address: item.shop.address,
-            vicinity: item.shop.address,
-            rating: item.shop.rating,
-            user_ratings_total: item.shop.user_ratings_total,
-          }));
-        ensureCoffeeShopImageMap(shops);
-        setWantToVisitShops(shops);
-        setIsLoading(false);
-        return;
-      }
-
-      const wantToVisitPlaceIds = JSON.parse(localStorage.getItem('wantToVisitShops') || '[]');
-      if (wantToVisitPlaceIds.length === 0) {
-        setWantToVisitShops([]);
-        setIsLoading(false);
-        return;
-      }
-
-      const response = await fetch(`${API_BASE}/api/coffeeshops`, {
+      setLoadError('');
+      const response = await fetch(`${API_BASE}/api/users/${user.id}/want-to-visit`, {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authService.getAuthHeaders(),
       });
       if (!response.ok) {
         throw new Error(`API error: ${response.status}`);
       }
       const payload = await response.json();
-      const all = Array.isArray(payload.data) ? payload.data : [];
-      const shops = all.filter((shop) => wantToVisitPlaceIds.includes(shop.place_id));
+      if (payload?.status !== 'success') {
+        throw new Error(payload?.message || 'Gagal memuat rencana kunjungan');
+      }
+      const wantList = Array.isArray(payload.want_to_visit) ? payload.want_to_visit : [];
+      const shops = wantList.map(mapWantEntryToShop).filter(Boolean);
       ensureCoffeeShopImageMap(shops);
       setWantToVisitShops(shops);
-      setIsLoading(false);
     } catch (err) {
-      console.error('[WantToVisit] Error loading want-to-visit:', err);
+      console.error('[RencanaKunjungan] Error loading:', err);
+      setLoadError(err.message || 'Gagal memuat rencana kunjungan');
+      setWantToVisitShops([]);
+    } finally {
       setIsLoading(false);
     }
   }, [isAuthenticated, user?.id]);
 
   useEffect(() => {
+    if (!initialized || authLoading) return;
+    if (!isAuthenticated) {
+      setIsLoading(false);
+      return;
+    }
     loadWantToVisit();
-  }, [loadWantToVisit]);
+  }, [initialized, authLoading, isAuthenticated, loadWantToVisit]);
 
   useEffect(() => {
-    document.title = 'Tempat yang Ingin Dikunjungi - Cofind';
+    const onFocus = () => {
+      if (isAuthenticated && user?.id) loadWantToVisit();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [loadWantToVisit, isAuthenticated, user?.id]);
+
+  useEffect(() => {
+    document.title = `${RENCANA_KUNJUNGAN_TITLE} - Cofind`;
     return () => {
       document.title = 'Cofind';
     };
   }, []);
 
+  if (!initialized || authLoading) {
+    return <CollectionLoading message="Memuat..." />;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <CollectionLoginGate
+        variant="want-to-visit"
+        pageLabel={RENCANA_KUNJUNGAN_TITLE}
+        title="Login diperlukan"
+        description="Masuk ke akun Cofind untuk melihat dan mengelola daftar rencana kunjungan Anda."
+        returnPath={RENCANA_KUNJUNGAN_PATH}
+      />
+    );
+  }
+
   if (isLoading) {
-    return <CollectionLoading message="Memuat want to visit..." />;
+    return <CollectionLoading message={`Memuat ${RENCANA_KUNJUNGAN_TITLE.toLowerCase()}…`} />;
+  }
+
+  if (loadError) {
+    return (
+      <CollectionPageLayout>
+        <div className="py-12 text-center">
+          <p className="text-sm text-red-600">{loadError}</p>
+          <button
+            type="button"
+            onClick={loadWantToVisit}
+            className="mt-4 rounded-control bg-cofind-primary px-4 py-2 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
+          >
+            Coba lagi
+          </button>
+        </div>
+      </CollectionPageLayout>
+    );
   }
 
   if (wantToVisitShops.length === 0) {
@@ -104,21 +144,10 @@ const WantToVisit = () => {
             <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
         }
-        title="Belum Ada Coffee Shop"
-        description="Tandai coffee shop yang ingin Anda kunjungi!"
+        title={`Belum ada ${RENCANA_KUNJUNGAN_TITLE.toLowerCase()}`}
+        description="Tandai coffee shop dari halaman detail untuk dikunjungi nanti."
         primaryTo="/"
-        primaryLabel="Jelajahi Coffee Shop"
-        secondaryTo="/login"
-        secondaryLabel="Login untuk melihat coffee shop yang ingin kamu kunjungi!"
-      />
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <CollectionLoginGate
-        title="Login Diperlukan"
-        description="Silakan login untuk melihat dan mengelola daftar coffee shop yang ingin Anda kunjungi."
+        primaryLabel="Jelajahi coffee shop"
       />
     );
   }
@@ -126,8 +155,8 @@ const WantToVisit = () => {
   return (
     <CollectionPageLayout>
       <CollectionPageHeader
-        title="Want to Visit"
-        subtitle={`${wantToVisitShops.length} coffee shop yang ingin Anda kunjungi`}
+        title={RENCANA_KUNJUNGAN_TITLE}
+        subtitle={`${wantToVisitShops.length} coffee shop dalam daftar Anda`}
         icon={
           <svg
             className="h-8 w-8 text-cofind-secondary sm:h-10 sm:w-10"

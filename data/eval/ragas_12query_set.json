@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "description": "12 query khusus eval RAGAS faithfulness + answer_relevancy (6 pill, 6 free text).",
+  "queries": [
+    {
+      "id": "rq-pill-01",
+      "route": "pill",
+      "input": {
+        "pills": ["kerja", "musholla", "toilet_bersih"]
+      },
+      "tags": ["wfc", "musholla", "toilet"]
+    },
+    {
+      "id": "rq-pill-02",
+      "route": "pill",
+      "input": {
+        "pills": ["meeting_sosialisasi"]
+      },
+      "tags": ["meeting"]
+    },
+    {
+      "id": "rq-pill-03",
+      "route": "pill",
+      "input": {
+        "pills": ["kerja", "area_outdoor", "ruangan_dingin"]
+      },
+      "tags": ["wfc", "outdoor", "ac"]
+    },
+    {
+      "id": "rq-pill-04",
+      "route": "pill",
+      "input": {
+        "pills": ["dessert", "instagrammable"]
+      },
+      "tags": ["dessert", "foto"]
+    },
+    {
+      "id": "rq-pill-05",
+      "route": "pill",
+      "input": {
+        "pills": ["live_music"]
+      },
+      "tags": ["live_music"]
+    },
+    {
+      "id": "rq-pill-06",
+      "route": "pill",
+      "input": {
+        "pills": ["bermain game", "ruangan_dingin", "smoking_area"]
+      },
+      "tags": ["game", "ac", "smoking"]
+    },
+    {
+      "id": "rq-free-01",
+      "route": "free_text",
+      "input": {
+        "query_text": "coffee shop yang nyaman untuk belajar, ada musala, dan ruangan dingin."
+      },
+      "tags": ["belajar", "musholla", "ac"]
+    },
+    {
+      "id": "rq-free-02",
+      "route": "free_text",
+      "input": {
+        "query_text": "coffee shop yang nyediain meeting room dengan meja besar dan private"
+      },
+      "tags": ["meeting"]
+    },
+    {
+      "id": "rq-free-03",
+      "route": "free_text",
+      "input": {
+        "query_text": "cocok buat foto foto cantik, instagramable, dan makanan minumannya enak bangettt"
+      },
+      "tags": ["instagrammable", "makanan"]
+    },
+    {
+      "id": "rq-free-04",
+      "route": "free_text",
+      "input": {
+        "query_text": "nyediain menu makanan terutama untuk sarapan sama keluarga"
+      },
+      "tags": ["sarapan", "keluarga"]
+    },
+    {
+      "id": "rq-free-05",
+      "route": "free_text",
+      "input": {
+        "query_text": "nyaman untuk gamers maen game mobile, banyak kipas, banyak terminal"
+      },
+      "tags": ["game", "colokan"]
+    },
+    {
+      "id": "rq-free-06",
+      "route": "free_text",
+      "input": {
+        "query_text": "working space terbaik untuk wfc/wfa di pontianak"
+      },
+      "tags": ["wfc"]
+    }
+  ]
+}

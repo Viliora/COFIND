@@ -55,7 +55,7 @@ GLOBAL_CONTRADICTION_PHRASES: Dict[str, tuple] = {
         'berisik', 'bising', 'ribut', 'sangat ramai', 'ramai sekali',
         'noisy', 'ribut sekali',
     ),
-    'ruangan_ac': (
+    'ruangan_dingin': (
         'ac rusak', 'ac mati', 'tidak ada ac', 'ruangan panas', 'gerah',
         'pengap',
     ),
@@ -73,12 +73,8 @@ GLOBAL_CONTRADICTION_PHRASES: Dict[str, tuple] = {
         'tidak ada outdoor', 'tidak ada area outdoor', 'tidak ada tempat outdoor',
         'tidak ada outdoor seating', 'tidak ada teras outdoor',
     ),
-    'buka_sampai_malam_24_hours': (
+    'buka_24_jam': (
         'tidak buka 24 jam', 'tutup cepat', 'jam tutup cepat',
-    ),
-    'ruang_privat': (
-        'tidak ada ruang privat', 'tidak ada private room',
-        'tidak ada ruang meeting',
     ),
     'meeting_sosialisasi': (
         'tidak cocok meeting', 'tidak nyaman rapat', 'ribut tidak bisa diskusi',

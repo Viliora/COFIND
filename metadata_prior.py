@@ -213,13 +213,13 @@ def evaluate_metadata_gate(
 
     hours_display = str((profile or {}).get('opening_hours_display') or '').strip()
     if (
-        'buka_sampai_malam_24_hours' in score_pills
+        'buka_24_jam' in score_pills
         and hours_indicate_24_7(hours_display)
-        and 'buka_sampai_malam_24_hours' not in claimed_pills
+        and 'buka_24_jam' not in claimed_pills
     ):
-        claimed_pills.append('buka_sampai_malam_24_hours')
+        claimed_pills.append('buka_24_jam')
         claimed_fields.append({
-            'pill': 'buka_sampai_malam_24_hours',
+            'pill': 'buka_24_jam',
             'group': 'opening_hours',
             'key': 'hours_display_24_7',
         })

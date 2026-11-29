@@ -8,7 +8,6 @@ import {
   formatOpenNowBadge,
   openingHoursForTodayFromShop,
   parseJsonField,
-  priceLevelLabel,
   shopHasOpeningHours,
 } from '../utils/googlePlacesDisplay';
 
@@ -26,9 +25,6 @@ const CoffeeShopCard = ({ shop, variant = 'default' }) => {
     const photoUrl = useMemo(
       () => getCoffeeShopImage(shop.place_id || shop.name),
       [shop.place_id, shop.name],
-    );
-    const priceLabel = priceLevelLabel(
-      shop.price_level ?? parseJsonField(shop.google_places_snapshot)?.price_level,
     );
     const hasHours = shopHasOpeningHours(shop);
     const hoursToday = hasHours ? openingHoursForTodayFromShop(shop) : null;
@@ -167,12 +163,6 @@ const CoffeeShopCard = ({ shop, variant = 'default' }) => {
                     </p>
                 )}
                 
-                {!isMini && priceLabel && (
-                    <p className="text-sm text-emerald-700 dark:text-emerald-300 mb-1">
-                        💰 {priceLabel}
-                    </p>
-                )}
-
                 {!isMini && (
                 <div className="mt-4 flex justify-between items-center">
                     <div className="flex items-center gap-3">

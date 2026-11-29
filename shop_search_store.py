@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, Dict, List, Optional, Sequence
+
 from logging_config import get_logger
 from review_utils import get_reviews_for_shop
 
@@ -40,9 +42,41 @@ def ensure_coffee_shop_search_columns() -> bool:
         conn.close()
 
 
+def load_coffee_shop_profile(place_id: str) -> Optional[Dict[str, Any]]:
+    """Baris coffee_shops untuk pembangun dokumen FTS."""
+    pid = str(place_id or '').strip()
+    if not pid:
+        return None
+    from db_backend import dict_from_row, get_connection
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT place_id, name, address, phone, website, opening_hours_display,
+                   business_status, facilities, google_places_snapshot
+            FROM coffee_shops
+            WHERE place_id = %s
+            """,
+            (pid,),
+        )
+        row = cur.fetchone()
+        if not row:
+            return None
+        data = dict_from_row(cur, row)
+        return data if isinstance(data, dict) else None
+    finally:
+        conn.close()
+
+
 def refresh_shop_search_document(place_id: str) -> bool:
-    from bm25_utils import shop_document_text
+    from bm25_utils import coffee_shop_search_document_text
     from hybrid_retrieval import tokenize_for_match
+    from review_text_normalize import (
+        tokenize_precomputed_match_text,
+        tokenize_review_for_match,
+    )
     from slang_normalize import normalize_text_with_slang
 
     pid = str(place_id or '').strip()
@@ -50,10 +84,16 @@ def refresh_shop_search_document(place_id: str) -> bool:
         return False
     if not ensure_coffee_shop_search_columns():
         return False
+    shop = load_coffee_shop_profile(pid) or {'place_id': pid}
     result = get_reviews_for_shop(pid, limit=None)
     reviews = (result.get('reviews') or []) if isinstance(result, dict) else []
-    doc = shop_document_text(reviews or [])
-    normalized = ' '.join(tokenize_for_match(normalize_text_with_slang(doc)))
+    doc = coffee_shop_search_document_text(shop, reviews or [])
+    meta_doc = coffee_shop_search_document_text(shop, [])
+    meta_tokens = tokenize_for_match(normalize_text_with_slang(meta_doc))
+    review_tokens: list[str] = []
+    for review in reviews or []:
+        review_tokens.extend(tokenize_review_for_match(review))
+    normalized = ' '.join(dict.fromkeys(meta_tokens + review_tokens))
     from db_backend import get_connection
 
     conn = get_connection()
@@ -76,3 +116,82 @@ def refresh_shop_search_document(place_id: str) -> bool:
         return False
     finally:
         conn.close()
+
+
+def list_coffee_shop_place_ids() -> List[str]:
+    """Semua place_id dari coffee_shops (untuk backfill FTS)."""
+    from db_backend import get_connection
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT place_id FROM coffee_shops ORDER BY place_id")
+        rows = cur.fetchall()
+        out: List[str] = []
+        for row in rows or []:
+            pid = row[0] if not isinstance(row, dict) else row.get("place_id")
+            text = str(pid or "").strip()
+            if text:
+                out.append(text)
+        return out
+    except Exception as err:
+        logger.warning("list_coffee_shop_place_ids gagal: %s", err)
+        return []
+    finally:
+        conn.close()
+
+
+def backfill_shop_review_tsv(
+    place_ids: Optional[Sequence[str]] = None,
+    *,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """
+    Refresh review_document_text + review_tsv untuk tiap place_id.
+    Idempotent; aman dijalankan ulang setelah impor ulasan.
+    """
+    summary: Dict[str, Any] = {
+        "dry_run": dry_run,
+        "total": 0,
+        "ok": 0,
+        "failed": 0,
+        "skipped_empty": 0,
+        "failed_place_ids": [],
+    }
+    if not dry_run and not ensure_coffee_shop_search_columns():
+        summary["error"] = "ensure_coffee_shop_search_columns failed"
+        return summary
+
+    ids = [str(p).strip() for p in (place_ids or list_coffee_shop_place_ids()) if str(p or "").strip()]
+    summary["total"] = len(ids)
+    for pid in ids:
+        if dry_run:
+            shop = load_coffee_shop_profile(pid) or {}
+            result = get_reviews_for_shop(pid, limit=None)
+            reviews = (result.get("reviews") or []) if isinstance(result, dict) else []
+            from bm25_utils import coffee_shop_search_document_text
+
+            doc = coffee_shop_search_document_text(shop, reviews or [])
+            if not str(doc or "").strip():
+                summary["skipped_empty"] += 1
+            else:
+                summary["ok"] += 1
+            continue
+        try:
+            shop = load_coffee_shop_profile(pid) or {}
+            result = get_reviews_for_shop(pid, limit=None)
+            reviews = (result.get("reviews") or []) if isinstance(result, dict) else []
+            from bm25_utils import coffee_shop_search_document_text
+
+            if not str(coffee_shop_search_document_text(shop, reviews or [])).strip():
+                summary["skipped_empty"] += 1
+            if refresh_shop_search_document(pid):
+                summary["ok"] += 1
+            else:
+                summary["failed"] += 1
+                summary["failed_place_ids"].append(pid)
+        except Exception as err:
+            logger.warning("backfill_shop_review_tsv(%s): %s", pid, err)
+            summary["failed"] += 1
+            summary["failed_place_ids"].append(pid)
+    return summary

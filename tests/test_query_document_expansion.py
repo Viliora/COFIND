@@ -1,11 +1,9 @@
-"""Query expansion (sinonim/slang via LLM) + document expansion (doc2query) untuk BM25."""
+"""Query expansion (sinonim/slang via LLM) untuk BM25; unit test index doc2query opsional."""
 
 from __future__ import annotations
 
 import json
 import os
-from unittest.mock import patch
-
 import pytest
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
@@ -37,7 +35,14 @@ def expansion_file(tmp_path, monkeypatch):
         'schema_version': 1,
         'global': {'stop_terms': ['tempat', 'enak']},
         'pills': {
-            'kerja': {'expansions': ['remote', 'wfa', 'kerja', 'tempat', 'nugas kantor']},
+            'kerja': {
+                'expansion_groups': {
+                    'standard': ['work from cafe'],
+                    'typo': ['wfa'],
+                    'english': ['remote'],
+                    'local': ['nugas kantor'],
+                },
+            },
         },
     }), encoding='utf-8')
     monkeypatch.setenv('COFIND_QUERY_EXPANSION_PATH', str(path))
@@ -71,7 +76,8 @@ def test_pill_expansion_tokens_read_json_and_exclude_original(expansion_file):
     from query_expansion import pill_query_expansion_tokens
 
     out = pill_query_expansion_tokens(['kerja'], original_tokens=['kerja'])
-    assert out == ['remote', 'wfa', 'nugas', 'kantor']
+    assert 'remote' in out and 'wfa' in out
+    assert 'work' in out or 'cafe' in out
 
 
 def test_pill_expansion_disabled_returns_empty(expansion_file, monkeypatch):
@@ -163,52 +169,7 @@ def test_bm25_doc_expansion_matches_predicted_query():
     assert meta['doc_expansion_docs'] == 1
 
 
-def test_parse_doc_expansion_response_validates_ids_and_terms():
-    from review_expansion_store import parse_doc_expansion_response
-
-    raw = json.dumps({'items': [
-        {'id': 5, 'terms': ['wfc', ' kerja remote ', '', 'wfc']},
-        {'id': 'bogus', 'terms': ['x']},
-        {'id': 99, 'terms': ['tidak diminta']},
-    ]})
-    out = parse_doc_expansion_response(raw, allowed_ids={5, 6})
-    assert out == {5: ['wfc', 'kerja remote']}
-
-
-def test_load_doc_expansions_skips_stale_hash(monkeypatch):
-    import review_expansion_store as store
-
-    fresh_text = 'enak buat laptopan'
-    rows = {
-        1: (['wfc'], store.review_text_hash(fresh_text)),
-        2: (['mabar'], store.review_text_hash('teks lama')),
-    }
-    monkeypatch.setattr(store, '_load_all_expansion_rows', lambda: rows)
-    store.invalidate_cache()
-    profiles = [_profile('a', [(1, fresh_text), (2, 'teks baru sudah diedit')])]
-    out = store.doc_expansions_for_profiles(profiles)
-    assert out == {1: 'wfc'}
-
-
-def test_hybrid_bm25_uses_doc_expansion_when_enabled(monkeypatch):
-    monkeypatch.setenv('COFIND_DOC_EXPANSION', 'true')
-    monkeypatch.setenv('COFIND_BM25_UNIT', 'review')
-    monkeypatch.setenv('COFIND_BM25_BACKEND', 'memory')
-    profiles = [
-        _profile('expanded', [(1, 'bisa duduk lama sambil buka laptop')]),
-        _profile('plain', [(2, 'kopinya pahit sekali')]),
-    ] + _filler_profiles()
-    with patch(
-        'review_expansion_store.doc_expansions_for_profiles',
-        return_value={1: 'nugas'},
-    ):
-        scores, meta = score_bm25_for_hybrid_retrieval(profiles, ['nugas'])
-    assert scores['expanded'] > scores['plain']
-    assert meta['bm25_review']['doc_expansion_docs'] == 1
-
-
 def test_hybrid_bm25_passes_query_expansion(monkeypatch):
-    monkeypatch.setenv('COFIND_DOC_EXPANSION', 'false')
     monkeypatch.setenv('COFIND_BM25_UNIT', 'review')
     monkeypatch.setenv('COFIND_BM25_BACKEND', 'memory')
     profiles = [

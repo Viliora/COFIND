@@ -1,6 +1,12 @@
 {
-  "schema_version": 1,
-  "description": "Query expansion BM25 per pill (sinonim, slang, singkatan, ejaan informal). Dibangkitkan LLM oleh scripts/build_pill_query_expansion.py lalu dikurasi manual. Terpisah dari terms aktivitas (activity_lexicon.json) dan review_keywords atribut (pill_config.py). Dibaca query_expansion.py bila COFIND_QUERY_EXPANSION=true.",
+  "schema_version": 2,
+  "description": "Query expansion per pill (offline, tanpa LLM saat request). Setiap pill: expansion_groups — standard (1), typo (1-2), english (1-2), local Kalbar/Pontianak (1), total hingga 5 frasa. Dibangkitkan/dikurasi via scripts/build_pill_query_expansion.py.",
+  "expansion_policy": {
+    "standard": "Istilah resmi pill / dokumentasi (1)",
+    "typo": "Variasi ejaan/salah ketik populer (1-2)",
+    "english": "Terjemahan atau istilah branding Inggris (1-2)",
+    "local": "Slang/istilah lokal Pontianak–Kalbar (1)"
+  },
   "global": {
     "stop_terms": [
       "tempat",
@@ -26,301 +32,175 @@
   },
   "pills": {
     "belajar": {
-      "expansions": [
-        "study",
-        "studying",
-        "baca buku",
-        "skripsian",
-        "study date",
-        "mengerjakan tugas",
-        "bikin tugas"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["belajar"],
+        "typo": ["beljar"],
+        "english": ["study", "studying"],
+        "local": ["nugas"]
+      },
+      "source": "curated"
     },
     "kerja": {
-      "expansions": [
-        "wfa",
-        "work from cafe",
-        "remote work",
-        "work from anywhere",
-        "buka laptop",
-        "nugas kantor",
-        "remote working",
-        "coworking",
-        "meeting online"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["work from cafe"],
+        "typo": ["wfa"],
+        "english": ["remote work", "coworking"],
+        "local": ["laptopan"]
+      },
+      "source": "curated"
     },
     "bermain game": {
-      "expansions": [
-        "ngegame",
-        "gaming",
-        "main bareng",
-        "ff",
-        "free fire",
-        "moba",
-        "turney",
-        "turnamen",
-        "push rank"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["mabar"],
+        "typo": ["ngegame"],
+        "english": ["gaming", "mobile legends"],
+        "local": ["push rank"]
+      },
+      "source": "curated"
     },
     "meeting_sosialisasi": {
-      "expansions": [
-        "meeting room",
-        "ruang meeting",
-        "ngumpul",
-        "gathering",
-        "kumpul komunitas",
-        "brainstorming",
-        "presentasi",
-        "meet up",
-        "ruang rapat"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["meeting"],
+        "typo": ["meting"],
+        "english": ["meeting room", "gathering"],
+        "local": ["ngumpul"]
+      },
+      "source": "curated"
     },
     "keluarga": {
-      "expansions": [
-        "kids friendly",
-        "kid friendly",
-        "child friendly",
-        "baby chair",
-        "high chair",
-        "bawa anak",
-        "bawa bocil",
-        "area bermain",
-        "family friendly",
-        "baby high chair"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["family friendly"],
+        "typo": ["kids frendly"],
+        "english": ["kid friendly", "high chair"],
+        "local": ["bawa bocil"]
+      },
+      "source": "curated"
     },
     "instagrammable": {
-      "expansions": [
-        "aestetik",
-        "estetic",
-        "fotoable",
-        "photogenic",
-        "sudut foto",
-        "buat konten",
-        "banyak spot",
-        "instagenic",
-        "kece buat foto",
-        "cakep buat foto"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["instagrammable"],
+        "typo": ["instagenic"],
+        "english": ["photogenic", "aesthetic"],
+        "local": ["buat konten"]
+      },
+      "source": "curated"
     },
     "nongkrong_hangout": {
-      "expansions": [
-        "nongki",
-        "kongkow",
-        "chitchat",
-        "nongkrong santai",
-        "ngobrol santai",
-        "ngumpul bareng",
-        "chill bareng",
-        "kumpul teman",
-        "kongkow bareng",
-        "cangkruk"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["nongkrong"],
+        "typo": ["nongki"],
+        "english": ["hangout", "chill"],
+        "local": ["cangkruk"]
+      },
+      "source": "curated"
     },
-    "ruangan_ac": {
-      "expansions": [
-        "ber ac",
-        "ac dingin",
-        "dingin",
-        "ac nya dingin",
-        "full ac",
-        "air conditioner",
-        "ber-ac",
-        "ngademin"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+    "ruangan_dingin": {
+      "expansion_groups": {
+        "standard": ["ruangan ac"],
+        "typo": ["ber ac"],
+        "english": ["air conditioner", "full ac"],
+        "local": ["ngademin"]
+      },
+      "source": "curated"
     },
     "suasana_tenang": {
-      "expansions": [
-        "hening",
-        "chill",
-        "cozy",
-        "peaceful",
-        "quiet",
-        "adem ayem",
-        "gak berisik",
-        "tidak berisik",
-        "sunyi",
-        "calm"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["suasana tenang"],
+        "typo": ["gak berisik"],
+        "english": ["quiet", "peaceful"],
+        "local": ["adem ayem"]
+      },
+      "source": "curated"
     },
     "area_outdoor": {
-      "expansions": [
-        "luar ruangan",
-        "area luar",
-        "open air",
-        "halaman",
-        "balkon",
-        "teras"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["outdoor"],
+        "typo": ["outdor"],
+        "english": ["open air", "rooftop"],
+        "local": ["duduk luar"]
+      },
+      "source": "curated"
     },
     "smoking_area": {
-      "expansions": [
-        "area merokok",
-        "ruang merokok",
-        "smooking area",
-        "bisa merokok",
-        "boleh merokok",
-        "asbak",
-        "smoking"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["smoking area"],
+        "typo": ["smooking area"],
+        "english": ["smoking room", "smokers corner"],
+        "local": ["area merokok"]
+      },
+      "source": "curated"
     },
     "wifi_kencang": {
-      "expansions": [
-        "wi-fi",
-        "wifinya",
-        "koneksi",
-        "sinyal",
-        "speed internet",
-        "wifi ngebut",
-        "wifi cepat",
-        "internet kencang",
-        "internet cepat",
-        "hotspot"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["wifi"],
+        "typo": ["wifinya"],
+        "english": ["wi-fi", "hotspot"],
+        "local": ["internet kencang"]
+      },
+      "source": "curated"
     },
     "banyak_colokan_terminal": {
-      "expansions": [
-        "stopkontak",
-        "colokan listrik",
-        "terminal listrik",
-        "ngecharge",
-        "casan",
-        "charging port",
-        "power outlet",
-        "lubang colokan",
-        "steker",
-        "outlet listrik"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["colokan"],
+        "typo": ["stopkontak"],
+        "english": ["power outlet", "charging port"],
+        "local": ["casan"]
+      },
+      "source": "curated"
     },
-    "ruang_privat": {
-      "expansions": [
-        "ruang rapat",
-        "ruang meeting",
-        "ruang vip",
-        "privat room",
-        "private space",
-        "ruangan privat",
-        "ruangan meeting",
-        "ruang khusus"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
-    },
-    "buka_sampai_malam_24_hours": {
-      "expansions": [
-        "buka 24 jam",
-        "buka terus",
-        "semalaman",
-        "buka seharian",
-        "gak pernah tutup",
-        "tidak pernah tutup",
-        "buka non stop",
-        "buka nonstop"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+    "buka_24_jam": {
+      "expansion_groups": {
+        "standard": ["24 jam"],
+        "typo": ["buka 24jam"],
+        "english": ["open 24 hours", "nonstop"],
+        "local": ["gak pernah tutup"]
+      },
+      "source": "curated"
     },
     "musholla": {
-      "expansions": [
-        "mushola",
-        "musola",
-        "sholat room",
-        "prayer room",
-        "tempat sholat",
-        "tempat ibadah",
-        "sajadah",
-        "sarung",
-        "wudhu",
-        "tempat wudhu"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["musholla"],
+        "typo": ["mushola"],
+        "english": ["prayer room", "mosque corner"],
+        "local": ["tempat sholat"]
+      },
+      "source": "curated"
     },
     "parkir_luas": {
-      "expansions": [
-        "parking lot",
-        "parkiran",
-        "parkiran luas",
-        "lahan parkir",
-        "space parkir",
-        "area parkir",
-        "tempat parkir"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["parkir luas"],
+        "typo": ["parkiran luas"],
+        "english": ["parking lot", "ample parking"],
+        "local": ["parkir motor"]
+      },
+      "source": "curated"
     },
     "toilet_bersih": {
-      "expansions": [
-        "wc nya",
-        "wc-nya",
-        "km",
-        "kamar mandinya",
-        "toilet clean",
-        "restroomnya",
-        "washroom",
-        "tolet",
-        "lavatory"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["toilet bersih"],
+        "typo": ["tolet"],
+        "english": ["restroom", "washroom"],
+        "local": ["wc nya"]
+      },
+      "source": "curated"
     },
     "makanan_berat": {
-      "expansions": [
-        "main course",
-        "heavy meal",
-        "nasi goreng",
-        "spaghetti",
-        "menu berat",
-        "kenyang",
-        "lunch",
-        "dinner",
-        "makan siang",
-        "makan malam"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["makanan berat"],
+        "typo": ["menu berat"],
+        "english": ["main course", "heavy meal"],
+        "local": ["makan kenyang"]
+      },
+      "source": "curated"
     },
     "dessert": {
-      "expansions": [
-        "dessertnya",
-        "pancake",
-        "waffle",
-        "makanan manis",
-        "sweet treats",
-        "cemilan manis",
-        "cuanki",
-        "pastries",
-        "croffle",
-        "cookies"
-      ],
-      "source": "llm",
-      "model": "gemini-3.8-flash"
+      "expansion_groups": {
+        "standard": ["dessert"],
+        "typo": ["desert"],
+        "english": ["pastry", "sweet treats"],
+        "local": ["cemilan manis"]
+      },
+      "source": "curated"
     }
   }
 }
