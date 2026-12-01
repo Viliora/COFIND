@@ -13,6 +13,7 @@ import { addToRecentlyViewed } from '../utils/recentlyViewed';
 import { getCoffeeShopImage } from '../utils/coffeeShopImages';
 import ShopPlacesMetaChips from '../components/ShopPlacesMetaChips';
 import ShopOpeningHoursBlock from '../components/ShopOpeningHoursBlock';
+import ShopLocationMap from '../components/ShopLocationMap';
 import {
   mergePlacesMetaWithReviewSummary,
   parseJsonField,
@@ -173,6 +174,8 @@ function ShopDetail() {
               total_reviews: placesMeta.userRatingsTotal,
               price_level_label: placesMeta.priceLevelLabel,
               location: detail.location || null,
+              latitude: detail.latitude ?? null,
+              longitude: detail.longitude ?? null,
               photos: [],
               business_status_label: placesMeta.businessStatusLabel,
               phone: detail.phone || googleSnapshot?.phone || null,
@@ -552,10 +555,10 @@ function ShopDetail() {
           <span>Kembali ke Daftar</span>
         </Link>
       </LazyFadeIn>
-      <LazyFadeIn className="mb-5 sm:mb-6">
-        <article className="overflow-hidden rounded-panel border border-cofind-rule bg-cofind-surface shadow-cofind-sm dark:border-zinc-700 dark:bg-zinc-800">
+      <LazyFadeIn className="relative z-20 mb-5 sm:mb-6">
+        <article className="rounded-panel border border-cofind-rule bg-cofind-surface shadow-cofind-sm dark:border-zinc-700 dark:bg-zinc-800">
           <div className="md:grid md:grid-cols-5 md:items-stretch">
-            <div className="relative h-40 sm:h-48 md:col-span-2 md:h-auto md:min-h-[12.5rem]">
+            <div className="relative h-40 overflow-hidden rounded-t-panel sm:h-48 md:col-span-2 md:h-auto md:min-h-[12.5rem] md:rounded-l-panel md:rounded-tr-none">
               <OptimizedImage
                 src={getCoffeeShopImage(shop.place_id || shop.name)}
                 alt={shop.name}
@@ -633,6 +636,12 @@ function ShopDetail() {
           </div>
         </article>
       </LazyFadeIn>
+
+      {shop?.latitude != null && shop?.longitude != null && (
+        <LazyFadeIn className="mt-6 sm:mt-8" defer placeholderClassName="min-h-[16rem]">
+          <ShopLocationMap shop={shop} />
+        </LazyFadeIn>
+      )}
 
       {/* Votes Section — ringkasan bintang ulasan hanya untuk user login */}
       {shop?.place_id && isAuthenticated && (

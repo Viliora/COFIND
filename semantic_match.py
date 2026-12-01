@@ -9,7 +9,7 @@ dengan pill "wifi kencang".
 Modul ini menambahkan jaring kedua: kalimat/klausa yang GAGAL pencocokan kata
 dibandingkan maknanya dengan frasa acuan pill memakai sentence embedding
 (cosine similarity). Perannya hanya penyaring murah — keputusan sentimen kutipan
-bisa diisi llm_clause_sentiment.py bila COFIND_ABSA_ENABLED=true.
+ditentukan evidence_verifier.py (cross-encoder + polaritas leksikal).
 
 Vektor yang sudah dihitung disimpan di vector_cache (memori → Redis → file),
 jadi review yang sama tidak pernah di-encode dua kali.
@@ -23,6 +23,8 @@ Env:
   COFIND_SEMANTIC_BATCH_SIZE       batch encode (default: 32)
   COFIND_SEMANTIC_SCORE_CAP        batas kontribusi sinyal semantik ke skor (default: 0.6)
   COFIND_EMBEDDING_DEVICE          paksa device torch, mis. "cpu" (default: auto)
+  COFIND_EMBEDDING_PROVIDER        "local" (sentence-transformers, default) atau "gemini"
+                                   (gemini-embedding-001, lihat gemini_embedding.py)
 """
 
 from __future__ import annotations
@@ -54,6 +56,25 @@ _CONTRAST_SPLIT_RE = re.compile(
     re.IGNORECASE,
 )
 _COMMA_SPLIT_RE = re.compile(r'\s*,\s*')
+
+# Titik/koma di dalam angka ("Rp 15.000", "4,5", "10.30") bukan batas kalimat/klausa.
+# Diganti karakter pengganti sebelum memecah, dikembalikan setelahnya.
+_NUM_DOT_RE = re.compile(r'(?<=\d)\.(?=\d)')
+_NUM_COMMA_RE = re.compile(r'(?<=\d),(?=\d)')
+_RUPIAH_DOT_RE = re.compile(r'\b(rp|idr)\.\s*(?=\d)', re.IGNORECASE)
+_DOT_PLACEHOLDER = '․'
+_COMMA_PLACEHOLDER = '‚'
+# Emoji/simbol gambar tidak membawa makna untuk model teks dan hanya mengotori klausa.
+_EMOJI_RE = re.compile(
+    '[\U0001F000-\U0001FAFF←-⇿⌀-⏿☀-➿⬀-⯿️‍]+'
+)
+# Kata sambung di awal klausa ("Tapi parkirnya sempit") bukan bagian isi klausa.
+_LEADING_CONJ_RE = re.compile(
+    r'^(?:tapi|tetapi|namun(?: demikian)?|walaupun|walau|meskipun|meski|sedangkan|'
+    r'sayangnya|padahal|cuma|kecuali|hanya saja|tp|dan|serta|terus|trus|lalu)\s+',
+    re.IGNORECASE,
+)
+_HAS_WORD_RE = re.compile(r'[A-Za-zÀ-ɏ]{3,}')
 
 _cache = PersistentCache('semantic_embeddings')
 _model = None
@@ -101,7 +122,16 @@ def semantic_gate_enabled() -> bool:
     return _env_flag('COFIND_SEMANTIC_GATE', True)
 
 
+def embedding_provider() -> str:
+    raw = (os.getenv('COFIND_EMBEDDING_PROVIDER') or 'local').strip().lower()
+    return raw if raw in ('local', 'gemini') else 'local'
+
+
 def model_name() -> str:
+    if embedding_provider() == 'gemini':
+        from gemini_embedding import DEFAULT_GEMINI_EMBEDDING_MODEL
+
+        return (os.getenv('COFIND_EMBEDDING_MODEL') or DEFAULT_GEMINI_EMBEDDING_MODEL).strip() or DEFAULT_GEMINI_EMBEDDING_MODEL
     return (os.getenv('COFIND_EMBEDDING_MODEL') or DEFAULT_MODEL).strip() or DEFAULT_MODEL
 
 
@@ -201,6 +231,18 @@ def load_model():
         if _model is not None or _model_error is not None:
             return _model
         started = time.perf_counter()
+        if embedding_provider() == 'gemini':
+            try:
+                from gemini_embedding import GeminiEmbedder
+
+                dim = int(os.getenv('COFIND_PGVECTOR_DIM', '768') or '768')
+                _model = GeminiEmbedder(model_name(), dim)
+                logger.info(f"Model siap: {model_name()} (gemini, dim={dim})")
+            except Exception as err:
+                _model_error = str(err)[:200]
+                _model = None
+                logger.warning(f"Model tidak tersedia: {_model_error}")
+            return _model
         try:
             from sentence_transformers import SentenceTransformer
 
@@ -263,17 +305,31 @@ def split_clauses(text: object, *, limit: Optional[int] = None) -> List[str]:
     Tiga tingkat pemisah: tanda baca kuat, konjungsi kontras ("tapi", "namun", ...),
     lalu koma untuk potongan yang masih panjang. Hasilnya kalimat bernada campur
     seperti "kursinya bagus tapi ngga nyaman, wifinya bagus" dinilai per klausa.
+
+    Pelindung: titik/koma di dalam angka ("Rp 15.000", "4,5") tidak memecah; emoji
+    dibuang; kata sambung di awal klausa ("Tapi ...") dilepas; potongan tanpa kata
+    (mis. "4/5") dibuang.
     """
-    raw = re.sub(r'\s+', ' ', str(text or '')).strip()
+    raw = _EMOJI_RE.sub(' ', str(text or ''))
+    raw = re.sub(r'\s+', ' ', raw).strip()
     if not raw:
         return []
+    raw = _RUPIAH_DOT_RE.sub(r'\1 ', raw)
+    raw = _NUM_DOT_RE.sub(_DOT_PLACEHOLDER, raw)
+    raw = _NUM_COMMA_RE.sub(_COMMA_PLACEHOLDER, raw)
 
     clauses: List[str] = []
     seen = set()
 
     def push(candidate: str) -> None:
         cleaned = _clean_clause(candidate)
-        if _token_count(cleaned) < _MIN_CLAUSE_TOKENS:
+        stripped = _LEADING_CONJ_RE.sub('', cleaned, count=1).strip()
+        # Lepas kata sambung hanya bila sisanya masih klausa utuh; "walaupun mahal"
+        # tetap dipertahankan karena "mahal" saja terlalu pendek.
+        if _token_count(stripped) >= _MIN_CLAUSE_TOKENS:
+            cleaned = stripped
+        cleaned = cleaned.replace(_DOT_PLACEHOLDER, '.').replace(_COMMA_PLACEHOLDER, ',')
+        if _token_count(cleaned) < _MIN_CLAUSE_TOKENS or not _HAS_WORD_RE.search(cleaned):
             return
         key = cleaned.lower()
         if key in seen:
@@ -317,8 +373,15 @@ def _embedding_encode_text(text: str, *, role: str = 'passage') -> str:
     return text
 
 
+def _cache_model_tag() -> str:
+    # Gemini bisa dipotong ke dimensi berbeda; vektor cache harus dipisah per dimensi.
+    if embedding_provider() == 'gemini':
+        return f"{model_name()}@{os.getenv('COFIND_PGVECTOR_DIM', '768')}"
+    return model_name()
+
+
 def _cache_key(text: str, *, role: str = 'passage') -> str:
-    return digest_key(model_name(), 'v2', role, text.lower())
+    return digest_key(_cache_model_tag(), 'v2', role, text.lower())
 
 
 def embed_texts(texts: Sequence[str], *, role: str = 'passage') -> Dict[str, object]:
@@ -367,9 +430,11 @@ def embed_texts(texts: Sequence[str], *, role: str = 'passage') -> Dict[str, obj
         # Encoding diserialisasi agar dua request paralel tidak berebut CPU.
         with _encode_lock:
             encode_inputs = [_embedding_encode_text(t, role=role) for t in missing]
+            extra = {'role': role} if getattr(model, 'is_remote', False) else {}
             encoded = model.encode(
                 encode_inputs,
                 batch_size=batch,
+                **extra,
                 normalize_embeddings=True,
                 convert_to_numpy=True,
                 show_progress_bar=False,
@@ -400,7 +465,7 @@ def reference_embeddings(terms: Sequence[str]):
     if not cleaned:
         return [], None
 
-    signature = digest_key(model_name(), '|'.join(sorted(t.lower() for t in cleaned)))
+    signature = digest_key(_cache_model_tag(), '|'.join(sorted(t.lower() for t in cleaned)))
     with _reference_lock:
         hit = _reference_cache.get(signature)
     if hit is not None:

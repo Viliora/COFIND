@@ -14,11 +14,11 @@ DEFAULT_LEXICON_PATH = ROOT / "data" / "lexicon" / "activity_lexicon.json"
 ACTIVITY_PILL_KEYS = (
     "belajar",
     "kerja",
-    "bermain game",
-    "meeting_sosialisasi",
+    "gaming",
+    "meeting",
     "keluarga",
-    "instagrammable",
-    "nongkrong_hangout",
+    "photogenic",
+    "hangout",
 )
 
 _GAME_WORD_RE = re.compile(

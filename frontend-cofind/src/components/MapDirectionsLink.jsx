@@ -2,7 +2,7 @@ import React from 'react';
 import { googleMapsDirectionsUrl } from '../utils/mapDirections';
 
 /**
- * Tombol rute ringkas untuk popup peta (Leaflet/Google).
+ * Tombol rute ringkas untuk popup peta (Google Maps).
  * Membuka Google Maps di tab baru; origin opsional dari lokasi user.
  */
 export default function MapDirectionsLink({

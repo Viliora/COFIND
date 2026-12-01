@@ -93,7 +93,7 @@ def main() -> int:
             top_k=k,
             dense_query_tokens=query_tokens,
             dense_primary_tokens=activity_tokens or query_tokens,
-            activity_matcher=activity_matcher if activity_list else None,
+            activity_matcher=activity_matcher if (activity_list and apply_gate) else None,
             query_tokens_out=query_tokens,
             query_text_out=dense_text,
             activity_tokens_out=activity_tokens,
@@ -108,7 +108,6 @@ def main() -> int:
             activity_pills=activity_list,
             activity_tokens_for_gate=activity_tokens,
             activity_phrase_list=list(activity_matcher.get("phrases") or []),
-            apply_activity_gate=apply_gate and bool(activity_list),
         )
 
     rows = []

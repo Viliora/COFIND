@@ -14,7 +14,7 @@
       "id": "rq-pill-02",
       "route": "pill",
       "input": {
-        "pills": ["meeting_sosialisasi"]
+        "pills": ["meeting"]
       },
       "tags": ["meeting"]
     },
@@ -30,7 +30,7 @@
       "id": "rq-pill-04",
       "route": "pill",
       "input": {
-        "pills": ["dessert", "instagrammable"]
+        "pills": ["dessert", "photogenic"]
       },
       "tags": ["dessert", "foto"]
     },
@@ -46,7 +46,7 @@
       "id": "rq-pill-06",
       "route": "pill",
       "input": {
-        "pills": ["bermain game", "ruangan_dingin", "smoking_area"]
+        "pills": ["gaming", "ruangan_dingin", "smoking_area"]
       },
       "tags": ["game", "ac", "smoking"]
     },
@@ -72,7 +72,7 @@
       "input": {
         "query_text": "cocok buat foto foto cantik, instagramable, dan makanan minumannya enak bangettt"
       },
-      "tags": ["instagrammable", "makanan"]
+      "tags": ["photogenic", "makanan"]
     },
     {
       "id": "rq-free-04",

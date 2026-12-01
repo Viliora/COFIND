@@ -8,9 +8,9 @@ Bukan pengganti `.env` production; baca juga [kalibrasi-parameter.md](./kalibras
 | Item | Keterangan |
 |------|------------|
 | Python | 3.10+ di root repo |
-| Env | Salin `.env.example` → `.env`; `DATABASE_URL` / `COFIND_DB_BACKEND` |
+| Env | Salin `.env.example` → `.env`; `DATABASE_URL` wajib ter-set |
 | Google Places | Kunci API yang dipakai `fetch_google_places_reviews.py` (mis. `GOOGLE_MAPS_API_KEY`) |
-| LLM (opsional) | `HF_API_TOKEN` / Gemini — untuk `warm_clause_sentiment_cache.py` |
+| LLM (opsional) | `GEMINI_API_KEY` (utama) / `HF_API_TOKEN` (fallback) — intent teks bebas & ringkasan |
 | pgvector (opsional) | `COFIND_EMBEDDING_STORE=pgvector`, Supabase, `COFIND_PGVECTOR_DIM=384` |
 | Redis (opsional) | `REDIS_URL` — cache vektor & `COFIND_EMBEDDING_ASYNC=true` + worker Celery |
 
@@ -25,8 +25,7 @@ flowchart LR
   C --> C2[backfill_shop_review_tsv]
   C2 --> D[warm_semantic_cache]
   D --> E[backfill review_embeddings pgvector]
-  E --> F[warm_clause_sentiment_cache]
-  F --> G[Restart backend]
+  E --> G[Restart backend]
 ```
 
 Urutan disarankan: **metadata toko → snapshot ulasan → impor DB → backfill FTS (`review_tsv`) bila `COFIND_BM25_BACKEND=postgres` → cache/embedding → sentimen → restart**. Detail FTS: [sparse-fts.md](./sparse-fts.md).
@@ -205,18 +204,19 @@ python warm_semantic_cache.py --pgvector
 
 ---
 
-## 7. Pemanasan cache sentimen klausa (Fase 2b)
+## 7. Verifikasi kutipan (Fase 2b) — tanpa pemanasan
 
-**Skrip:** `warm_clause_sentiment_cache.py`
+Evidence Verifier (`evidence_verifier.py`) menilai kutipan saat request memakai embedding
+(model + cache vektor gerbang makna) dan aturan leksikal. Tidak ada tabel atau
+cache yang perlu diisi sebelumnya. Skrip lama `warm_clause_sentiment_cache.py` dan
+`warm_review_absa_metadata.py` sudah dihapus; tabel `clause_aspect_sentiments` sudah di-drop.
+
+Cek akurasi Query Intent Classifier dan dampak routing:
 
 ```bash
-python warm_clause_sentiment_cache.py --stats
-python warm_clause_sentiment_cache.py --dry-run --limit 800
-python warm_clause_sentiment_cache.py --limit 800 --max-clauses 4000
+python scripts/eval/intent_routing_ablation.py --classifier-only   # tanpa DB
+python scripts/eval/intent_routing_ablation.py --k 7               # retrieval nyata
 ```
-
-**Prasyarat:** `COFIND_LLM_CLAUSE_SENTIMENT=true`, LLM tersedia (kecuali `--dry-run`).  
-**Biaya:** banyak panggilan LLM per label preferensi (`PILL_MAPPING`).
 
 ---
 
@@ -263,8 +263,7 @@ celery -A celery_app worker --loglevel=info
 | 3 | `import_google_reviews_from_snapshot.py` | Ya, agar pipeline baca ulasan | Setelah fetch |
 | 4 | `warm_semantic_cache.py` | Disarankan | Setelah banyak ulasan baru |
 | 5 | Backfill pgvector | Jika ANN | Setelah (4) atau impor |
-| 6 | `warm_clause_sentiment_cache.py` | Opsional | Sebelum demo; butuh LLM |
-| 7 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
+| 6 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
 
 ---
 

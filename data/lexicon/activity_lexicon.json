@@ -69,7 +69,7 @@
         "ngopi"
       ]
     },
-    "bermain game": {
+    "gaming": {
       "terms": [
         "mabar",
         "main game",
@@ -119,7 +119,7 @@
         "nge"
       ]
     },
-    "meeting_sosialisasi": {
+    "meeting": {
       "terms": [
         "meeting",
         "pertemuan",
@@ -155,7 +155,7 @@
       ],
       "stop_tokens": []
     },
-    "instagrammable": {
+    "photogenic": {
       "terms": [
         "instagrammable",
         "instagramable",
@@ -169,7 +169,7 @@
       ],
       "stop_tokens": []
     },
-    "nongkrong_hangout": {
+    "hangout": {
       "terms": [
         "nongkrong",
         "hangout",

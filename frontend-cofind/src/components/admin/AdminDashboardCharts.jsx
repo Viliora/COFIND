@@ -34,16 +34,6 @@ function ChartCard({ title, description, children, empty = false, emptyMessage =
   );
 }
 
-function MetricTile({ label, value, sub }) {
-  return (
-    <div className="rounded-panel border border-cofind-rule/70 bg-cofind-paper/60 px-3 py-2.5">
-      <p className="text-[10px] font-medium uppercase tracking-wide text-cofind-muted">{label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums text-cofind-ink">{value}</p>
-      {sub ? <p className="mt-0.5 text-[10px] text-cofind-muted">{sub}</p> : null}
-    </div>
-  );
-}
-
 function DonutChart({ segments, centerLabel, centerValue }) {
   const size = 168;
   const stroke = 20;
@@ -192,11 +182,6 @@ export default function AdminDashboardCharts({ charts }) {
     [feedback.helpful, feedback.not_helpful],
   );
 
-  const contributors = (charts?.top_contributors || []).map((row) => ({
-    label: `@${row.username}`,
-    value: row.review_count || 0,
-  }));
-
   const shops = (charts?.most_reviewed_shops || []).map((row) => ({
     label: row.shop_name,
     value: row.review_count || 0,
@@ -211,7 +196,6 @@ export default function AdminDashboardCharts({ charts }) {
     }));
 
   const pipeline = charts?.pipeline_telemetry || {};
-  const embedding = charts?.embedding_stats || {};
   const pipelineTrend = (pipeline.daily_runs || []).map((row) => {
     const date = String(row.date || '');
     const parts = date.split('-');
@@ -276,87 +260,35 @@ export default function AdminDashboardCharts({ charts }) {
         description="Telemetri 14 hari terakhir dari dashboard admin."
         sectionId="dashboard-pipeline-operasional"
       >
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-          <ChartCard
-            title="Request rekomendasi"
-            description="Run pipeline sukses per hari."
-            empty={!pipelineActive}
-            emptyMessage="Belum ada run pipeline tercatat."
-          >
-            <TrendBars
-              points={pipelineTrend.length ? pipelineTrend : [{ date: '-', label: '—', count: 0 }]}
-            />
-            <p className="mt-3 text-xs text-cofind-muted">
-              {pipeline.runs_total || 0} run · rerank LLM{' '}
-              {pipeline.rerank_llm_rate != null ? `${pipeline.rerank_llm_rate}%` : '—'}
-            </p>
-          </ChartCard>
-          </div>
-
-          <ChartCard
-            title="Ringkasan performa"
-            description="Rekor latensi & token per pipeline/request (14 hari) serta indeks embedding."
-            empty={!pipelineActive && !embedding.embedded_count}
-            emptyMessage="Belum ada metrik operasional."
-          >
-            <PipelineMetricGrid pipeline={pipeline} embedding={embedding} />
-          </ChartCard>
-        </div>
+        <ChartCard
+          title="Request rekomendasi"
+          description="Run pipeline sukses per hari."
+          empty={!pipelineActive}
+          emptyMessage="Belum ada run pipeline tercatat."
+        >
+          <TrendBars
+            points={pipelineTrend.length ? pipelineTrend : [{ date: '-', label: '—', count: 0 }]}
+          />
+          <p className="mt-3 text-xs text-cofind-muted">
+            {pipeline.runs_total || 0} run · rerank LLM{' '}
+            {pipeline.rerank_llm_rate != null ? `${pipeline.rerank_llm_rate}%` : '—'}
+          </p>
+        </ChartCard>
       </SectionBlock>
 
       <SectionBlock
         title="Kontribusi komunitas"
-        description="User dan coffee shop yang paling aktif."
+        description="Coffee shop yang paling banyak di-review."
         sectionId="dashboard-kontribusi-komunitas"
       >
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <ChartCard
-            title="Kontributor teratas"
-            description="Berdasarkan jumlah review."
-            empty={contributors.length === 0}
-          >
-            <HorizontalBars items={contributors.slice(0, 8)} color="#b45309" />
-          </ChartCard>
-
-          <ChartCard
-            title="Coffee shop paling di-review"
-            empty={shops.length === 0}
-          >
-            <HorizontalBars items={shops.slice(0, 8)} color="#0f766e" />
-          </ChartCard>
-        </div>
+        <ChartCard
+          title="Coffee shop paling di-review"
+          empty={shops.length === 0}
+        >
+          <HorizontalBars items={shops.slice(0, 8)} color="#0f766e" />
+        </ChartCard>
       </SectionBlock>
     </div>
   );
 }
 
-function PipelineMetricGrid({ pipeline, embedding }) {
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <MetricTile
-        label="Latensi tertinggi"
-        value={pipeline.max_total_ms != null ? `${pipeline.max_total_ms} ms` : '—'}
-        sub="1 pipeline / request"
-      />
-      <MetricTile
-        label="Token LLM tertinggi"
-        value={pipeline.max_llm_tokens != null ? pipeline.max_llm_tokens : '—'}
-        sub="1 pipeline / request"
-      />
-      <MetricTile
-        label="Coverage embed"
-        value={embedding.coverage_percent != null ? `${embedding.coverage_percent}%` : '—'}
-        sub={
-          embedding.embedded_count != null
-            ? `${embedding.embedded_count} / ${embedding.embeddable_count ?? '—'}`
-            : undefined
-        }
-      />
-      <MetricTile
-        label="ANN usage"
-        value={pipeline.ann_usage_rate != null ? `${pipeline.ann_usage_rate}%` : '—'}
-      />
-    </div>
-  );
-}

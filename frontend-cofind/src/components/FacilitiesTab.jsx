@@ -73,25 +73,20 @@ const FacilitiesTab = ({ facilities, googleSnapshot }) => {
           role="tablist"
           aria-label="Kategori fasilitas"
         >
-          {tabConfigs.map((tab) => {
+          {availableTabs.map((tab) => {
             const isActive = activeTab?.key === tab.key;
-            const isDisabled = tab.items.length === 0;
             return (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => !isDisabled && setSelectedTab(tab.key)}
-                disabled={isDisabled}
+                onClick={() => setSelectedTab(tab.key)}
                 className={[
                   'inline-flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-control,0.375rem)-2px)] px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 sm:px-3',
                   isActive
                     ? 'bg-cofind-surface text-cofind-ink shadow-cofind-sm dark:bg-zinc-800 dark:text-white'
-                    : 'text-cofind-muted',
-                  isDisabled
-                    ? 'cursor-not-allowed opacity-40'
-                    : !isActive && 'hover:text-cofind-ink dark:hover:text-gray-200',
+                    : 'text-cofind-muted hover:text-cofind-ink dark:hover:text-gray-200',
                 ].join(' ')}
               >
                 <span
@@ -110,7 +105,7 @@ const FacilitiesTab = ({ facilities, googleSnapshot }) => {
           role="tabpanel"
           aria-live="polite"
         >
-          {activeTab.items.length > 0 ? (
+          {activeTab?.items.length > 0 ? (
             <ul className="flex flex-wrap gap-1.5">
               {activeTab.items.map((item) => (
                 <li key={`${activeTab.key}-${item}`}>

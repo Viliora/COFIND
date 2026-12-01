@@ -101,9 +101,9 @@ class PillKeywordCurationTests(unittest.TestCase):
         # colokan -> stopkontak).
         required = {
             "kerja": {"work", "cafe", "laptopan"},
-            "bermain game": {"bareng", "mlbb"},
+            "gaming": {"bareng", "mlbb"},
             "belajar": {"nugas", "skripsi"},
-            "nongkrong_hangout": {"nongkrong", "hangout", "mengobrol"},
+            "hangout": {"nongkrong", "hangout", "mengobrol"},
             "wifi_kencang": {"wifi"},
             "banyak_colokan_terminal": {"stopkontak"},
             "musholla": {"musholla"},
@@ -119,11 +119,11 @@ class PillKeywordCurationTests(unittest.TestCase):
     def test_informal_terms_from_real_reviews_present(self):
         """Hasil ekspansi sekali jalan dari ulasan nyata (bukan parafrase generik)."""
         required = {
-            "instagrammable": {"aesthetic"},
+            "photogenic": {"aesthetic"},
             "keluarga": {"babychair"},
             "banyak_colokan_terminal": {"charger"},
             "suasana_tenang": {"ketenangan"},
-            "meeting_sosialisasi": {"berdiskusi"},
+            "meeting": {"berdiskusi"},
             "area_outdoor": {"semi"},
             "dessert": {"cake", "brownies"},
         }
@@ -135,8 +135,8 @@ class PillKeywordCurationTests(unittest.TestCase):
         """Label = makna yang dituju; key hanya identitas teknis."""
         required = {
             "ruangan_dingin": {"sejuk", "adem"},          # "Ruangan sejuk", bukan hanya AC
-            "meeting_sosialisasi": {"pertemuan"},     # "Meeting/Pertemuan"
-            "instagrammable": {"selfie"},             # "Feeds Hunter": foto untuk feed sosmed
+            "meeting": {"pertemuan"},     # "Meeting/Rapat"
+            "photogenic": {"selfie"},             # "Foto-foto": foto untuk feed sosmed
         }
         for pill, anchors in required.items():
             missing = anchors - _flat_tokens(pill)

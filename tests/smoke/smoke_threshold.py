@@ -41,6 +41,54 @@ CASES = [
     ('ruangan_dingin', 'ruangannya panas dan pengap', True),
     ('ruangan_dingin', 'kursinya empuk dan luas', False),
     ('ruangan_dingin', 'wifi lancar buat meeting online', False),
+
+    # --- Tambahan 40 klausa: positif = membahas aspek (apa pun nadanya), negatif = topik lain ---
+    # wifi_kencang: positif (7)
+    ('wifi_kencang', 'wifinya kenceng banget buat zoom', True),
+    ('wifi_kencang', 'koneksi internetnya stabil seharian', True),
+    ('wifi_kencang', 'upload file besar tetap lancar di sini', True),
+    ('wifi_kencang', 'sinyal wifi sering putus nyambung', True),
+    ('wifi_kencang', 'speed internetnya lumayan cepat', True),
+    ('wifi_kencang', 'password wifinya gampang dan langsung connect', True),
+    ('wifi_kencang', 'wifinya lemot kalau lagi ramai', True),
+    # wifi_kencang: negatif (7, termasuk fasilitas kerja yang berdekatan)
+    ('wifi_kencang', 'colokan listriknya banyak di tiap meja', False),
+    ('wifi_kencang', 'tempatnya sepi cocok buat ngerjain tugas', False),
+    ('wifi_kencang', 'kopi susunya manis pas', False),
+    ('wifi_kencang', 'baristanya cepat melayani pesanan', False),
+    ('wifi_kencang', 'meja kerjanya luas dan kursinya nyaman', False),
+    ('wifi_kencang', 'lokasinya gampang dicari dekat kampus', False),
+    ('wifi_kencang', 'musik yang diputar enak didengar', False),
+    # musholla: positif (7)
+    ('musholla', 'musholla nya bersih dan nyaman buat sholat', True),
+    ('musholla', 'tersedia mukena dan sajadah di dalam', True),
+    ('musholla', 'tempat wudhunya lumayan luas', True),
+    ('musholla', 'mushollanya sempit cuma muat dua orang', True),
+    ('musholla', 'ada mushola di lantai atas', True),
+    ('musholla', 'waktu adzan bisa sholat dengan tenang di sini', True),
+    ('musholla', 'mushollanya kotor dan kurang terawat', True),
+    # musholla: negatif (7, termasuk fasilitas yang berdekatan)
+    ('musholla', 'toiletnya bersih dan wangi', False),
+    ('musholla', 'parkiran motornya luas', False),
+    ('musholla', 'wifinya kencang dan stabil', False),
+    ('musholla', 'harga menunya terjangkau', False),
+    ('musholla', 'tempatnya instagramable buat foto', False),
+    ('musholla', 'pelayanannya ramah dan sopan', False),
+    ('musholla', 'cocok buat nongkrong bareng teman', False),
+    # ruangan_dingin: positif (6)
+    ('ruangan_dingin', 'acnya dingin banget sampai menggigil', True),
+    ('ruangan_dingin', 'ruangannya sejuk dan tidak gerah', True),
+    ('ruangan_dingin', 'udara di dalam adem walaupun siang hari', True),
+    ('ruangan_dingin', 'ac nya kurang dingin jadi agak gerah', True),
+    ('ruangan_dingin', 'suhu ruangannya pas tidak kepanasan', True),
+    ('ruangan_dingin', 'ruangan indoor nya panas karena acnya mati', True),
+    # ruangan_dingin: negatif (6, termasuk hal fisik ruangan yang berdekatan)
+    ('ruangan_dingin', 'lampunya terang cocok buat baca buku', False),
+    ('ruangan_dingin', 'dekorasinya estetik dan unik', False),
+    ('ruangan_dingin', 'area merokoknya terpisah dari ruangan utama', False),
+    ('ruangan_dingin', 'suasananya ramai pas malam minggu', False),
+    ('ruangan_dingin', 'mejanya bersih dan rapi', False),
+    ('ruangan_dingin', 'menu makanannya banyak pilihan', False),
 ]
 
 if not sm.model_available():
@@ -60,7 +108,7 @@ for aspect, clause, expected, score, term in sorted(rows, key=lambda r: -r[3]):
     print(f"{aspect:14} {str(expected):9} {score:.3f}  {clause[:44]:46} -> {term}")
 
 print('\nambang   presisi  recall  benar/total')
-for threshold in (0.40, 0.45, 0.50, 0.55, 0.60, 0.65):
+for threshold in (0.40, 0.55, 0.65, 0.70, 0.75, 0.78, 0.80, 0.81, 0.82, 0.83, 0.84, 0.85, 0.86, 0.88, 0.90):
     tp = sum(1 for a, c, e, s, t in rows if e and s >= threshold)
     fp = sum(1 for a, c, e, s, t in rows if not e and s >= threshold)
     fn = sum(1 for a, c, e, s, t in rows if e and s < threshold)

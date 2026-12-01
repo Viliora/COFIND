@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """
-Ablation gerbang aktivitas: (A) hard, (B) off, (C) rrf_list saja.
+Evaluasi retrieval pill dengan daftar RRF leksikal aktivitas (perilaku baku).
 
-Metrik: Recall@k, nDCG@k (relevance_judgments.json), FNR gate (toko relevan grade>=1
-yang ditolak shop_passes_activity_gate), distribusi skor dense.
+Metrik: Recall@k, nDCG@k (relevance_judgments.json), distribusi skor dense.
+Varian hard/off dihapus dari kode; hasil lamanya tetap di data/eval/activity_gate_ablation.json.
 
 Usage:
   python scripts/eval/build_eval_relevance_judgments.py
@@ -23,8 +23,6 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_JUDGMENTS = ROOT / "data" / "eval" / "relevance_judgments.json"
 
 VARIANTS = {
-    "A_hard_gate": "hard",
-    "B_no_gate": "off",
     "C_rrf_list_only": "rrf_list",
 }
 
@@ -185,7 +183,6 @@ def _precompute_query_caches(
         "global_p5": _pct(sorted_all, 0.05),
         "global_p50": _pct(sorted_all, 0.5),
         "global_p95": _pct(sorted_all, 0.95),
-        "activity_dense_min_env": os.getenv("COFIND_ACTIVITY_DENSE_MIN", "0.55"),
         "per_query": per_query_dist,
     }
     return caches, dense_dist
@@ -210,46 +207,6 @@ def _patch_retrieval_scores(cache: dict):
     )
 
 
-def _gate_fnr(
-    profiles_by_pid: Dict[str, dict],
-    rel_map: Dict[str, float],
-    *,
-    activity_pills: List[str],
-    pill_labels,
-    pill_mapping,
-    dense_by_pid: Dict[str, float],
-) -> Tuple[float, int, int]:
-    from hybrid_retrieval import (
-        compile_activity_matcher,
-        shop_passes_activity_gate,
-    )
-
-    if not activity_pills:
-        return 0.0, 0, 0
-    relevant = {pid for pid, g in rel_map.items() if g >= 1.0}
-    if not relevant:
-        return 0.0, 0, 0
-    matcher = compile_activity_matcher(
-        activity_pills, pill_labels=pill_labels, pill_mapping=pill_mapping,
-    )
-    tokens = list(matcher.get("bm25_tokens") or [])
-    phrases = list(matcher.get("phrases") or [])
-    rejected = 0
-    for pid in relevant:
-        profile = profiles_by_pid.get(pid) or {}
-        passed, _ = shop_passes_activity_gate(
-            profile.get("reviews") or [],
-            tokens,
-            phrases,
-            matcher,
-            dense_activity_score=float(dense_by_pid.get(pid) or 0.0),
-            place_id=pid,
-        )
-        if not passed:
-            rejected += 1
-    return rejected / len(relevant), rejected, len(relevant)
-
-
 def _run_variant(
     gate_mode: str,
     *,
@@ -262,16 +219,10 @@ def _run_variant(
     from hybrid_retrieval import retrieve_top_k, retrieve_top_k_by_text
     from pill_config import PILL_LABELS, PILL_MAPPING
 
-    os.environ["COFIND_ACTIVITY_GATE_MODE"] = gate_mode
     quality = {str(p.get("place_id")): 0.5 for p in profiles if p.get("place_id")}
-    profiles_by_pid = {
-        str(p.get("place_id")): p for p in profiles if p.get("place_id")
-    }
 
     ndcg_at_k, recall_at_k = _import_metrics()
     per_query = []
-    fnr_total_rej = 0
-    fnr_total_rel = 0
 
     for qid, cache in query_caches.items():
         rel_map = rel_by_query.get(qid) or {}
@@ -279,7 +230,6 @@ def _run_variant(
             continue
         route = cache["route"]
         inp = cache["input"]
-        dense_by_pid: Dict[str, float] = dict(cache["dense_raw"])
         activity_pills: List[str] = list(cache.get("activity_pills") or [])
 
         print(f"  {qid} ({gate_mode})", flush=True)
@@ -326,20 +276,6 @@ def _run_variant(
             row[f"recall@{k}"] = round(recall_at_k(ranked, rel_map, k), 4)
             row[f"ndcg@{k}"] = round(ndcg_at_k(ranked, rel_map, k), 4)
 
-        if route == "pill" and activity_pills:
-            fnr, rej, rel_n = _gate_fnr(
-                profiles_by_pid,
-                rel_map,
-                activity_pills=list(activity_pills),
-                pill_labels=PILL_LABELS,
-                pill_mapping=PILL_MAPPING,
-                dense_by_pid=dense_by_pid,
-            )
-            row["gate_fnr"] = round(fnr, 4)
-            row["gate_rejected_relevant"] = rej
-            row["gate_relevant_total"] = rel_n
-            fnr_total_rej += rej
-            fnr_total_rel += rel_n
         per_query.append(row)
 
     summary = {"queries": len(per_query)}
@@ -350,13 +286,6 @@ def _run_variant(
         summary[f"macro_ndcg@{k}"] = round(
             sum(r[f"ndcg@{k}"] for r in per_query) / max(1, len(per_query)), 4,
         )
-    if fnr_total_rel:
-        summary["gate_fnr_relevant"] = round(fnr_total_rej / fnr_total_rel, 4)
-        summary["gate_rejected_relevant"] = fnr_total_rej
-        summary["gate_relevant_total"] = fnr_total_rel
-    else:
-        summary["gate_fnr_relevant"] = 0.0
-
     return {"summary": summary, "per_query": per_query}
 
 
@@ -422,7 +351,7 @@ def main() -> int:
     }
 
     for label, mode in VARIANTS.items():
-        print(f"=== {label} (COFIND_ACTIVITY_GATE_MODE={mode}) ===", flush=True)
+        print(f"=== {label} ({mode}) ===", flush=True)
         block = _run_variant(
             mode,
             profiles=profiles,

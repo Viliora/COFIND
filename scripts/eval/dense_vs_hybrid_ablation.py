@@ -224,7 +224,6 @@ def _run_hybrid_lane(
 ) -> dict:
     from activity_gate_ablation import VARIANTS, _run_variant
 
-    os.environ["COFIND_ACTIVITY_GATE_MODE"] = VARIANTS["C_rrf_list_only"]
     return _run_variant(
         VARIANTS["C_rrf_list_only"],
         profiles=profiles,
@@ -383,7 +382,6 @@ def main() -> int:
     os.environ.setdefault("COFIND_DENSE_USE_ANN", "false")
     os.environ.setdefault("COFIND_BM25_BACKEND", "memory")
     os.environ.setdefault("COFIND_REVIEW_ACTIVITY_INDEX", "false")
-    os.environ.setdefault("COFIND_ACTIVITY_GATE_MODE", "rrf_list")
 
     from dotenv import load_dotenv
 

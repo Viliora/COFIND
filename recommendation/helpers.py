@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextvars
+import functools
 import hashlib
 import json
 import os
@@ -103,13 +104,15 @@ from semantic_match import (
     semantic_gate_enabled,
     semantic_score_cap,
 )
-from llm_clause_sentiment import (
-    candidate_pool as clause_sentiment_pool,
-    classify_quotes as classify_clause_quotes,
-    clause_sentiment_enabled,
-    flush_cache as flush_clause_sentiment_cache,
+from evidence_verifier import (
+    candidate_pool as evidence_verifier_pool,
+    collect_keywords as evidence_keywords,
+    evidence_verifier_enabled,
+    lookup_verdict as lookup_evidence_verdict,
+    need_text_for as evidence_need_text,
     quote_key as clause_quote_key,
-    sentiment_config as clause_sentiment_config,
+    verifier_config as evidence_verifier_config,
+    verify_quotes as verify_evidence_quotes,
 )
 from db_backend import dict_from_row, get_connection
 from facilities_store import load_facilities_index
@@ -193,10 +196,11 @@ RERANK_CACHE_VERSION = "v5-ce-rerank"
 PILL_TO_REVIEW_CATEGORY = {
     'belajar': 'rating_suasana',
     'kerja': 'rating_suasana',
-    'bermain game': 'rating_suasana',
-    'meeting_sosialisasi': 'rating_suasana',
+    'gaming': 'rating_suasana',
+    'meeting': 'rating_suasana',
     'keluarga': 'rating_suasana',
-    'instagrammable': 'rating_suasana',
+    'photogenic': 'rating_suasana',
+    'hangout': 'rating_suasana',
 }
 REVIEW_BASED_MIN_REVIEWS = 1
 
@@ -235,7 +239,7 @@ _MEETING_OVERBROAD_KEEP_TOKENS = frozenset({
     'kerja', 'kantor', 'rapat', 'meeting', 'bisnis', 'tim', 'klien', 'client',
     'diskusi', 'profesional',
 })
-_clause_verdicts_var: contextvars.ContextVar = contextvars.ContextVar(
+_evidence_verdicts_var: contextvars.ContextVar = contextvars.ContextVar(
     'cofind_clause_verdicts', default=None,
 )
 _GENERIC_SHORT_SUMMARY_RE = re.compile(
@@ -650,17 +654,31 @@ def _find_keyword_token_spans(tokens, keyword_variant):
         if all(_token_matches_keyword_token(tokens[i + j], kw_tokens[j]) for j in range(n)):
             found.add((i, i + n - 1))
     return found
-def _matches_keyword_phrase(text, keyword):
-    """
-    Cocokkan keyword sebagai kata/frasa bermakna, bukan substring di dalam kata lain.
-    Contoh: 'anak' cocok di 'bawa anak', tidak cocok di 'Pontianak'.
-    Imbuhan wajar (anaknya, ngegame) tetap lolos lewat _token_matches_keyword_token.
-    """
+def _matches_keyword_phrase_uncached(text, keyword):
     normalized_text = _normalize_keyword_phrase(text)
     variant = _normalize_keyword_phrase(keyword)
     if not normalized_text or not variant:
         return False
     return bool(_find_keyword_token_spans(normalized_text.split(), variant))
+
+
+@functools.lru_cache(maxsize=200_000)
+def _matches_keyword_phrase_cached(text, keyword):
+    return _matches_keyword_phrase_uncached(text, keyword)
+
+
+def _matches_keyword_phrase(text, keyword):
+    """
+    Cocokkan keyword sebagai kata/frasa bermakna, bukan substring di dalam kata lain.
+    Contoh: 'anak' cocok di 'bawa anak', tidak cocok di 'Pontianak'.
+    Imbuhan wajar (anaknya, ngegame) tetap lolos lewat _token_matches_keyword_token.
+    Hasil di-cache: pasangan (teks ulasan, keyword) yang sama dihitung puluhan ribu kali
+    per request oleh tahap evidence, kutipan, dan gerbang aktivitas.
+    """
+    try:
+        return _matches_keyword_phrase_cached(text, keyword)
+    except TypeError:  # argumen tidak hashable
+        return _matches_keyword_phrase_uncached(text, keyword)
 def _expand_pill_to_keywords(pill):
     """Gabungan keyword dari PILL_MAPPING + pill itu sendiri (lowercase)."""
     mapping = PILL_MAPPING.get(pill, {}) or {}
@@ -713,7 +731,7 @@ def _filter_overbroad_meeting_keywords(keywords, pills):
     """Buang kata longgar meeting kecuali pill keluarga membutuhkannya."""
     pill_set = {str(p).strip().lower() for p in (pills or []) if str(p).strip()}
     cleaned = list(keywords or [])
-    if 'meeting_sosialisasi' not in pill_set:
+    if 'meeting' not in pill_set:
         return cleaned
     if pill_set & {'keluarga'}:
         return cleaned
@@ -758,15 +776,15 @@ def _preference_keywords_for_evidence(pills, search_keywords=None):
         out.extend(_expand_pill_to_keywords(pill))
     out.extend(_light_keyword_phrase_list(search_keywords or []))
     return _filter_overbroad_meeting_keywords(list(dict.fromkeys(out)), pills)
-def _set_clause_verdicts(verdicts):
+def _set_evidence_verdicts(verdicts):
     """Pasang verdict LLM untuk request ini; return token untuk reset."""
-    return _clause_verdicts_var.set(dict(verdicts or {}))
-def _reset_clause_verdicts(token):
+    return _evidence_verdicts_var.set(dict(verdicts or {}))
+def _reset_evidence_verdicts(token):
     if token is not None:
         try:
-            _clause_verdicts_var.reset(token)
+            _evidence_verdicts_var.reset(token)
         except ValueError:
-            _clause_verdicts_var.set(None)
+            _evidence_verdicts_var.set(None)
 def _merge_caveat_quote_rows(*groups, limit=2):
     """Gabung kutipan caveat; kontradiksi metadata didahulukan."""
     seen = set()
@@ -2060,7 +2078,10 @@ def _coerce_step5_summary_parts(raw, shop):
 _ACTIVITY_SUITABILITY = {
     'belajar': 'belajar, baca buku, atau mengerjakan tugas',
     'kerja': 'kerja ringan, WFH, atau meeting santai',
-    'meeting_sosialisasi': 'diskusi kelompok atau hangout produktif',
+    'meeting': 'diskusi kelompok atau hangout produktif',
+    'gaming': 'mabar atau main game bareng teman',
+    'photogenic': 'foto-foto atau konten estetik',
+    'hangout': 'nongkrong atau ngobrol santai',
     'keluarga': 'ngopi bareng keluarga atau anak',
     'ngopi_santai': 'ngopi santai tanpa agenda khusus',
 }
@@ -3056,16 +3077,17 @@ def _llm_ready_for_recommend_run():
     if route is None:
         return llm_is_available()
     return route.mode != 'off'
-def _run_clause_sentiment_for_candidates(candidates, pills):
+def _run_evidence_verification(candidates, pills, *, free_text='', keywords=()):
     """
-    Nilai sentimen kutipan kandidat (pool kecil). Return (verdicts, telemetry).
-    Kosong jika flag mati, LLM tidak tersedia, atau tidak ada kutipan.
+    Evidence Verifier (pengganti clause aspect sentiment): nilai kutipan kandidat
+    teratas dengan embedding (relevansi) + aturan leksikal (polaritas).
+    Return (verdicts per quote_key, telemetry). Berlaku untuk jalur pill dan teks bebas.
     """
     telemetry = {'skipped': None, 'quotes': 0, 'verdicts': 0}
-    if not clause_sentiment_enabled():
+    if not evidence_verifier_enabled():
         telemetry['skipped'] = 'disabled'
         return {}, telemetry
-    pool = list(candidates or [])[:clause_sentiment_pool()]
+    pool = list(candidates or [])[:evidence_verifier_pool()]
     quotes = []
     seen = set()
     for shop in pool:
@@ -3079,12 +3101,13 @@ def _run_clause_sentiment_for_candidates(candidates, pills):
     if not quotes:
         telemetry['skipped'] = 'no_quotes'
         return {}, telemetry
-    verdicts, sentiment_telemetry = classify_clause_quotes(
+    verdicts, verify_telemetry = verify_evidence_quotes(
         quotes,
-        preference_line=_preference_line_for_sentiment(pills),
-        aspect_keys=list(pills or []),
+        need_text=evidence_need_text(pills, free_text),
+        pills=list(pills or []),
+        keywords=evidence_keywords(pills, keywords),
     )
-    telemetry.update(sentiment_telemetry or {})
+    telemetry.update(verify_telemetry or {})
     telemetry['verdicts'] = len(verdicts or {})
     return verdicts or {}, telemetry
 def _candidate_quotes_for_sentiment(evidence, limit=_SENTIMENT_QUOTES_PER_CANDIDATE):

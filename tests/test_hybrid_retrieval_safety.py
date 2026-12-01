@@ -34,7 +34,7 @@ from hybrid_retrieval import (  # noqa: E402
 
 MINI_PILL_LABELS = {
     "kerja": "Kerja/WFC",
-    "bermain game": "Nge-game",
+    "gaming": "Nge-game",
     "wifi_kencang": "Wifi kencang",
     "parkir_luas": "Parkir luas",
     "musholla": "Ada musholla",
@@ -49,7 +49,7 @@ MINI_PILL_MAPPING = {
             "amenities": ["wifi"],
         },
     },
-    "bermain game": {
+    "gaming": {
         "definition": "Mabar mobile legends dan game online.",
         "review_keywords": [
             "main game",
@@ -176,7 +176,6 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
         self,
         profiles,
         *,
-        apply_activity_gate=False,
         activity_pills=None,
         bm25_tokens=None,
     ):
@@ -205,7 +204,6 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
             activity_query_text_out="kerja laptop",
             activity_matcher_out=matcher,
             telemetry=telemetry,
-            apply_activity_gate=apply_activity_gate,
             activity_pills=activity_pills,
             activity_tokens_for_gate=act_tokens,
             activity_phrase_list=list(matcher.get("phrases") or []),
@@ -228,7 +226,7 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
             make_profile("shop-a", "A", ["wifi bagus buat kerja laptop"]),
             make_profile("shop-b", "B", ["suasana tenang"]),
         ]
-        result, _ = self._run_core(profiles, apply_activity_gate=False)
+        result, _ = self._run_core(profiles)
         for item in result["candidates"]:
             detail = item["score_detail"]
             self.assertGreater(detail["rrf_score"], 0)
@@ -238,33 +236,7 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
     @patch("hybrid_retrieval.score_shops_dense")
     @patch("hybrid_retrieval.score_shops_bm25")
     @patch("hybrid_retrieval.build_bm25_index")
-    def test_activity_gate_drops_shop_without_signal(
-        self, mock_bm25_index, mock_bm25_score, mock_dense
-    ):
-        mock_bm25_index.return_value = (["shop-a", "shop-b"], None, None)
-        mock_bm25_score.return_value = {"shop-a": 1.0, "shop-b": 3.0}
-        mock_dense.return_value = (
-            {"shop-a": 0.5, "shop-b": 0.2},
-            {"pool": "mock"},
-        )
-        profiles = [
-            make_profile("shop-a", "With signal", ["tempat favorit buat WFC dan laptop"]),
-            make_profile("shop-b", "No signal", ["kopi enak tapi mahal"]),
-        ]
-        result, telemetry = self._run_core(
-            profiles,
-            apply_activity_gate=True,
-            activity_pills=["kerja"],
-        )
-        ids = {c["place_id"] for c in result["candidates"]}
-        self.assertIn("shop-a", ids)
-        self.assertNotIn("shop-b", ids)
-        self.assertGreaterEqual(int(telemetry.get("activity_rejected") or 0), 1)
-
-    @patch("hybrid_retrieval.score_shops_dense")
-    @patch("hybrid_retrieval.score_shops_bm25")
-    @patch("hybrid_retrieval.build_bm25_index")
-    def test_rrf_list_keeps_shop_without_lexical_signal(
+    def test_activity_list_boosts_without_dropping(
         self, mock_bm25_index, mock_bm25_score, mock_dense
     ):
         mock_bm25_index.return_value = (["shop-a", "shop-b"], None, None)
@@ -296,36 +268,17 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
             activity_query_text_out="kerja laptop",
             activity_matcher_out=matcher,
             telemetry=telemetry,
-            apply_activity_gate=True,
-            activity_gate_mode_param="rrf_list",
             activity_pills=["kerja"],
             activity_tokens_for_gate=act_tokens,
             activity_phrase_list=list(matcher.get("phrases") or []),
             activity_matcher=matcher,
         )
-        ids = {c["place_id"] for c in result["candidates"]}
-        self.assertIn("shop-b", ids)
-        self.assertEqual(int(telemetry.get("activity_rejected") or 0), 0)
-
-    @patch("hybrid_retrieval.score_shops_dense")
-    @patch("hybrid_retrieval.score_shops_bm25")
-    @patch("hybrid_retrieval.build_bm25_index")
-    def test_activity_pass_dense_admits_when_cosine_high(
-        self, mock_bm25_index, mock_bm25_score, mock_dense
-    ):
-        mock_bm25_index.return_value = (["shop-b"], None, None)
-        mock_bm25_score.return_value = {"shop-b": 2.0}
-        mock_dense.return_value = ({"shop-b": 0.99}, {"pool": "mock"})
-        profiles = [make_profile("shop-b", "Dense only", ["kopi enak saja"])]
-        result, telemetry = self._run_core(
-            profiles,
-            apply_activity_gate=True,
-            activity_pills=["kerja"],
-        )
-        ids = {c["place_id"] for c in result["candidates"]}
-        self.assertIn("shop-b", ids)
-        self.assertGreaterEqual(int(telemetry.get("activity_pass_dense") or 0), 1)
-        self.assertEqual(int(telemetry.get("activity_pass_lexical") or 0), 0)
+        ids = [c["place_id"] for c in result["candidates"]]
+        # Tidak ada toko yang dibuang; toko dengan bukti aktivitas naik peringkat.
+        self.assertEqual(set(ids), {"shop-a", "shop-b"})
+        self.assertEqual(ids[0], "shop-a")
+        self.assertEqual(int(telemetry.get("activity_lex_matched") or 0), 1)
+        self.assertTrue(telemetry.get("activity_rrf"))
 
     @patch("hybrid_retrieval.score_shops_dense")
     @patch("hybrid_retrieval.score_shops_bm25")
@@ -367,7 +320,7 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
             make_profile("shop-b", "B", ["kerja"]),
             make_profile("shop-c", "C", ["kerja"]),
         ]
-        result, _ = self._run_core(profiles, apply_activity_gate=False)
+        result, _ = self._run_core(profiles)
         scores = [c["score"] for c in result["candidates"]]
         self.assertEqual(scores, sorted(scores, reverse=True))
 
@@ -375,7 +328,7 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
 class TestActivityGate(unittest.TestCase):
     def setUp(self):
         self.game_matcher = compile_activity_matcher(
-            ["bermain game"],
+            ["gaming"],
             pill_labels=MINI_PILL_LABELS,
             pill_mapping=MINI_PILL_MAPPING,
         )
@@ -427,7 +380,7 @@ class TestActivityGate(unittest.TestCase):
 
     def test_activity_signal_tokens_drops_nongkrong_for_game(self):
         raw = ["nongkrong", "mabar", "ml", "main"]
-        filtered = activity_signal_tokens(raw, activity_pills=["bermain game"])
+        filtered = activity_signal_tokens(raw, activity_pills=["gaming"])
         self.assertIn("mabar", filtered)
         self.assertNotIn("nongkrong", filtered)
 
@@ -436,7 +389,7 @@ class TestRetrieveTopKEntrypointsMocked(unittest.TestCase):
     @patch("hybrid_retrieval.score_shops_dense")
     @patch("hybrid_retrieval.score_shops_bm25")
     @patch("hybrid_retrieval.build_bm25_index")
-    def test_retrieve_top_k_sets_activity_gate_telemetry(
+    def test_retrieve_top_k_enables_activity_rrf(
         self, mock_bm25_index, mock_bm25_score, mock_dense
     ):
         mock_bm25_index.return_value = (["shop-a"], None, None)
@@ -452,8 +405,8 @@ class TestRetrieveTopKEntrypointsMocked(unittest.TestCase):
             activity_pills=["kerja"],
             attribute_pills=[],
         )
-        self.assertFalse(result["telemetry"].get("activity_gate_on"))
-        self.assertEqual(result["telemetry"].get("activity_gate_mode"), "off")
+        self.assertTrue(result["telemetry"].get("activity_rrf"))
+        self.assertGreaterEqual(int(result["telemetry"].get("activity_lex_matched") or 0), 1)
         self.assertTrue(result["telemetry"].get("pill_retrieval_unified"))
 
     @patch("hybrid_retrieval.score_shops_dense")

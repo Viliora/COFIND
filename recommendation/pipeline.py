@@ -28,10 +28,12 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
 
       Fase 1 — Hard filter: wajib minimal 1 ulasan pipeline (Cofind + Google Places,
                get_reviews_for_recommendation_batch / REVIEW_BASED_MIN_REVIEWS=1).
-      Fase 2 — Hybrid retrieval (BM25 per-ulasan agregasi + dense max-pool → RRF
-               pada place_id) + evidence keyword/semantic + ABSA kutipan.
+      Query Intent Classifier — pilih strategi sparse / dense / hybrid per kueri.
+      Fase 2 — Retrieval sesuai strategi (BM25 dan/atau dense/ANN → RRF pada
+               place_id) + evidence keyword/semantic + Evidence Verifier kutipan
+               (relevansi embedding + polaritas leksikal).
                Ranking kandidat = skor RRF; bukan total_score legacy.
-               Top COFIND_RETRIEVAL_TOP_K toko; aktivitas+fasilitas query unified (tanpa activity gate).
+               Top COFIND_RETRIEVAL_TOP_K toko; aktivitas+fasilitas query unified (daftar leksikal aktivitas ikut RRF).
       Fase 3 — Cross-encoder (COFIND_CE_RERANK_CANDIDATES): pilih 0–3 toko (MAX_REC).
 
       Feedback thumbs (helpful / not_helpful) disimpan via API feedback ke DB untuk
@@ -44,8 +46,8 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
     request_t0 = time.perf_counter()
     stage_t0 = request_t0
     stage_ms = {}
-    clause_sentiment_token = None
-    clause_sentiment_telemetry = {}
+    evidence_verdicts_token = None
+    evidence_verification_telemetry = {}
     semantic_budget_token = begin_semantic_encode_budget()
     llm_usage_token = None
     llm_route_token = None
@@ -90,6 +92,9 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         free_text_summary_framing = None
 
         if has_pills_input:
+            from pill_key_aliases import normalize_pill_keys
+
+            prefs = normalize_pill_keys(prefs)
             valid_pills = [p for p in prefs if p in PILL_MAPPING]
             if not valid_pills:
                 yield ('result', ({
@@ -275,7 +280,35 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             f"tanpa_review={len(shops_without_reviews)}")
         stage_ms['profile_load_ms'] = round((time.perf_counter() - stage_t0) * 1000, 1)
         stage_t0 = time.perf_counter()
-        yield _recommendation_progress('profiles', shops_with_reviews=len(profiles))
+
+        # --- Query Intent Classifier: pilih strategi penelusuran (sparse/dense/hybrid) ---
+        from hybrid_retrieval import sparse_tokens_from_keywords
+        from query_intent_classifier import classify_retrieval_strategy
+
+        intent_t0 = time.perf_counter()
+        if has_pills_input:
+            retrieval_strategy = classify_retrieval_strategy(
+                activity_pills=activity_pills,
+                attribute_pills=attribute_pills,
+                profiles=profiles,
+            )
+        else:
+            retrieval_strategy = classify_retrieval_strategy(
+                query_text=query_text,
+                sparse_tokens=sparse_tokens_from_keywords(free_text_keywords),
+                orchestration_patterns=(free_text_orchestration or {}).get('patterns') or (),
+                profiles=profiles,
+            )
+        stage_ms['query_intent_ms'] = round((time.perf_counter() - intent_t0) * 1000, 2)
+        LOG_RECOMMEND.info(
+            f"Query intent: strategi={retrieval_strategy.mode} "
+            f"alasan={retrieval_strategy.reason}"
+        )
+        yield _recommendation_progress(
+            'profiles',
+            shops_with_reviews=len(profiles),
+            retrieval_strategy=retrieval_strategy.mode,
+        )
 
         # --- Fase 2: Hybrid retrieval (BM25 + dense/ANN → RRF murni; quality opsional via env) ---
         if has_pills_input:
@@ -287,6 +320,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 top_k=retrieval_top_k(),
                 activity_pills=activity_pills,
                 attribute_pills=attribute_pills,
+                retrieval_mode=retrieval_strategy.mode,
             )
         else:
             from query_orchestrator import quality_by_place_for_orchestration
@@ -304,8 +338,13 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 top_k=retrieval_top_k(),
                 expansion_tokens=free_text_expansion,
                 quality_by_place=orch_quality or None,
+                retrieval_mode=retrieval_strategy.mode,
             )
-        retrieval_telemetry = dict(retrieval.get('telemetry') or {}, free_text=free_text_telemetry)
+        retrieval_telemetry = dict(
+            retrieval.get('telemetry') or {},
+            free_text=free_text_telemetry,
+            query_intent=retrieval_strategy.to_dict(),
+        )
         query_tokens = retrieval.get('query_tokens') or []
         # NB: `query_text` di sini SENGAJA menimpa parameter free-text mentah di
         # atas — dari titik ini sampai akhir fungsi, `query_text` berarti teks
@@ -375,31 +414,32 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             _attach_pill_coverage(shop, valid_pills)
             scored_candidates.append(shop)
         sentiment_t0 = time.perf_counter()
-        verdicts, clause_sentiment_telemetry = _run_clause_sentiment_for_candidates(
-            scored_candidates, valid_pills,
+        verdicts, evidence_verification_telemetry = _run_evidence_verification(
+            scored_candidates,
+            valid_pills,
+            free_text=user_intent_line if not has_pills_input else '',
+            keywords=free_text_keywords if not has_pills_input else (),
         )
         if verdicts:
-            clause_sentiment_token = _set_clause_verdicts(verdicts)
-        stage_ms['clause_sentiment_ms'] = round((time.perf_counter() - sentiment_t0) * 1000, 1)
+            evidence_verdicts_token = _set_evidence_verdicts(verdicts)
+        stage_ms['evidence_verification_ms'] = round((time.perf_counter() - sentiment_t0) * 1000, 1)
         stage_ms['hybrid_retrieval_ms'] = round((time.perf_counter() - stage_t0) * 1000, 1)
         stage_t0 = time.perf_counter()
         LOG_RECOMMEND.info(
             f"Fase 2 selesai: {len(scored_candidates)}/{retrieval_telemetry.get('kept_with_signal', 0)} "
-            f"kandidat (gated={retrieval_telemetry.get('activity_gated')}, "
-            f"lex={retrieval_telemetry.get('activity_pass_lexical', 0)}, "
-            f"dense_only={retrieval_telemetry.get('activity_pass_dense_only', 0)}, "
-            f"rejected={retrieval_telemetry.get('activity_rejected', 0)}, "
+            f"kandidat (activity_lex={retrieval_telemetry.get('activity_lex_matched', 0)}, "
             f"bm25_shops={retrieval_telemetry.get('bm25_shops')}, "
             f"dense={retrieval_telemetry.get('dense')})")
-        if clause_sentiment_telemetry.get('skipped'):
+        if evidence_verification_telemetry.get('skipped'):
             LOG_RECOMMEND.info(
-                f"ABSA kutipan dilewati: {clause_sentiment_telemetry.get('skipped')}")
+                f"Evidence verifier dilewati: {evidence_verification_telemetry.get('skipped')}")
         else:
             LOG_RECOMMEND.info(
-                f"ABSA kutipan: quotes={clause_sentiment_telemetry.get('quotes', 0)} "
-                f"verdicts={clause_sentiment_telemetry.get('verdicts', 0)} "
-                f"absa={clause_sentiment_telemetry.get('from_absa', 0)} "
-                f"metadata_miss={clause_sentiment_telemetry.get('metadata_miss', 0)}")
+                f"Evidence verifier: quotes={evidence_verification_telemetry.get('quotes', 0)} "
+                f"supporting={evidence_verification_telemetry.get('supporting', 0)} "
+                f"caveat={evidence_verification_telemetry.get('caveat', 0)} "
+                f"irrelevant={evidence_verification_telemetry.get('irrelevant', 0)} "
+                f"relevance={evidence_verification_telemetry.get('relevance_source')}")
         yield _recommendation_progress('scoring', candidates=len(scored_candidates))
 
         if not scored_candidates:
@@ -580,7 +620,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         stage_ms['llm_total_tokens'] = token_usage.get('total_tokens')
         degradation = build_degradation_snapshot(
             llm_available=_llm_ready_for_recommend_run(),
-            clause_sentiment_telemetry=clause_sentiment_telemetry,
+            evidence_verification_telemetry=evidence_verification_telemetry,
             rerank_backend=rerank_backend,
             rerank_telemetry=rerank_telemetry,
             delivered_count=len(recommendations),
@@ -643,9 +683,9 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 'stage_ms': dict(stage_ms),
                 'retrieval': dict(retrieval_telemetry),
                 'rerank': dict(rerank_telemetry, backend=rerank_backend),
-                'clause_sentiment': dict(
-                    clause_sentiment_config(),
-                    **clause_sentiment_telemetry,
+                'evidence_verification': dict(
+                    evidence_verifier_config(),
+                    **evidence_verification_telemetry,
                 ),
                 'personalization_used': bool(user_taste_block),
                 'semantic': dict(
@@ -667,7 +707,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         LOG_RECOMMEND.exception("Pipeline rekomendasi gagal")
         yield ('result', ({'status': 'error', 'message': str(e), 'recommendations': []}, 500))
     finally:
-        _reset_clause_verdicts(clause_sentiment_token)
+        _reset_evidence_verdicts(evidence_verdicts_token)
         reset_semantic_encode_budget(semantic_budget_token)
         if llm_route_token is not None:
             reset_llm_run_route(llm_route_token)
@@ -675,7 +715,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             reset_llm_usage_collection(llm_usage_token)
         # Vektor & verdict baru ditulis ke lapis file sekali per request, bukan
         # per kalimat, supaya request berikutnya tidak menghitung ulang.
-        for flush_fn in (flush_semantic_cache, flush_clause_sentiment_cache):
+        for flush_fn in (flush_semantic_cache,):
             try:
                 flush_fn()
             except Exception as flush_err:

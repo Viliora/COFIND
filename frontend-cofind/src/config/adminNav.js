@@ -2,7 +2,7 @@ export const ADMIN_NAV_ITEMS = [
   {
     id: 'dashboard',
     label: 'Dashboard',
-    description: 'Ringkasan metrik, pipeline, kontribusi user, dan aktivitas terbaru.',
+    description: 'Ringkasan metrik, kualitas rekomendasi, pipeline, dan coffee shop paling di-review.',
     keywords: ['analitik', 'grafik', 'statistik', 'metrik', 'overview'],
   },
   {
@@ -51,22 +51,15 @@ export const ADMIN_PAGE_SECTIONS = [
     id: 'dashboard-pipeline-operasional',
     tabId: 'dashboard',
     label: 'Operasional pipeline',
-    description: 'Request rekomendasi dan ringkasan performa (latensi, embedding).',
+    description: 'Request rekomendasi per hari dan tingkat rerank LLM.',
     keywords: ['pipeline', 'telemetri', 'latensi', 'token', 'rerank', 'embedding'],
   },
   {
     id: 'dashboard-kontribusi-komunitas',
     tabId: 'dashboard',
     label: 'Kontribusi komunitas',
-    description: 'Kontributor teratas dan coffee shop paling di-review.',
-    keywords: ['kontributor', 'top', 'ranking', 'komunitas'],
-  },
-  {
-    id: 'dashboard-aktivitas-terbaru',
-    tabId: 'dashboard',
-    label: 'Aktivitas terbaru',
-    description: 'Review baru dan laporan yang butuh perhatian.',
-    keywords: ['aktivitas', 'recent', 'terbaru', 'timeline'],
+    description: 'Coffee shop paling di-review.',
+    keywords: ['top', 'ranking', 'komunitas', 'review'],
   },
   {
     id: 'users-kelola-akun',

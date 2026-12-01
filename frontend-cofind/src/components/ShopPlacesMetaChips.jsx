@@ -2,20 +2,18 @@ import React from 'react';
 import { formatOpenNowBadge } from '../utils/googlePlacesDisplay';
 
 /**
- * Badge metadata toko di hero detail: rating, jumlah ulasan, status buka/tutup.
+ * Badge metadata toko di hero detail: jumlah ulasan, status buka/tutup (tanpa badge rating).
  */
 export default function ShopPlacesMetaChips({ meta }) {
   if (!meta) return null;
 
-  const { rating, userRatingsTotal, openNow, todayHours, ratingsFromReviews } = meta;
+  const { userRatingsTotal, openNow, todayHours, ratingsFromReviews } = meta;
   const openBadge = formatOpenNowBadge(openNow, todayHours);
   const reviewTotal = userRatingsTotal != null ? Number(userRatingsTotal) : null;
   const hasReviewAggregate = ratingsFromReviews && reviewTotal != null;
-  const showRating = rating != null && (!hasReviewAggregate || reviewTotal > 0);
 
   const hasAny =
-    showRating
-    || (hasReviewAggregate && reviewTotal === 0)
+    (hasReviewAggregate && reviewTotal === 0)
     || (userRatingsTotal != null && !hasReviewAggregate)
     || openNow !== undefined;
 
@@ -23,14 +21,6 @@ export default function ShopPlacesMetaChips({ meta }) {
 
   return (
     <div className="flex flex-wrap gap-2 text-xs sm:text-sm text-gray-700 dark:text-gray-300">
-      {showRating && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-900/20 px-3 py-1.5 border border-amber-200 dark:border-amber-900/50 font-semibold text-gray-900 dark:text-white">
-          ⭐ {Number(rating).toFixed(1)}
-          {hasReviewAggregate ? (
-            <span className="sr-only">rata-rata dari ulasan di database</span>
-          ) : null}
-        </span>
-      )}
       {hasReviewAggregate && reviewTotal === 0 && (
         <span className="inline-flex items-center rounded-full bg-white/90 dark:bg-zinc-800 px-3 py-1.5 border border-gray-200 dark:border-zinc-700 text-cofind-muted">
           Belum ada ulasan

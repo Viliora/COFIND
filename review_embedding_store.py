@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from datetime import datetime
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -20,6 +21,12 @@ logger = get_logger("semantic")
 PGVECTOR_DIM = int(os.getenv("COFIND_PGVECTOR_DIM", "384"))
 
 
+def embeddings_table() -> str:
+    """Nama tabel vektor ulasan. Default review_embeddings (E5-384); Gemini: review_embeddings_gemini."""
+    raw = (os.getenv("COFIND_REVIEW_EMBEDDINGS_TABLE") or "review_embeddings").strip()
+    return raw if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", raw) else "review_embeddings"
+
+
 def ensure_review_embedding_vector_dim() -> bool:
     """Selaraskan dimensi kolom vector dengan COFIND_PGVECTOR_DIM (idempotent, best-effort)."""
     if not use_pgvector_store():
@@ -32,7 +39,7 @@ def ensure_review_embedding_vector_dim() -> bool:
         cur = conn.cursor()
         cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
         cur.execute(
-            "ALTER TABLE review_embeddings ALTER COLUMN embedding TYPE vector(%s)",
+            f"ALTER TABLE {embeddings_table()} ALTER COLUMN embedding TYPE vector(%s)",
             (dim,),
         )
         conn.commit()
@@ -119,7 +126,7 @@ def upsert_review_embedding(review_id: int, review_text: str) -> bool:
             logger.debug("upsert_review_embedding(%s) dilewati: review tidak ada", review_id)
             return False
         sql = (
-            "INSERT INTO review_embeddings (review_id, embedding, model_id, source_text_hash, updated_at) "
+            f"INSERT INTO {embeddings_table()} (review_id, embedding, model_id, source_text_hash, updated_at) "
             "VALUES (%s, %s::vector, %s, %s, %s) "
             "ON CONFLICT (review_id) DO UPDATE SET "
             "embedding = EXCLUDED.embedding, model_id = EXCLUDED.model_id, "
@@ -142,7 +149,7 @@ def delete_review_embedding(review_id: int) -> None:
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("DELETE FROM review_embeddings WHERE review_id = %s", (review_id,))
+        cur.execute(f"DELETE FROM {embeddings_table()} WHERE review_id = %s", (review_id,))
         conn.commit()
     except Exception as err:
         conn.rollback()
@@ -161,7 +168,7 @@ def fetch_embeddings(review_ids: Sequence[int]) -> Dict[int, Tuple[np.ndarray, s
         cur = conn.cursor()
         q = (
             "SELECT review_id, embedding::text, source_text_hash, model_id "
-            f"FROM review_embeddings WHERE review_id IN ({placeholders})"
+            f"FROM {embeddings_table()} WHERE review_id IN ({placeholders})"
         )
         cur.execute(q, tuple(ids))
         out: Dict[int, Tuple[np.ndarray, str, str]] = {}
@@ -225,10 +232,10 @@ def fetch_embedding_coverage_stats() -> Dict[str, Any]:
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT COUNT(*) FROM review_embeddings")
+        cur.execute(f"SELECT COUNT(*) FROM {embeddings_table()}")
         row = cur.fetchone()
         embedded_count = int(row[0] if row else 0)
-        cur.execute("SELECT MAX(updated_at) FROM review_embeddings")
+        cur.execute(f"SELECT MAX(updated_at) FROM {embeddings_table()}")
         row = cur.fetchone()
         if row and row[0] is not None:
             latest_updated_at = str(row[0])
@@ -292,7 +299,7 @@ def ann_search_reviews(
     placeholders = ",".join(["%s"] * len(pids))
     sql = (
         "SELECT re.review_id, r.place_id, (re.embedding <=> %s::vector) AS distance "
-        "FROM review_embeddings re "
+        f"FROM {embeddings_table()} re "
         "INNER JOIN reviews r ON r.id = re.review_id "
         f"WHERE r.place_id IN ({placeholders}) "
         "ORDER BY re.embedding <=> %s::vector "

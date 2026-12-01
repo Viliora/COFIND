@@ -29,7 +29,7 @@ export default function ShopOpeningHoursBlock({ shop }) {
   }
 
   return (
-    <div className="rounded-lg border border-amber-100 dark:border-amber-900/30 bg-amber-50/50 dark:bg-amber-900/10 overflow-hidden">
+    <div className="rounded-lg border border-amber-100 dark:border-amber-900/30 bg-amber-50/50 dark:bg-amber-900/10">
       <div className="flex items-start gap-3 p-4">
         <span className="text-lg flex-shrink-0" aria-hidden>🕐</span>
         <div className="flex-1 min-w-0">
@@ -43,8 +43,8 @@ export default function ShopOpeningHoursBlock({ shop }) {
       </div>
 
       {showFullSchedule ? (
-        <details className="group border-t border-amber-100/80 dark:border-amber-900/40">
-          <summary className="cursor-pointer list-none px-4 py-2.5 text-sm font-medium text-cofind-secondary hover:bg-cofind-paper flex items-center justify-between gap-2 select-none [&::-webkit-details-marker]:hidden">
+        <details className="group relative border-t border-amber-100/80 dark:border-amber-900/40">
+          <summary className="cursor-pointer list-none rounded-b-lg px-4 py-2.5 text-sm font-medium text-cofind-secondary hover:bg-cofind-paper flex items-center justify-between gap-2 select-none [&::-webkit-details-marker]:hidden">
             <span>Lihat jadwal lengkap</span>
             <svg
               className="w-4 h-4 flex-shrink-0 transition-transform group-open:rotate-180"
@@ -57,7 +57,7 @@ export default function ShopOpeningHoursBlock({ shop }) {
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
           </summary>
-          <ul className="px-4 pb-4 pt-1 space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
+          <ul className="absolute inset-x-0 top-full z-30 mt-1 space-y-1.5 rounded-lg border border-amber-100 bg-white px-3 py-3 text-sm text-gray-700 shadow-cofind-lg dark:border-amber-900/40 dark:bg-zinc-800 dark:text-gray-300">
             {allDays.map((row) => {
               const isToday = row.day === today;
               return (

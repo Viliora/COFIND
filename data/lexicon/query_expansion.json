@@ -49,7 +49,7 @@
       },
       "source": "curated"
     },
-    "bermain game": {
+    "gaming": {
       "expansion_groups": {
         "standard": ["mabar"],
         "typo": ["ngegame"],
@@ -58,7 +58,7 @@
       },
       "source": "curated"
     },
-    "meeting_sosialisasi": {
+    "meeting": {
       "expansion_groups": {
         "standard": ["meeting"],
         "typo": ["meting"],
@@ -76,7 +76,7 @@
       },
       "source": "curated"
     },
-    "instagrammable": {
+    "photogenic": {
       "expansion_groups": {
         "standard": ["instagrammable"],
         "typo": ["instagenic"],
@@ -85,7 +85,7 @@
       },
       "source": "curated"
     },
-    "nongkrong_hangout": {
+    "hangout": {
       "expansion_groups": {
         "standard": ["nongkrong"],
         "typo": ["nongki"],

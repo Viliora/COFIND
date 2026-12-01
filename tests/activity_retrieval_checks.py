@@ -16,17 +16,17 @@ from hybrid_retrieval import (
 
 
 PILL_LABELS = {
-    'bermain game': 'Bermain game',
+    'gaming': 'Main Game',
     'belajar': 'Belajar',
     'kerja': 'Kerja/WFC',
-    'meeting_sosialisasi': 'Meeting/Pertemuan',
+    'meeting': 'Meeting/Rapat',
     'keluarga': 'Keluarga',
-    'instagrammable': 'Feeds Hunter',
+    'photogenic': 'Foto-foto',
     'wifi_kencang': 'Wifi kencang',
     'banyak_colokan_terminal': 'Banyak colokan / terminal',
 }
 PILL_MAPPING = {
-    'bermain game': {
+    'gaming': {
         'review_keywords': [
             'main game', 'gaming', 'game', 'ngegame', 'nge-game', 'nge game',
             'mobile legends', 'mabar', 'push rank', 'bermain game',
@@ -42,13 +42,13 @@ PILL_MAPPING = {
             'kerja', 'wfc', 'work from cafe', 'laptopan', 'ngantor',
         ],
     },
-    'meeting_sosialisasi': {
+    'meeting': {
         'review_keywords': ['meeting', 'rapat', 'diskusi', 'untuk rapat'],
     },
     'keluarga': {
         'review_keywords': ['keluarga', 'ramah keluarga', 'ramah anak', 'family'],
     },
-    'instagrammable': {
+    'photogenic': {
         'review_keywords': ['instagrammable', 'spot foto', 'estetik'],
     },
     'wifi_kencang': {
@@ -62,7 +62,7 @@ PILL_MAPPING = {
 
 def _matcher():
     return compile_activity_matcher(
-        ['bermain game'],
+        ['gaming'],
         pill_labels=PILL_LABELS,
         pill_mapping=PILL_MAPPING,
     )
@@ -155,12 +155,12 @@ class RetrieveTopKActivityGateTests(unittest.TestCase):
         ]
         result = retrieve_top_k(
             profiles,
-            ['bermain game'],
+            ['gaming'],
             pill_labels=PILL_LABELS,
             pill_mapping=PILL_MAPPING,
             quality_by_place={'kokotuku': 0.9, 'aming-ilham': 0.7},
             top_k=7,
-            activity_pills=['bermain game'],
+            activity_pills=['gaming'],
             attribute_pills=[],
         )
         ids = [c['place_id'] for c in result['candidates']]
@@ -202,12 +202,12 @@ class RetrieveTopKActivityGateTests(unittest.TestCase):
         ]
         result = retrieve_top_k(
             profiles,
-            ['bermain game'],
+            ['gaming'],
             pill_labels=PILL_LABELS,
             pill_mapping=PILL_MAPPING,
             quality_by_place={'game-family': 0.6, 'charge-only': 0.9},
             top_k=7,
-            activity_pills=['bermain game'],
+            activity_pills=['gaming'],
             attribute_pills=[],
         )
         ids = [c['place_id'] for c in result['candidates']]
@@ -306,7 +306,7 @@ class AllActivityPillGateTests(unittest.TestCase):
 
     def test_meeting_and_keluarga_phrases(self):
         meeting = compile_activity_matcher(
-            ['meeting_sosialisasi'], pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
+            ['meeting'], pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
         )
         family = compile_activity_matcher(
             ['keluarga'], pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,

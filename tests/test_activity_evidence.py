@@ -10,13 +10,13 @@ from recommendation.activity_evidence import (
 
 class ActivityEvidenceTests(unittest.TestCase):
     def test_game_mabar_has_support(self):
-        matcher = compile_matcher(['bermain game'])
+        matcher = compile_matcher(['gaming'])
         reviews = [{'text': 'seru buat mabar bareng temen'}]
         self.assertTrue(shop_has_support(reviews, ['mabar'], matcher=matcher))
         self.assertGreater(score_support('mabar mobile legends', matcher), 0)
 
     def test_rejection_is_contradiction(self):
-        matcher = compile_matcher(['bermain game'])
+        matcher = compile_matcher(['gaming'])
         reviews = [{'text': 'Tidak cocok untuk main game di sini, terlalu sepi.'}]
         self.assertTrue(shop_has_contradiction(reviews, matcher, activity_tokens=['game']))
 

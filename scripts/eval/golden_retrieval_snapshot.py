@@ -32,17 +32,17 @@ def _git_head() -> str | None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--queries", type=Path, default=DEFAULT_EVAL_QUERIES)
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    args = parser.parse_args()
-
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     _eval_dir = ROOT / "scripts" / "eval"
     if str(_eval_dir) not in sys.path:
         sys.path.insert(0, str(_eval_dir))
     from eval_queries_io import DEFAULT_EVAL_QUERIES, load_eval_queries
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--queries", type=Path, default=DEFAULT_EVAL_QUERIES)
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    args = parser.parse_args()
 
     os.environ["COFIND_CROSS_ENCODER"] = "false"
     os.environ["COFIND_ABSA_ENABLED"] = "false"
@@ -124,7 +124,7 @@ def main() -> int:
                 str(c.get("place_id") or "") for c in cands if c.get("place_id")
             ]
             entry["telemetry"] = {
-                "activity_gated": result.get("telemetry", {}).get("activity_gated"),
+                "activity_lex_matched": result.get("telemetry", {}).get("activity_lex_matched"),
                 "bm25_backend": result.get("telemetry", {}).get("bm25_backend"),
             }
         except Exception as err:

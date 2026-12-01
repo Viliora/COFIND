@@ -12,12 +12,12 @@ export const CONTEXT_PILL_OPTIONS = [
   },
   {
     label: 'Main Game',
-    value: 'bermain game',
+    value: 'gaming',
     desc: 'Koneksi stabil untuk mabar game online tanpa pembatasan waktu ketat.',
   },
   {
     label: 'Meeting/Rapat',
-    value: 'meeting_sosialisasi',
+    value: 'meeting',
     desc: 'Kapasitas meja kelompok dan ruang yang nyaman untuk diskusi/rapat.',
   },
   {
@@ -27,12 +27,12 @@ export const CONTEXT_PILL_OPTIONS = [
   },
   {
     label: 'Foto-foto',
-    value: 'instagrammable',
+    value: 'photogenic',
     desc: 'Estetika visual, pencahayaan bagus, dan spot foto untuk konten/feeds.',
   },
   {
     label: 'Nongkrong/Hangout',
-    value: 'nongkrong_hangout',
+    value: 'hangout',
     desc: 'Ngobrol lama, nongkrong atau nongki santai bareng teman tanpa agenda formal.',
   },
 ];
@@ -184,11 +184,11 @@ export const CONTEXT_PILL_THEMES = {
     idle: PILL_IDLE,
     selected: PILL_SELECTED_PRIMARY,
   },
-  'bermain game': {
+  gaming: {
     idle: PILL_IDLE,
     selected: 'border border-stone-700 bg-stone-700 text-white shadow-cofind-md',
   },
-  meeting_sosialisasi: {
+  meeting: {
     idle: PILL_IDLE,
     selected: 'border border-amber-800 bg-amber-800 text-white shadow-cofind-md',
   },
@@ -196,11 +196,11 @@ export const CONTEXT_PILL_THEMES = {
     idle: PILL_IDLE,
     selected: 'border border-rose-800 bg-rose-800 text-white shadow-cofind-md',
   },
-  instagrammable: {
+  photogenic: {
     idle: PILL_IDLE,
     selected: PILL_SELECTED_PRIMARY,
   },
-  nongkrong_hangout: {
+  hangout: {
     idle: PILL_IDLE,
     selected: PILL_SELECTED_SECONDARY,
   },

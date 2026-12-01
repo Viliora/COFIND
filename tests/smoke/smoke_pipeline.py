@@ -29,7 +29,7 @@ with app.app.test_request_context():
         print(f'\n[result] status={status} pesan={body.get("message")}')
         pipeline = body.get('llm_pipeline') or {}
         print('semantic_gate   :', pipeline.get('semantic_gate'))
-        print('clause_sentiment:', pipeline.get('clause_sentiment'))
+        print('evidence_verification:', pipeline.get('evidence_verification'))
         print('rerank          :', pipeline.get('rerank'))
         for rec in body.get('recommendations') or []:
             evidence = rec.get('supporting_evidence') or {}

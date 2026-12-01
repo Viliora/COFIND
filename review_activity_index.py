@@ -3,13 +3,71 @@
 from __future__ import annotations
 
 import os
-from typing import FrozenSet, Optional, Sequence
+import threading
+import time
+from typing import Dict, FrozenSet, Optional, Sequence
 
 from logging_config import get_logger
 
 logger = get_logger("review_activity_index")
 
 _TABLE = "review_activity_hits"
+
+# Tabel cukup dipastikan sekali per proses (DDL + koneksi jarak jauh ~0,3 dtk per panggilan).
+_table_ready = False
+_table_lock = threading.Lock()
+
+# Indeks dibangun offline, jadi aman di-cache singkat di memori: satu query untuk
+# seluruh toko menggantikan satu koneksi per toko per request.
+_index_cache: Optional[Dict[str, FrozenSet[str]]] = None
+_index_cache_at = 0.0
+_index_lock = threading.Lock()
+
+
+def _cache_ttl_seconds() -> float:
+    try:
+        return max(0.0, float(os.getenv("COFIND_ACTIVITY_INDEX_TTL_SECONDS") or 60))
+    except ValueError:
+        return 60.0
+
+
+def invalidate_index_cache() -> None:
+    global _index_cache
+    with _index_lock:
+        _index_cache = None
+
+
+def _load_index() -> Dict[str, FrozenSet[str]]:
+    """{place_id: pill dengan skor > 0}; di-cache selama TTL. Gagal baca → {} (tidak di-cache)."""
+    global _index_cache, _index_cache_at
+    now = time.monotonic()
+    with _index_lock:
+        if _index_cache is not None and (now - _index_cache_at) < _cache_ttl_seconds():
+            return _index_cache
+    if not ensure_review_activity_index_table():
+        return {}
+    try:
+        from db_backend import get_connection
+
+        conn = get_connection()
+        try:
+            rows = conn.execute(
+                f"SELECT DISTINCT place_id, pill FROM {_TABLE} WHERE score > 0"
+            ).fetchall()
+        finally:
+            conn.close()
+        grouped: Dict[str, set] = {}
+        for row in rows:
+            if row and row[0] and row[1]:
+                grouped.setdefault(str(row[0]), set()).add(str(row[1]))
+        loaded = {pid: frozenset(pills) for pid, pills in grouped.items()}
+    except Exception as err:
+        logger.warning(f"_load_index: {err}")
+        return {}
+    with _index_lock:
+        _index_cache = loaded
+        _index_cache_at = time.monotonic()
+    return loaded
 
 
 def index_enabled() -> bool:
@@ -18,6 +76,18 @@ def index_enabled() -> bool:
 
 
 def ensure_review_activity_index_table() -> bool:
+    global _table_ready
+    if _table_ready:
+        return True
+    with _table_lock:
+        if _table_ready:
+            return True
+        ok = _create_table()
+        _table_ready = ok
+        return ok
+
+
+def _create_table() -> bool:
     try:
         from db_backend import get_connection
 
@@ -55,6 +125,7 @@ def clear_index() -> None:
     conn.execute(f"DELETE FROM {_TABLE}")
     conn.commit()
     conn.close()
+    invalidate_index_cache()
 
 
 def upsert_hit(place_id: str, pill: str, review_id: Optional[int], score: float) -> None:
@@ -77,6 +148,7 @@ def upsert_hit(place_id: str, pill: str, review_id: Optional[int], score: float)
     )
     conn.commit()
     conn.close()
+    invalidate_index_cache()
 
 
 def place_has_activity_pills(place_id: str, pills: Sequence[str]) -> bool:
@@ -86,44 +158,11 @@ def place_has_activity_pills(place_id: str, pills: Sequence[str]) -> bool:
     wanted = {str(p).strip() for p in (pills or []) if str(p or "").strip()}
     if not pid or not wanted:
         return False
-    if not ensure_review_activity_index_table():
-        return False
-    try:
-        from db_backend import get_connection
-
-        conn = get_connection()
-        placeholders = ",".join("?" for _ in wanted)
-        row = conn.execute(
-            f"""
-            SELECT 1 FROM {_TABLE}
-            WHERE place_id = ? AND pill IN ({placeholders}) AND score > 0
-            LIMIT 1
-            """,
-            (pid, *sorted(wanted)),
-        ).fetchone()
-        conn.close()
-        return row is not None
-    except Exception as err:
-        logger.warning(f"place_has_activity_pills: {err}")
-        return False
+    return bool(_load_index().get(pid, frozenset()) & wanted)
 
 
 def indexed_pills_for_place(place_id: str) -> FrozenSet[str]:
     pid = str(place_id or "").strip()
     if not pid or not index_enabled():
         return frozenset()
-    if not ensure_review_activity_index_table():
-        return frozenset()
-    try:
-        from db_backend import get_connection
-
-        conn = get_connection()
-        rows = conn.execute(
-            f"SELECT DISTINCT pill FROM {_TABLE} WHERE place_id = ? AND score > 0",
-            (pid,),
-        ).fetchall()
-        conn.close()
-        return frozenset(str(r[0]) for r in rows if r and r[0])
-    except Exception as err:
-        logger.warning(f"indexed_pills_for_place: {err}")
-        return frozenset()
+    return _load_index().get(pid, frozenset())

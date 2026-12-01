@@ -16,7 +16,9 @@ logger = get_logger('votes')
 
 PRESENCE_OPTIONS = ('here', 'been', 'want')
 RATING_OPTIONS = ('love', 'like', 'ok', 'dislike', 'hate')
-BEST_FOR_OPTIONS = ('belajar', 'kerja', 'nge_game', 'meeting', 'family_time', 'instagrammable')
+BEST_FOR_OPTIONS = (
+    'belajar', 'kerja', 'gaming', 'meeting', 'family_time', 'photogenic', 'hangout',
+)
 SLIDER_FIELDS = ('pelayanan', 'kebersihan', 'kenyamanan', 'harga')
 
 
@@ -27,7 +29,9 @@ def _clean_best_for(values):
         values = [v.strip() for v in values.split(',')]
     cleaned = []
     for v in values:
-        v = str(v or '').strip().lower()
+        from pill_key_aliases import normalize_vote_best_for_token
+
+        v = normalize_vote_best_for_token(str(v or '').strip().lower())
         if v in BEST_FOR_OPTIONS and v not in cleaned:
             cleaned.append(v)
     return cleaned
@@ -344,7 +348,7 @@ def get_vote_summary(place_id):
     Agregasi vote untuk satu coffee shop:
     - presence_counts: {here, been, want}
     - rating_counts: {love, like, ok, dislike, hate}
-    - best_for_counts: {belajar, kerja, nge_game, meeting, family_time, instagrammable}
+    - best_for_counts: {belajar, kerja, gaming, meeting, family_time, photogenic, hangout}
     - slider_averages: {pelayanan, kebersihan, kenyamanan, harga} (float, None jika tidak ada data)
     - slider_distributions: {field: {'1': n, '2': n, '3': n, '4': n, '5': n}}
     - total_votes

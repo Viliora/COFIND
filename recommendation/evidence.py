@@ -108,13 +108,14 @@ def _quote_completeness_score(q):
     return n
 def _quote_llm_verdict(quote_text):
     """
-    Verdict LLM untuk satu kutipan bila kutipan itu sudah dinilai pada request ini.
-    None berarti belum dinilai, sehingga pemanggil memakai heuristik lama.
+    Verdict Evidence Verifier untuk satu kutipan bila sudah dinilai pada request ini
+    (termasuk potongan kutipan yang dipotong ulang). None berarti belum dinilai,
+    sehingga pemanggil memakai heuristik lama.
     """
-    verdicts = _clause_verdicts_var.get()
+    verdicts = _evidence_verdicts_var.get()
     if not verdicts:
         return None
-    return verdicts.get(clause_quote_key(quote_text))
+    return lookup_evidence_verdict(verdicts, quote_text)
 def _quote_has_unsuitability_phrase(quote_text):
     """True jika kutipan secara eksplisit menolak kecocokan (kurang/tidak disarankan)."""
     normalized = _normalize_keyword_phrase(quote_text)
@@ -152,7 +153,7 @@ def _quote_is_caveat(quote_text, preference_keywords):
 
     Urutan:
       1. frasa ekstrem ("kurang/tidak disarankan") — selalu caveat
-      2. verdict ABSA per kutipan (supporting / caveat / irrelevant)
+      2. verdict Evidence Verifier per kutipan (supporting / caveat / irrelevant)
     """
     _ = preference_keywords
     text = str(quote_text or '')
@@ -160,9 +161,9 @@ def _quote_is_caveat(quote_text, preference_keywords):
         return False
     if _quote_has_unsuitability_phrase(text):
         return True
-    absa_label = _quote_llm_label(text)
-    if absa_label is not None:
-        return absa_label in ('caveat', 'irrelevant')
+    verifier_label = _quote_llm_label(text)
+    if verifier_label is not None:
+        return verifier_label in ('caveat', 'irrelevant')
     return False
 def _apply_llm_verdicts_to_quote_groups(supporting, caveats):
     """

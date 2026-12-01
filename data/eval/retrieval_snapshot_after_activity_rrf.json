@@ -1,0 +1,392 @@
+{
+  "git_commit": "13e5cef9b59bcea5c59d509bf1e0d58f2260705a",
+  "profile_count": 20,
+  "env_flags": {
+    "COFIND_CROSS_ENCODER": "false",
+    "COFIND_ABSA_ENABLED": "false",
+    "COFIND_SEMANTIC_GATE": "false",
+    "COFIND_BM25_BACKEND": "postgres"
+  },
+  "queries": [
+    {
+      "id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJpeyzZQBZHS4RxeETIFi61AA",
+        "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+        "ChIJ71m2hZZZHS4RrOgKJYP_7zw"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": 20,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-belajar-03",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": 19,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-game-04",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+        "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+        "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+        "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+        "ChIJnZIEEABZHS4RBs_9Iy6wESM"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": 5,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+        "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+        "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+        "ChIJV7mtlzNZHS4R0rK_eHkd0LU"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": 18,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-meeting-06",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+        "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+        "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": 13,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-ig-07",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJrRJTD5BZHS4RaITri8RlMXQ",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": 18,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-parkir-08",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+        "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+        "ChIJpeyzZQBZHS4RxeETIFi61AA",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-musholla-09",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+        "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+        "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-multi-11",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJAc2rWgxZHS4Re-5WLXo_dro"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": 20,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+        "ChIJQaiE-XBZHS4RziD64BSUOBM",
+        "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+        "ChIJrRJTD5BZHS4RaITri8RlMXQ"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-murah-musholla-13",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJp8-aIJdZHS4RntlOSrphQj8",
+        "ChIJpeyzZQBZHS4RxeETIFi61AA",
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJp8-aIJdZHS4RntlOSrphQj8",
+        "ChIJQaiE-XBZHS4RziD64BSUOBM",
+        "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+        "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-game-15",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+        "ChIJp8-aIJdZHS4RntlOSrphQj8",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+        "ChIJlTEux2RZHS4RX8AWGzvzh2c"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+        "ChIJQaiE-XBZHS4RziD64BSUOBM",
+        "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+        "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+        "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJAc2rWgxZHS4Re-5WLXo_dro"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+        "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJpeyzZQBZHS4RxeETIFi61AA",
+        "ChIJN85HBqJZHS4R7h6R0jSP2QE"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-umum-18",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+        "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+        "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJQaiE-XBZHS4RziD64BSUOBM",
+        "ChIJp8-aIJdZHS4RntlOSrphQj8",
+        "ChIJadxvpWNZHS4ReuOoPA-QLqU"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJp8-aIJdZHS4RntlOSrphQj8",
+        "ChIJrRJTD5BZHS4RaITri8RlMXQ",
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": 20,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+        "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+        "ChIJQaiE-XBZHS4RziD64BSUOBM",
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+        "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+        "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+        "ChIJrRJTD5BZHS4RaITri8RlMXQ",
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+        "ChIJW0ypCwBZHS4RXZ7renLGdwo"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    },
+    {
+      "id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "top_k": 7,
+      "place_ids": [
+        "ChIJQaiE-XBZHS4RziD64BSUOBM",
+        "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+        "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+        "ChIJp8-aIJdZHS4RntlOSrphQj8",
+        "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+        "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0"
+      ],
+      "error": null,
+      "telemetry": {
+        "activity_lex_matched": null,
+        "bm25_backend": "postgres"
+      }
+    }
+  ]
+}

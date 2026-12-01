@@ -1,64 +1,91 @@
-import React, { useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-
-import icon from 'leaflet/dist/images/marker-icon.png';
-import iconShadow from 'leaflet/dist/images/marker-shadow.png';
-
-const DefaultIcon = L.icon({
-  iconUrl: icon,
-  shadowUrl: iconShadow,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
-L.Marker.prototype.options.icon = DefaultIcon;
-
-const userLocationIcon = L.divIcon({
-  className: 'user-location-marker',
-  html: '<div style="width:24px;height:24px;background:#1f6b5c;border:3px solid white;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,0.3);"></div>',
-  iconSize: [24, 24],
-  iconAnchor: [12, 12],
-});
+import React, { useEffect, useMemo, useRef } from 'react';
+import { DEFAULT_MAP_CENTER } from '../config/mapsEnv';
+import { fitMapToPoints, useGoogleMap } from './maps/useGoogleMap';
+import { buildInfoContent } from './maps/infoContent';
+import MapFrame from './maps/MapFrame';
 
 function formatRadius(m) {
   if (m >= 1000) return `${(m / 1000).toFixed(1)} km`;
   return `${m} m`;
 }
 
-function MapCenterToUser({ userLocation, radiusMeters }) {
-  const map = useMap();
-  const radiusKm = radiusMeters / 1000;
+/** Marker toko + lingkaran radius + titik lokasi pengguna di atas satu instance Google Map. */
+function useShopMarkers({ map, maps, markers, userLocation, radiusMeters }) {
   useEffect(() => {
-    if (!userLocation) return;
-    map.setView([userLocation.lat, userLocation.lng], map.getZoom());
-    const zoom = radiusKm <= 2 ? 14 : radiusKm <= 5 ? 13 : radiusKm <= 10 ? 12 : 11;
-    map.setZoom(zoom);
-  }, [userLocation, radiusMeters, radiusKm, map]);
-  return null;
-}
+    if (!map || !maps) return undefined;
+    const overlays = [];
+    const infoWindow = new maps.InfoWindow();
+    const points = [];
 
-function MapBounds({ shops, userLocation }) {
-  const map = useMap();
-
-  useEffect(() => {
-    const points = shops
-      .filter((shop) => shop.latitude != null && shop.longitude != null)
-      .map((shop) => [shop.latitude, shop.longitude]);
     if (userLocation) {
-      points.push([userLocation.lat, userLocation.lng]);
+      overlays.push(
+        new maps.Circle({
+          map,
+          center: userLocation,
+          radius: radiusMeters,
+          strokeColor: '#1f6b5c',
+          strokeWeight: 2,
+          fillColor: '#1f6b5c',
+          fillOpacity: 0.15,
+          clickable: false,
+        }),
+        new maps.Marker({
+          map,
+          position: userLocation,
+          title: 'Lokasi Anda',
+          zIndex: 1,
+          icon: {
+            path: maps.SymbolPath.CIRCLE,
+            scale: 8,
+            fillColor: '#1f6b5c',
+            fillOpacity: 1,
+            strokeWeight: 3,
+            strokeColor: '#ffffff',
+          },
+        }),
+      );
+      points.push(userLocation);
     }
-    if (points.length === 0) return;
-    if (points.length === 1) {
-      map.setView(points[0], 14);
-      return;
-    }
-    map.fitBounds(L.latLngBounds(points), { padding: [50, 50], maxZoom: 15 });
-  }, [shops, userLocation, map]);
 
-  return null;
+    markers.forEach((shop) => {
+      const position = { lat: Number(shop.latitude), lng: Number(shop.longitude) };
+      const marker = new maps.Marker({ map, position, title: shop.name, zIndex: 10 });
+      marker.addListener('click', () => {
+        infoWindow.setContent(
+          buildInfoContent({
+            title: shop.name,
+            rating: shop.rating
+              ? `⭐ ${Number(shop.rating).toFixed(1)}${shop.total_reviews ? ` (${shop.total_reviews} reviews)` : ''}`
+              : null,
+            lines: [
+              shop._distanceKm != null
+                ? {
+                    text: `${shop._distanceKm.toFixed(1)} km`,
+                    style: 'font-size:11px;margin-top:3px;color:#1f6b5c;font-weight:600;',
+                  }
+                : null,
+              shop.address ? { text: `📍 ${shop.address}` } : null,
+            ],
+            userLocation,
+            destination: position,
+          }),
+        );
+        infoWindow.open({ map, anchor: marker });
+      });
+      overlays.push(marker);
+      points.push(position);
+    });
+
+    if (points.length) fitMapToPoints(map, maps, points, { padding: 50 });
+
+    return () => {
+      infoWindow.close();
+      overlays.forEach((o) => {
+        maps.event.clearInstanceListeners(o);
+        o.setMap(null);
+      });
+    };
+  }, [map, maps, markers, userLocation, radiusMeters]);
 }
 
 export default function CoffeeShopMap({
@@ -87,6 +114,13 @@ export default function CoffeeShopMap({
     ?? (allWithCoords.length > 0
       ? allWithCoords.reduce((sum, shop) => sum + shop.longitude, 0) / allWithCoords.length
       : 109.337);
+
+  const containerRef = useRef(null);
+  const { map, maps, status } = useGoogleMap(containerRef, {
+    center: { lat: centerLat ?? DEFAULT_MAP_CENTER.lat, lng: centerLng ?? DEFAULT_MAP_CENTER.lng },
+    zoom: 13,
+  });
+  useShopMarkers({ map, maps, markers, userLocation, radiusMeters });
 
   if (allWithCoords.length === 0) {
     return (
@@ -172,66 +206,7 @@ export default function CoffeeShopMap({
         ) : null}
       </div>
 
-      <div className="h-80 w-full sm:h-96">
-        <MapContainer
-          center={[centerLat, centerLng]}
-          zoom={13}
-          style={{ height: '100%', width: '100%' }}
-          scrollWheelZoom
-          className="z-0"
-        >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          {userLocation ? (
-            <>
-              <MapCenterToUser userLocation={userLocation} radiusMeters={radiusMeters} />
-              <Circle
-                center={[userLocation.lat, userLocation.lng]}
-                radius={radiusMeters}
-                pathOptions={{
-                  color: '#1f6b5c',
-                  fillColor: '#1f6b5c',
-                  fillOpacity: 0.15,
-                  weight: 2,
-                }}
-              />
-              <Marker position={[userLocation.lat, userLocation.lng]} icon={userLocationIcon}>
-                <Popup>Lokasi Anda</Popup>
-              </Marker>
-            </>
-          ) : (
-            <MapBounds shops={allWithCoords} userLocation={null} />
-          )}
-          {userLocation ? <MapBounds shops={markers} userLocation={userLocation} /> : null}
-          {markers.map((shop) => (
-            <Marker key={shop.place_id || shop.id} position={[shop.latitude, shop.longitude]}>
-              <Popup>
-                <div className="p-2">
-                  <h3 className="mb-1 text-sm font-semibold text-cofind-ink">{shop.name}</h3>
-                  {shop._distanceKm != null ? (
-                    <p className="mb-1 text-xs font-medium text-cofind-secondary">
-                      {shop._distanceKm.toFixed(1)} km
-                    </p>
-                  ) : null}
-                  {shop.address ? (
-                    <p className="mb-1 text-xs text-gray-600">📍 {shop.address}</p>
-                  ) : null}
-                  {shop.rating ? (
-                    <p className="text-xs text-gray-600">
-                      ⭐ {Number(shop.rating).toFixed(1)}
-                      {shop.total_reviews ? (
-                        <span className="ml-1">({shop.total_reviews} reviews)</span>
-                      ) : null}
-                    </p>
-                  ) : null}
-                </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MapContainer>
-      </div>
+      <MapFrame containerRef={containerRef} status={status} className="h-80 w-full sm:h-96" />
       {userLocation && markers.length === 0 ? (
         <p className="border-t border-cofind-rule px-4 py-3 text-center text-sm text-cofind-muted">
           Tidak ada coffee shop dalam radius {formatRadius(radiusMeters)}. Coba perbesar radius.

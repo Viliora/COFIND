@@ -53,7 +53,7 @@ PILL_MAPPING = {
         'dense_query': 'cocok buat kerja dan wfc, laptopan berjam-jam, kerja remote',
         'review_keywords': [],
     },
-    'bermain game': {
+    'gaming': {
         'label': 'Main Game',
         'definition': (
             'Aktivitas bermain mobile/online game bersama teman (mabar) seperti Mobile Legends, '
@@ -67,7 +67,7 @@ PILL_MAPPING = {
         # review_keywords aktivitas diisi dari activity_lexicon.json saat import.
         'review_keywords': [],
     },
-    'meeting_sosialisasi': {
+    'meeting': {
         'label': 'Meeting/Rapat',
         'definition': (
             'Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, '
@@ -97,7 +97,7 @@ PILL_MAPPING = {
         'dense_query': 'cocok buat bawa keluarga dan anak kecil, ramah anak, ada kursi bayi',
         'review_keywords': [],
     },
-    'instagrammable': {
+    'photogenic': {
         'label': 'Foto-foto',
         'definition': (
             'Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan '
@@ -112,7 +112,7 @@ PILL_MAPPING = {
         'dense_query': 'tempatnya estetik, banyak spot foto bagus buat feed instagram dan konten sosmed',
         'review_keywords': [],
     },
-    'nongkrong_hangout': {
+    'hangout': {
         'label': 'Nongkrong/Hangout',
         'definition': (
             'Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa '

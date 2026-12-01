@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from typing import List, Tuple
+from functools import lru_cache
+from typing import FrozenSet, List, Tuple
 
 ID_AFFIX_SUFFIXES = ('nya', 'lah', 'kah', 'pun', 'ku', 'mu', 'kan', 'an', 'i')
 ID_AFFIX_PREFIXES = ('ber', 'me', 'di', 'ter', 'se', 'pe', 'per', 'ke', 'nge', 'ng')
@@ -15,8 +16,27 @@ BASE_NEGATIVE_KEYWORD_FRAGMENTS = frozenset({
 })
 
 
+_STRIP_RE = re.compile(r'^[^\w]+|[^\w]+$', flags=re.UNICODE)
+
+
+@lru_cache(maxsize=65536)
 def strip_match_token(token: str) -> str:
-    return re.sub(r'^[^\w]+|[^\w]+$', '', str(token or '').lower(), flags=re.UNICODE)
+    return _STRIP_RE.sub('', str(token or '').lower())
+
+
+@lru_cache(maxsize=8192)
+def _keyword_forms(kw: str) -> FrozenSet[str]:
+    """Semua bentuk token yang dianggap cocok dengan kata kunci `kw` (utuh + imbuhan wajar)."""
+    forms = {kw}
+    if len(kw) <= 3:
+        return frozenset(forms)
+    for suf in ID_AFFIX_SUFFIXES:
+        forms.add(kw + suf)
+    for pre in ID_AFFIX_PREFIXES:
+        forms.add(pre + kw)
+        for suf in ID_AFFIX_SUFFIXES:
+            forms.add(pre + kw + suf)
+    return frozenset(forms)
 
 
 def token_matches_keyword_token(token: str, keyword: str) -> bool:
@@ -24,21 +44,10 @@ def token_matches_keyword_token(token: str, keyword: str) -> bool:
     kw = str(keyword or '').strip().lower()
     if not tok or not kw:
         return False
+    if tok in _keyword_forms(kw):
+        return True
     if '-' in tok:
         return any(token_matches_keyword_token(part, kw) for part in tok.split('-') if part)
-    if tok == kw:
-        return True
-    if len(kw) <= 3:
-        return False
-    for suf in ID_AFFIX_SUFFIXES:
-        if tok == kw + suf:
-            return True
-    for pre in ID_AFFIX_PREFIXES:
-        if tok == pre + kw:
-            return True
-        for suf in ID_AFFIX_SUFFIXES:
-            if tok == pre + kw + suf:
-                return True
     return False
 
 

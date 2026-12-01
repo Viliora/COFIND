@@ -2,7 +2,7 @@
 
 ## Ringkasan
 
-Pipeline rekomendasi Cofind adalah RAG tiga fase (plus intent free-text, sentimen klausa, dan ringkasan LLM) yang diekspos lewat `/api/recommend-by-preferences` dan versi streaming (`app.py:6032–6074`). Input pill dan free text **saling eksklusif** per request (`app.py:5469–5482`, `free_text_intent.py:4–8`).
+Pipeline rekomendasi Cofind adalah RAG tiga fase (plus intent free-text, Query Intent Classifier, Evidence Verifier, dan ringkasan LLM) yang diekspos lewat `/api/recommend-by-preferences` dan versi streaming (`app.py:6032–6074`). Input pill dan free text **saling eksklusif** per request (`app.py:5469–5482`, `free_text_intent.py:4–8`).
 
 ---
 
@@ -19,9 +19,10 @@ flowchart TD
   E -->|Ya| F[200 kosong]
   E -->|Tidak| G[Fase 1 profil]
   C --> G
-  G --> H[Fase 2 hybrid RRF]
+  G --> Q{Query Intent Classifier}
+  Q -->|sparse / dense / hybrid| H[Fase 2 retrieval RRF sesuai strategi]
   H --> I[Evidence + scored_candidates]
-  I --> J[ABSA kutipan di Fase 2]
+  I --> J[Evidence Verifier: relevansi embedding + polaritas leksikal]
   J --> K[Fase 3 CE rerank Jina]
   K --> L[_select_top_shops max 3]
   L --> M[Step 5 summary LLM]
@@ -36,9 +37,10 @@ flowchart TD
 | LLM route probe | `probe_llm_for_recommendation_run`; mode `off` → fallback deterministik | `app.py:5543–5558` |
 | Fase 1 | Batch profil + ulasan; `review_count < REVIEW_BASED_MIN_REVIEWS` (1) → bukan kandidat | `app.py:5580–5591`, `1123`, `1231–1234` |
 | Sumber ulasan pipeline | `get_reviews_for_recommendation_batch` | `app.py:1210–1218`; sumber: `review_utils.py:172` |
-| Fase 2 | `retrieve_top_k` (pill) atau `retrieve_top_k_by_text` | `app.py:5599–5617` |
+| Query Intent Classifier | `classify_retrieval_strategy` → `sparse` / `dense` / `hybrid` | `query_intent_classifier.py`, `recommendation/pipeline.py` |
+| Fase 2 | `retrieve_top_k` (pill) atau `retrieve_top_k_by_text`, parameter `retrieval_mode` | `hybrid_retrieval.py` (`_hybrid_retrieve_rrf_core`) |
 | Quality map | `_quality_score_for_profile` per `place_id` | `app.py:5594–5597`, `2332–2342` |
-| Post-retrieval | Evidence, pill coverage, clause sentiment | `app.py:5632–5715` |
+| Post-retrieval | Evidence, pill coverage, Evidence Verifier | `recommendation/helpers.py` (`_run_evidence_verification`), `evidence_verifier.py` |
 | Fase 3 | `ce_rerank_candidates` jika `ce_rerank_enabled()` (Jina lokal) | `cross_encoder_rerank.py`, `recommendation/pipeline.py` |
 | Seleksi akhir | `_select_top_shops` → kutipan/kontradiksi → max 3 | `app.py:5767–5836`, `5392–5423` |
 | Step 5 | `_generate_llm_review_summary` | `app.py:5866–5875` |
@@ -60,9 +62,9 @@ flowchart TD
 | Ukuran pool per daftar | Top-N per skor mentah, default **50**, env `COFIND_RRF_POOL_SIZE` | `hybrid_retrieval.py:1012–1013`, `1082`, `1041–1045` |
 | Daftar 1 — BM25 | Peringkat dari `score_shops_bm25` | `hybrid_retrieval.py:1087–1094`, `1120` |
 | Daftar 2 — Dense | ANN pgvector jika aktif, else max-pool ulasan | `hybrid_retrieval.py:1101–1107`, `835–862`, `232–240` |
-| Daftar 3 (opsional) | Lex aktivitas, hanya jika `apply_activity_gate` + pill aktivitas + matcher | `hybrid_retrieval.py:1125–1140` |
+| Daftar 3 (kondisional) | Lex aktivitas, otomatis bila ada pill aktivitas + matcher; boost saja, tidak ada filter/ambang/env | `hybrid_retrieval.py` (`use_activity_rrf`) |
 | Jalur pill BM25 token | Utamakan token aktivitas bila ada pill aktivitas | `hybrid_retrieval.py:1332–1334`, `1358` |
-| Jalur free text | `apply_activity_gate=False`, tanpa daftar lex ketiga / metadata pill | `hybrid_retrieval.py:1388–1391`, `1422` |
+| Jalur free text | Tanpa pill aktivitas, jadi tanpa daftar lex ketiga / metadata pill | `retrieve_top_k_by_text` |
 
 **Normalisasi & skor setelah RRF:**
 

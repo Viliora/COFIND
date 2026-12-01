@@ -44,10 +44,10 @@ class RecommendationWiringTests(unittest.TestCase):
             ],
             'community_signals': {'rating_counts': {'love': 2, 'like': 1}},
         }
-        pills = ['instagrammable', 'ruangan_dingin', 'toilet_bersih']
-        detail = _score_shop_by_user_reviews(profile, pills, search_keywords=['instagrammable'])
+        pills = ['photogenic', 'ruangan_dingin', 'toilet_bersih']
+        detail = _score_shop_by_user_reviews(profile, pills, search_keywords=['photogenic'])
         self.assertIn('per_pill_stats', detail)
-        self.assertTrue(detail['per_pill_stats'].get('instagrammable'))
+        self.assertTrue(detail['per_pill_stats'].get('photogenic'))
 
 
 if __name__ == '__main__':

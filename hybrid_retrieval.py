@@ -19,12 +19,6 @@ Env (RRF aktif):
   COFIND_DENSE_USE_ANN             ANN pgvector scoped place_id (default: on if pgvector)
   COFIND_ANN_TOP_K                 review rows fetched by ANN (default: 300)
   COFIND_PROMPT_REVIEW_SCAN        ulasan yang di-scan saat pilih kutipan LLM (default: 60)
-  COFIND_ACTIVITY_DENSE_MIN        admisi aktivitas cadangan (cosine dense) bila leksikal miss
-                                   (default: 0.55). Hanya dipakai jika COFIND_ACTIVITY_GATE_MODE=hard.
-  COFIND_ACTIVITY_GATE_MODE        hard | off | rrf_list (default: hard)
-                                   hard = daftar RRF leksikon + filter lolos/gugur pasca-RRF
-                                   rrf_list = daftar RRF leksikon saja (tanpa filter)
-                                   off = BM25 + dense → RRF (tanpa daftar leksikon aktivitas)
   COFIND_LLM_MIN_FIT               fit_score minimum agar toko dipilih (default: 5.0)
   COFIND_REVIEW_ACTIVITY_INDEX     gunakan tabel review_activity_hits (default: true)
   COFIND_ACTIVITY_LEXICON_PATH     path JSON leksikon (default: data/lexicon/activity_lexicon.json)
@@ -35,6 +29,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from bm25_utils import (
@@ -146,38 +141,6 @@ def prompt_review_scan() -> int:
 
 def prompt_review_limit() -> int:
     return _env_int('COFIND_PROMPT_REVIEW_LIMIT', 8, min_value=3, max_value=20)
-
-
-def activity_dense_min() -> float:
-    return _env_float('COFIND_ACTIVITY_DENSE_MIN', 0.55, min_value=0.2, max_value=0.9)
-
-
-def activity_gate_mode() -> str:
-    """
-    Mode gerbang aktivitas pill: hard | off | rrf_list.
-    Alias env: rrf, rrf_only, soft → rrf_list; none/false/0 → off.
-    """
-    raw = (os.getenv('COFIND_ACTIVITY_GATE_MODE') or 'rrf_list').strip().lower()
-    if raw in ('off', 'none', 'false', '0', 'no'):
-        return 'off'
-    if raw in ('rrf', 'rrf_list', 'rrf_only', 'soft', 'list'):
-        return 'rrf_list'
-    return 'hard'
-
-
-def _resolve_activity_gate_mode(
-    apply_activity_gate: bool,
-    activity_gate_mode_param: Optional[str],
-) -> str:
-    if activity_gate_mode_param is not None:
-        mode = str(activity_gate_mode_param).strip().lower()
-        if mode in ('off', 'none', 'false', '0', 'no'):
-            return 'off'
-        if mode in ('rrf', 'rrf_list', 'rrf_only', 'soft', 'list'):
-            return 'rrf_list'
-        if mode in ('hard', 'on', 'true', '1', 'yes'):
-            return 'hard'
-    return 'hard' if apply_activity_gate else 'off'
 
 
 def _env_flag(name: str, default: bool) -> bool:
@@ -402,7 +365,7 @@ def activity_text_score(text: str, matcher: Optional[dict]) -> float:
         if best >= 1.0:
             return 1.0
 
-    allow_game_word = 'bermain game' in set(matcher.get('pills') or ())
+    allow_game_word = 'gaming' in set(matcher.get('pills') or ())
     for tok in tokens:
         if tok in (matcher.get('words') or ()) or (
             allow_game_word and game_word_re().match(tok)
@@ -889,40 +852,6 @@ def shop_has_activity_signal(
     return False
 
 
-def shop_passes_activity_gate(
-    reviews: Sequence[object],
-    activity_tokens: Sequence[str],
-    phrases: Optional[Sequence[str]] = None,
-    activity_matcher: Optional[dict] = None,
-    *,
-    dense_activity_score: float = 0.0,
-    place_id: Optional[str] = None,
-) -> tuple:
-    """
-    Gerbang admisi aktivitas: hanya bukti leksikal/frasa (shop_has_activity_signal).
-
-    Return (passed, pass_mode):
-      - 'lexical' = sinyal leksikal/indeks ulasan.
-      - 'dense' = cosine dense >= COFIND_ACTIVITY_DENSE_MIN (cadangan admisi).
-      - '' = ditolak.
-    """
-    if shop_has_activity_signal(
-        reviews,
-        activity_tokens,
-        phrases,
-        activity_matcher=activity_matcher,
-        place_id=place_id,
-    ):
-        return True, 'lexical'
-    try:
-        dense_score = float(dense_activity_score or 0.0)
-    except (TypeError, ValueError):
-        dense_score = 0.0
-    if dense_score >= activity_dense_min():
-        return True, 'dense'
-    return False, ''
-
-
 def shop_activity_lexical_max(
     reviews: Sequence[object],
     activity_tokens: Sequence[str],
@@ -1118,59 +1047,51 @@ def _hybrid_retrieve_rrf_core(
     activity_pills: Optional[Sequence[str]] = None,
     activity_tokens_for_gate: Optional[Sequence[str]] = None,
     activity_phrase_list: Optional[Sequence[str]] = None,
-    apply_activity_gate: bool = False,
-    activity_gate_mode_param: Optional[str] = None,
     bm25_expansion_tokens: Optional[Sequence[str]] = None,
+    retrieval_mode: Optional[str] = None,
 ) -> Dict[str, object]:
     """
-    Hybrid retrieval standar: BM25 + dense/ANN → dua daftar peringkat → RRF.
-    Opsional: daftar RRF leksikon aktivitas dan/atau filter hard pasca-RRF (pill).
+    Retrieval berbasis RRF dengan tiga strategi (dipilih Query Intent Classifier):
+
+    - ``hybrid`` (default): BM25 + dense/ANN → dua daftar peringkat → RRF.
+    - ``sparse``: BM25 saja; embedding kueri + ANN tidak dipanggil.
+    - ``dense``: dense/ANN saja; BM25 tidak dipanggil.
+
+    Strategi satu lajur yang menghasilkan kandidat < ``intent_min_candidates()``
+    otomatis dilengkapi lajur lain (fallback ke hybrid) supaya akurasi tetap terjaga.
+
+    Bila query punya pill aktivitas: toko dengan bukti aktivitas di ulasan menjadi
+    daftar peringkat tambahan (leksikal) yang ikut digabung di RRF (sparse/hybrid).
     `bm25_expansion_tokens` = query expansion (bobot lebih rendah, BM25 saja).
     """
+    from query_intent_classifier import (
+        MODE_DENSE,
+        MODE_HYBRID,
+        MODE_SPARSE,
+        intent_min_candidates,
+        normalize_mode,
+    )
+
     limit = top_k if top_k is not None else retrieval_top_k()
     quality_by_place = quality_by_place or {}
     clean_tokens = [str(t).strip() for t in (bm25_tokens or []) if str(t or '').strip()]
     dense_text = str(dense_query_text or '').strip()
     pool_size = rrf_pool_size()
-    gate_mode = _resolve_activity_gate_mode(apply_activity_gate, activity_gate_mode_param)
     activity_list = list(activity_pills or [])
-    use_activity_rrf = gate_mode != 'off' and bool(activity_list)
-    apply_hard_gate = gate_mode == 'hard' and bool(activity_list)
+    use_activity_rrf = bool(activity_list) and bool(activity_matcher)
+    mode = normalize_mode(retrieval_mode)
+    # Lajur tanpa input tidak bisa dipakai sendirian.
+    if mode == MODE_SPARSE and not clean_tokens:
+        mode = MODE_HYBRID
+        telemetry['strategy_override'] = 'sparse_without_tokens'
+    if mode == MODE_DENSE and not dense_text:
+        mode = MODE_HYBRID
+        telemetry['strategy_override'] = 'dense_without_query'
     telemetry.setdefault('mode', 'hybrid_rrf')
     telemetry.setdefault('rrf_k', rrf_k_constant())
     telemetry.setdefault('rrf_pool_size', pool_size)
-    telemetry['activity_gate_mode'] = gate_mode
-    if use_activity_rrf or apply_hard_gate:
-        telemetry.setdefault('activity_pass_lexical', 0)
-        telemetry.setdefault('activity_pass_dense_only', 0)
-        telemetry.setdefault('activity_rejected', 0)
-        telemetry['activity_dense_min'] = activity_dense_min()
-
-    bm25_raw: Dict[str, float] = {}
-    try:
-        expansion = list(bm25_expansion_tokens or [])
-        telemetry['bm25_query_expansion'] = expansion
-        if expansion:
-            bm25_raw, bm25_meta = score_bm25_for_hybrid_retrieval(
-                profiles, clean_tokens, expansion_tokens=expansion,
-            )
-        else:
-            bm25_raw, bm25_meta = score_bm25_for_hybrid_retrieval(profiles, clean_tokens)
-        telemetry.update(bm25_meta)
-    except Exception as err:
-        logger.warning(f"BM25 retrieval gagal: {err}")
-        telemetry['bm25_error'] = str(err)[:200]
-
-    dense_q_tokens = list(dense_query_tokens or clean_tokens)
-    dense_primary = list(dense_primary_tokens or dense_q_tokens)
-    dense_raw, dense_telemetry = score_shops_dense(
-        profiles,
-        dense_text,
-        query_tokens=dense_q_tokens,
-        primary_tokens=dense_primary,
-        activity_matcher=activity_matcher if use_activity_rrf else None,
-    )
-    telemetry['dense'] = dense_telemetry
+    telemetry['activity_rrf'] = use_activity_rrf and mode != MODE_DENSE
+    telemetry['retrieval_strategy_requested'] = normalize_mode(retrieval_mode)
 
     profiles_by_pid: Dict[str, dict] = {}
     for profile in profiles or []:
@@ -1178,17 +1099,87 @@ def _hybrid_retrieve_rrf_core(
         if pid:
             profiles_by_pid[pid] = profile
 
+    def _run_bm25() -> Dict[str, float]:
+        raw: Dict[str, float] = {}
+        started = time.perf_counter()
+        try:
+            expansion = list(bm25_expansion_tokens or [])
+            telemetry['bm25_query_expansion'] = expansion
+            if expansion:
+                raw, bm25_meta = score_bm25_for_hybrid_retrieval(
+                    profiles, clean_tokens, expansion_tokens=expansion,
+                )
+            else:
+                raw, bm25_meta = score_bm25_for_hybrid_retrieval(profiles, clean_tokens)
+            telemetry.update(bm25_meta)
+        except Exception as err:
+            logger.warning(f"BM25 retrieval gagal: {err}")
+            telemetry['bm25_error'] = str(err)[:200]
+        telemetry['bm25_ms'] = round((time.perf_counter() - started) * 1000.0, 1)
+        return raw
+
+    def _run_dense() -> Dict[str, float]:
+        started = time.perf_counter()
+        dense_q_tokens = list(dense_query_tokens or clean_tokens)
+        dense_primary = list(dense_primary_tokens or dense_q_tokens)
+        raw, dense_telemetry = score_shops_dense(
+            profiles,
+            dense_text,
+            query_tokens=dense_q_tokens,
+            primary_tokens=dense_primary,
+            activity_matcher=activity_matcher if use_activity_rrf else None,
+        )
+        telemetry['dense'] = dense_telemetry
+        telemetry['dense_ms'] = round((time.perf_counter() - started) * 1000.0, 1)
+        return raw
+
+    bm25_raw: Dict[str, float] = {}
+    dense_raw: Dict[str, float] = {}
+    lanes_run: List[str] = []
+    if mode in (MODE_SPARSE, MODE_HYBRID):
+        bm25_raw = _run_bm25()
+        lanes_run.append('bm25')
+    if mode in (MODE_DENSE, MODE_HYBRID):
+        dense_raw = _run_dense()
+        lanes_run.append('dense')
+
+    bm25_rank_list = _rrf_ranked_place_ids(bm25_raw, profiles_by_pid, pool_size)
+    dense_rank_list = _rrf_ranked_place_ids(dense_raw, profiles_by_pid, pool_size)
+
+    # Pengaman akurasi: lajur tunggal yang terlalu sedikit kandidat → lengkapi lajur lain.
+    min_candidates = min(intent_min_candidates(limit), len(profiles_by_pid) or 0)
+    fallback = False
+    if mode == MODE_SPARSE and len(bm25_rank_list) < min_candidates:
+        dense_raw = _run_dense()
+        dense_rank_list = _rrf_ranked_place_ids(dense_raw, profiles_by_pid, pool_size)
+        lanes_run.append('dense')
+        fallback = True
+    elif mode == MODE_DENSE and len(dense_rank_list) < min_candidates:
+        bm25_raw = _run_bm25()
+        bm25_rank_list = _rrf_ranked_place_ids(bm25_raw, profiles_by_pid, pool_size)
+        lanes_run.append('bm25')
+        fallback = True
+    effective_mode = MODE_HYBRID if fallback else mode
+    telemetry['retrieval_strategy'] = effective_mode
+    telemetry['strategy_fallback'] = fallback
+    telemetry['lanes_run'] = lanes_run
+    telemetry['strategy_min_candidates'] = min_candidates
+    if effective_mode == MODE_SPARSE:
+        telemetry['mode'] = 'sparse_only'
+    elif effective_mode == MODE_DENSE:
+        telemetry['mode'] = 'dense_only'
+
+    telemetry['bm25_matched'] = len(bm25_rank_list)
+    telemetry['dense_matched'] = len(dense_rank_list)
+
     act_tokens_gate = list(activity_tokens_for_gate or [])
     act_phrases = list(activity_phrase_list or [])
     act_matcher = activity_matcher if use_activity_rrf else None
 
-    bm25_rank_list = _rrf_ranked_place_ids(bm25_raw, profiles_by_pid, pool_size)
-    dense_rank_list = _rrf_ranked_place_ids(dense_raw, profiles_by_pid, pool_size)
-    telemetry['bm25_matched'] = len(bm25_rank_list)
-    telemetry['dense_matched'] = len(dense_rank_list)
-
-    rank_lists: List[Sequence[str]] = [bm25_rank_list, dense_rank_list]
-    if use_activity_rrf and act_matcher:
+    rank_lists: List[Sequence[str]] = [
+        lst for lst in (bm25_rank_list, dense_rank_list) if lst
+    ]
+    if use_activity_rrf and act_matcher and effective_mode != MODE_DENSE:
         lex_scores: Dict[str, float] = {}
         for pid, profile in profiles_by_pid.items():
             reviews = profile.get('reviews') or []
@@ -1230,30 +1221,6 @@ def _hybrid_retrieve_rrf_core(
             quality_by_place.get(pid),
         )
 
-        if apply_hard_gate:
-            passed, pass_mode = shop_passes_activity_gate(
-                reviews,
-                act_tokens_gate,
-                act_phrases,
-                act_matcher,
-                dense_activity_score=float(dense_raw.get(pid) or 0.0),
-                place_id=pid,
-            )
-            if pass_mode == 'dense':
-                telemetry['activity_pass_dense'] = int(
-                    telemetry.get('activity_pass_dense') or 0,
-                ) + 1
-                telemetry['activity_pass_dense_only'] = int(
-                    telemetry.get('activity_pass_dense_only') or 0,
-                ) + 1
-            if not passed:
-                telemetry['activity_rejected'] = int(telemetry.get('activity_rejected') or 0) + 1
-                continue
-            if pass_mode == 'lexical':
-                telemetry['activity_pass_lexical'] = int(
-                    telemetry.get('activity_pass_lexical') or 0,
-                ) + 1
-
         scored.append({
             'place_id': pid,
             'name': profile.get('name') or '',
@@ -1283,8 +1250,6 @@ def _hybrid_retrieve_rrf_core(
         -float((item.get('score_detail') or {}).get('rrf_score') or 0.0),
     ))
     telemetry['kept_with_signal'] = len(scored)
-    if use_activity_rrf or apply_hard_gate:
-        telemetry['activity_gated'] = len(scored)
 
     return {
         'candidates': scored[:limit],
@@ -1308,10 +1273,12 @@ def retrieve_top_k(
     top_k: Optional[int] = None,
     activity_pills: Optional[Sequence[str]] = None,
     attribute_pills: Optional[Sequence[str]] = None,
+    retrieval_mode: Optional[str] = None,
 ) -> Dict[str, object]:
     """
     Hybrid retrieval pill: BM25 + dense/ANN → RRF pada semua preferensi (aktivitas +
-    fasilitas) dengan query unified. Gerbang aktivitas terpisah dimatikan (off).
+    fasilitas) dengan query unified. Pill aktivitas menambah satu daftar peringkat
+    leksikal ke RRF (boost, bukan filter).
 
     Return: candidates, query tokens/teks, telemetry.
     """
@@ -1330,13 +1297,6 @@ def retrieve_top_k(
         'bm25_shops': 0,
         'dense': {},
         'kept_with_signal': 0,
-        'activity_gated': 0,
-        'activity_gate_on': False,
-        'activity_gate_mode': 'off',
-        'activity_pass_lexical': 0,
-        'activity_pass_dense_only': 0,
-        'activity_rejected': 0,
-        'activity_dense_min': activity_dense_min(),
         'pill_retrieval_unified': True,
     }
 
@@ -1371,7 +1331,7 @@ def retrieve_top_k(
         top_k=limit,
         dense_query_tokens=query_tokens,
         dense_primary_tokens=query_tokens,
-        activity_matcher=None,
+        activity_matcher=activity_matcher,
         query_tokens_out=query_tokens,
         query_text_out=query_text,
         activity_tokens_out=activity_tokens,
@@ -1386,9 +1346,8 @@ def retrieve_top_k(
         activity_pills=activity_list,
         activity_tokens_for_gate=activity_tokens,
         activity_phrase_list=activity_phrase_list,
-        apply_activity_gate=False,
-        activity_gate_mode_param='off',
         bm25_expansion_tokens=bm25_expansion,
+        retrieval_mode=retrieval_mode,
     )
 
 
@@ -1418,6 +1377,7 @@ def retrieve_top_k_by_text(
     quality_by_place: Optional[Dict[str, Optional[float]]] = None,
     top_k: Optional[int] = None,
     expansion_tokens: Optional[Sequence[str]] = None,
+    retrieval_mode: Optional[str] = None,
 ) -> Dict[str, object]:
     """
     Free text (setelah intent LLM): BM25 + dense/ANN → RRF.
@@ -1457,7 +1417,7 @@ def retrieve_top_k_by_text(
         activity_query_text_out=dense_text,
         activity_matcher_out=empty_matcher,
         telemetry=telemetry,
-        apply_activity_gate=False,
         bm25_expansion_tokens=expansion_tokens,
+        retrieval_mode=retrieval_mode,
     )
 

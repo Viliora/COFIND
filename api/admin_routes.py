@@ -46,7 +46,6 @@ def _review_author_display(row: dict) -> str:
             return val
     return 'Anonim'
 from semantic_match import semantic_embedding_cache_stats
-from llm_clause_sentiment import cache_stats as clause_sentiment_cache_stats
 from pros_cons_utils import fetch_pros_cons_stats_batch, refresh_pros_cons
 
 bp = Blueprint('admin', __name__)
@@ -1187,7 +1186,6 @@ def admin_get_cache_health():
             'cache_health': {
                 'redis_ok': redis_ok,
                 'semantic_embeddings': semantic_embedding_cache_stats(),
-                'clause_sentiment': clause_sentiment_cache_stats(),
             },
         }), 200
     except Exception as e:

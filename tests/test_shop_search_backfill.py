@@ -7,6 +7,12 @@ from unittest.mock import patch
 
 
 class TestShopSearchBackfill(unittest.TestCase):
+    def setUp(self):
+        # Tanpa ini test menyentuh lapisan DB dan diam-diam butuh DATABASE_URL.
+        patcher = patch("shop_search_store.load_coffee_shop_profile", return_value={})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     @patch("shop_search_store.refresh_shop_search_document", return_value=True)
     @patch("shop_search_store.get_reviews_for_shop")
     @patch("shop_search_store.ensure_coffee_shop_search_columns", return_value=True)

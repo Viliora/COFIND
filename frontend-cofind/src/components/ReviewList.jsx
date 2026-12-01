@@ -37,7 +37,6 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reviewSort, setReviewSort] = useState('latest');
-  const [reviewTab, setReviewTab] = useState('all');
   const [visibleReviewCount, setVisibleReviewCount] = useState(REVIEWS_PER_BATCH);
   const loadMoreReviewsRef = useRef(null);
   
@@ -166,7 +165,6 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
     fetchCountRef.current = 0;
     currentPlaceIdRef.current = placeId;
     setReviews([]);
-    setReviewTab('all');
     setVisibleReviewCount(REVIEWS_PER_BATCH);
     setLoading(true);
     fetchReviews(false);
@@ -275,20 +273,8 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
     }, 500);
   }, [fetchReviews]);
 
-  const tabFilteredReviews = useMemo(() => {
-    switch (reviewTab) {
-      case 'positive':
-        return reviews.filter((r) => (Number(r.rating) || 0) >= 4);
-      case 'negative':
-        return reviews.filter((r) => (Number(r.rating) || 0) <= 2);
-      case 'all':
-      default:
-        return reviews;
-    }
-  }, [reviews, reviewTab]);
-
   const displayedReviews = useMemo(() => {
-    const list = [...tabFilteredReviews];
+    const list = [...reviews];
 
     switch (reviewSort) {
       case 'highest-rating':
@@ -309,7 +295,7 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
           (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
         );
     }
-  }, [tabFilteredReviews, reviewSort]);
+  }, [reviews, reviewSort]);
 
   useEffect(() => {
     if (loading || displayedReviews.length === 0) return undefined;
@@ -320,12 +306,6 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
     if (!reviewId) return undefined;
 
     if (!displayedReviews.some((r) => String(r.id) === reviewId)) return undefined;
-
-    const visibleInTab = tabFilteredReviews.some((r) => String(r.id) === reviewId);
-    if (!visibleInTab && reviewTab !== 'all') {
-      setReviewTab('all');
-      return undefined;
-    }
 
     const index = displayedReviews.findIndex((r) => String(r.id) === reviewId);
     if (index >= 0) {
@@ -354,11 +334,11 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
       cancelled = true;
       window.clearTimeout(starter);
     };
-  }, [displayedReviews, loading, location.hash, location.state, reviewTab, tabFilteredReviews]);
+  }, [displayedReviews, loading, location.hash, location.state]);
 
   useEffect(() => {
     setVisibleReviewCount(REVIEWS_PER_BATCH);
-  }, [reviewTab, reviewSort, placeId]);
+  }, [reviewSort, placeId]);
 
   const visibleReviews = useMemo(
     () => displayedReviews.slice(0, visibleReviewCount),
@@ -464,40 +444,8 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
       )}
 
       {reviews.length > 0 ? (
-        <LazyFadeIn className={`${compact ? 'mb-3' : 'mb-4'} flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between`}>
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div
-            className={`slide-scroll-hover flex gap-1 overflow-x-auto p-1 ${
-              compact
-                ? 'rounded-control border border-cofind-rule bg-cofind-paper/60 dark:border-zinc-600 dark:bg-zinc-900/40'
-                : 'inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm dark:border-zinc-700 dark:bg-zinc-800'
-            }`}
-            role="tablist"
-            aria-label="Filter ulasan"
-          >
-            {[
-              { key: 'all', label: 'Semua' },
-              { key: 'positive', label: 'Positif' },
-              { key: 'negative', label: 'Negatif' },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={reviewTab === tab.key}
-                onClick={() => setReviewTab(tab.key)}
-                className={`shrink-0 whitespace-nowrap rounded-[calc(var(--cofind-radius-control,0.375rem)-2px)] px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 sm:px-3 ${
-                  reviewTab === tab.key
-                    ? compact
-                      ? 'bg-cofind-surface text-cofind-ink shadow-cofind-sm dark:bg-zinc-800 dark:text-white'
-                      : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
-                    : 'text-cofind-muted hover:text-cofind-ink dark:hover:text-gray-200'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <LazyFadeIn className={`${compact ? 'mb-3' : 'mb-4'} flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end`}>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <label className="inline-flex items-center gap-1.5 text-xs text-cofind-muted sm:text-sm">
             <span className="shrink-0">Urutkan</span>
             <div className="relative">
@@ -528,18 +476,11 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
           <p className="font-medium text-cofind-ink dark:text-white">Belum ada ulasan</p>
           <p className="mt-1">Jadilah yang pertama menulis pengalaman Anda.</p>
         </div>
-      ) : tabFilteredReviews.length === 0 ? (
-        <div className="rounded-panel border border-dashed border-cofind-rule px-4 py-5 text-center text-sm text-cofind-muted dark:border-zinc-600">
-          <p className="font-medium text-cofind-ink dark:text-white">
-            Tidak ada ulasan {reviewTab === 'positive' ? 'positif' : reviewTab === 'negative' ? 'negatif' : ''}
-          </p>
-          <p className="mt-1">Coba filter lain.</p>
-        </div>
       ) : (
         <div className={compact ? 'space-y-2 border-t border-cofind-rule/80 pt-3 dark:border-zinc-600' : 'space-y-6'}>
           {reviewBatches.map((batch, batchIndex) => (
             <ReviewLazyBatch
-              key={`${reviewTab}-${reviewSort}-batch-${batchIndex}-${batch[0]?.id ?? batchIndex}`}
+              key={`${reviewSort}-batch-${batchIndex}-${batch[0]?.id ?? batchIndex}`}
               eager={batchIndex === 0}
               compact={compact}
             >

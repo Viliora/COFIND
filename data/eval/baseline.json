@@ -60,7 +60,7 @@
       "route": "pill",
       "input": {
         "pills": [
-          "bermain game"
+          "gaming"
         ]
       },
       "expect_activity_gate": true,
@@ -87,7 +87,7 @@
       "route": "pill",
       "input": {
         "pills": [
-          "meeting_sosialisasi"
+          "meeting"
         ]
       },
       "expect_activity_gate": true,
@@ -100,7 +100,7 @@
       "route": "pill",
       "input": {
         "pills": [
-          "instagrammable"
+          "photogenic"
         ]
       },
       "expect_activity_gate": true,
@@ -330,7 +330,7 @@
       "route": "pill",
       "input": {
         "pills": [
-          "nongkrong_hangout"
+          "hangout"
         ]
       },
       "expect_activity_gate": true,

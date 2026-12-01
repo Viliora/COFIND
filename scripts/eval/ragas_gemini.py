@@ -46,31 +46,40 @@ def assert_gemini_configured() -> None:
         )
 
 
-def build_ragas_llm(**kwargs: Any):
-    """Instructor LLM RAGAS (provider google, SDK google-genai)."""
-    assert_gemini_configured()
+def _genai_client():
     from google import genai
-    from ragas.llms import llm_factory
 
-    client = genai.Client(api_key=gemini_api_key())
-    model = ragas_gemini_model()
-    llm_kwargs = {"temperature": 0, **kwargs}
-    return llm_factory(model, provider="google", client=client, **llm_kwargs)
+    return genai.Client(api_key=gemini_api_key())
+
+
+def build_ragas_llm(**kwargs: Any):
+    """
+    Instructor LLM RAGAS (provider google, SDK google-genai) dengan klien ASYNC.
+
+    `llm_factory` membungkus klien lewat `instructor.from_genai(client)` tanpa `use_async=True`,
+    sehingga `agenerate()` ditolak ("synchronous client") dan semua metrik `collections` gagal.
+    Karena itu InstructorLLM dirakit manual di sini dengan wrapper async.
+    """
+    assert_gemini_configured()
+    import instructor
+    from ragas.llms.base import InstructorLLM, InstructorModelArgs
+
+    model_args = InstructorModelArgs(**{"temperature": 0.0, **kwargs})
+    async_client = instructor.from_genai(_genai_client(), use_async=True)
+    return InstructorLLM(
+        client=async_client,
+        model=ragas_gemini_model(),
+        provider="google",
+        model_args=model_args,
+    )
 
 
 def build_ragas_embeddings(**kwargs: Any):
-    """Embedding Google untuk AnswerRelevancy (antarmuka LangChain embed_query)."""
+    """Embedding Google gaya baru (aembed_text / aembed_texts) untuk metrik `collections`."""
     assert_gemini_configured()
-    from langchain_google_genai import GoogleGenerativeAIEmbeddings
-    from ragas.embeddings.base import LangchainEmbeddingsWrapper
+    from ragas.embeddings import GoogleEmbeddings
 
-    model = ragas_embedding_model()
-    lc = GoogleGenerativeAIEmbeddings(
-        model=model,
-        google_api_key=gemini_api_key(),
-        **kwargs,
-    )
-    return LangchainEmbeddingsWrapper(lc)
+    return GoogleEmbeddings(client=_genai_client(), model=ragas_embedding_model(), **kwargs)
 
 
 def judge_info() -> Tuple[str, str]:

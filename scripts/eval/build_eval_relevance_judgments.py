@@ -1,12 +1,18 @@
 #!/usr/bin/env python
 """
-Bangun relevance_judgments.json untuk golden query (baseline) + rubrik otomatis v1.
+Bangun relevance_judgments.json untuk golden query + rubrik otomatis v2.
 
-Rubric (independen dari hard gate — dense marginal = grade 1):
-  3 = bukti leksikal kuat (skor aktivitas 1.0 atau banyak hit keyword atribut)
-  2 = bukti leksikal jelas (skor > 0 / keyword atribut cocok)
-  1 = relevan marjinal (hanya dense >= COFIND_ACTIVITY_DENSE_MIN, atau BM25+dense kuat free-text)
-  0 = tidak relevan
+Rubric v2 (berbasis JUMLAH ulasan pendukung, bukan sekadar ada/tidaknya kata):
+  Pill (aktivitas & atribut), grade = min per pill:
+    3 = >= 3 ulasan mendukung   2 = 2 ulasan   1 = 1 ulasan   0 = tidak ada
+  Free text (persentil di dalam korpus):
+    3 = BM25 > 0 dan >= p90, atau dense >= p90
+    2 = BM25 > 0 dan >= p75, atau dense >= p75
+    1 = BM25 > 0 (ada kata kunci)        0 = lainnya
+Perbaikan dari v1: (a) persentil nol tidak lagi lolos (bug ties), (b) dense absolut
+(0.55/0.72) dibuang karena cosine e5 di korpus ini selalu 0.79-0.87, (c) satu ulasan
+tidak lagi cukup untuk grade 3. Tetap otomatis dan memakai sinyal leksikal/dense yang
+sama dengan retriever, jadi SIRKULAR: jangan dipakai sebagai bukti tunggal.
 
 Usage:
   python scripts/eval/build_eval_relevance_judgments.py
@@ -22,6 +28,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
+
 DEFAULT_BASELINE = ROOT / "data" / "eval" / "baseline.json"
 DEFAULT_EVAL_QUERIES = ROOT / "data" / "eval" / "eval_queries.json"
 DEFAULT_OUT = ROOT / "data" / "eval" / "relevance_judgments.json"
@@ -55,6 +62,10 @@ def _sync_eval_queries(baseline_path: Path, eval_queries_path: Path) -> int:
     return len(payload["queries"])
 
 
+def _support_grade(n: int) -> int:
+    return 3 if n >= 3 else n
+
+
 def _grade_pill_shop(
     profile: dict,
     *,
@@ -62,17 +73,15 @@ def _grade_pill_shop(
     attribute_pills: List[str],
     pill_labels,
     pill_mapping,
-    dense_score: float,
-    dense_min: float,
 ) -> Tuple[int, str]:
     from hybrid_retrieval import (
         build_sparse_query_tokens,
         compile_activity_matcher,
-        shop_activity_lexical_max,
+        extract_activity_support_text,
+        review_text,
         text_matches_tokens,
     )
 
-    pid = str(profile.get("place_id") or "")
     reviews = profile.get("reviews") or []
     component: List[int] = []
 
@@ -81,35 +90,25 @@ def _grade_pill_shop(
             [pill], pill_labels=pill_labels, pill_mapping=pill_mapping,
         )
         tokens = list(matcher.get("bm25_tokens") or [])
-        lex = shop_activity_lexical_max(reviews, tokens, activity_matcher=matcher)
-        if lex >= 1.0:
-            component.append(3)
-        elif lex > 0:
-            component.append(2)
-        elif dense_score >= dense_min:
-            component.append(1)
-        else:
-            component.append(0)
+        n = sum(
+            1 for row in reviews
+            if extract_activity_support_text(review_text(row), matcher, tokens)
+        )
+        component.append(_support_grade(n))
 
     for pill in attribute_pills:
         tokens = build_sparse_query_tokens(
             [pill], pill_labels=pill_labels, pill_mapping=pill_mapping,
         )
-        hits = sum(
+        n = sum(
             1 for row in reviews
             if text_matches_tokens(str(row.get("text") or row.get("review_text") or ""), tokens)
         )
-        if hits >= 2:
-            component.append(3)
-        elif hits >= 1:
-            component.append(2)
-        else:
-            component.append(0)
+        component.append(_support_grade(n))
 
     if not component:
         return 0, "no_pills"
-    grade = min(component)
-    return grade, "pill_min_component"
+    return min(component), "pill_support_reviews_min"
 
 
 def _grade_free_text_shop(
@@ -121,12 +120,12 @@ def _grade_free_text_shop(
     bm25_p75: float,
     dense_p75: float,
 ) -> Tuple[int, str]:
-    if bm25_raw >= bm25_p90 or dense_raw >= dense_p90:
+    if (bm25_raw > 0 and bm25_raw >= bm25_p90) or dense_raw >= dense_p90:
         return 3, "free_text_top_decile"
-    if bm25_raw >= bm25_p75 or dense_raw >= dense_p75:
+    if (bm25_raw > 0 and bm25_raw >= bm25_p75) or dense_raw >= dense_p75:
         return 2, "free_text_top_quartile"
-    if bm25_raw > 0 or dense_raw >= 0.72:
-        return 1, "free_text_marginal"
+    if bm25_raw > 0:
+        return 1, "free_text_keyword_hit"
     return 0, "free_text_weak"
 
 
@@ -136,21 +135,25 @@ def main() -> int:
     parser.add_argument("--eval-queries", type=Path, default=DEFAULT_EVAL_QUERIES)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--sync-queries-only", action="store_true")
+    parser.add_argument(
+        "--no-sync",
+        action="store_true",
+        help="Jangan menimpa eval_queries.json dari baseline.json; pakai file query apa adanya.",
+    )
     args = parser.parse_args()
 
-    if not args.baseline.is_file():
-        print(f"Baseline tidak ada: {args.baseline}", file=sys.stderr)
-        return 1
-
-    n_q = _sync_eval_queries(args.baseline, args.eval_queries)
-    print(f"eval_queries.json: {n_q} query")
+    if not args.no_sync:
+        if not args.baseline.is_file():
+            print(f"Baseline tidak ada: {args.baseline}", file=sys.stderr)
+            return 1
+        n_q = _sync_eval_queries(args.baseline, args.eval_queries)
+        print(f"eval_queries.json: {n_q} query")
     if args.sync_queries_only:
         return 0
 
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     os.environ.setdefault("COFIND_CROSS_ENCODER", "false")
-    os.environ.setdefault("COFIND_ACTIVITY_GATE_MODE", "off")
 
     from dotenv import load_dotenv
 
@@ -158,9 +161,6 @@ def main() -> int:
 
     from facilities_store import load_facilities_index
     from hybrid_retrieval import (
-        activity_dense_min,
-        build_dense_query_text,
-        build_sparse_query_tokens,
         score_bm25_for_hybrid_retrieval,
         score_shops_dense,
     )
@@ -186,7 +186,6 @@ def main() -> int:
     profiles_by_pid = {
         str(p.get("place_id")): p for p in profiles if p.get("place_id")
     }
-    dense_min = activity_dense_min()
 
     judgments = []
     for item in query_items:
@@ -198,16 +197,6 @@ def main() -> int:
         if route == "pill":
             pills = inp.get("pills") or []
             activity, attribute = _split_preference_pills(pills)
-            query_tokens = build_sparse_query_tokens(
-                pills, pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
-            )
-            dense_text = build_dense_query_text(
-                pills, pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
-            )
-            bm25_raw, _ = score_bm25_for_hybrid_retrieval(profiles, query_tokens)
-            dense_raw, _ = score_shops_dense(
-                profiles, dense_text, query_tokens=query_tokens,
-            )
             for pid, profile in profiles_by_pid.items():
                 grade, note = _grade_pill_shop(
                     profile,
@@ -215,15 +204,13 @@ def main() -> int:
                     attribute_pills=list(attribute),
                     pill_labels=PILL_LABELS,
                     pill_mapping=PILL_MAPPING,
-                    dense_score=float(dense_raw.get(pid) or 0.0),
-                    dense_min=dense_min,
                 )
                 if grade <= 0:
                     continue
                 labels.append({
                     "place_id": pid,
                     "grade": grade,
-                    "annotator": "rubric_v1_auto",
+                    "annotator": "rubric_v2_auto",
                     "notes": note,
                 })
         elif route == "free_text":
@@ -259,7 +246,7 @@ def main() -> int:
                 labels.append({
                     "place_id": pid,
                     "grade": grade,
-                    "annotator": "rubric_v1_auto",
+                    "annotator": "rubric_v2_auto",
                     "notes": note,
                 })
         else:
@@ -271,13 +258,13 @@ def main() -> int:
     payload = {
         "schema_version": 1,
         "description": (
-            "Label relevansi 0–3 per (query, toko). Grade dari rubrik otomatis v1 "
+            "Label relevansi 0–3 per (query, toko). Grade dari rubrik otomatis v2 "
             "(build_eval_relevance_judgments.py); tinjau ulang untuk skripsi final."
         ),
         "protocol": {
             "annotators": 1,
             "align_queries": str(args.eval_queries.relative_to(ROOT)).replace("\\", "/"),
-            "rubric": "rubric_v1_auto — lihat docstring build_eval_relevance_judgments.py",
+            "rubric": "rubric_v2_auto — lihat docstring build_eval_relevance_judgments.py",
             "relevant_threshold_recall": "grade >= 1",
         },
         "judgments": judgments,

@@ -35,10 +35,10 @@ class ExportRagasPipelineInputsTests(unittest.TestCase):
     def test_strips_empty_pill_tokens(self):
         query = {
             "route": "pill",
-            "input": {"pills": ["meeting_sosialisasi", "", "  "]},
+            "input": {"pills": ["meeting", "", "  "]},
         }
         pills, _ = export_mod._pipeline_inputs_from_query(query)
-        self.assertEqual(pills, ["meeting_sosialisasi"])
+        self.assertEqual(pills, ["meeting"])
 
 
 if __name__ == "__main__":

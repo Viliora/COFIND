@@ -22,12 +22,12 @@ class PillCorpusSurveyTests(unittest.TestCase):
         self.assertIsNotNone(hit)
         self.assertGreaterEqual(hit["score"], 0.6)
 
-    def test_nongkrong_hangout_detected(self):
+    def test_hangout_detected(self):
         matchers = build_activity_matchers()
         hit = match_activity_review(
             "Tempat favorit nongkrong bareng teman, nongki lama sambil ngobrol.",
-            "nongkrong_hangout",
-            matchers["nongkrong_hangout"],
+            "hangout",
+            matchers["hangout"],
         )
         self.assertIsNotNone(hit)
 

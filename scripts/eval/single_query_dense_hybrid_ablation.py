@@ -15,7 +15,6 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
 
 os.environ.setdefault("COFIND_CROSS_ENCODER", "false")
-os.environ.setdefault("COFIND_ACTIVITY_GATE_MODE", "off")
 
 QUERY = (
     sys.argv[1]

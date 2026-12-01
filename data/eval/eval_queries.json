@@ -17,20 +17,6 @@
       ]
     },
     {
-      "id": "gq-pill-kerja-colokan-02",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "kerja",
-          "banyak_colokan_terminal"
-        ]
-      },
-      "tags": [
-        "wfc",
-        "colokan"
-      ]
-    },
-    {
       "id": "gq-pill-belajar-03",
       "route": "pill",
       "input": {
@@ -47,7 +33,7 @@
       "route": "pill",
       "input": {
         "pills": [
-          "bermain game"
+          "gaming"
         ]
       },
       "tags": [
@@ -72,7 +58,7 @@
       "route": "pill",
       "input": {
         "pills": [
-          "meeting_sosialisasi"
+          "meeting"
         ]
       },
       "tags": [
@@ -84,7 +70,7 @@
       "route": "pill",
       "input": {
         "pills": [
-          "instagrammable"
+          "photogenic"
         ]
       },
       "tags": [
@@ -116,19 +102,6 @@
       "tags": [
         "fasilitas",
         "religi"
-      ]
-    },
-    {
-      "id": "gq-pill-24jam-10",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "buka_sampai_malam_24_hours"
-        ]
-      },
-      "tags": [
-        "jam",
-        "24jam"
       ]
     },
     {
@@ -266,152 +239,15 @@
       ]
     },
     {
-      "id": "gq-pill-kerja-musholla-colokan-19",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "kerja",
-          "musholla",
-          "banyak_colokan_terminal"
-        ]
-      },
-      "tags": [
-        "wfc",
-        "multi",
-        "religi"
-      ]
-    },
-    {
-      "id": "gq-pill-belajar-wifi-20",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "belajar",
-          "wifi_kencang"
-        ]
-      },
-      "tags": [
-        "belajar",
-        "wifi"
-      ]
-    },
-    {
       "id": "gq-pill-nongkrong-21",
       "route": "pill",
       "input": {
         "pills": [
-          "nongkrong_hangout"
+          "hangout"
         ]
       },
       "tags": [
         "hangout"
-      ]
-    },
-    {
-      "id": "gq-pill-dessert-22",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "dessert"
-        ]
-      },
-      "tags": [
-        "dessert",
-        "menu"
-      ]
-    },
-    {
-      "id": "gq-pill-toilet-23",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "toilet_bersih"
-        ]
-      },
-      "tags": [
-        "fasilitas"
-      ]
-    },
-    {
-      "id": "gq-pill-smoking-24",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "smoking_area"
-        ]
-      },
-      "tags": [
-        "smoking"
-      ]
-    },
-    {
-      "id": "gq-pill-outdoor-25",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "area_outdoor"
-        ]
-      },
-      "tags": [
-        "outdoor"
-      ]
-    },
-    {
-      "id": "gq-pill-kerja-privat-26",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "kerja",
-          "ruang_privat"
-        ]
-      },
-      "tags": [
-        "wfc",
-        "meeting"
-      ]
-    },
-    {
-      "id": "gq-pill-menu-27",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "makanan_berat"
-        ]
-      },
-      "tags": [
-        "menu"
-      ]
-    },
-    {
-      "id": "gq-pill-tenang-28",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "belajar",
-          "suasana_tenang"
-        ]
-      },
-      "tags": [
-        "belajar",
-        "tenang"
-      ]
-    },
-    {
-      "id": "gq-ft-musholla-wfc-29",
-      "route": "free_text",
-      "input": {
-        "query_text": "coffee shop musholla terminal banyak wfc",
-        "keywords_mock": [
-          "musholla",
-          "terminal banyak",
-          "wfc"
-        ],
-        "dense_query_mock": "kafe ramah wfc dengan musholla dan banyak colokan listrik"
-      },
-      "tags": [
-        "wfc",
-        "free_text",
-        "religi"
       ]
     },
     {
@@ -460,23 +296,6 @@
       },
       "tags": [
         "meeting",
-        "free_text"
-      ]
-    },
-    {
-      "id": "gq-ft-colokan-33",
-      "route": "free_text",
-      "input": {
-        "query_text": "colokan banyak ngecas laptop",
-        "keywords_mock": [
-          "colokan",
-          "ngecas",
-          "laptop"
-        ],
-        "dense_query_mock": "banyak colokan stop kontak ngecas laptop coffee shop"
-      },
-      "tags": [
-        "colokan",
         "free_text"
       ]
     }

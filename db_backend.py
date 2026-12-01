@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Optional
+import threading
+import time
+from typing import Any, List, Optional, Tuple
 
 from dotenv import load_dotenv
 
@@ -125,6 +127,82 @@ class AdaptingCursor:
         return getattr(self._cur, name)
 
 
+# --------------------------------------------------------------------------
+# Pool koneksi kecil (per proses)
+# --------------------------------------------------------------------------
+# Membuka koneksi baru ke Supabase pooler memakan ~0,3 dtk (TLS + auth). Satu request
+# rekomendasi dulu membuka puluhan koneksi; sekarang `close()` mengembalikan koneksi ke
+# pool dan `get_connection()` memakainya lagi. Pool dikosongkan di proses anak (fork)
+# karena koneksi tidak boleh dibagi antarproses.
+#   COFIND_DB_POOL_SIZE  jumlah koneksi idle maksimum (default 4; 0 = matikan pool)
+
+_POOL_IDLE_MAX_SECONDS = 240.0   # lebih lama dari ini → buang (server bisa sudah menutupnya)
+_POOL_PING_AFTER_SECONDS = 20.0  # idle lebih lama dari ini → cek hidup (SELECT 1) sebelum dipakai
+
+_pool: List[Tuple[Any, float]] = []
+_pool_lock = threading.Lock()
+_pool_pid = os.getpid()
+
+
+def _pool_size() -> int:
+    try:
+        return max(0, min(32, int(os.getenv("COFIND_DB_POOL_SIZE", "4") or "4")))
+    except ValueError:
+        return 4
+
+
+def _discard(raw: Any) -> None:
+    try:
+        raw.close()
+    except Exception:
+        pass
+
+
+def _pool_take() -> Optional[Any]:
+    global _pool_pid
+    if _pool_size() <= 0:
+        return None
+    pid = os.getpid()
+    while True:
+        with _pool_lock:
+            if _pool_pid != pid:
+                _pool.clear()  # koneksi milik proses induk: jangan dipakai / ditutup di sini
+                _pool_pid = pid
+            if not _pool:
+                return None
+            raw, idle_since = _pool.pop()
+        age = time.monotonic() - idle_since
+        if getattr(raw, "closed", 1) or age > _POOL_IDLE_MAX_SECONDS:
+            _discard(raw)
+            continue
+        if age > _POOL_PING_AFTER_SECONDS:
+            try:
+                cur = raw.cursor()
+                cur.execute("SELECT 1")
+                cur.close()
+                raw.rollback()
+            except Exception:
+                _discard(raw)
+                continue
+        return raw
+
+
+def _pool_give(raw: Any) -> None:
+    if _pool_size() <= 0 or getattr(raw, "closed", 1):
+        _discard(raw)
+        return
+    try:
+        raw.rollback()  # sama seperti close(): transaksi yang belum di-commit dibuang
+    except Exception:
+        _discard(raw)
+        return
+    with _pool_lock:
+        if _pool_pid == os.getpid() and len(_pool) < _pool_size():
+            _pool.append((raw, time.monotonic()))
+            return
+    _discard(raw)
+
+
 class AdaptingConnection:
     def __init__(self, raw: Any):
         self._raw = raw
@@ -151,7 +229,9 @@ class AdaptingConnection:
         return self._raw.rollback()
 
     def close(self):
-        return self._raw.close()
+        raw, self._raw = self._raw, None
+        if raw is not None:
+            _pool_give(raw)
 
     @property
     def row_factory(self):
@@ -198,6 +278,10 @@ def get_connection() -> AdaptingConnection:
     # Transient DNS / network blips (umum pada Supabase pooler saat Wi‑Fi/VPN belum stabil).
     attempts = _connect_max_attempts()
     last_err: Optional[BaseException] = None
+    pooled = _pool_take()
+    if pooled is not None:
+        return AdaptingConnection(pooled)
+
     for attempt in range(attempts):
         try:
             raw = psycopg2.connect(DATABASE_URL, connect_timeout=15)

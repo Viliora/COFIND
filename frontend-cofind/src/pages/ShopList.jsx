@@ -5,6 +5,13 @@ import HeroSwiper from '../components/HeroSwiper';
 import CoffeeShopMap from '../components/CoffeeShopMap';
 import RecommendationModal from '../components/RecommendationModal';
 import RecommendationProgressOverlay from '../components/RecommendationProgressOverlay';
+import LocationConsentBanner from '../components/LocationConsentBanner';
+import {
+  LOCATION_CONSENT_DECLINED,
+  LOCATION_CONSENT_GRANTED,
+  readLocationConsent,
+  writeLocationConsent,
+} from '../utils/locationConsent';
 import PreferencePillPicker from '../components/PreferencePillPicker';
 import { streamRecommendations } from '../services/recommendationStream';
 import {
@@ -136,6 +143,9 @@ export default function ShopList() {
   const [locationError, setLocationError] = useState(null);
   const [showLocationChoiceModal, setShowLocationChoiceModal] = useState(false);
   const [locationChoiceSubmitting, setLocationChoiceSubmitting] = useState(false);
+  /** Persetujuan lokasi dari notifikasi sticky: 'granted' | 'declined' | null (belum dijawab). */
+  const [locationConsent, setLocationConsent] = useState(readLocationConsent);
+  const [consentError, setConsentError] = useState('');
   // Title halaman
   useEffect(() => {
     document.title = 'Beranda - Cofind';
@@ -446,6 +456,36 @@ export default function ShopList() {
     getCurrentLocationAsync().catch(() => {});
   };
 
+  const updateLocationConsent = (value) => {
+    writeLocationConsent(value);
+    setLocationConsent(value);
+  };
+
+  // Pengguna yang sudah menyetujui: ambil lokasi diam-diam saat beranda dibuka
+  // (tanpa notifikasi). Jika izin browser dicabut, kembali ke mode "tanya per permintaan".
+  useEffect(() => {
+    if (locationConsent !== LOCATION_CONSENT_GRANTED) return;
+    getCurrentLocationAsync().catch(() => {
+      updateLocationConsent(LOCATION_CONSENT_DECLINED);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleConsentAccept = async () => {
+    setConsentError('');
+    try {
+      await getCurrentLocationAsync();
+      updateLocationConsent(LOCATION_CONSENT_GRANTED);
+    } catch (err) {
+      setConsentError(err?.message || 'Tidak dapat mengambil lokasi.');
+    }
+  };
+
+  const handleConsentDecline = () => {
+    setConsentError('');
+    updateLocationConsent(LOCATION_CONSENT_DECLINED);
+  };
+
   const MAX_SEARCH_KEYWORD_CHARS = 100;
   const sanitizeFreeTextQuery = (value) =>
     String(value || '')
@@ -670,9 +710,30 @@ export default function ShopList() {
     || selectedAttributes.length > 0
     || searchKeyword.trim().length > 0;
 
-  const handleConfirmPills = () => {
+  const handleConfirmPills = async () => {
     if (!isPillPreferenceAvailable || !hasRecommendableInput) return;
     setLocationError(null);
+
+    // Sudah menyetujui lokasi di notifikasi sticky: langsung minta rekomendasi, tanpa konfirmasi lagi.
+    if (locationConsent === LOCATION_CONSENT_GRANTED) {
+      setLocationChoiceSubmitting(true);
+      try {
+        if (!userLocation) await getCurrentLocationAsync();
+      } catch {
+        // Lokasi gagal diambil (mis. izin dicabut): tanyakan lagi lewat dialog pilihan.
+        setLocationChoiceSubmitting(false);
+        setShowLocationChoiceModal(true);
+        return;
+      }
+      try {
+        await requestPillRecommendations(selectedPills, selectedAttributes, searchKeyword);
+      } finally {
+        setLocationChoiceSubmitting(false);
+      }
+      return;
+    }
+
+    // Belum menjawab / menolak: tanyakan per permintaan.
     setShowLocationChoiceModal(true);
   };
 
@@ -684,6 +745,7 @@ export default function ShopList() {
       if (!userLocation) {
         await getCurrentLocationAsync();
       }
+      updateLocationConsent(LOCATION_CONSENT_GRANTED);
       setShowLocationChoiceModal(false);
       await requestPillRecommendations(selectedPills, selectedAttributes, searchKeyword);
     } catch (err) {
@@ -1120,7 +1182,7 @@ export default function ShopList() {
           </LazyFadeIn>
         )}
 
-        {/* Peta Leaflet + lokasi — di atas All Coffee Shops */}
+        {/* Peta Google Maps + lokasi — di atas All Coffee Shops */}
         {!error && !isLoading && coffeeShops.length > 0 && (
           <LazyFadeIn className="mb-8" defer placeholderClassName="min-h-[24rem]">
           <CoffeeShopMap
@@ -1372,6 +1434,14 @@ export default function ShopList() {
           </div>
         </div>
       )}
+
+      <LocationConsentBanner
+        visible={locationConsent === null && !isLoading}
+        loading={locationLoading}
+        error={consentError}
+        onAccept={handleConsentAccept}
+        onDecline={handleConsentDecline}
+      />
 
       <RecommendationProgressOverlay
         open={pillRecommendLoading}

@@ -45,7 +45,7 @@
       ],
       "dense_query": "coffee shop kursi nyaman sandaran bagus ruangan adem indoor cocok duduk lama",
       "attribute_pill_hints": ["ruangan_dingin", "suasana_tenang", "smoking_area"],
-      "activity_pill_hints": ["keluarga", "nongkrong_hangout", "meeting_sosialisasi"]
+      "activity_pill_hints": ["keluarga", "hangout", "meeting"]
     },
     {
       "id": "smoker_ac",
@@ -56,7 +56,7 @@
       "expansions": ["merokok", "indoor smoking", "ruang merokok ber ac"],
       "dense_query": "cafe ada smoking area ber ac indoor nyaman",
       "attribute_pill_hints": ["smoking_area", "ruangan_dingin"],
-      "activity_pill_hints": ["nongkrong_hangout"]
+      "activity_pill_hints": ["hangout"]
     }
   ],
   "hyperbole_quality": {

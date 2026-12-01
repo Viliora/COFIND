@@ -106,13 +106,9 @@ from semantic_match import (
     semantic_gate_enabled,
     semantic_score_cap,
 )
-from llm_clause_sentiment import (
-    candidate_pool as clause_sentiment_pool,
-    classify_quotes as classify_clause_quotes,
-    clause_sentiment_enabled,
-    flush_cache as flush_clause_sentiment_cache,
+from evidence_verifier import (
     quote_key as clause_quote_key,
-    sentiment_config as clause_sentiment_config,
+    verifier_config as evidence_verifier_config,
 )
 from db_backend import dict_from_row, get_connection
 from api import register_blueprints
@@ -216,13 +212,6 @@ try:
 except Exception as _expansion_warm_err:
     LOG_STARTUP.warning('Query expansion RAM warm gagal: %s', _expansion_warm_err)
 
-
-try:
-    from clause_aspect_sentiment_store import ensure_clause_aspect_sentiments_schema
-
-    ensure_clause_aspect_sentiments_schema()
-except Exception as _cas_schema_err:
-    LOG_STARTUP.warning('Schema clause_aspect_sentiments: %s', _cas_schema_err)
 
 try:
     _migrated_votes = migrate_review_ratings_to_votes()
@@ -574,10 +563,10 @@ from recommendation.helpers import (
     _parse_llm_json_with_repair,
     _plain_summary_from_llm_raw,
     _preference_keywords_for_evidence,
-    _reset_clause_verdicts,
+    _reset_evidence_verdicts,
     _seed_search_keywords,
     _semantic_reference_terms,
-    _set_clause_verdicts,
+    _set_evidence_verdicts,
     _summary_sentence_count,
     rerank_cache_enabled,
 )
@@ -646,7 +635,7 @@ def llm_status():
         'providers': providers,
         'pipeline': full_pipeline_config(),
         'semantic_gate': semantic_gate_config(),
-        'clause_sentiment': clause_sentiment_config(),
+        'evidence_verification': evidence_verifier_config(),
         'message': msg,
     })
 

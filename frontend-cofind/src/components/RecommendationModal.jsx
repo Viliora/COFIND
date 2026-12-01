@@ -1,10 +1,12 @@
 // src/components/RecommendationModal.jsx
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CONTEXT_PILL_OPTIONS, FACILITY_ATTRIBUTE_LABELS, FACILITY_ATTRIBUTE_OPTIONS } from '../constants/reviewPills';
+import { CONTEXT_PILL_OPTIONS, FACILITY_ATTRIBUTE_LABELS } from '../constants/reviewPills';
 import RecommendationMap from './RecommendationMap';
 import { distanceKmFromUser, formatDistanceKm, parseShopLatLng } from '../utils/geo';
 import SummaryWithEvidenceLinks from './SummaryWithEvidenceLinks';
+import { resolveSummaryEvidenceSpans } from '../utils/summaryEvidenceSpans';
+import { googleMapsDirectionsUrl } from '../utils/mapDirections';
 import { API_BASE } from '../config/apiBase';
 import { authService } from '../services/authService';
 import {
@@ -49,10 +51,6 @@ function getShopDisplayName(rec, shop) {
     return String(rec?.name || shop?.name || 'Coffee shop').trim();
 }
 
-const FACILITY_ICON_BY_VALUE = Object.fromEntries(
-    FACILITY_ATTRIBUTE_OPTIONS.map((option) => [option.value, option.icon]),
-);
-
 function getMatchedFacilityBadges(rec, confirmedPills = []) {
     const ev = rec?.supporting_evidence || {};
     const gate = ev.metadata_gate || {};
@@ -84,7 +82,6 @@ function getMatchedFacilityBadges(rec, confirmedPills = []) {
             return {
                 pill: key,
                 label: labels[index] || FACILITY_ATTRIBUTE_LABELS[key] || key,
-                icon: FACILITY_ICON_BY_VALUE[key] || '',
             };
         })
         .filter(Boolean);
@@ -98,18 +95,7 @@ function getModalSummaryText(rec) {
 }
 
 function getRecommendationRankLabel(displayIndex) {
-    if (displayIndex === 0) {
-        return {
-            text: 'Rekomendasi Utama',
-            className:
-                'border-cofind-secondary/50 bg-cofind-secondary/10 text-cofind-secondary dark:text-cofind-secondary',
-        };
-    }
-    return {
-        text: 'Alternatif',
-        className:
-            'border-gray-300 bg-white text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300',
-    };
+    return { text: displayIndex === 0 ? 'Rekomendasi Utama' : 'Alternatif' };
 }
 
 function formatTotalDurationLabel(totalSec) {
@@ -133,16 +119,61 @@ function ThumbIcon({ up, className = '' }) {
     );
 }
 
-function sessionFeedbackChoiceClass(isActive, tone) {
-    const base =
-        'inline-flex min-h-11 min-w-[9.5rem] flex-1 items-center justify-center gap-2 rounded-control border px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[10.5rem] dark:focus-visible:ring-offset-gray-900';
+const iconProps = {
+    viewBox: '0 0 20 20',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.75,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+};
+
+function CloseIcon({ className = '' }) {
+    return (
+        <svg className={className} {...iconProps}>
+            <path d="M5 5l10 10M15 5L5 15" />
+        </svg>
+    );
+}
+
+function PinIcon({ className = '' }) {
+    return (
+        <svg className={className} {...iconProps}>
+            <path d="M10 17.5s5.5-4.6 5.5-9a5.5 5.5 0 10-11 0c0 4.4 5.5 9 5.5 9z" />
+            <circle cx="10" cy="8.5" r="2" />
+        </svg>
+    );
+}
+
+function CheckIcon({ className = '' }) {
+    return (
+        <svg className={className} {...iconProps}>
+            <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+        </svg>
+    );
+}
+
+function RouteIcon({ className = '' }) {
+    return (
+        <svg className={className} {...iconProps}>
+            <path d="M5 15L15 5M8 5h7v7" />
+        </svg>
+    );
+}
+
+const FOCUS_RING =
+    'focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-cofind-surface';
+
+function feedbackChoiceClass(isActive, tone) {
+    const base = `inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control border px-3.5 text-sm font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none ${FOCUS_RING}`;
     if (isActive && tone === 'helpful') {
-        return `${base} border-cofind-secondary bg-cofind-secondary/15 text-cofind-secondary shadow-cofind-sm`;
+        return `${base} border-cofind-secondary bg-cofind-secondary text-cofind-on-secondary`;
     }
     if (isActive && tone === 'not_helpful') {
-        return `${base} border-cofind-primary/50 bg-cofind-primary/10 text-cofind-primary`;
+        return `${base} border-cofind-primary bg-cofind-primary text-cofind-on-primary`;
     }
-    return `${base} border-transparent bg-cofind-surface text-cofind-ink hover:bg-cofind-paper`;
+    return `${base} border-cofind-rule bg-cofind-surface text-cofind-ink hover:bg-cofind-paper`;
 }
 
 function RecommendationSessionFeedback({
@@ -156,34 +187,36 @@ function RecommendationSessionFeedback({
 
     return (
         <div
-            className="w-full min-w-0 rounded-panel border border-cofind-rule bg-cofind-paper px-4 py-3 sm:max-w-md"
+            className="min-w-0 flex-1"
             role="region"
             aria-labelledby="recommendation-feedback-title"
         >
-            <p
-                id="recommendation-feedback-title"
-                className="font-display text-sm font-semibold text-cofind-ink"
-            >
-                Apakah rekomendasi ini membantu?
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-cofind-muted">
-                Satu jawaban untuk seluruh daftar rekomendasi pada sesi ini.
-            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <div className="min-w-0">
+                    <p
+                        id="recommendation-feedback-title"
+                        className="text-sm font-semibold text-cofind-ink"
+                    >
+                        Apakah rekomendasi ini membantu?
+                    </p>
+                    <p className="mt-0.5 hidden text-xs leading-relaxed text-cofind-muted sm:block">
+                        Satu jawaban untuk seluruh daftar rekomendasi pada sesi ini.
+                    </p>
+                </div>
 
-            <div
-                className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-stretch"
-                role="group"
-                aria-label="Umpan balik rekomendasi"
-            >
-                <div className="flex w-full gap-1 rounded-panel border border-cofind-rule bg-cofind-surface p-1 sm:inline-flex sm:w-auto">
+                <div
+                    className="flex items-center gap-2"
+                    role="group"
+                    aria-label="Umpan balik rekomendasi"
+                >
                     <button
                         type="button"
                         disabled={busy}
                         aria-pressed={sessionVote === 'helpful'}
                         onClick={() => onVote('helpful')}
-                        className={sessionFeedbackChoiceClass(sessionVote === 'helpful', 'helpful')}
+                        className={feedbackChoiceClass(sessionVote === 'helpful', 'helpful')}
                     >
-                        <ThumbIcon up className="h-5 w-5 shrink-0" />
+                        <ThumbIcon up className="h-4 w-4 shrink-0" />
                         <span>Membantu</span>
                     </button>
                     <button
@@ -191,34 +224,45 @@ function RecommendationSessionFeedback({
                         disabled={busy}
                         aria-pressed={sessionVote === 'not_helpful'}
                         onClick={() => onVote('not_helpful')}
-                        className={sessionFeedbackChoiceClass(sessionVote === 'not_helpful', 'not_helpful')}
+                        className={feedbackChoiceClass(sessionVote === 'not_helpful', 'not_helpful')}
                     >
-                        <ThumbIcon up={false} className="h-5 w-5 shrink-0" />
+                        <ThumbIcon up={false} className="h-4 w-4 shrink-0" />
                         <span>Tidak membantu</span>
                     </button>
                 </div>
+            </div>
 
-                <div className="flex min-h-11 items-center sm:pl-1">
-                    {feedbackLoading ? (
-                        <span className="text-xs text-cofind-muted">Memuat pilihan Anda…</span>
-                    ) : null}
-                    {feedbackSaving ? (
-                        <span className="text-xs text-cofind-muted">Menyimpan…</span>
-                    ) : null}
-                    {sessionVote && !feedbackSaving && !feedbackLoading ? (
-                        <span className="text-xs font-medium text-cofind-secondary">Terima kasih.</span>
-                    ) : null}
-                </div>
+            <div className="mt-1 min-h-4 text-xs" aria-live="polite">
+                {feedbackLoading ? <span className="text-cofind-muted">Memuat pilihan Anda…</span> : null}
+                {feedbackSaving ? <span className="text-cofind-muted">Menyimpan…</span> : null}
+                {sessionVote && !feedbackSaving && !feedbackLoading ? (
+                    <span className="font-medium text-cofind-secondary">Terima kasih.</span>
+                ) : null}
             </div>
 
             {feedbackError ? (
-                <p className="mt-2 text-xs text-red-700 dark:text-red-400" role="alert">
+                <p className="mt-1 text-xs text-red-700 dark:text-red-400" role="alert">
                     {feedbackError}
                 </p>
             ) : null}
         </div>
     );
 }
+
+function secondaryActionClass() {
+    return `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-cofind-rule bg-cofind-surface px-4 text-sm font-medium text-cofind-ink transition-colors duration-200 hover:bg-cofind-paper ${FOCUS_RING}`;
+}
+
+function primaryActionClass() {
+    return `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-transparent bg-cofind-primary px-4 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover ${FOCUS_RING}`;
+}
+
+function itemKey(rec, shop, displayIndex) {
+    return shop?.place_id || rec?.place_id || `${rec?.name}-${displayIndex}`;
+}
+
+const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
 
 const RecommendationModal = ({
     isOpen,
@@ -234,19 +278,48 @@ const RecommendationModal = ({
     feedbackPreferences = [],
     canSubmitFeedback = false,
 }) => {
+    const dialogRef = useRef(null);
+    const itemRefs = useRef({});
+    const [activeKey, setActiveKey] = useState(null);
+
+    // Kunci scroll latar, Escape menutup, fokus masuk ke dialog dan kembali ke pemicu saat ditutup.
     useEffect(() => {
         if (!isOpen) return undefined;
         const originalOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+        const previouslyFocused = document.activeElement;
+        const focusFrame = window.requestAnimationFrame(() => dialogRef.current?.focus());
 
         const handleKeyDown = (e) => {
-            if (e.key === 'Escape') onClose?.();
+            if (e.key === 'Escape') {
+                onClose?.();
+                return;
+            }
+            if (e.key !== 'Tab' || !dialogRef.current) return;
+            const focusable = Array.from(dialogRef.current.querySelectorAll(FOCUSABLE_SELECTOR));
+            if (!focusable.length) {
+                e.preventDefault();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         };
         window.addEventListener('keydown', handleKeyDown);
 
         return () => {
+            window.cancelAnimationFrame(focusFrame);
             document.body.style.overflow = originalOverflow;
             window.removeEventListener('keydown', handleKeyDown);
+            if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+                previouslyFocused.focus();
+            }
         };
     }, [isOpen, onClose]);
 
@@ -259,6 +332,7 @@ const RecommendationModal = ({
         if (!isOpen) {
             setSessionVote(null);
             setFeedbackError('');
+            setActiveKey(null);
             return undefined;
         }
         if (!canSubmitFeedback || !feedbackPreferences.length || !recommendations.length) {
@@ -312,6 +386,16 @@ const RecommendationModal = ({
         }
     };
 
+    // Klik marker di peta → sorot item daftar dan gulir ke sana.
+    const handleMapSelect = useCallback((key) => {
+        setActiveKey(key);
+        const node = itemRefs.current[key];
+        if (node?.scrollIntoView) {
+            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            node.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+        }
+    }, []);
+
     if (!isOpen) return null;
 
     const items = recommendations
@@ -343,50 +427,56 @@ const RecommendationModal = ({
         _mapRank: displayIndex,
     }));
     const mapMarkerCount = mapShops.filter((s) => parseShopLatLng(s)).length;
+    const mapAreaKey = items.length ? itemKey(items[0].rec, items[0].shop, 0) : null;
+    const resolvedActiveKey = activeKey ?? mapAreaKey;
 
     const confirmedContextLine = formatPreferenceContextLine(
         confirmedPills,
         confirmedAttributes,
         confirmedSearchKeyword,
     );
+    const showFeedback = canSubmitFeedback && items.length > 0;
+    const hasEvidenceLinks = items.some(
+        ({ rec }) => resolveSummaryEvidenceSpans(rec, getModalSummaryText(rec)).length > 0,
+    );
 
     return (
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="recommendation-modal-title"
+            className="fixed inset-0 z-[100] flex items-stretch justify-center sm:items-center sm:p-6"
+            role="presentation"
         >
             <div
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                className="absolute inset-0 bg-cofind-ink/50"
                 onClick={onClose}
                 aria-hidden="true"
             />
 
-            <div className="relative z-10 w-full max-w-5xl max-h-[90vh] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-                <div className="flex items-start justify-between gap-3 px-5 sm:px-6 py-4 border-b border-cofind-rule bg-cofind-paper">
+            <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="recommendation-modal-title"
+                tabIndex={-1}
+                className="cofind-dialog-in relative z-10 flex h-full w-full flex-col overflow-hidden bg-cofind-surface text-cofind-ink shadow-cofind-lg focus:outline-none sm:h-auto sm:max-h-[min(92vh,52rem)] sm:max-w-3xl sm:rounded-panel sm:border sm:border-cofind-rule lg:h-[min(88vh,50rem)] lg:max-w-6xl"
+            >
+                <header className="flex items-start justify-between gap-4 border-b border-cofind-rule px-4 py-3 sm:px-6 sm:py-4">
                     <div className="min-w-0">
                         <h2
                             id="recommendation-modal-title"
-                            className="mt-1 text-lg sm:text-xl font-bold text-gray-900 dark:text-white"
+                            className="font-display text-xl font-bold leading-snug text-cofind-ink sm:text-2xl"
                         >
                             Rekomendasi Coffee Shop Untuk Anda
                         </h2>
-                        {responseNotice ? (
-                            <p className="mt-2 text-xs sm:text-sm text-amber-900 dark:text-amber-100 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-lg px-3 py-2">
-                                {responseNotice}
-                            </p>
-                        ) : null}
                         {confirmedContextLine ? (
-                            <p className="mt-1 text-xs sm:text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                            <p className="mt-1 line-clamp-2 text-sm text-cofind-muted">
                                 Konteks:{' '}
-                                <span className="font-medium text-gray-800 dark:text-gray-100">
+                                <span className="font-medium text-cofind-ink">
                                     {confirmedContextLine}
                                 </span>
                             </p>
                         ) : null}
                         {totalDurationSeconds != null ? (
-                            <p className="mt-1.5 text-xs text-cofind-muted tabular-nums">
+                            <p className="mt-0.5 text-xs tabular-nums text-cofind-muted">
                                 Selesai dalam{' '}
                                 <span className="font-semibold">
                                     {formatTotalDurationLabel(totalDurationSeconds)}
@@ -399,131 +489,211 @@ const RecommendationModal = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="flex-shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-gray-600 hover:bg-white hover:text-gray-900 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 shadow-sm transition-colors"
+                        className={`-mr-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-cofind-muted transition-colors duration-200 hover:bg-cofind-paper hover:text-cofind-ink ${FOCUS_RING}`}
                         aria-label="Tutup rekomendasi"
                     >
-                        <svg
-                            className="w-5 h-5"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                            aria-hidden="true"
-                        >
-                            <path
-                                fillRule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                clipRule="evenodd"
-                            />
-                        </svg>
+                        <CloseIcon className="h-5 w-5" />
                     </button>
-                </div>
+                </header>
 
-                <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 bg-gray-50/60 dark:bg-gray-900">
-                    {!items.length ? (
-                        <div className="py-10 text-gray-600 dark:text-gray-400 text-sm text-center">
-                            Belum ada rekomendasi untuk ditampilkan. Tutup modal dan coba konteks lain di beranda.
-                        </div>
-                    ) : (
-                        <div className="space-y-4">
-                            {mapShops.length > 0 && (
-                                <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900/80">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        {userLocation ? (
-                                            <span className="text-[11px] text-blue-600 dark:text-blue-400">
-                                                Titik biru: lokasi Anda
-                                            </span>
-                                        ) : (
-                                            <span className="text-[11px] text-amber-700 dark:text-amber-400">
-                                                Aktifkan lokasi di beranda untuk melihat jarak
-                                            </span>
-                                        )}
-                                    </div>
-                                    {mapMarkerCount === 0 ? (
-                                        <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">
-                                            Koordinat toko belum tersedia di katalog; marker tidak dapat
-                                            ditampilkan.
-                                        </p>
-                                    ) : null}
+                {responseNotice ? (
+                    <p
+                        role="status"
+                        className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm leading-relaxed text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100 sm:px-6"
+                    >
+                        {responseNotice}
+                    </p>
+                ) : null}
+
+                {!items.length ? (
+                    <div className="flex flex-1 items-center justify-center px-6 py-12 text-center text-sm text-cofind-muted">
+                        Belum ada rekomendasi untuk ditampilkan. Tutup modal dan coba konteks lain di beranda.
+                    </div>
+                ) : (
+                    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+                        {mapShops.length > 0 && (
+                            <section
+                                aria-label="Peta lokasi rekomendasi"
+                                className="flex shrink-0 flex-col border-b border-cofind-rule lg:order-2 lg:w-[56%] lg:border-b-0 lg:border-l"
+                            >
+                                <div className="h-36 sm:h-52 lg:h-auto lg:min-h-0 lg:flex-1">
                                     <RecommendationMap
                                         userLocation={userLocation}
                                         shops={mapShops}
+                                        activeKey={resolvedActiveKey}
+                                        onSelect={handleMapSelect}
                                     />
                                 </div>
-                            )}
+                                <p className="flex items-center gap-2 border-t border-cofind-rule px-4 py-2 text-xs text-cofind-muted sm:px-6">
+                                    {userLocation ? (
+                                        <>
+                                            <span
+                                                aria-hidden="true"
+                                                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white bg-blue-600 shadow-cofind-sm"
+                                            />
+                                            Titik biru: lokasi Anda
+                                        </>
+                                    ) : (
+                                        'Aktifkan lokasi di beranda untuk melihat jarak'
+                                    )}
+                                    {mapMarkerCount === 0 ? (
+                                        <span className="text-amber-800 dark:text-amber-300">
+                                            · Koordinat toko belum tersedia di katalog; marker tidak dapat
+                                            ditampilkan.
+                                        </span>
+                                    ) : null}
+                                </p>
+                            </section>
+                        )}
 
-                            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900/80">
-                                <ul className="space-y-4">
-                                    {items.map(({ rec, shop, displayIndex }) => {
-                                        const shopName = getShopDisplayName(rec, shop);
-                                        const placeId = shop?.place_id || rec?.place_id;
-                                        const summaryText = getModalSummaryText(rec);
-                                        const facilityBadges = getMatchedFacilityBadges(rec, confirmedPills);
-                                        const distanceKm = distanceKmFromUser(
-                                            userLocation,
-                                            shop || rec,
-                                        );
-                                        const distanceLabel = formatDistanceKm(distanceKm);
-                                        const rankLabel = getRecommendationRankLabel(displayIndex);
-                                        return (
-                                            <li
-                                                key={rec.place_id || `${rec.name}-${displayIndex}`}
-                                                className="rounded-xl border border-gray-100 bg-gray-50/70 px-3 py-3 dark:border-gray-700 dark:bg-gray-900/50"
-                                            >
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                {placeId ? (
-                                                    <Link
-                                                        to={`/shop/${placeId}`}
-                                                        onClick={() => onClose?.()}
-                                                        className="inline-block text-sm font-semibold text-cofind-secondary hover:text-cofind-primary-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary focus-visible:ring-offset-2 rounded dark:text-cofind-secondary dark:hover:text-cofind-paper dark:focus-visible:ring-offset-gray-900"
-                                                    >
-                                                        {shopName}
-                                                    </Link>
-                                                ) : (
-                                                    <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                                                        {shopName}
-                                                    </p>
-                                                )}
-                                                <span
-                                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${rankLabel.className}`}
+                        <div className="cofind-scroll min-h-0 flex-1 overflow-y-auto lg:w-[44%] lg:flex-none">
+                            {hasEvidenceLinks ? (
+                                <p className="border-b border-cofind-rule px-4 py-2.5 text-xs text-cofind-muted sm:px-6">
+                                    Teks bergaris putus-putus adalah kutipan ulasan; ketuk untuk membacanya.
+                                </p>
+                            ) : null}
+                            <ol className="divide-y divide-cofind-rule">
+                                {items.map(({ rec, shop, displayIndex }) => {
+                                    const key = itemKey(rec, shop, displayIndex);
+                                    const shopName = getShopDisplayName(rec, shop);
+                                    const placeId = shop?.place_id || rec?.place_id;
+                                    const summaryText = getModalSummaryText(rec);
+                                    const summarySpans = resolveSummaryEvidenceSpans(rec, summaryText);
+                                    const facilityBadges = getMatchedFacilityBadges(rec, confirmedPills);
+                                    const distanceKm = distanceKmFromUser(userLocation, shop || rec);
+                                    const distanceLabel = formatDistanceKm(distanceKm);
+                                    const rankLabel = getRecommendationRankLabel(displayIndex);
+                                    const isActive = key === resolvedActiveKey;
+                                    const isLead = displayIndex === 0;
+                                    const routeUrl = googleMapsDirectionsUrl(
+                                        userLocation,
+                                        parseShopLatLng(shop || rec),
+                                    );
+                                    return (
+                                        <li
+                                            key={key}
+                                            ref={(node) => {
+                                                if (node) itemRefs.current[key] = node;
+                                                else delete itemRefs.current[key];
+                                            }}
+                                            onMouseEnter={() => setActiveKey(key)}
+                                            onFocus={() => setActiveKey(key)}
+                                            className={`px-4 py-5 transition-colors duration-200 sm:px-6 ${
+                                                isActive ? 'bg-cofind-paper' : ''
+                                            }`}
+                                        >
+                                            <div className="flex items-start gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveKey(key)}
+                                                    aria-pressed={isActive}
+                                                    aria-label={`Tampilkan ${shopName} di peta`}
+                                                    className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums transition-colors duration-200 ${FOCUS_RING} ${
+                                                        isActive
+                                                            ? 'bg-cofind-secondary text-cofind-on-secondary'
+                                                            : 'bg-cofind-primary text-cofind-on-primary'
+                                                    }`}
                                                 >
-                                                    {rankLabel.text}
-                                                </span>
-                                                {distanceLabel ? (
-                                                    <span
-                                                        title="Jarak garis lurus dari lokasi Anda"
-                                                        className="inline-flex items-center gap-1 rounded-full border border-cofind-rule bg-cofind-paper px-2 py-0.5 text-[11px] font-medium text-cofind-ink"
+                                                    {displayIndex + 1}
+                                                </button>
+
+                                                <div className="min-w-0 flex-1">
+                                                    <h3
+                                                        className={`font-display font-bold leading-snug text-cofind-ink ${
+                                                            isLead ? 'text-xl' : 'text-lg'
+                                                        }`}
                                                     >
-                                                        📍 ± {distanceLabel}
-                                                    </span>
-                                                ) : null}
-                                                {facilityBadges.map((badge) => (
-                                                    <span
-                                                        key={`${placeId || shopName}-${badge.pill}`}
-                                                        title="Sesuai fasilitas tambahan yang Anda pilih (profil, database, atau ulasan)"
-                                                        className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-100"
-                                                    >
-                                                        {badge.icon ? <span aria-hidden>{badge.icon}</span> : null}
-                                                        {badge.label}
-                                                    </span>
-                                                ))}
-                                                </div>
-                                                {summaryText ? (
+                                                        {placeId ? (
+                                                            <Link
+                                                                to={`/shop/${placeId}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                title="Buka detail toko di tab baru"
+                                                                className={`rounded-sm underline decoration-cofind-rule decoration-2 underline-offset-4 transition-colors duration-200 hover:decoration-cofind-secondary ${FOCUS_RING}`}
+                                                            >
+                                                                {shopName}
+                                                            </Link>
+                                                        ) : (
+                                                            shopName
+                                                        )}
+                                                    </h3>
+
+                                                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-cofind-muted">
+                                                        <span
+                                                            className={
+                                                                isLead
+                                                                    ? 'font-semibold text-cofind-secondary'
+                                                                    : 'font-medium'
+                                                            }
+                                                        >
+                                                            {rankLabel.text}
+                                                        </span>
+                                                        {distanceLabel ? (
+                                                            <span
+                                                                title="Jarak garis lurus dari lokasi Anda"
+                                                                className="inline-flex items-center gap-1 tabular-nums"
+                                                            >
+                                                                <PinIcon className="h-4 w-4" />± {distanceLabel}
+                                                            </span>
+                                                        ) : null}
+                                                    </p>
+
+                                                    {facilityBadges.length ? (
+                                                        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Fasilitas yang sesuai">
+                                                            {facilityBadges.map((badge) => (
+                                                                <li
+                                                                    key={`${placeId || shopName}-${badge.pill}`}
+                                                                    title="Sesuai fasilitas tambahan yang Anda pilih (profil, database, atau ulasan)"
+                                                                    className="inline-flex items-center gap-1 rounded-control border border-cofind-secondary/30 bg-cofind-secondary/10 px-2 py-1 text-xs font-medium text-cofind-secondary"
+                                                                >
+                                                                    <CheckIcon className="h-3.5 w-3.5" />
+                                                                    {badge.label}
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    ) : null}
+
                                                     <SummaryWithEvidenceLinks
-                                                        className="mt-2 text-sm leading-relaxed text-gray-700 dark:text-gray-200"
+                                                        className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-cofind-ink"
                                                         text={summaryText}
+                                                        spans={summarySpans}
                                                         rec={rec}
                                                     />
-                                                ) : null}
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </div>
-                        </div>
-                    )}
-                </div>
 
-                <div className="flex flex-col gap-4 border-t border-cofind-rule bg-cofind-surface px-5 py-4 dark:border-gray-700 dark:bg-gray-900 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-                    {canSubmitFeedback && items.length > 0 ? (
+                                                    <div className="mt-4 flex flex-wrap gap-2">
+                                                        {placeId ? (
+                                                            <Link
+                                                                to={`/shop/${placeId}`}
+                                                                onClick={() => onClose?.()}
+                                                                className={isLead ? primaryActionClass() : secondaryActionClass()}
+                                                            >
+                                                                Lihat detail toko
+                                                            </Link>
+                                                        ) : null}
+                                                        {routeUrl ? (
+                                                            <a
+                                                                href={routeUrl}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className={secondaryActionClass()}
+                                                            >
+                                                                Rute
+                                                                <RouteIcon className="h-4 w-4" />
+                                                            </a>
+                                                        ) : null}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        </div>
+                    </div>
+                )}
+
+                <footer className="flex flex-col gap-3 border-t border-cofind-rule bg-cofind-paper px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
+                    {showFeedback ? (
                         <RecommendationSessionFeedback
                             sessionVote={sessionVote}
                             feedbackLoading={feedbackLoading}
@@ -532,16 +702,14 @@ const RecommendationModal = ({
                             onVote={handleSessionVote}
                         />
                     ) : null}
-                    <div className="flex w-full shrink-0 justify-stretch sm:w-auto sm:justify-end">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="min-h-11 w-full rounded-control bg-cofind-primary px-5 py-2.5 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover sm:w-auto"
-                        >
-                            Tutup
-                        </button>
-                    </div>
-                </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className={`${primaryActionClass()} w-full sm:ml-auto sm:w-auto ${showFeedback ? 'hidden sm:inline-flex' : ''}`}
+                    >
+                        Tutup
+                    </button>
+                </footer>
             </div>
         </div>
     );

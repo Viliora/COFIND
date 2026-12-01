@@ -93,8 +93,8 @@ def full_pipeline_config() -> Dict[str, object]:
         dense_use_ann_enabled,
         retrieval_top_k,
     )
-    from llm_clause_sentiment import clause_sentiment_enabled, sentiment_config
     from llm_recommender import pipeline_config as llm_core_config
+    from query_intent_classifier import intent_min_candidates, query_intent_routing_enabled
     from review_embedding_store import (
         PGVECTOR_DIM,
         embedding_store_mode,
@@ -110,16 +110,19 @@ def full_pipeline_config() -> Dict[str, object]:
         return raw in ('1', 'true', 'yes', 'on')
 
     core = dict(llm_core_config())
-    clause = dict(sentiment_config())
+    from evidence_verifier import verifier_config
+
+    evidence = dict(verifier_config())
     semantic = dict(semantic_gate_config())
     return {
         **core,
         'retrieval_top_k': retrieval_top_k(),
-        'clause_sentiment': clause,
+        'query_intent_routing': query_intent_routing_enabled(),
+        'intent_min_candidates': intent_min_candidates(),
+        'evidence_verification': evidence,
         'semantic_gate': semantic,
         'dev_llm_strict': _flag('COFIND_DEV_LLM_STRICT', False),
         'modal_quote_llm': _flag('COFIND_MODAL_QUOTE_LLM', False),
-        'clause_sentiment_dedup': _flag('COFIND_CLAUSE_SENTIMENT_DEDUP', True),
         'embedding_store': embedding_store_mode(),
         'pgvector_active': use_pgvector_store(),
         'embedding_model': embedding_model_name(),
@@ -134,28 +137,23 @@ def full_pipeline_config() -> Dict[str, object]:
 def build_degradation_snapshot(
     *,
     llm_available: bool,
-    clause_sentiment_telemetry: Optional[Dict[str, object]] = None,
+    evidence_verification_telemetry: Optional[Dict[str, object]] = None,
     rerank_backend: str = 'hybrid',
     rerank_telemetry: Optional[Dict[str, object]] = None,
     delivered_count: int = 0,
     summary_fallback_count: int = 0,
 ) -> Dict[str, object]:
-    clause = dict(clause_sentiment_telemetry or {})
-    skipped = clause.get('skipped')
-    from llm_clause_sentiment import clause_sentiment_enabled as clause_flag_enabled
+    evidence = dict(evidence_verification_telemetry or {})
+    skipped = evidence.get('skipped')
+    from evidence_verifier import evidence_verifier_enabled
 
-    if not clause_flag_enabled():
-        clause_mode = 'disabled'
+    if not evidence_verifier_enabled():
+        evidence_mode = 'disabled'
     elif skipped:
-        clause_mode = f'skipped:{skipped}'
-    elif (
-        int(clause.get('from_absa') or 0) > 0
-        or int(clause.get('llm_calls') or 0) > 0
-        or int(clause.get('from_cache') or 0) > 0
-    ):
-        clause_mode = 'absa'
+        evidence_mode = f'skipped:{skipped}'
     else:
-        clause_mode = 'heuristic_only'
+        # cross_encoder | lexical
+        evidence_mode = str(evidence.get('relevance_source') or 'lexical')
 
     rerank_tel = dict(rerank_telemetry or {})
     rerank_backend = str(rerank_backend or 'hybrid').strip().lower()
@@ -170,7 +168,7 @@ def build_degradation_snapshot(
         'llm_available': bool(llm_available),
         'ranking': ranking,
         'rerank_error': rerank_tel.get('error'),
-        'clause_sentiment': clause_mode,
+        'evidence_verification': evidence_mode,
         'summary': 'llm' if summary_fallback_count <= 0 and llm_available else 'mixed_or_fallback',
         'delivered_count': int(delivered_count or 0),
     }
@@ -246,7 +244,9 @@ def record_pipeline_run(
     try:
         from auth_utils import get_db_connection
 
-        clause_mode = str((snapshot or {}).get('clause_sentiment') or '')
+        # Kolom clause_sentiment_* dipertahankan (tanpa migrasi) dan kini berisi
+        # data Evidence Verifier, pengganti clause aspect sentiment.
+        clause_mode = str((snapshot or {}).get('evidence_verification') or '')
         conn = get_db_connection()
         cursor = conn.cursor()
         cursor.execute(
@@ -266,7 +266,7 @@ def record_pipeline_run(
                 status or 'success',
                 int(delivered_count or 0),
                 float(stage_ms.get('total_ms') or 0),
-                float(stage_ms.get('clause_sentiment_ms') or 0),
+                float(stage_ms.get('evidence_verification_ms') or 0),
                 str(stage_ms.get('rerank_backend') or ''),
                 clause_mode,
                 int(retrieval_telemetry.get('metadata_prior_applied') or 0),
@@ -323,7 +323,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                        AVG(total_ms) AS avg_total_ms,
                        MAX(total_ms) AS max_total_ms,
                        AVG(clause_sentiment_ms) AS avg_clause_sentiment_ms,
-                       AVG(CASE WHEN clause_sentiment_mode = 'applied' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
+                       AVG(CASE WHEN clause_sentiment_mode = 'cross_encoder' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
                        AVG(CASE WHEN rerank_backend = 'llm' THEN 1.0 ELSE 0.0 END) AS rerank_llm_rate,
                        AVG(llm_total_tokens) AS avg_llm_tokens,
                        MAX(llm_total_tokens) AS max_llm_tokens,
@@ -341,7 +341,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                        AVG(total_ms) AS avg_total_ms,
                        MAX(total_ms) AS max_total_ms,
                        AVG(clause_sentiment_ms) AS avg_clause_sentiment_ms,
-                       AVG(CASE WHEN clause_sentiment_mode = 'applied' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
+                       AVG(CASE WHEN clause_sentiment_mode = 'cross_encoder' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
                        AVG(CASE WHEN rerank_backend = 'llm' THEN 1.0 ELSE 0.0 END) AS rerank_llm_rate,
                        AVG(llm_total_tokens) AS avg_llm_tokens,
                        MAX(llm_total_tokens) AS max_llm_tokens,

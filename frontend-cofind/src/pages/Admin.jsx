@@ -6,18 +6,15 @@ import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminTopbar from '../components/admin/AdminTopbar';
 import AdminStatCard from '../components/admin/AdminStatCard';
 import AdminTable from '../components/admin/AdminTable';
+import FacilityEditor from '../components/admin/FacilityEditor';
 import AdminModal from '../components/admin/AdminModal';
 import CoordinatePickerMap from '../components/admin/CoordinatePickerMap';
 import AdminDashboardCharts from '../components/admin/AdminDashboardCharts';
 import {
-  BUSINESS_STATUS_OPTIONS,
   DEFAULT_SHOP_FORM,
   OPENING_TIME_OPTIONS,
-  PRICE_LEVEL_OPTIONS,
   WEEKDAYS,
-  formatBusinessStatusLabel,
   formatOpeningHoursDisplay,
-  formatPriceLevelLabel,
   shopFormFromRecord,
   shopPayloadFromForm,
 } from '../utils/adminCoffeeShop';
@@ -46,14 +43,6 @@ function formatDate(value) {
   });
 }
 
-function formatJson(value) {
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return '';
-  }
-}
-
 function SectionHeader({ title, description, actions }) {
   return (
     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -66,65 +55,92 @@ function SectionHeader({ title, description, actions }) {
   );
 }
 
-function Toolbar({ search, onSearchChange, filters }) {
+function FieldLabel({ children, required = false, optional = false, hint, className = 'mb-1' }) {
   return (
-    <div className="flex flex-col gap-3 rounded-panel border border-cofind-rule bg-cofind-surface p-4 shadow-cofind-sm lg:flex-row lg:items-center lg:justify-between">
-      <input
-        type="text"
-        value={search}
-        onChange={(event) => onSearchChange(event.target.value)}
-        placeholder="Cari data..."
-        className="w-full cursor-text rounded-control border border-cofind-rule bg-cofind-paper px-4 py-2.5 text-sm text-cofind-ink shadow-cofind-sm transition-colors duration-200 hover:border-cofind-secondary hover:bg-cofind-surface focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25 lg:max-w-md"
-      />
-      {filters ? <div className="flex flex-wrap items-center gap-2">{filters}</div> : null}
-    </div>
+    <label className={`block text-sm font-medium text-stone-700 ${className}`}>
+      {children}
+      {required ? (
+        <span className="ml-1 text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+      ) : null}
+      {required ? <span className="sr-only"> (wajib diisi)</span> : null}
+      {optional ? <span className="ml-1.5 text-xs font-normal text-cofind-muted">(opsional)</span> : null}
+      {hint ? <span className="ml-1.5 text-xs font-normal text-cofind-muted">{hint}</span> : null}
+    </label>
   );
 }
 
-function DashboardRecentActivity({ items, formatDate, onOpenReports, onOpenReviews }) {
-  const list = items || [];
+const BTN_BASE =
+  'inline-flex min-h-[36px] cursor-pointer items-center justify-center whitespace-nowrap rounded-control px-3 text-xs font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50';
+const BTN_PRIMARY = `${BTN_BASE} bg-cofind-primary text-cofind-on-primary hover:bg-cofind-primary-hover`;
+const BTN_OUTLINE = `${BTN_BASE} border border-cofind-rule bg-cofind-surface text-cofind-ink hover:border-cofind-primary hover:bg-cofind-paper`;
+const BTN_DANGER = `${BTN_BASE} border border-red-200 bg-cofind-surface text-red-700 hover:border-red-600 hover:bg-red-50 dark:border-red-800/60 dark:text-red-400 dark:hover:bg-red-900/20`;
+
+const CHIP_TONES = {
+  neutral: 'border-cofind-rule bg-cofind-paper text-cofind-muted',
+  accent: 'border-cofind-primary bg-cofind-paper text-cofind-primary',
+  positive:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/20 dark:text-emerald-300',
+  warning:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-300',
+};
+
+function StatusChip({ tone = 'neutral', children }) {
   return (
-    <div className="rounded-panel border border-cofind-rule bg-cofind-surface p-5 shadow-cofind-sm">
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h4 className="text-base font-semibold text-cofind-ink">Aktivitas terbaru</h4>
-          <p className="mt-0.5 text-xs text-cofind-muted">Review baru dan laporan yang butuh perhatian.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <span
+      className={`inline-flex items-center rounded-control border px-2 py-0.5 text-xs font-medium ${CHIP_TONES[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Toolbar({ search, onSearchChange, filters, placeholder = 'Cari data...', summary }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-panel border border-cofind-rule bg-cofind-surface p-3 shadow-cofind-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="relative w-full lg:max-w-md">
+        <svg
+          viewBox="0 0 20 20"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-cofind-muted"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="9" r="5.5" />
+          <path d="M13.5 13.5L17 17" />
+        </svg>
+        <input
+          type="search"
+          aria-label={placeholder}
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder={placeholder}
+          className="min-h-[44px] w-full cursor-text rounded-control border border-cofind-rule bg-cofind-paper py-2.5 pl-10 pr-10 text-sm text-cofind-ink transition-colors duration-200 hover:border-cofind-secondary focus:border-cofind-secondary focus:bg-cofind-surface focus:outline-none focus:ring-2 focus:ring-cofind-secondary [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {search ? (
           <button
             type="button"
-            onClick={onOpenReviews}
-            className="cursor-pointer rounded-control border border-cofind-rule bg-cofind-paper px-3 py-1.5 text-xs font-medium text-cofind-ink hover:border-cofind-secondary"
+            aria-label="Hapus pencarian"
+            onClick={() => onSearchChange('')}
+            className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-control text-cofind-muted transition-colors duration-200 hover:bg-cofind-rule hover:text-cofind-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary"
           >
-            Buka Reviews
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
           </button>
-          <button
-            type="button"
-            onClick={onOpenReports}
-            className="cursor-pointer rounded-control border border-cofind-rule bg-cofind-paper px-3 py-1.5 text-xs font-medium text-cofind-ink hover:border-cofind-secondary"
-          >
-            Buka Reports
-          </button>
-        </div>
+        ) : null}
       </div>
-      {list.length === 0 ? (
-        <p className="text-sm text-cofind-muted">Belum ada aktivitas terbaru.</p>
-      ) : (
-        <div className="space-y-2">
-          {list.map((item, index) => (
-            <div
-              key={`${item.type}-${index}`}
-              className="flex items-start justify-between gap-3 rounded-panel border border-cofind-rule/80 bg-cofind-paper/50 px-4 py-3"
-            >
-              <div>
-                <p className="text-sm font-medium text-cofind-ink">{item.title}</p>
-                <p className="mt-0.5 text-sm text-cofind-muted">{item.description}</p>
-              </div>
-              <span className="shrink-0 text-xs text-cofind-muted">{formatDate(item.created_at)}</span>
-            </div>
-          ))}
+      {filters || summary ? (
+        <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+          {summary ? (
+            <p className="text-sm tabular-nums text-cofind-muted" aria-live="polite">
+              {summary}
+            </p>
+          ) : null}
+          {filters}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -175,7 +191,6 @@ export default function Admin() {
   const [usersPagination, setUsersPagination] = useState(null);
   const [usersSearch, setUsersSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('');
-  const [userStatusFilter, setUserStatusFilter] = useState('');
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState('');
 
@@ -214,7 +229,7 @@ export default function Admin() {
 
   const [facilityEditorOpen, setFacilityEditorOpen] = useState(false);
   const [facilityEditorShop, setFacilityEditorShop] = useState(null);
-  const [facilityJsonText, setFacilityJsonText] = useState('');
+  const [facilityEntry, setFacilityEntry] = useState(null);
   const [facilityEditorLoading, setFacilityEditorLoading] = useState(false);
   const [facilityEditorSubmitting, setFacilityEditorSubmitting] = useState(false);
 
@@ -316,7 +331,7 @@ export default function Admin() {
     window.clearTimeout(window.__cofindAdminToast);
     window.__cofindAdminToast = window.setTimeout(() => {
       setFeedback(null);
-    }, 3500);
+    }, type === 'error' ? 8000 : 4000);
   }, []);
 
   const handleLogout = useCallback(async () => {
@@ -341,11 +356,11 @@ export default function Admin() {
     }
   }, []);
 
-  const loadUsers = useCallback(async (page = 1, search = '', role = '', status = '') => {
+  const loadUsers = useCallback(async (page = 1, search = '', role = '') => {
     setUsersLoading(true);
     setUsersError('');
     try {
-      const result = await adminService.getUsers({ page, per_page: 8, search, role, status });
+      const result = await adminService.getUsers({ page, per_page: 8, search, role });
       setUsers(result.items || []);
       setUsersPagination(result.pagination || null);
     } catch (error) {
@@ -355,9 +370,11 @@ export default function Admin() {
     }
   }, []);
 
-  const loadShops = useCallback(async (page = 1, search = '', missingProsConsOnly = false) => {
-    setShopsLoading(true);
-    setShopsError('');
+  const loadShops = useCallback(async (page = 1, search = '', missingProsConsOnly = false, { silent = false } = {}) => {
+    if (!silent) {
+      setShopsLoading(true);
+      setShopsError('');
+    }
     try {
       const params = { page, per_page: 8, search };
       if (missingProsConsOnly) {
@@ -367,9 +384,9 @@ export default function Admin() {
       setShops(result.items || []);
       setShopsPagination(result.pagination || null);
     } catch (error) {
-      setShopsError(error.message);
+      if (!silent) setShopsError(error.message);
     } finally {
-      setShopsLoading(false);
+      if (!silent) setShopsLoading(false);
     }
   }, []);
 
@@ -420,8 +437,8 @@ export default function Admin() {
 
   useEffect(() => {
     if (!isAdmin || activeSection !== 'users') return;
-    loadUsers(1, usersSearch, userRoleFilter, userStatusFilter);
-  }, [isAdmin, activeSection, usersSearch, userRoleFilter, userStatusFilter, loadUsers]);
+    loadUsers(1, usersSearch, userRoleFilter);
+  }, [isAdmin, activeSection, usersSearch, userRoleFilter, loadUsers]);
 
   useEffect(() => {
     if (!isAdmin || activeSection !== 'facilities') return;
@@ -511,20 +528,22 @@ export default function Admin() {
       closeUserModal();
       await Promise.all([loadUsers(usersPagination?.page || 1), loadDashboard()]);
     } catch (error) {
-      showFeedback('error', error.message);
+      showFeedback('error', error?.message || 'Terjadi kesalahan. Silakan coba lagi.');
     } finally {
       setUserSubmitting(false);
     }
   };
 
   const handleDeleteUser = async (userId, username) => {
-    if (!window.confirm(`Hapus user "${username}"? Semua data terkait (review, favorit, sesi) akan ikut dihapus.`)) return;
+    if (!window.confirm(`Hapus user "${username}"?
+
+Semua data terkait (review, favorit, sesi) akan ikut dihapus. Tindakan ini tidak dapat dibatalkan.`)) return;
     try {
       await adminService.deleteUser(userId);
       showFeedback('success', `User "${username}" berhasil dihapus.`);
       await Promise.all([loadUsers(usersPagination?.page || 1), loadDashboard()]);
     } catch (error) {
-      showFeedback('error', error.message);
+      showFeedback('error', error?.message || 'Terjadi kesalahan. Silakan coba lagi.');
     }
   };
 
@@ -548,13 +567,13 @@ export default function Admin() {
   const openFacilityEditor = async (shop) => {
     setFacilityEditorOpen(true);
     setFacilityEditorShop(shop);
-    setFacilityJsonText('');
+    setFacilityEntry(null);
     setFacilityEditorLoading(true);
     try {
       const result = await adminService.getFacilityEntry(shop.place_id);
-      setFacilityJsonText(formatJson(result.item || {}));
+      setFacilityEntry(result.item || {});
     } catch (error) {
-      showFeedback('error', error.message);
+      showFeedback('error', error?.message || 'Terjadi kesalahan. Silakan coba lagi.');
       setFacilityEditorOpen(false);
     } finally {
       setFacilityEditorLoading(false);
@@ -564,7 +583,7 @@ export default function Admin() {
   const closeFacilityEditor = () => {
     setFacilityEditorOpen(false);
     setFacilityEditorShop(null);
-    setFacilityJsonText('');
+    setFacilityEntry(null);
   };
 
   const handleShopSubmit = async (event) => {
@@ -583,29 +602,33 @@ export default function Admin() {
       closeShopModal();
       await Promise.all([loadShops(shopsPagination?.page || 1), loadDashboard()]);
     } catch (error) {
-      showFeedback('error', error.message);
+      showFeedback('error', error?.message || 'Terjadi kesalahan. Silakan coba lagi.');
     } finally {
       setShopSubmitting(false);
     }
   };
 
   const handleDeleteShop = async (placeId, name) => {
-    if (!window.confirm(`Hapus coffee shop "${name}"? Data review terkait juga akan dihapus.`)) return;
+    if (!window.confirm(`Hapus coffee shop "${name}"?
+
+Data review dan fasilitas terkait juga akan dihapus. Tindakan ini tidak dapat dibatalkan.`)) return;
     try {
       await adminService.deleteShop(placeId);
       showFeedback('success', 'Coffee shop berhasil dihapus.');
       await Promise.all([loadShops(shopsPagination?.page || 1), loadDashboard()]);
     } catch (error) {
-      showFeedback('error', error.message);
+      showFeedback('error', error?.message || 'Terjadi kesalahan. Silakan coba lagi.');
     }
   };
 
-  const handleDeleteReview = async (reviewId) => {
+  const handleDeleteReview = async (reviewId, context = '') => {
     if (!reviewId) {
       showFeedback('error', 'Review terkait sudah tidak ada.');
       return;
     }
-    if (!window.confirm('Hapus review ini? Laporan terkait review ini juga akan dihapus.')) return;
+    if (!window.confirm(`Hapus review${context ? ` ${context}` : ''}?
+
+Laporan terkait review ini juga akan dihapus. Tindakan ini tidak dapat dibatalkan.`)) return;
     try {
       await adminService.deleteReview(reviewId);
       showFeedback('success', 'Review berhasil dihapus.');
@@ -615,7 +638,7 @@ export default function Admin() {
         loadDashboard(),
       ]);
     } catch (error) {
-      showFeedback('error', error.message);
+      showFeedback('error', error?.message || 'Terjadi kesalahan. Silakan coba lagi.');
     }
   };
 
@@ -633,26 +656,30 @@ export default function Admin() {
         shopsPagination?.page || 1,
         shopsSearch,
         shopsProsConsMissingOnly,
+        { silent: true },
       );
     } catch (error) {
-      showFeedback('error', error.message);
+      showFeedback('error', error?.message || 'Terjadi kesalahan. Silakan coba lagi.');
     } finally {
       setProsConsRefreshingId(null);
     }
   };
 
-  const handleSaveFacilityEditor = async (event) => {
-    event.preventDefault();
+  const handleSaveFacilityEditor = async (entry) => {
     if (!facilityEditorShop?.place_id) return;
     setFacilityEditorSubmitting(true);
     try {
-      const parsed = JSON.parse(facilityJsonText);
-      await adminService.updateFacilityEntry(facilityEditorShop.place_id, { item: parsed });
-      showFeedback('success', 'Facilities JSON berhasil diperbarui.');
+      await adminService.updateFacilityEntry(facilityEditorShop.place_id, { item: entry });
+      showFeedback('success', 'Fasilitas berhasil diperbarui.');
       closeFacilityEditor();
-      await loadShops(shopsPagination?.page || 1);
+      await loadShops(
+        shopsPagination?.page || 1,
+        shopsSearch,
+        shopsProsConsMissingOnly,
+        { silent: true },
+      );
     } catch (error) {
-      showFeedback('error', error.message || 'JSON tidak valid.');
+      showFeedback('error', error.message || 'Gagal menyimpan fasilitas.');
     } finally {
       setFacilityEditorSubmitting(false);
     }
@@ -702,7 +729,7 @@ export default function Admin() {
       closeReportModal();
       await Promise.all([loadReviewReports(reviewReportsPagination?.page || 1), loadDashboard()]);
     } catch (error) {
-      showFeedback('error', error.message);
+      showFeedback('error', error?.message || 'Terjadi kesalahan. Silakan coba lagi.');
     } finally {
       setReportSubmitting(false);
     }
@@ -712,65 +739,47 @@ export default function Admin() {
     {
       key: 'identity',
       label: 'User',
-      render: (row) => (
-        <div>
-          <p className="font-semibold text-stone-800">{row.full_name || row.username}</p>
-          <p className="text-xs text-stone-500">@{row.username} • {row.email}</p>
-        </div>
-      ),
+      render: (row) => {
+        const displayName = row.full_name || row.username || '?';
+        return (
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cofind-primary text-sm font-semibold text-cofind-on-primary"
+            >
+              {displayName.trim().charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-cofind-ink">{displayName}</p>
+              <p className="truncate text-xs text-cofind-muted">
+                @{row.username} · {row.email}
+              </p>
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: 'role',
       label: 'Role',
       render: (row) => (
-        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-          row.is_admin
-            ? 'bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60'
-            : 'bg-slate-100 dark:bg-slate-700/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/70'
-        }`}>
+        <StatusChip tone={row.is_admin ? 'accent' : 'neutral'}>
           {row.is_admin ? 'Admin' : 'User'}
-        </span>
-      ),
-    },
-    {
-      key: 'stats',
-      label: 'Aktivitas',
-      render: (row) => (
-        <div className="text-xs text-stone-600 space-y-1">
-          <p>{row.review_count} review</p>
-          <p>{row.favorite_count} favorit</p>
-          <p>{row.want_to_visit_count} rencana kunjungan</p>
-        </div>
-      ),
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      render: (row) => (
-        <div className="text-xs">
-          <p className={row.is_active ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
-            {row.is_active ? 'Aktif' : 'Nonaktif'}
-          </p>
-          <p className="text-stone-500 mt-1">{formatDate(row.created_at)}</p>
-        </div>
+        </StatusChip>
       ),
     },
     {
       key: 'actions',
       label: 'Aksi',
       render: (row) => (
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => openUserModal(row)}
-            className="cursor-pointer rounded-control bg-cofind-primary px-3 py-2 text-xs font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
-          >
+        <div className="flex gap-1.5">
+          <button type="button" onClick={() => openUserModal(row)} className={BTN_PRIMARY}>
             Edit
           </button>
           <button
             type="button"
             onClick={() => handleDeleteUser(row.id, row.username)}
-            className="cursor-pointer rounded-control bg-red-600 px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-red-700"
+            className={BTN_DANGER}
           >
             Hapus
           </button>
@@ -782,99 +791,87 @@ export default function Admin() {
   const shopColumns = [
     {
       key: 'name',
-      label: 'Coffee Shop',
-      render: (row) => (
-        <div>
-          <p className="font-semibold text-stone-800">{row.name}</p>
-          <p className="text-xs text-stone-500">{row.place_id}</p>
-        </div>
-      ),
-    },
-    {
-      key: 'address',
-      label: 'Alamat & Lokasi',
-      render: (row) => (
-        <div className="space-y-1">
-          <p>{row.address}</p>
-          <p className="text-xs text-stone-500">
-            Lat: {row.latitude ?? '-'} • Lng: {row.longitude ?? '-'}
-          </p>
-        </div>
-      ),
+      label: 'Nama & Alamat',
+      render: (row) => {
+        const hasCoords = row.latitude != null && row.longitude != null;
+        return (
+          <div className="max-w-sm space-y-1">
+            <p className="font-semibold text-cofind-ink">{row.name}</p>
+            <p className="line-clamp-2 text-sm text-cofind-muted">{row.address}</p>
+            <p className="text-xs tabular-nums text-cofind-muted">
+              {hasCoords ? (
+                `${row.latitude}, ${row.longitude}`
+              ) : (
+                <span className="text-amber-700 dark:text-amber-400">Koordinat belum diisi</span>
+              )}
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: 'facilities',
-      label: 'Fasilitas',
+      label: 'Data Fasilitas',
       render: (row) => (
-        <div className="space-y-1">
-          <p className="text-xs text-stone-500">
-            {row.has_facilities ? `${row.facility_count} indikator fasilitas` : 'Belum ada data fasilitas di database'}
-          </p>
-          <p className="text-xs line-clamp-3">{row.facilities_text || '-'}</p>
+        <div className="max-w-[16rem] space-y-1.5">
+          {row.has_facilities ? (
+            <StatusChip tone="positive">{row.facility_count} fasilitas</StatusChip>
+          ) : (
+            <StatusChip tone="warning">Belum ada data</StatusChip>
+          )}
+          {row.facilities_text ? (
+            <p className="line-clamp-2 text-xs text-cofind-muted">{row.facilities_text}</p>
+          ) : null}
         </div>
       ),
     },
     {
       key: 'google_meta',
-      label: 'Google / kontak',
+      label: 'Telepon & Sinkron Google',
       render: (row) => (
-        <div className="text-xs space-y-1 text-stone-600">
-          <p>{formatBusinessStatusLabel(row.business_status)}</p>
-          <p className="text-stone-500">{formatPriceLevelLabel(row.price_level)}</p>
-          {row.phone ? <p>{row.phone}</p> : null}
-          {row.has_google_snapshot ? (
-            <p className="text-emerald-700 dark:text-emerald-400">
-              Snapshot Google
-              {row.google_places_fetched_at ? ` · ${formatDate(row.google_places_fetched_at)}` : ''}
-            </p>
-          ) : (
-            <p className="text-stone-400">Belum ada snapshot Google</p>
-          )}
+        <div className="space-y-1.5 text-xs">
+          <p className="tabular-nums text-cofind-ink">{row.phone || '—'}</p>
+          {row.has_google_snapshot && row.google_places_fetched_at ? (
+            <p className="text-cofind-muted">{formatDate(row.google_places_fetched_at)}</p>
+          ) : null}
         </div>
       ),
     },
     {
       key: 'rating',
-      label: 'Rating',
+      label: 'Rating Google',
       render: (row) => (
-        <div className="text-xs">
-          <p>{row.rating || 0} / 5</p>
-          <p className="text-stone-500">{row.total_reviews || 0} ulasan Google</p>
+        <div className="whitespace-nowrap">
+          <p className="tabular-nums text-cofind-ink">
+            <span className="font-semibold">{row.rating || 0}</span>
+            <span className="text-cofind-muted"> / 5</span>
+          </p>
+          <p className="text-xs tabular-nums text-cofind-muted">{row.total_reviews || 0} ulasan Google</p>
         </div>
       ),
     },
     {
       key: 'pros_cons',
-      label: 'Pros & Cons',
+      label: 'Kelebihan & Kekurangan',
       render: (row) => (
-        <div className="text-xs space-y-1">
+        <div className="space-y-2">
           {row.pros_cons_has_data ? (
-            <>
-              <p>
-                {row.pros_cons_pro_count || 0} pro / {row.pros_cons_con_count || 0} con
+            <div className="space-y-1">
+              <StatusChip tone="positive">
+                {row.pros_cons_pro_count || 0} pro · {row.pros_cons_con_count || 0} con
+              </StatusChip>
+              <p className="text-xs text-cofind-muted">
+                {row.pros_cons_last_generated_at ? formatDate(row.pros_cons_last_generated_at) : '—'}
               </p>
-              <p className="text-stone-500">
-                {row.pros_cons_last_generated_at
-                  ? formatDate(row.pros_cons_last_generated_at)
-                  : '—'}
-              </p>
-            </>
+            </div>
           ) : (
-            <p className="text-stone-500">Belum ada</p>
+            <StatusChip tone="warning">Belum ada</StatusChip>
           )}
-        </div>
-      ),
-    },
-    {
-      key: 'actions',
-      label: 'Aksi',
-      render: (row) => (
-        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={prosConsRefreshingId === row.place_id}
             onClick={() => handleRefreshShopProsCons(row)}
-            className="cursor-pointer rounded-control bg-cofind-secondary px-3 py-2 text-xs font-medium text-cofind-on-secondary transition-colors duration-200 hover:bg-cofind-secondary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className={BTN_OUTLINE}
           >
             {prosConsRefreshingId === row.place_id
               ? 'Memproses…'
@@ -882,24 +879,24 @@ export default function Admin() {
                 ? 'Refresh'
                 : 'Generate'}
           </button>
-          <button
-            type="button"
-            onClick={() => openFacilityEditor(row)}
-            className="cursor-pointer rounded-control bg-emerald-700 px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-emerald-800"
-          >
-            Edit JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => openShopEditModal(row)}
-            className="cursor-pointer rounded-control bg-cofind-primary px-3 py-2 text-xs font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
-          >
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'Kelola',
+      render: (row) => (
+        <div className="flex flex-col items-stretch gap-1.5 sm:w-28">
+          <button type="button" onClick={() => openShopEditModal(row)} className={BTN_PRIMARY}>
             Edit
+          </button>
+          <button type="button" onClick={() => openFacilityEditor(row)} className={BTN_OUTLINE}>
+            Edit fasilitas
           </button>
           <button
             type="button"
             onClick={() => handleDeleteShop(row.place_id, row.name)}
-            className="cursor-pointer rounded-control bg-red-600 px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-red-700"
+            className={BTN_DANGER}
           >
             Hapus
           </button>
@@ -934,7 +931,7 @@ export default function Admin() {
       render: (row) => (
         <button
           type="button"
-          onClick={() => handleDeleteReview(row.id)}
+          onClick={() => handleDeleteReview(row.id, `dari ${row.username || 'Anonim'} di "${row.shop_name || row.place_id}"`)}
           className="cursor-pointer rounded-control bg-red-600 px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-red-700"
         >
           Hapus
@@ -999,7 +996,7 @@ export default function Admin() {
           <button
             type="button"
             disabled={!row.review_id}
-            onClick={() => handleDeleteReview(row.review_id)}
+            onClick={() => handleDeleteReview(row.review_id, `di "${row.shop_name || row.place_id || 'coffee shop'}"`)}
             className="inline-flex h-8 min-w-[5.75rem] cursor-pointer items-center justify-center rounded-control bg-red-600 px-3 text-xs font-medium text-white transition-colors duration-200 hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Hapus
@@ -1044,12 +1041,23 @@ export default function Admin() {
         />
 
         {feedback ? (
-          <div className={`rounded-2xl px-4 py-3 text-sm font-medium ${
-            feedback.type === 'success'
-              ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-              : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-          }`}>
-            {feedback.message}
+          <div
+            role={feedback.type === 'error' ? 'alert' : 'status'}
+            className={`sticky top-2 z-40 flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-cofind-sm ${
+              feedback.type === 'success'
+                ? 'border-green-200 bg-green-100 text-green-700 dark:border-green-800/60 dark:bg-green-900/30 dark:text-green-400'
+                : 'border-red-200 bg-red-100 text-red-700 dark:border-red-800/60 dark:bg-red-900/30 dark:text-red-400'
+            }`}
+          >
+            <span>{feedback.type === 'success' ? '✓ ' : '✕ '}{feedback.message}</span>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              aria-label="Tutup pesan"
+              className="shrink-0 cursor-pointer text-base leading-none opacity-70 hover:opacity-100"
+            >
+              ×
+            </button>
           </div>
         ) : null}
 
@@ -1061,7 +1069,7 @@ export default function Admin() {
               <>
                 <SectionHeader
                   title="Dashboard"
-                  description="Ringkasan operasional: pengguna, konten, moderasi, dan aktivitas terbaru."
+                  description="Ringkasan operasional: pengguna, konten, moderasi, dan kualitas rekomendasi."
                   actions={
                     <button
                       type="button"
@@ -1131,18 +1139,6 @@ export default function Admin() {
                 ) : (
                   <AdminDashboardCharts charts={dashboard.charts} />
                 )}
-
-                <div
-                  id={adminSectionElementId('dashboard-aktivitas-terbaru')}
-                  className="scroll-mt-28"
-                >
-                  <DashboardRecentActivity
-                    items={dashboard.recent_activity}
-                    formatDate={formatDate}
-                    onOpenReports={() => setActiveSection('reports')}
-                    onOpenReviews={() => setActiveSection('reviews')}
-                  />
-                </div>
               </>
             ) : null}
 
@@ -1154,12 +1150,12 @@ export default function Admin() {
                 >
                   <SectionHeader
                     title="Users"
-                    description="Kelola akun, role admin, dan status aktif user."
+                    description="Kelola akun dan role admin."
                     actions={
                       <button
                         type="button"
                         onClick={openUserCreateModal}
-                        className="cursor-pointer rounded-panel bg-cofind-primary px-4 py-2 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
+                        className={`${BTN_PRIMARY} !min-h-[44px] !px-4 !text-sm`}
                       >
                         Tambah user
                       </button>
@@ -1173,27 +1169,19 @@ export default function Admin() {
                 <Toolbar
                   search={usersSearch}
                   onSearchChange={setUsersSearch}
+                  placeholder="Cari nama, username, atau email..."
+                  summary={usersPagination ? `${usersPagination.total} user` : undefined}
                   filters={
-                    <>
-                      <select
-                        value={userRoleFilter}
-                        onChange={(event) => setUserRoleFilter(event.target.value)}
-                        className="rounded-control border border-cofind-rule bg-cofind-paper px-3 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
-                      >
-                        <option value="">Semua role</option>
-                        <option value="admin">Admin</option>
-                        <option value="user">User</option>
-                      </select>
-                      <select
-                        value={userStatusFilter}
-                        onChange={(event) => setUserStatusFilter(event.target.value)}
-                        className="rounded-control border border-cofind-rule bg-cofind-paper px-3 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
-                      >
-                        <option value="">Semua status</option>
-                        <option value="active">Aktif</option>
-                        <option value="inactive">Nonaktif</option>
-                      </select>
-                    </>
+                    <select
+                      aria-label="Filter role"
+                      value={userRoleFilter}
+                      onChange={(event) => setUserRoleFilter(event.target.value)}
+                      className="min-h-[44px] cursor-pointer rounded-control border border-cofind-rule bg-cofind-paper px-3 text-sm text-cofind-ink transition-colors duration-200 hover:border-cofind-secondary focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary"
+                    >
+                      <option value="">Semua role</option>
+                      <option value="admin">Admin</option>
+                      <option value="user">User</option>
+                    </select>
                   }
                 />
                 <AdminTable
@@ -1202,7 +1190,7 @@ export default function Admin() {
                   loading={usersLoading}
                   error={usersError}
                   pagination={usersPagination}
-                  onPageChange={(p) => loadUsers(p, usersSearch, userRoleFilter, userStatusFilter)}
+                  onPageChange={(p) => loadUsers(p, usersSearch, userRoleFilter)}
                   emptyMessage="Belum ada user yang cocok dengan filter."
                 />
                 </div>
@@ -1217,12 +1205,12 @@ export default function Admin() {
                 >
                   <SectionHeader
                     title="Coffee Shop"
-                    description="Kelola coffee shop di Postgres: lokasi, metadata Google, kontak, fasilitas (JSONB), dan pros/cons."
+                    description="Kelola data coffee shop: lokasi, kontak, fasilitas, dan pros/cons."
                     actions={
                       <button
                         type="button"
                         onClick={openShopCreateModal}
-                        className="cursor-pointer rounded-panel bg-cofind-primary px-4 py-2 text-sm font-medium text-cofind-on-primary transition-colors duration-200 hover:bg-cofind-primary-hover"
+                        className={`${BTN_PRIMARY} !min-h-[44px] !px-4 !text-sm`}
                       >
                         Tambah coffee shop
                       </button>
@@ -1236,16 +1224,35 @@ export default function Admin() {
                 <Toolbar
                   search={shopsSearch}
                   onSearchChange={setShopsSearch}
+                  placeholder="Cari nama atau alamat coffee shop..."
+                  summary={shopsPagination ? `${shopsPagination.total} coffee shop` : undefined}
                   filters={(
-                    <label className="flex items-center gap-2 text-sm text-stone-600 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={shopsProsConsMissingOnly}
-                        onChange={(event) => setShopsProsConsMissingOnly(event.target.checked)}
-                        className="rounded border-cofind-rule text-cofind-primary focus:ring-cofind-secondary"
-                      />
+                    <button
+                      type="button"
+                      aria-pressed={shopsProsConsMissingOnly}
+                      onClick={() => setShopsProsConsMissingOnly((prev) => !prev)}
+                      className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-control border px-4 py-2 text-sm font-medium shadow-cofind-sm transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary focus-visible:ring-offset-2 ${
+                        shopsProsConsMissingOnly
+                          ? 'border-cofind-primary bg-cofind-primary text-cofind-on-primary hover:bg-cofind-primary-hover'
+                          : 'border-cofind-rule bg-cofind-surface text-cofind-ink hover:border-cofind-primary hover:bg-cofind-paper'
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
+                          shopsProsConsMissingOnly
+                            ? 'border-cofind-on-primary bg-cofind-primary'
+                            : 'border-cofind-muted bg-cofind-surface'
+                        }`}
+                      >
+                        {shopsProsConsMissingOnly ? (
+                          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3.5 8.5l3 3 6-7" />
+                          </svg>
+                        ) : null}
+                      </span>
                       Hanya belum punya pros/cons
-                    </label>
+                    </button>
                   )}
                 />
                 <AdminTable
@@ -1447,9 +1454,12 @@ export default function Admin() {
         maxWidth="max-w-5xl"
       >
         <form onSubmit={handleShopSubmit} className="space-y-5">
+          <p className="text-xs text-cofind-muted">
+            Kolom bertanda <span className="font-semibold text-red-600 dark:text-red-400">*</span> wajib diisi. Kolom lain bersifat opsional.
+          </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Place ID</label>
+              <FieldLabel hint={shopModalMode === 'create' ? '(otomatis)' : undefined}>Place ID</FieldLabel>
               {shopModalMode === 'create' ? (
                 <div className="w-full rounded-xl border border-dashed border-stone-300/70 bg-stone-100/80 px-4 py-2.5 text-sm text-stone-500">
                   Dibuat otomatis saat disimpan
@@ -1464,7 +1474,7 @@ export default function Admin() {
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Nama coffee shop</label>
+              <FieldLabel required>Nama coffee shop</FieldLabel>
               <input
                 type="text"
                 value={shopForm.name}
@@ -1476,7 +1486,7 @@ export default function Admin() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-stone-700 mb-1">Alamat</label>
+            <FieldLabel required>Alamat</FieldLabel>
             <textarea
               rows={3}
               value={shopForm.address}
@@ -1486,31 +1496,9 @@ export default function Admin() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Rating</label>
-              <input
-                type="number"
-                min="0"
-                max="5"
-                step="0.1"
-                value={shopForm.rating}
-                onChange={(event) => setShopForm((prev) => ({ ...prev, rating: event.target.value }))}
-                className="w-full rounded-control border border-cofind-rule bg-cofind-paper px-4 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Total review</label>
-              <input
-                type="number"
-                min="0"
-                value={shopForm.total_reviews}
-                onChange={(event) => setShopForm((prev) => ({ ...prev, total_reviews: event.target.value }))}
-                className="w-full rounded-control border border-cofind-rule bg-cofind-paper px-4 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Latitude</label>
+              <FieldLabel optional>Latitude</FieldLabel>
               <input
                 type="number"
                 step="0.000001"
@@ -1520,7 +1508,7 @@ export default function Admin() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Longitude</label>
+              <FieldLabel optional>Longitude</FieldLabel>
               <input
                 type="number"
                 step="0.000001"
@@ -1532,7 +1520,7 @@ export default function Admin() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-stone-700 mb-2">Pilih koordinat di peta</label>
+            <FieldLabel optional className="mb-2">Pilih koordinat di peta</FieldLabel>
             <CoordinatePickerMap
               latitude={shopForm.latitude === '' ? null : Number(shopForm.latitude)}
               longitude={shopForm.longitude === '' ? null : Number(shopForm.longitude)}
@@ -1545,7 +1533,7 @@ export default function Admin() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Telepon</label>
+              <FieldLabel optional>Telepon</FieldLabel>
               <input
                 type="text"
                 value={shopForm.phone}
@@ -1554,7 +1542,7 @@ export default function Admin() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Website</label>
+              <FieldLabel optional>Website</FieldLabel>
               <input
                 type="url"
                 value={shopForm.website}
@@ -1562,41 +1550,8 @@ export default function Admin() {
                 className="w-full rounded-control border border-cofind-rule bg-cofind-paper px-4 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
               />
             </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-stone-700 mb-1">Google Maps URL</label>
-              <input
-                type="url"
-                value={shopForm.google_maps_url}
-                onChange={(event) => setShopForm((prev) => ({ ...prev, google_maps_url: event.target.value }))}
-                className="w-full rounded-control border border-cofind-rule bg-cofind-paper px-4 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
-              />
-            </div>
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Level harga (Google)</label>
-              <select
-                value={shopForm.price_level}
-                onChange={(event) => setShopForm((prev) => ({ ...prev, price_level: event.target.value }))}
-                className="w-full rounded-control border border-cofind-rule bg-cofind-paper px-4 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
-              >
-                {PRICE_LEVEL_OPTIONS.map((opt) => (
-                  <option key={opt.value || 'empty'} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Status usaha</label>
-              <select
-                value={shopForm.business_status}
-                onChange={(event) => setShopForm((prev) => ({ ...prev, business_status: event.target.value }))}
-                className="w-full rounded-control border border-cofind-rule bg-cofind-paper px-4 py-2.5 text-sm text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
-              >
-                {BUSINESS_STATUS_OPTIONS.map((opt) => (
-                  <option key={opt.value || 'empty'} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Map embed URL</label>
+              <FieldLabel optional>Map embed URL</FieldLabel>
               <input
                 type="text"
                 value={shopForm.map_embed_url}
@@ -1605,7 +1560,7 @@ export default function Admin() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1">Jam operasional</label>
+              <FieldLabel optional>Jam operasional</FieldLabel>
               <div className="rounded-xl border border-stone-300/70 bg-stone-50 px-3 py-3 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -1705,35 +1660,19 @@ export default function Admin() {
 
       <AdminModal
         isOpen={facilityEditorOpen}
-        title={`Edit Facilities JSON${facilityEditorShop?.name ? ` - ${facilityEditorShop.name}` : ''}`}
+        title={`Edit Fasilitas${facilityEditorShop?.name ? ` - ${facilityEditorShop.name}` : ''}`}
         onClose={closeFacilityEditor}
-        maxWidth="max-w-5xl"
+        maxWidth="max-w-4xl"
       >
-        {facilityEditorLoading ? (
-          <div className="py-12 text-center text-sm text-stone-500">Memuat data facilities...</div>
+        {facilityEditorLoading || !facilityEntry ? (
+          <div className="py-12 text-center text-sm text-cofind-muted">Memuat data fasilitas...</div>
         ) : (
-          <form onSubmit={handleSaveFacilityEditor} className="space-y-4">
-            <div className="rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 p-4 text-sm text-amber-800 dark:text-amber-300">
-              Editor ini mengubah kolom <strong>facilities</strong> (JSONB) di tabel <strong>coffee_shops</strong>.
-              Snapshot Google (<strong>google_places_snapshot</strong>) hanya diperbarui lewat sync Google Places, bukan di sini.
-              Pastikan JSON tetap valid.
-            </div>
-            <textarea
-              value={facilityJsonText}
-              onChange={(event) => setFacilityJsonText(event.target.value)}
-              rows={24}
-              spellCheck={false}
-              className="w-full rounded-control border border-cofind-rule bg-cofind-paper px-4 py-3 font-mono text-xs text-cofind-ink focus:border-cofind-secondary focus:outline-none focus:ring-2 focus:ring-cofind-secondary/25"
-            />
-            <div className="flex justify-end gap-3">
-              <button type="button" onClick={closeFacilityEditor} className="cursor-pointer rounded-panel border border-cofind-rule px-4 py-2 text-sm text-cofind-ink transition-colors duration-200 hover:bg-cofind-paper">
-                Batal
-              </button>
-              <button type="submit" disabled={facilityEditorSubmitting} className="cursor-pointer rounded-panel bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-emerald-800 disabled:opacity-60">
-                {facilityEditorSubmitting ? 'Menyimpan...' : 'Simpan JSON'}
-              </button>
-            </div>
-          </form>
+          <FacilityEditor
+            initialEntry={facilityEntry}
+            submitting={facilityEditorSubmitting}
+            onSubmit={handleSaveFacilityEditor}
+            onCancel={closeFacilityEditor}
+          />
         )}
       </AdminModal>
 

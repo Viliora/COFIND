@@ -76,7 +76,7 @@ GLOBAL_CONTRADICTION_PHRASES: Dict[str, tuple] = {
     'buka_24_jam': (
         'tidak buka 24 jam', 'tutup cepat', 'jam tutup cepat',
     ),
-    'meeting_sosialisasi': (
+    'meeting': (
         'tidak cocok meeting', 'tidak nyaman rapat', 'ribut tidak bisa diskusi',
     ),
     'keluarga': (

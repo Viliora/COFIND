@@ -48,8 +48,8 @@ class DenseQueryTests(unittest.TestCase):
             "ruangan_dingin": {"sejuk"},                    # "Ruangan sejuk"
             "buka_24_jam": {"24"},       # "24 hours"
             "banyak_colokan_terminal": {"terminal"},    # "Banyak colokan / terminal"
-            "meeting_sosialisasi": {"pertemuan"},       # "Meeting/Pertemuan"
-            "instagrammable": {"feed"},                 # "Feeds Hunter"
+            "meeting": {"pertemuan"},       # "Meeting/Rapat"
+            "photogenic": {"feed"},                 # "Foto-foto"
         }
         for pill, words in expected.items():
             text = str(PILL_MAPPING[pill]["dense_query"]).lower().replace(",", " ")
@@ -75,7 +75,7 @@ class DenseQueryTests(unittest.TestCase):
 class SparseLabelSeparationTests(unittest.TestCase):
     def test_ui_label_and_pill_key_not_in_sparse_tokens(self):
         cases = {
-            "instagrammable": {"feeds", "hunter"},
+            "photogenic": {"feeds", "hunter"},
             "musholla": {"ada"},
             "makanan_berat": {"menu", "lengkap", "minuman"},
             "buka_24_jam": {"buka", "sampai", "malam"},
@@ -98,7 +98,7 @@ class SparseLabelSeparationTests(unittest.TestCase):
         self.assertTrue(text_matches_tokens("ada mushola yang bersih", _sparse("musholla")))
 
     def test_activity_matcher_ignores_persona_label(self):
-        matcher = compile_activity_matcher(["instagrammable"], pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING)
+        matcher = compile_activity_matcher(["photogenic"], pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING)
         self.assertFalse({"feeds", "hunter"} & set(matcher["bm25_tokens"]))
 
     def test_core_activity_words_still_pass_gate(self):
@@ -106,7 +106,7 @@ class SparseLabelSeparationTests(unittest.TestCase):
             "kerja": "Asik untuk sambil belajar atau kerja",
             "belajar": "Cocok buat belajar",
             "keluarga": "cocok buat keluarga",
-            "meeting_sosialisasi": "nyaman buat meeting",
+            "meeting": "nyaman buat meeting",
         }.items():
             matcher = compile_activity_matcher([pill], pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING)
             self.assertGreater(activity_text_score(text, matcher), 0.0, pill)

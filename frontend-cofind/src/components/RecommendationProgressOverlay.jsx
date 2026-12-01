@@ -41,33 +41,45 @@ function resolveActiveIndex(stage) {
     return idx === -1 ? 0 : idx;
 }
 
-function StageStatusIcon({ done, current }) {
+function StageMarker({ done, current, number }) {
     if (done) {
         return (
             <span
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cofind-secondary text-[11px] text-cofind-on-secondary"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cofind-secondary text-cofind-on-secondary"
                 aria-hidden="true"
             >
-                ✓
+                <svg
+                    className="h-3.5 w-3.5"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.25"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
+                    <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+                </svg>
             </span>
         );
     }
     if (current) {
         return (
             <span
-                className="relative flex h-5 w-5 shrink-0 items-center justify-center"
+                className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cofind-primary text-xs font-bold tabular-nums text-cofind-on-primary"
                 aria-hidden="true"
             >
-                <span className="absolute inset-0 animate-ping rounded-full bg-cofind-primary/25" />
-                <span className="relative h-2.5 w-2.5 rounded-full bg-cofind-primary" />
+                <span className="absolute inset-0 rounded-full bg-cofind-primary/30 motion-safe:animate-ping" />
+                <span className="relative">{number}</span>
             </span>
         );
     }
     return (
         <span
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-cofind-rule"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-cofind-rule bg-cofind-surface text-xs font-medium tabular-nums text-cofind-muted"
             aria-hidden="true"
-        />
+        >
+            {number}
+        </span>
     );
 }
 
@@ -91,87 +103,98 @@ export default function RecommendationProgressOverlay({ open, progress, startedA
 
     const activeStage = progress?.stage || 'start';
     const activeIndex = resolveActiveIndex(activeStage);
-    const currentStep = STAGE_SEQUENCE[activeIndex] || STAGE_SEQUENCE[0];
     const isFinishing = activeStage === 'done';
+    const rawPercent = Number(progress?.percent);
+    const percent = Number.isFinite(rawPercent)
+        ? Math.min(100, Math.max(0, rawPercent))
+        : Math.round((activeIndex / STAGE_SEQUENCE.length) * 100);
 
     return (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6">
-            <div className="absolute inset-0 bg-cofind-ink/45 backdrop-blur-sm" aria-hidden="true" />
+            <div className="absolute inset-0 bg-cofind-ink/50" aria-hidden="true" />
             <div
-                className="relative z-10 w-full max-w-md rounded-panel border border-cofind-rule bg-cofind-surface px-6 py-7 shadow-cofind-lg"
+                className="cofind-dialog-in relative z-10 w-full max-w-md rounded-panel border border-cofind-rule bg-cofind-surface shadow-cofind-lg"
                 role="status"
                 aria-live="polite"
                 aria-busy={!isFinishing}
             >
-                <div className="flex flex-col items-center text-center">
-                    <div className="relative mb-5">
-                        <div className="h-14 w-14 rounded-full border-4 border-cofind-rule" />
-                        <div className="absolute inset-0 h-14 w-14 animate-spin rounded-full border-4 border-transparent border-t-cofind-primary border-r-cofind-secondary" />
+                <div className="px-5 pb-4 pt-5 sm:px-6">
+                    <div className="flex items-baseline justify-between gap-4">
+                        <h3 className="font-display text-xl font-bold leading-snug text-cofind-ink">
+                            {isFinishing ? 'Hampir selesai' : 'Sedang mencari rekomendasi'}
+                        </h3>
+                        {startedAtMs != null ? (
+                            <p
+                                className="shrink-0 text-sm tabular-nums text-cofind-muted"
+                                aria-live="off"
+                            >
+                                {formatElapsedSeconds(elapsedSec)}
+                            </p>
+                        ) : null}
                     </div>
-
-                    <p className="text-xs font-semibold uppercase tracking-wide text-cofind-muted">
-                        Sedang mencari rekomendasi
-                    </p>
-                    <h3 className="mt-2 font-display text-xl font-bold text-cofind-ink">
-                        {isFinishing ? 'Hampir selesai' : currentStep.label}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-cofind-muted">
+                    <p className="mt-1 text-sm leading-relaxed text-cofind-muted">
                         {isFinishing
                             ? 'Rekomendasi akan segera ditampilkan.'
-                            : currentStep.hint}
+                            : 'Mohon tunggu — hasil akan muncul otomatis setelah proses selesai.'}
                     </p>
-                    {startedAtMs != null ? (
-                        <p
-                            className="mt-3 inline-flex items-center rounded-full border border-cofind-rule bg-cofind-paper px-3 py-1 text-xs font-medium tabular-nums text-cofind-ink"
-                            aria-live="off"
-                        >
-                            Waktu berjalan: {formatElapsedSeconds(elapsedSec)}
-                        </p>
-                    ) : null}
 
-                    <ol className="mt-6 w-full space-y-3 rounded-panel border border-cofind-rule bg-cofind-paper px-4 py-4 text-left">
-                        {STAGE_SEQUENCE.map((item, index) => {
-                            const done = index < activeIndex;
-                            const current = !isFinishing && index === activeIndex;
-                            return (
-                                <li
-                                    key={item.stage}
-                                    className={`flex gap-3 ${
-                                        done
-                                            ? 'opacity-70'
-                                            : current
-                                              ? ''
-                                              : 'opacity-45'
-                                    }`}
-                                >
-                                    <StageStatusIcon done={done} current={current} />
-                                    <div className="min-w-0 flex-1">
-                                        <p
-                                            className={`text-sm leading-snug ${
-                                                current
-                                                    ? 'font-semibold text-cofind-ink'
-                                                    : done
-                                                      ? 'text-cofind-secondary'
-                                                      : 'text-cofind-muted'
-                                            }`}
-                                        >
-                                            {item.label}
-                                        </p>
-                                        {current ? (
-                                            <p className="mt-0.5 text-xs leading-relaxed text-cofind-muted">
-                                                {item.hint}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                </li>
-                            );
-                        })}
-                    </ol>
-
-                    <p className="mt-4 text-xs text-cofind-muted">
-                        Mohon tunggu — hasil akan muncul otomatis setelah proses selesai.
-                    </p>
+                    <div
+                        className="mt-4 h-1.5 overflow-hidden rounded-full bg-cofind-rule"
+                        role="progressbar"
+                        aria-label="Kemajuan pencarian rekomendasi"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(percent)}
+                    >
+                        <div
+                            className="h-full origin-left rounded-full bg-cofind-secondary motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out"
+                            style={{ width: '100%', transform: `scaleX(${percent / 100})` }}
+                        />
+                    </div>
                 </div>
+
+                <ol className="border-t border-cofind-rule px-5 py-4 sm:px-6">
+                    {STAGE_SEQUENCE.map((item, index) => {
+                        const done = isFinishing || index < activeIndex;
+                        const current = !isFinishing && index === activeIndex;
+                        const isLast = index === STAGE_SEQUENCE.length - 1;
+                        return (
+                            <li
+                                key={item.stage}
+                                aria-current={current ? 'step' : undefined}
+                                className="relative flex gap-3 pb-4 last:pb-0"
+                            >
+                                {!isLast ? (
+                                    <span
+                                        aria-hidden="true"
+                                        className={`absolute left-3 top-6 -ml-px h-[calc(100%-1.5rem)] w-px ${
+                                            done ? 'bg-cofind-secondary' : 'bg-cofind-rule'
+                                        }`}
+                                    />
+                                ) : null}
+                                <StageMarker done={done} current={current} number={index + 1} />
+                                <div className="min-w-0 flex-1 pt-0.5">
+                                    <p
+                                        className={`text-sm leading-snug ${
+                                            current
+                                                ? 'font-semibold text-cofind-ink'
+                                                : done
+                                                  ? 'text-cofind-secondary'
+                                                  : 'text-cofind-muted'
+                                        }`}
+                                    >
+                                        {item.label}
+                                    </p>
+                                    {current ? (
+                                        <p className="mt-0.5 text-xs leading-relaxed text-cofind-muted">
+                                            {item.hint}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ol>
             </div>
         </div>
     );

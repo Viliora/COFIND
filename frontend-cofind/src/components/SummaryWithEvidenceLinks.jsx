@@ -146,21 +146,31 @@ export default function SummaryWithEvidenceLinks({
           return <React.Fragment key={part.key}>{part.value}</React.Fragment>;
         }
         const isActive = active?.key === part.key;
+        const toggle = (event) => {
+          event.stopPropagation();
+          setActive(isActive ? null : { key: part.key, anchor: event.currentTarget, evidence: part.evidence });
+        };
+        // Elemen inline (bukan <button> inline-block) supaya kutipan panjang bisa terpotong
+        // antarbaris mengikuti alur kalimat; tetap dapat difokus dan dioperasikan dengan keyboard.
         return (
-          <button
+          <span
             key={part.key}
-            type="button"
+            role="button"
+            tabIndex={0}
             aria-expanded={isActive}
-            onClick={(event) => {
-              event.stopPropagation();
-              setActive(isActive ? null : { key: part.key, anchor: event.currentTarget, evidence: part.evidence });
+            onClick={toggle}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggle(event);
+              }
             }}
-            className={`rounded-sm text-inherit underline decoration-cofind-secondary decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--cofind-secondary)_12%,transparent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary ${
+            className={`cursor-pointer rounded-sm text-inherit underline decoration-cofind-secondary decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors duration-200 [box-decoration-break:clone] hover:bg-[color-mix(in_srgb,var(--cofind-secondary)_12%,transparent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary ${
               isActive ? 'bg-[color-mix(in_srgb,var(--cofind-secondary)_16%,transparent)]' : ''
             }`}
           >
             {part.value}
-          </button>
+          </span>
         );
       })}
       {active ? (

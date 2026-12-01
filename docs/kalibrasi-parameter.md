@@ -14,7 +14,6 @@
 | RRF pool size | `hybrid_retrieval.py` | 50 | `COFIND_RRF_POOL_SIZE` | Lebar union kandidat | 30–100 | Snapshot golden |
 | Blend RRF norm : quality | `hybrid_retrieval.py` | **0.9 : 0.1** | — | Geser urutan dalam pool | 0.05–0.15 quality | Ablation manual |
 | Top-K retrieval | `hybrid_retrieval.py` | 7 | `COFIND_RETRIEVAL_TOP_K` | Pool ke Fase 3 | 5–10 | Latency vs recall |
-| Activity dense min | `hybrid_retrieval.py` | 0.55 | `COFIND_ACTIVITY_DENSE_MIN` | Gate/telemetry aktivitas | 0.45–0.65 | Grid `threshold_tuning.py` |
 | Dense max reviews | `hybrid_retrieval.py` | 20 | `COFIND_DENSE_MAX_REVIEWS` | Max-pool cosine | 15–40 | Telemetry dense |
 | ANN top-K | `hybrid_retrieval.py` | 300 | `COFIND_ANN_TOP_K` | Recall dense | 200–500 | `dense.ann_reviews` |
 
@@ -46,10 +45,21 @@
 
 ---
 
-## D. ABSA & triase (Fase 2b)
+## D. Query Intent Classifier & Evidence Verifier (Fase 2 / 2b)
 
 | Nama Parameter | Lokasi | Default | Env | Validasi |
 |----------------|--------|---------|-----|----------|
+| Routing strategi | `query_intent_classifier.py` | true | `COFIND_QUERY_INTENT_ROUTING` | `scripts/eval/intent_routing_ablation.py` |
+| Kandidat minimum lajur tunggal | `query_intent_classifier.py` | 3 | `COFIND_INTENT_MIN_CANDIDATES` | telemetri `strategy_fallback` |
+| Evidence Verifier on | `evidence_verifier.py` | true | `COFIND_EVIDENCE_VERIFIER` | `tests/test_evidence_verifier.py` |
+| Pool kandidat diverifikasi | `evidence_verifier.py` | 6 | `COFIND_EVIDENCE_POOL` | latensi `evidence_verification_ms` |
+| Backend relevansi | `evidence_verifier.py` | embedding | `COFIND_EVIDENCE_RELEVANCE` | `relevance_ms` di telemetri |
+| Ambang cosine (embedding) | `evidence_verifier.py` | = `COFIND_SEMANTIC_THRESHOLD` | `COFIND_EVIDENCE_MIN_SIMILARITY` | rasio `irrelevant` di telemetri |
+| Ambang skor (cross_encoder) | `evidence_verifier.py` | -2 | `COFIND_EVIDENCE_MIN_RELEVANCE` | rasio `irrelevant` di telemetri |
+
+Caveat kutipan: frasa unsuitability + polaritas negatif dari aturan leksikal pada kutipan yang relevan.
+
+----------------|--------|---------|-----|----------|
 | ABSA on | `absa_sentiment.py` | true | `COFIND_ABSA_ENABLED` | `from_absa` telemetry |
 | Model | `absa_sentiment.py` | indobert-absa | `COFIND_ABSA_MODEL` | Smoke clause |
 | Tau low / high | `semantic_triage.py` | 0.35 / 0.72 | `COFIND_TAU_LOW`, `COFIND_TAU_HIGH` | Grid tuning |
