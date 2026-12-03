@@ -1,0 +1,2520 @@
+{
+  "gold_cells": 135,
+  "gold_status": {
+    "draft_claude": 135
+  },
+  "gold_distribution": {
+    "didukung": 77,
+    "campuran": 36,
+    "tidak_dibahas": 14,
+    "dikeluhkan": 8
+  },
+  "current_config": {
+    "topk": 8,
+    "clause_min_sim": 0.85,
+    "strong_sim": 0.92,
+    "max_needs": 6
+  },
+  "best_semantic_threshold": "S@0.85",
+  "configs": {
+    "L (leksikal)": {
+      "n": 135,
+      "accuracy": 0.6,
+      "macro_f1": 0.413,
+      "absence_error": 0.091,
+      "absence_error_n": 11,
+      "hallucinated_support": 0.071,
+      "hallucinated_support_n": 1,
+      "per_class": {
+        "didukung": {
+          "precision": 0.639,
+          "recall": 0.805,
+          "f1": 0.713,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.583,
+          "recall": 0.194,
+          "f1": 0.292,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.522,
+          "recall": 0.857,
+          "f1": 0.649,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 62,
+          "dikeluhkan": 2,
+          "campuran": 4,
+          "tidak_dibahas": 9
+        },
+        "dikeluhkan": {
+          "didukung": 6,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 28,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 1
+        },
+        "tidak_dibahas": {
+          "didukung": 1,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 12
+        }
+      }
+    },
+    "S@0.78": {
+      "n": 135,
+      "accuracy": 0.615,
+      "macro_f1": 0.265,
+      "absence_error": 0.0,
+      "absence_error_n": 0,
+      "hallucinated_support": 1.0,
+      "hallucinated_support_n": 14,
+      "per_class": {
+        "didukung": {
+          "precision": 0.603,
+          "recall": 0.987,
+          "f1": 0.749,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.778,
+          "recall": 0.194,
+          "f1": 0.311,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 76,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "dikeluhkan": {
+          "didukung": 8,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 0
+        },
+        "campuran": {
+          "didukung": 29,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 13,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        }
+      }
+    },
+    "Ssem@0.78": {
+      "n": 135,
+      "accuracy": 0.637,
+      "macro_f1": 0.294,
+      "absence_error": 0.0,
+      "absence_error_n": 0,
+      "hallucinated_support": 1.0,
+      "hallucinated_support_n": 14,
+      "per_class": {
+        "didukung": {
+          "precision": 0.618,
+          "recall": 0.987,
+          "f1": 0.76,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.833,
+          "recall": 0.278,
+          "f1": 0.417,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 76,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "dikeluhkan": {
+          "didukung": 8,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 0
+        },
+        "campuran": {
+          "didukung": 26,
+          "dikeluhkan": 0,
+          "campuran": 10,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 13,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        }
+      }
+    },
+    "S@0.80": {
+      "n": 135,
+      "accuracy": 0.622,
+      "macro_f1": 0.298,
+      "absence_error": 0.0,
+      "absence_error_n": 0,
+      "hallucinated_support": 0.929,
+      "hallucinated_support_n": 13,
+      "per_class": {
+        "didukung": {
+          "precision": 0.618,
+          "recall": 0.987,
+          "f1": 0.76,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.636,
+          "recall": 0.194,
+          "f1": 0.298,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 1.0,
+          "recall": 0.071,
+          "f1": 0.133,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 76,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "dikeluhkan": {
+          "didukung": 7,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "campuran": {
+          "didukung": 29,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 11,
+          "dikeluhkan": 0,
+          "campuran": 2,
+          "tidak_dibahas": 1
+        }
+      }
+    },
+    "Ssem@0.80": {
+      "n": 135,
+      "accuracy": 0.637,
+      "macro_f1": 0.317,
+      "absence_error": 0.0,
+      "absence_error_n": 0,
+      "hallucinated_support": 0.929,
+      "hallucinated_support_n": 13,
+      "per_class": {
+        "didukung": {
+          "precision": 0.628,
+          "recall": 0.987,
+          "f1": 0.768,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.692,
+          "recall": 0.25,
+          "f1": 0.367,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 1.0,
+          "recall": 0.071,
+          "f1": 0.133,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 76,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "dikeluhkan": {
+          "didukung": 7,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "campuran": {
+          "didukung": 27,
+          "dikeluhkan": 0,
+          "campuran": 9,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 11,
+          "dikeluhkan": 0,
+          "campuran": 2,
+          "tidak_dibahas": 1
+        }
+      }
+    },
+    "S@0.82": {
+      "n": 135,
+      "accuracy": 0.63,
+      "macro_f1": 0.329,
+      "absence_error": 0.0,
+      "absence_error_n": 0,
+      "hallucinated_support": 0.857,
+      "hallucinated_support_n": 12,
+      "per_class": {
+        "didukung": {
+          "precision": 0.613,
+          "recall": 0.987,
+          "f1": 0.756,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.778,
+          "recall": 0.194,
+          "f1": 0.311,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 1.0,
+          "recall": 0.143,
+          "f1": 0.25,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 76,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "dikeluhkan": {
+          "didukung": 8,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 0
+        },
+        "campuran": {
+          "didukung": 29,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 11,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 2
+        }
+      }
+    },
+    "Ssem@0.82": {
+      "n": 135,
+      "accuracy": 0.637,
+      "macro_f1": 0.339,
+      "absence_error": 0.0,
+      "absence_error_n": 0,
+      "hallucinated_support": 0.857,
+      "hallucinated_support_n": 12,
+      "per_class": {
+        "didukung": {
+          "precision": 0.618,
+          "recall": 0.987,
+          "f1": 0.76,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.8,
+          "recall": 0.222,
+          "f1": 0.348,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 1.0,
+          "recall": 0.143,
+          "f1": 0.25,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 76,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "dikeluhkan": {
+          "didukung": 8,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 0
+        },
+        "campuran": {
+          "didukung": 28,
+          "dikeluhkan": 0,
+          "campuran": 8,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 11,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 2
+        }
+      }
+    },
+    "S@0.84": {
+      "n": 135,
+      "accuracy": 0.637,
+      "macro_f1": 0.408,
+      "absence_error": 0.017,
+      "absence_error_n": 2,
+      "hallucinated_support": 0.429,
+      "hallucinated_support_n": 6,
+      "per_class": {
+        "didukung": {
+          "precision": 0.629,
+          "recall": 0.948,
+          "f1": 0.756,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.667,
+          "recall": 0.167,
+          "f1": 0.267,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.778,
+          "recall": 0.5,
+          "f1": 0.609,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 73,
+          "dikeluhkan": 0,
+          "campuran": 2,
+          "tidak_dibahas": 2
+        },
+        "dikeluhkan": {
+          "didukung": 7,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 0
+        },
+        "campuran": {
+          "didukung": 30,
+          "dikeluhkan": 0,
+          "campuran": 6,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 6,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 7
+        }
+      }
+    },
+    "Ssem@0.84": {
+      "n": 135,
+      "accuracy": 0.63,
+      "macro_f1": 0.402,
+      "absence_error": 0.074,
+      "absence_error_n": 9,
+      "hallucinated_support": 0.429,
+      "hallucinated_support_n": 6,
+      "per_class": {
+        "didukung": {
+          "precision": 0.645,
+          "recall": 0.896,
+          "f1": 0.75,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.727,
+          "recall": 0.222,
+          "f1": 0.34,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.471,
+          "recall": 0.571,
+          "f1": 0.516,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 69,
+          "dikeluhkan": 0,
+          "campuran": 2,
+          "tidak_dibahas": 6
+        },
+        "dikeluhkan": {
+          "didukung": 6,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 26,
+          "dikeluhkan": 0,
+          "campuran": 8,
+          "tidak_dibahas": 2
+        },
+        "tidak_dibahas": {
+          "didukung": 6,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 8
+        }
+      }
+    },
+    "S@0.85": {
+      "n": 135,
+      "accuracy": 0.652,
+      "macro_f1": 0.437,
+      "absence_error": 0.025,
+      "absence_error_n": 3,
+      "hallucinated_support": 0.357,
+      "hallucinated_support_n": 5,
+      "per_class": {
+        "didukung": {
+          "precision": 0.643,
+          "recall": 0.935,
+          "f1": 0.762,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.8,
+          "recall": 0.222,
+          "f1": 0.348,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.727,
+          "recall": 0.571,
+          "f1": 0.64,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 72,
+          "dikeluhkan": 1,
+          "campuran": 2,
+          "tidak_dibahas": 2
+        },
+        "dikeluhkan": {
+          "didukung": 7,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 28,
+          "dikeluhkan": 0,
+          "campuran": 8,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 5,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 8
+        }
+      }
+    },
+    "Ssem@0.85": {
+      "n": 135,
+      "accuracy": 0.6,
+      "macro_f1": 0.377,
+      "absence_error": 0.107,
+      "absence_error_n": 13,
+      "hallucinated_support": 0.357,
+      "hallucinated_support_n": 5,
+      "per_class": {
+        "didukung": {
+          "precision": 0.641,
+          "recall": 0.857,
+          "f1": 0.733,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.75,
+          "recall": 0.167,
+          "f1": 0.273,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.409,
+          "recall": 0.643,
+          "f1": 0.5,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 66,
+          "dikeluhkan": 1,
+          "campuran": 2,
+          "tidak_dibahas": 8
+        },
+        "dikeluhkan": {
+          "didukung": 6,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 2
+        },
+        "campuran": {
+          "didukung": 26,
+          "dikeluhkan": 1,
+          "campuran": 6,
+          "tidak_dibahas": 3
+        },
+        "tidak_dibahas": {
+          "didukung": 5,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 9
+        }
+      }
+    },
+    "S@0.86": {
+      "n": 135,
+      "accuracy": 0.644,
+      "macro_f1": 0.431,
+      "absence_error": 0.025,
+      "absence_error_n": 3,
+      "hallucinated_support": 0.286,
+      "hallucinated_support_n": 4,
+      "per_class": {
+        "didukung": {
+          "precision": 0.637,
+          "recall": 0.935,
+          "f1": 0.758,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.75,
+          "recall": 0.167,
+          "f1": 0.273,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.75,
+          "recall": 0.643,
+          "f1": 0.692,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 72,
+          "dikeluhkan": 1,
+          "campuran": 2,
+          "tidak_dibahas": 2
+        },
+        "dikeluhkan": {
+          "didukung": 7,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 30,
+          "dikeluhkan": 0,
+          "campuran": 6,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 4,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 9
+        }
+      }
+    },
+    "Ssem@0.86": {
+      "n": 135,
+      "accuracy": 0.578,
+      "macro_f1": 0.351,
+      "absence_error": 0.132,
+      "absence_error_n": 16,
+      "hallucinated_support": 0.286,
+      "hallucinated_support_n": 4,
+      "per_class": {
+        "didukung": {
+          "precision": 0.627,
+          "recall": 0.831,
+          "f1": 0.715,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.667,
+          "recall": 0.111,
+          "f1": 0.19,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.385,
+          "recall": 0.714,
+          "f1": 0.5,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 64,
+          "dikeluhkan": 0,
+          "campuran": 2,
+          "tidak_dibahas": 11
+        },
+        "dikeluhkan": {
+          "didukung": 6,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 2
+        },
+        "campuran": {
+          "didukung": 28,
+          "dikeluhkan": 1,
+          "campuran": 4,
+          "tidak_dibahas": 3
+        },
+        "tidak_dibahas": {
+          "didukung": 4,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 10
+        }
+      }
+    },
+    "S@0.88": {
+      "n": 135,
+      "accuracy": 0.644,
+      "macro_f1": 0.437,
+      "absence_error": 0.033,
+      "absence_error_n": 4,
+      "hallucinated_support": 0.214,
+      "hallucinated_support_n": 3,
+      "per_class": {
+        "didukung": {
+          "precision": 0.64,
+          "recall": 0.922,
+          "f1": 0.755,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.857,
+          "recall": 0.167,
+          "f1": 0.279,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.714,
+          "recall": 0.714,
+          "f1": 0.714,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 71,
+          "dikeluhkan": 2,
+          "campuran": 1,
+          "tidak_dibahas": 3
+        },
+        "dikeluhkan": {
+          "didukung": 7,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 30,
+          "dikeluhkan": 0,
+          "campuran": 6,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 3,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 10
+        }
+      }
+    },
+    "Ssem@0.88": {
+      "n": 135,
+      "accuracy": 0.511,
+      "macro_f1": 0.295,
+      "absence_error": 0.24,
+      "absence_error_n": 29,
+      "hallucinated_support": 0.214,
+      "hallucinated_support_n": 3,
+      "per_class": {
+        "didukung": {
+          "precision": 0.622,
+          "recall": 0.727,
+          "f1": 0.671,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.5,
+          "recall": 0.056,
+          "f1": 0.1,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.275,
+          "recall": 0.786,
+          "f1": 0.407,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 56,
+          "dikeluhkan": 1,
+          "campuran": 1,
+          "tidak_dibahas": 19
+        },
+        "dikeluhkan": {
+          "didukung": 3,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 4
+        },
+        "campuran": {
+          "didukung": 28,
+          "dikeluhkan": 0,
+          "campuran": 2,
+          "tidak_dibahas": 6
+        },
+        "tidak_dibahas": {
+          "didukung": 3,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 11
+        }
+      }
+    },
+    "S@0.90": {
+      "n": 135,
+      "accuracy": 0.622,
+      "macro_f1": 0.415,
+      "absence_error": 0.041,
+      "absence_error_n": 5,
+      "hallucinated_support": 0.143,
+      "hallucinated_support_n": 2,
+      "per_class": {
+        "didukung": {
+          "precision": 0.633,
+          "recall": 0.896,
+          "f1": 0.742,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.571,
+          "recall": 0.111,
+          "f1": 0.186,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.688,
+          "recall": 0.786,
+          "f1": 0.733,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 69,
+          "dikeluhkan": 2,
+          "campuran": 2,
+          "tidak_dibahas": 4
+        },
+        "dikeluhkan": {
+          "didukung": 6,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 32,
+          "dikeluhkan": 0,
+          "campuran": 4,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 2,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 11
+        }
+      }
+    },
+    "Ssem@0.90": {
+      "n": 135,
+      "accuracy": 0.452,
+      "macro_f1": 0.266,
+      "absence_error": 0.372,
+      "absence_error_n": 45,
+      "hallucinated_support": 0.143,
+      "hallucinated_support_n": 2,
+      "per_class": {
+        "didukung": {
+          "precision": 0.635,
+          "recall": 0.61,
+          "f1": 0.623,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.667,
+          "recall": 0.056,
+          "f1": 0.103,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.211,
+          "recall": 0.857,
+          "f1": 0.338,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 47,
+          "dikeluhkan": 1,
+          "campuran": 1,
+          "tidak_dibahas": 28
+        },
+        "dikeluhkan": {
+          "didukung": 3,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 5
+        },
+        "campuran": {
+          "didukung": 22,
+          "dikeluhkan": 0,
+          "campuran": 2,
+          "tidak_dibahas": 12
+        },
+        "tidak_dibahas": {
+          "didukung": 2,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 12
+        }
+      }
+    },
+    "S@0.92": {
+      "n": 135,
+      "accuracy": 0.622,
+      "macro_f1": 0.425,
+      "absence_error": 0.066,
+      "absence_error_n": 8,
+      "hallucinated_support": 0.143,
+      "hallucinated_support_n": 2,
+      "per_class": {
+        "didukung": {
+          "precision": 0.647,
+          "recall": 0.857,
+          "f1": 0.737,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.636,
+          "recall": 0.194,
+          "f1": 0.298,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.579,
+          "recall": 0.786,
+          "f1": 0.667,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 66,
+          "dikeluhkan": 2,
+          "campuran": 3,
+          "tidak_dibahas": 6
+        },
+        "dikeluhkan": {
+          "didukung": 6,
+          "dikeluhkan": 0,
+          "campuran": 1,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 28,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 1
+        },
+        "tidak_dibahas": {
+          "didukung": 2,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 11
+        }
+      }
+    },
+    "Ssem@0.92": {
+      "n": 135,
+      "accuracy": 0.326,
+      "macro_f1": 0.188,
+      "absence_error": 0.595,
+      "absence_error_n": 72,
+      "hallucinated_support": 0.143,
+      "hallucinated_support_n": 2,
+      "per_class": {
+        "didukung": {
+          "precision": 0.653,
+          "recall": 0.416,
+          "f1": 0.508,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.143,
+          "recall": 0.857,
+          "f1": 0.245,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 32,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 44
+        },
+        "dikeluhkan": {
+          "didukung": 1,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 7
+        },
+        "campuran": {
+          "didukung": 14,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 21
+        },
+        "tidak_dibahas": {
+          "didukung": 2,
+          "dikeluhkan": 0,
+          "campuran": 0,
+          "tidak_dibahas": 12
+        }
+      }
+    },
+    "S+LLM strong@0.86": {
+      "n": 135,
+      "accuracy": 0.726,
+      "macro_f1": 0.632,
+      "absence_error": 0.033,
+      "absence_error_n": 4,
+      "hallucinated_support": 0.286,
+      "hallucinated_support_n": 4,
+      "per_class": {
+        "didukung": {
+          "precision": 0.753,
+          "recall": 0.87,
+          "f1": 0.807,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.462,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.679,
+          "recall": 0.528,
+          "f1": 0.594,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.692,
+          "recall": 0.643,
+          "f1": 0.667,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 67,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 3
+        },
+        "dikeluhkan": {
+          "didukung": 2,
+          "dikeluhkan": 3,
+          "campuran": 2,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 16,
+          "dikeluhkan": 1,
+          "campuran": 19,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 4,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 9
+        }
+      }
+    },
+    "S+LLM strong@0.88": {
+      "n": 135,
+      "accuracy": 0.726,
+      "macro_f1": 0.632,
+      "absence_error": 0.033,
+      "absence_error_n": 4,
+      "hallucinated_support": 0.286,
+      "hallucinated_support_n": 4,
+      "per_class": {
+        "didukung": {
+          "precision": 0.753,
+          "recall": 0.87,
+          "f1": 0.807,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.462,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.679,
+          "recall": 0.528,
+          "f1": 0.594,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.692,
+          "recall": 0.643,
+          "f1": 0.667,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 67,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 3
+        },
+        "dikeluhkan": {
+          "didukung": 2,
+          "dikeluhkan": 3,
+          "campuran": 2,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 16,
+          "dikeluhkan": 1,
+          "campuran": 19,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 4,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 9
+        }
+      }
+    },
+    "S+LLM strong@0.90": {
+      "n": 135,
+      "accuracy": 0.726,
+      "macro_f1": 0.632,
+      "absence_error": 0.033,
+      "absence_error_n": 4,
+      "hallucinated_support": 0.286,
+      "hallucinated_support_n": 4,
+      "per_class": {
+        "didukung": {
+          "precision": 0.753,
+          "recall": 0.87,
+          "f1": 0.807,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.462,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.679,
+          "recall": 0.528,
+          "f1": 0.594,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.692,
+          "recall": 0.643,
+          "f1": 0.667,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 67,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 3
+        },
+        "dikeluhkan": {
+          "didukung": 2,
+          "dikeluhkan": 3,
+          "campuran": 2,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 16,
+          "dikeluhkan": 1,
+          "campuran": 19,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 4,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 9
+        }
+      }
+    },
+    "S+LLM strong@0.92": {
+      "n": 135,
+      "accuracy": 0.726,
+      "macro_f1": 0.632,
+      "absence_error": 0.033,
+      "absence_error_n": 4,
+      "hallucinated_support": 0.286,
+      "hallucinated_support_n": 4,
+      "per_class": {
+        "didukung": {
+          "precision": 0.753,
+          "recall": 0.87,
+          "f1": 0.807,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.462,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.679,
+          "recall": 0.528,
+          "f1": 0.594,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.692,
+          "recall": 0.643,
+          "f1": 0.667,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 67,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 3
+        },
+        "dikeluhkan": {
+          "didukung": 2,
+          "dikeluhkan": 3,
+          "campuran": 2,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 16,
+          "dikeluhkan": 1,
+          "campuran": 19,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 4,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 9
+        }
+      }
+    },
+    "S+LLM strong@0.94": {
+      "n": 135,
+      "accuracy": 0.726,
+      "macro_f1": 0.632,
+      "absence_error": 0.033,
+      "absence_error_n": 4,
+      "hallucinated_support": 0.286,
+      "hallucinated_support_n": 4,
+      "per_class": {
+        "didukung": {
+          "precision": 0.753,
+          "recall": 0.87,
+          "f1": 0.807,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.462,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.679,
+          "recall": 0.528,
+          "f1": 0.594,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.692,
+          "recall": 0.643,
+          "f1": 0.667,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 67,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 3
+        },
+        "dikeluhkan": {
+          "didukung": 2,
+          "dikeluhkan": 3,
+          "campuran": 2,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 16,
+          "dikeluhkan": 1,
+          "campuran": 19,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 4,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 9
+        }
+      }
+    },
+    "S+LLM (tanpa override)": {
+      "n": 135,
+      "accuracy": 0.726,
+      "macro_f1": 0.632,
+      "absence_error": 0.033,
+      "absence_error_n": 4,
+      "hallucinated_support": 0.286,
+      "hallucinated_support_n": 4,
+      "per_class": {
+        "didukung": {
+          "precision": 0.753,
+          "recall": 0.87,
+          "f1": 0.807,
+          "support": 77
+        },
+        "dikeluhkan": {
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.462,
+          "support": 8
+        },
+        "campuran": {
+          "precision": 0.679,
+          "recall": 0.528,
+          "f1": 0.594,
+          "support": 36
+        },
+        "tidak_dibahas": {
+          "precision": 0.692,
+          "recall": 0.643,
+          "f1": 0.667,
+          "support": 14
+        }
+      },
+      "confusion": {
+        "didukung": {
+          "didukung": 67,
+          "dikeluhkan": 0,
+          "campuran": 7,
+          "tidak_dibahas": 3
+        },
+        "dikeluhkan": {
+          "didukung": 2,
+          "dikeluhkan": 3,
+          "campuran": 2,
+          "tidak_dibahas": 1
+        },
+        "campuran": {
+          "didukung": 16,
+          "dikeluhkan": 1,
+          "campuran": 19,
+          "tidak_dibahas": 0
+        },
+        "tidak_dibahas": {
+          "didukung": 4,
+          "dikeluhkan": 1,
+          "campuran": 0,
+          "tidak_dibahas": 9
+        }
+      }
+    }
+  },
+  "errors": {
+    "L (leksikal)": [
+      {
+        "qid": "q01",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q01",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n2",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n3",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n5",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n6",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q02",
+        "shop": "Rice 'N Shine (RnS)",
+        "need_id": "n5",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q02",
+        "shop": "Rice 'N Shine (RnS)",
+        "need_id": "n6",
+        "gold": "tidak_dibahas",
+        "pred": "dikeluhkan"
+      },
+      {
+        "qid": "q02",
+        "shop": "Upz Coffee Space",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q04",
+        "shop": "Rice 'N Shine (RnS)",
+        "need_id": "n3",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q04",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q04",
+        "shop": "Toko Diantara Kopi - Pattimura, 23",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q05",
+        "shop": "House of Le Gita",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q05",
+        "shop": "House of Le Gita",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q05",
+        "shop": "Rice 'N Shine (RnS)",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q06",
+        "shop": "tumbuh",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q07",
+        "shop": "Haruna Cafe",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q07",
+        "shop": "Haruna Cafe",
+        "need_id": "n3",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q08",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n4",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Toko Diantara Kopi - Perdana",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q08",
+        "shop": "Toko Diantara Kopi - Perdana",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Toko Diantara Kopi - Perdana",
+        "need_id": "n4",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q09",
+        "shop": "Anomali Coffee & Kitchen - Pontianak",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n2",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "KOKOTUKU",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "dikeluhkan"
+      },
+      {
+        "qid": "q10",
+        "shop": "KOKOTUKU",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "tumbuh",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n3",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "NUTRICULA COFFEE",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q11",
+        "shop": "NUTRICULA COFFEE",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "NUTRICULA COFFEE",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q12",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Upz Coffee Space",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "dikeluhkan"
+      },
+      {
+        "qid": "q13",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "Anomali Coffee & Kitchen - Pontianak",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q14",
+        "shop": "Haruna Cafe",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q14",
+        "shop": "Segitiga Coffee",
+        "need_id": "n2",
+        "gold": "dikeluhkan",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q15",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q15",
+        "shop": "Tropic di Sepakat II",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q15",
+        "shop": "Tropic di Sepakat II",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q15",
+        "shop": "Toko Diantara Kopi - Pattimura, 23",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q15",
+        "shop": "Toko Diantara Kopi - Pattimura, 23",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      }
+    ],
+    "S@0.85": [
+      {
+        "qid": "q01",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q01",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n2",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n5",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n6",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q02",
+        "shop": "Rice 'N Shine (RnS)",
+        "need_id": "n6",
+        "gold": "tidak_dibahas",
+        "pred": "dikeluhkan"
+      },
+      {
+        "qid": "q02",
+        "shop": "Upz Coffee Space",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q04",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q04",
+        "shop": "Toko Diantara Kopi - Pattimura, 23",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q05",
+        "shop": "House of Le Gita",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q06",
+        "shop": "Tropic di Sepakat II",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q06",
+        "shop": "tumbuh",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q07",
+        "shop": "KOKOTUKU",
+        "need_id": "n1",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n4",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Toko Diantara Kopi - Perdana",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Toko Diantara Kopi - Perdana",
+        "need_id": "n4",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q09",
+        "shop": "Tropic di Sepakat II",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q09",
+        "shop": "Anomali Coffee & Kitchen - Pontianak",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n2",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "KOKOTUKU",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "dikeluhkan"
+      },
+      {
+        "qid": "q11",
+        "shop": "tumbuh",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n3",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "NUTRICULA COFFEE",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Upz Coffee Space",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n1",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n2",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q13",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "Anomali Coffee & Kitchen - Pontianak",
+        "need_id": "n1",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "Anomali Coffee & Kitchen - Pontianak",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q14",
+        "shop": "Segitiga Coffee",
+        "need_id": "n2",
+        "gold": "dikeluhkan",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q15",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q15",
+        "shop": "Tropic di Sepakat II",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q15",
+        "shop": "Toko Diantara Kopi - Pattimura, 23",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      }
+    ],
+    "S+LLM strong@0.92": [
+      {
+        "qid": "q01",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q01",
+        "shop": "GOFFEE PONTIANAK",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q02",
+        "shop": "Lokale KHW Hasyim",
+        "need_id": "n5",
+        "gold": "dikeluhkan",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q02",
+        "shop": "Rice 'N Shine (RnS)",
+        "need_id": "n5",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q02",
+        "shop": "Rice 'N Shine (RnS)",
+        "need_id": "n6",
+        "gold": "tidak_dibahas",
+        "pred": "dikeluhkan"
+      },
+      {
+        "qid": "q02",
+        "shop": "Upz Coffee Space",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "dikeluhkan"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q03",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q04",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q04",
+        "shop": "Toko Diantara Kopi - Pattimura, 23",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q05",
+        "shop": "House of Le Gita",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q06",
+        "shop": "Tropic di Sepakat II",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q06",
+        "shop": "tumbuh",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q06",
+        "shop": "GOFFEE PONTIANAK",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q07",
+        "shop": "Haruna Cafe",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q07",
+        "shop": "KOKOTUKU",
+        "need_id": "n1",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Toko Diantara Kopi - Perdana",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q08",
+        "shop": "Toko Diantara Kopi - Perdana",
+        "need_id": "n4",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q09",
+        "shop": "Anomali Coffee & Kitchen - Pontianak",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "KOKOTUKU",
+        "need_id": "n3",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q10",
+        "shop": "Butu Kopi",
+        "need_id": "n1",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q11",
+        "shop": "tumbuh",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q11",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n3",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Tropic di Merdeka",
+        "need_id": "n1",
+        "gold": "dikeluhkan",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Upz Coffee Space",
+        "need_id": "n1",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q12",
+        "shop": "Upz Coffee Space",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q12",
+        "shop": "Upz Coffee Space",
+        "need_id": "n3",
+        "gold": "didukung",
+        "pred": "campuran"
+      },
+      {
+        "qid": "q13",
+        "shop": "lokale select - M Sohor",
+        "need_id": "n1",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "Tropic di Suprapto",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "Anomali Coffee & Kitchen - Pontianak",
+        "need_id": "n1",
+        "gold": "tidak_dibahas",
+        "pred": "didukung"
+      },
+      {
+        "qid": "q13",
+        "shop": "Anomali Coffee & Kitchen - Pontianak",
+        "need_id": "n2",
+        "gold": "didukung",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q14",
+        "shop": "Segitiga Coffee",
+        "need_id": "n2",
+        "gold": "dikeluhkan",
+        "pred": "tidak_dibahas"
+      },
+      {
+        "qid": "q15",
+        "shop": "Toko Diantara Kopi - Pattimura, 23",
+        "need_id": "n2",
+        "gold": "campuran",
+        "pred": "didukung"
+      }
+    ]
+  }
+}

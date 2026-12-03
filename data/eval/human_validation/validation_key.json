@@ -1,0 +1,246 @@
+{
+ "dataset": "C:\\Users\\User\\cofind\\data\\eval\\ragas_cases_40.jsonl",
+ "seed": 42,
+ "pairs": {
+  "V01": {
+   "case_id": "gq-pill-kerja-wfc-01#r1",
+   "query_id": "gq-pill-kerja-wfc-01",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V02": {
+   "case_id": "gq-pill-kerja-wfc-01#r2",
+   "query_id": "gq-pill-kerja-wfc-01",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V03": {
+   "case_id": "gq-pill-belajar-03#r1",
+   "query_id": "gq-pill-belajar-03",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V04": {
+   "case_id": "gq-pill-belajar-03#r2",
+   "query_id": "gq-pill-belajar-03",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V05": {
+   "case_id": "gq-pill-game-04#r1",
+   "query_id": "gq-pill-game-04",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V06": {
+   "case_id": "gq-pill-game-04#r2",
+   "query_id": "gq-pill-game-04",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V07": {
+   "case_id": "gq-pill-keluarga-05#r1",
+   "query_id": "gq-pill-keluarga-05",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V08": {
+   "case_id": "gq-pill-keluarga-05#r2",
+   "query_id": "gq-pill-keluarga-05",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V09": {
+   "case_id": "gq-pill-meeting-06#r1",
+   "query_id": "gq-pill-meeting-06",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V10": {
+   "case_id": "gq-pill-meeting-06#r2",
+   "query_id": "gq-pill-meeting-06",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V11": {
+   "case_id": "gq-pill-ig-07#r1",
+   "query_id": "gq-pill-ig-07",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V12": {
+   "case_id": "gq-pill-ig-07#r2",
+   "query_id": "gq-pill-ig-07",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V13": {
+   "case_id": "gq-pill-parkir-08#r1",
+   "query_id": "gq-pill-parkir-08",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V14": {
+   "case_id": "gq-pill-parkir-08#r2",
+   "query_id": "gq-pill-parkir-08",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V15": {
+   "case_id": "gq-pill-musholla-09#r1",
+   "query_id": "gq-pill-musholla-09",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V16": {
+   "case_id": "gq-pill-musholla-09#r2",
+   "query_id": "gq-pill-musholla-09",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V17": {
+   "case_id": "gq-pill-multi-11#r1",
+   "query_id": "gq-pill-multi-11",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V18": {
+   "case_id": "gq-pill-multi-11#r2",
+   "query_id": "gq-pill-multi-11",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V19": {
+   "case_id": "gq-ft-wfc-12#r1",
+   "query_id": "gq-ft-wfc-12",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V20": {
+   "case_id": "gq-ft-wfc-12#r2",
+   "query_id": "gq-ft-wfc-12",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V21": {
+   "case_id": "gq-ft-murah-musholla-13#r1",
+   "query_id": "gq-ft-murah-musholla-13",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V22": {
+   "case_id": "gq-ft-murah-musholla-13#r2",
+   "query_id": "gq-ft-murah-musholla-13",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V23": {
+   "case_id": "gq-ft-hidden-gem-14#r1",
+   "query_id": "gq-ft-hidden-gem-14",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V24": {
+   "case_id": "gq-ft-hidden-gem-14#r2",
+   "query_id": "gq-ft-hidden-gem-14",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V25": {
+   "case_id": "gq-ft-game-15#r1",
+   "query_id": "gq-ft-game-15",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V26": {
+   "case_id": "gq-ft-game-15#r2",
+   "query_id": "gq-ft-game-15",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V27": {
+   "case_id": "gq-ft-tenang-16#r1",
+   "query_id": "gq-ft-tenang-16",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V28": {
+   "case_id": "gq-ft-tenang-16#r2",
+   "query_id": "gq-ft-tenang-16",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V29": {
+   "case_id": "gq-ft-wifi-17#r1",
+   "query_id": "gq-ft-wifi-17",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V30": {
+   "case_id": "gq-ft-wifi-17#r2",
+   "query_id": "gq-ft-wifi-17",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V31": {
+   "case_id": "gq-ft-umum-18#r1",
+   "query_id": "gq-ft-umum-18",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V32": {
+   "case_id": "gq-ft-umum-18#r2",
+   "query_id": "gq-ft-umum-18",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V33": {
+   "case_id": "gq-pill-nongkrong-21#r1",
+   "query_id": "gq-pill-nongkrong-21",
+   "rank": 1,
+   "route": "pill"
+  },
+  "V34": {
+   "case_id": "gq-pill-nongkrong-21#r2",
+   "query_id": "gq-pill-nongkrong-21",
+   "rank": 2,
+   "route": "pill"
+  },
+  "V35": {
+   "case_id": "gq-ft-parkir-30#r1",
+   "query_id": "gq-ft-parkir-30",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V36": {
+   "case_id": "gq-ft-parkir-30#r2",
+   "query_id": "gq-ft-parkir-30",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V37": {
+   "case_id": "gq-ft-estetik-31#r1",
+   "query_id": "gq-ft-estetik-31",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V38": {
+   "case_id": "gq-ft-estetik-31#r2",
+   "query_id": "gq-ft-estetik-31",
+   "rank": 2,
+   "route": "free_text"
+  },
+  "V39": {
+   "case_id": "gq-ft-meeting-32#r1",
+   "query_id": "gq-ft-meeting-32",
+   "rank": 1,
+   "route": "free_text"
+  },
+  "V40": {
+   "case_id": "gq-ft-meeting-32#r2",
+   "query_id": "gq-ft-meeting-32",
+   "rank": 2,
+   "route": "free_text"
+  }
+ }
+}

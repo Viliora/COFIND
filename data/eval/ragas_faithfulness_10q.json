@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "description": "10 kueri uji Faithfulness & Response Relevancy (RAGAS reference-free) setelah Claim Verifier: 5 kombinasi pill + 5 teks bebas, ditulis verbatim dari pengguna (typo dipertahankan).",
+  "queries": [
+    {"id": "fq-pill-01", "route": "pill", "input": {"pills": ["meeting"]}, "tags": ["pill", "aktivitas"]},
+    {"id": "fq-pill-02", "route": "pill", "input": {"pills": ["kerja", "area_outdoor", "ruangan_dingin"]}, "tags": ["pill", "aktivitas", "fasilitas"]},
+    {"id": "fq-pill-03", "route": "pill", "input": {"pills": ["dessert", "photogenic"]}, "tags": ["pill", "aktivitas", "fasilitas"]},
+    {"id": "fq-pill-04", "route": "pill", "input": {"pills": ["hangout", "buka_24_jam", "live_music"]}, "tags": ["pill", "aktivitas", "fasilitas"]},
+    {"id": "fq-pill-05", "route": "pill", "input": {"pills": ["belajar"]}, "tags": ["pill", "aktivitas"]},
+    {"id": "fq-ft-01", "route": "free_text", "input": {"query_text": "ada mushola, ada smooking room, tempatnya bersih, wc nya bersih"}, "tags": ["free_text", "fasilitas"]},
+    {"id": "fq-ft-02", "route": "free_text", "input": {"query_text": "Mencari suasana yang tenang, dingin dan internet yang stabil"}, "tags": ["free_text", "suasana", "fasilitas"]},
+    {"id": "fq-ft-03", "route": "free_text", "input": {"query_text": "ber AC dingin, ada mushola, sofa nyaman, ada banyak colokan, tidak ribut, tidak banyak anak kecil"}, "tags": ["free_text", "fasilitas", "suasana"]},
+    {"id": "fq-ft-04", "route": "free_text", "input": {"query_text": "Berasa di jalan kecil atau gang, memiliki ruangan khusus perokok, terdapat opsi makanan berat."}, "tags": ["free_text", "lokasi", "fasilitas"]},
+    {"id": "fq-ft-05", "route": "free_text", "input": {"query_text": "estetik, wfc-able, designnya bagus untuk ootd-an"}, "tags": ["free_text", "suasana", "aktivitas"]}
+  ]
+}

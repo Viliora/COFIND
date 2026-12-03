@@ -1,6 +1,7 @@
 import { authService } from './authService';
 
 import { API_BASE } from '../config/apiBase.js';
+import { clearCatalogCache } from './catalogCache';
 
 function buildQuery(params = {}) {
   const query = new URLSearchParams();
@@ -91,6 +92,9 @@ export const adminService = {
     return apiCall('/api/admin/shops', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }).then((res) => {
+      clearCatalogCache();
+      return res;
     });
   },
 
@@ -98,12 +102,18 @@ export const adminService = {
     return apiCall(`/api/admin/shops/${placeId}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
+    }).then((res) => {
+      clearCatalogCache();
+      return res;
     });
   },
 
   deleteShop(placeId) {
     return apiCall(`/api/admin/shops/${placeId}`, {
       method: 'DELETE',
+    }).then((res) => {
+      clearCatalogCache();
+      return res;
     });
   },
 

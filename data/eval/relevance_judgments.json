@@ -223,41 +223,6 @@
       ]
     },
     {
-      "query_id": "gq-pill-game-04",
-      "labels": [
-        {
-          "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
-          "grade": 3,
-          "annotator": "rubric_v2_auto",
-          "notes": "pill_support_reviews_min"
-        },
-        {
-          "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
-          "grade": 1,
-          "annotator": "rubric_v2_auto",
-          "notes": "pill_support_reviews_min"
-        },
-        {
-          "place_id": "ChIJN85HBqJZHS4R7h6R0jSP2QE",
-          "grade": 1,
-          "annotator": "rubric_v2_auto",
-          "notes": "pill_support_reviews_min"
-        },
-        {
-          "place_id": "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
-          "grade": 1,
-          "annotator": "rubric_v2_auto",
-          "notes": "pill_support_reviews_min"
-        },
-        {
-          "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
-          "grade": 1,
-          "annotator": "rubric_v2_auto",
-          "notes": "pill_support_reviews_min"
-        }
-      ]
-    },
-    {
       "query_id": "gq-pill-keluarga-05",
       "labels": [
         {

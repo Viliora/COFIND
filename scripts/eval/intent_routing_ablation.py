@@ -120,7 +120,7 @@ def _retrieve(profiles, item: dict, mode: str, top_k: int):
     )
 
 
-def retrieval_ablation(profiles, k: int) -> dict:
+def retrieval_ablation(profiles, k: int, repeats: int = 5) -> dict:
     from activity_gate_ablation import _load_judgments
     from relevance_metrics import ndcg_at_k, recall_at_k
 
@@ -134,9 +134,15 @@ def retrieval_ablation(profiles, k: int) -> dict:
                "reason": strategy.reason}
         for variant in VARIANTS:
             mode = strategy.mode if variant == "routed" else variant
-            started = time.perf_counter()
+            # Pemanasan tanpa dihitung (cache embedding/model), lalu median dari beberapa ulangan.
             result = _retrieve(profiles, item, mode, top_k=k)
-            elapsed = (time.perf_counter() - started) * 1000.0
+            timings = []
+            for _ in range(max(1, repeats)):
+                started = time.perf_counter()
+                result = _retrieve(profiles, item, mode, top_k=k)
+                timings.append((time.perf_counter() - started) * 1000.0)
+            timings.sort()
+            elapsed = timings[len(timings) // 2]
             ranked = [c["place_id"] for c in result.get("candidates") or []]
             tel = result.get("telemetry") or {}
             row[variant] = {
@@ -176,6 +182,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     parser.add_argument("--k", type=int, default=7)
     parser.add_argument("--classifier-only", action="store_true")
+    parser.add_argument("--repeats", type=int, default=5, help="ulangan terukur per varian (median)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
 
@@ -201,7 +208,7 @@ def main() -> int:
     out: dict = {"classifier": acc}
     if not args.classifier_only:
         print(f"\n== Retrieval: routed vs hybrid vs sparse vs dense (k={args.k}) ==")
-        out["retrieval"] = retrieval_ablation(profiles, args.k)
+        out["retrieval"] = retrieval_ablation(profiles, args.k, args.repeats)
         for variant, metrics in out["retrieval"]["summary"].items():
             print(f"  {variant:7} {metrics}")
         print(f"  per strategi (nDCG routed vs hybrid): {out['retrieval']['routed_vs_hybrid_by_strategy_ndcg']}")

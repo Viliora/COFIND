@@ -19,5 +19,3 @@ numpy>=1.24
 sentence-transformers>=3.0
 google-genai>=1.0  # COFIND_EMBEDDING_PROVIDER=gemini
 transformers>=4.40.0
-# Diperlukan model Jina cross-encoder (COFIND_CROSS_ENCODER_MODEL=jinaai/...)
-einops>=0.7.0

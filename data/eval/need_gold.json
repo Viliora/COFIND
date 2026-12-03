@@ -1,0 +1,2892 @@
+{
+  "version": 1,
+  "description": "Set gold need coverage: verdict per (query, toko, kebutuhan) dianotasi manual. Needs ditulis tangan (bukan hasil intent LLM) supaya evaluasi verdict deterministik. 'terms' = sinonim yang wajar diberikan intent LLM (input sistem); 'recall_terms' = sinonim tambahan HANYA untuk jaring recall saat anotasi, tidak dipakai sistem. Toko per query: 1 teratas semantik, 1 teratas leksikal, 1 acak (seed tetap) untuk memunculkan kasus tidak_dibahas/dikeluhkan. Status 'draft_claude' = draf dari kandidat recall luas (leksikal recall_terms + 8 klausa semantik teratas ambang 0.75); pengguna mengubah ke 'verified' setelah memeriksa lembar ulasan lengkap (data/eval/human_validation/need_gold_sheet.md).",
+  "verdicts": [
+    "didukung",
+    "dikeluhkan",
+    "campuran",
+    "tidak_dibahas"
+  ],
+  "verdict_guide": {
+    "didukung": "ada ulasan yang jelas membahas kebutuhan itu secara positif dan tidak ada keluhan berarti",
+    "dikeluhkan": "ulasan yang membahas kebutuhan itu justru mengeluhkan / menyatakan tidak ada",
+    "campuran": "ada ulasan positif DAN keluhan soal kebutuhan itu, dengan sisi yang lebih sedikit minimal sepertiga sisi yang lebih banyak; di bawah itu ikut sisi mayoritas (didukung/dikeluhkan)",
+    "tidak_dibahas": "tidak ada ulasan yang benar-benar membahas kebutuhan itu (kemiripan topik umum seperti 'tempatnya nyaman' tidak dihitung)",
+    "catatan": "keluhan untuk aspek lain yang menjadi need tersendiri di query yang sama tidak dihitung dua kali (mis. wifi lelet dihitung di need wifi, bukan di need \"for working\")"
+  },
+  "seed": 42,
+  "queries": [
+    {
+      "qid": "q01",
+      "source": "user",
+      "query": "Berasa di jalan kecil atau gang, memiliki ruangan khusus perokok, terdapat opsi makanan berat.",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "di jalan kecil atau gang",
+          "query": "lokasi kafe berada di dalam gang atau jalan kecil",
+          "terms": [
+            "gang",
+            "jalan kecil",
+            "masuk gang"
+          ],
+          "recall_terms": [
+            "lorong",
+            "jalan sempit",
+            "agak masuk",
+            "nyempil",
+            "tersembunyi",
+            "hidden"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "ruangan khusus perokok",
+          "query": "tersedia ruangan atau area khusus untuk merokok",
+          "terms": [
+            "smoking area",
+            "smoking room",
+            "ruang merokok"
+          ],
+          "recall_terms": [
+            "smoking",
+            "perokok",
+            "rokok",
+            "merokok",
+            "asap"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "makanan berat",
+          "query": "menyediakan makanan berat seperti nasi dan menu makan besar",
+          "terms": [
+            "makanan berat",
+            "nasi",
+            "main course"
+          ],
+          "recall_terms": [
+            "heavy meal",
+            "makan siang",
+            "makan malam",
+            "nasi goreng",
+            "rice bowl",
+            "mie",
+            "menu makanan",
+            "kenyang"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+          "name": "Tropic di Suprapto",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5821
+              ],
+              "note": "ambigu: \"posisinya ga dijalan besar yg padat\" (bukan eksplisit gang)",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5831,
+                5800,
+                5853
+              ],
+              "note": "ada area smoking terpisah",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7032,
+                5813,
+                5812,
+                5825,
+                7027,
+                5804
+              ],
+              "note": "nasi goreng & burger ada; ada yang bilang makanan berat kurang/menu terbatas/tawar",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+          "name": "GOFFEE PONTIANAK",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "lokasi hanya \"ada di sebelah kanan\"",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4293
+              ],
+              "note": "smoking area ber-AC disebut di ulasan keluhan colokan (keluhannya soal colokan, bukan ruang merokok)",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6889,
+                4370,
+                4373,
+                4330,
+                6891,
+                4343
+              ],
+              "note": "makanan berat lengkap; satu ulasan bilang pilihannya sedikit",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+          "name": "KOKOTUKU",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4721
+              ],
+              "note": "ada smoking area",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6700,
+                6698,
+                6925,
+                4718,
+                4720,
+                6924
+              ],
+              "note": "banyak menu makanan berat; keluhan rasa minor",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q02",
+      "source": "user",
+      "query": "ber AC dingin, ada mushola, sofa nyaman, ada banyak colokan, tidak ribut, tidak banyak anak kecil",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "AC dingin",
+          "query": "ruangan ber-AC yang dingin dan sejuk",
+          "terms": [
+            "ac dingin",
+            "sejuk",
+            "adem"
+          ],
+          "recall_terms": [
+            "ac",
+            "dingin",
+            "panas",
+            "gerah",
+            "pendingin"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "mushola",
+          "query": "tersedia mushola atau tempat sholat",
+          "terms": [
+            "mushola",
+            "musholla",
+            "tempat sholat"
+          ],
+          "recall_terms": [
+            "musala",
+            "sholat",
+            "salat",
+            "solat",
+            "ibadah",
+            "wudhu"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "sofa nyaman",
+          "query": "tempat duduk sofa yang empuk dan nyaman",
+          "terms": [
+            "sofa",
+            "sofa empuk"
+          ],
+          "recall_terms": [
+            "kursi empuk",
+            "bean bag",
+            "beanbag",
+            "tempat duduk",
+            "kursi"
+          ]
+        },
+        {
+          "id": "n4",
+          "label": "banyak colokan",
+          "query": "tersedia banyak colokan atau stopkontak",
+          "terms": [
+            "colokan",
+            "stopkontak",
+            "terminal listrik"
+          ],
+          "recall_terms": [
+            "stop kontak",
+            "charger",
+            "charging",
+            "ngecas",
+            "cas",
+            "plug",
+            "socket",
+            "terminal"
+          ]
+        },
+        {
+          "id": "n5",
+          "label": "tidak ribut",
+          "query": "suasana tenang dan tidak bising",
+          "terms": [
+            "tenang",
+            "tidak berisik",
+            "sepi"
+          ],
+          "recall_terms": [
+            "berisik",
+            "ribut",
+            "bising",
+            "rame",
+            "ramai",
+            "sunyi",
+            "hening",
+            "kondusif"
+          ]
+        },
+        {
+          "id": "n6",
+          "label": "tidak banyak anak kecil",
+          "query": "jarang ada anak kecil, bukan kafe keluarga yang ramai anak-anak",
+          "terms": [
+            "anak kecil",
+            "anak-anak",
+            "bocil"
+          ],
+          "recall_terms": [
+            "anak",
+            "balita",
+            "keluarga",
+            "kids",
+            "playground",
+            "bayi"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJp8-aIJdZHS4RntlOSrphQj8",
+          "name": "Lokale KHW Hasyim",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4831,
+                4806,
+                4835,
+                6754
+              ],
+              "note": "full AC dingin; outdoor gerah (bukan ruangan AC)",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "dikeluhkan",
+              "gold_review_ids": [
+                6932
+              ],
+              "note": "pengunjung minta disediakan mushola (berarti belum ada)",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4831
+              ],
+              "note": "kursi empuk (bukan eksplisit sofa)",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n5",
+              "gold_verdict": "dikeluhkan",
+              "gold_review_ids": [
+                4808,
+                6747,
+                4805,
+                4785,
+                4783,
+                4837
+              ],
+              "note": "bising/ribut/selalu ramai; satu ulasan bilang tenang",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n6",
+              "gold_verdict": "dikeluhkan",
+              "gold_review_ids": [
+                4804,
+                4785,
+                4798,
+                4783
+              ],
+              "note": "banyak anak kecil tidak diawasi",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+          "name": "Rice 'N Shine (RnS)",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6081,
+                6084,
+                6080
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6079,
+                6970,
+                6082,
+                6080
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6078,
+                6079
+              ],
+              "note": "tempat duduk sofa + comfy",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6078,
+                6084,
+                6080
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n5",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6084,
+                6079,
+                6085,
+                6070
+              ],
+              "note": "r6070 (rating 2) mengeluh terlalu sepi tanpa musik = mendukung tidak ribut",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n6",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "hanya \"ramah anak\"/cocok keluarga; tidak ada yang menyebut banyak/sedikit anak kecil",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+          "name": "Upz Coffee Space",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6850,
+                6856,
+                6375,
+                6364,
+                6376,
+                6368,
+                6366,
+                6349
+              ],
+              "note": "adem/dingin vs panas dekat jendela/saat ramai",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6402,
+                6398,
+                6375,
+                6364,
+                6401,
+                6382
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6850,
+                6856,
+                6375
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6402,
+                6398,
+                6380,
+                6375,
+                6351,
+                6353
+              ],
+              "note": "banyak colokan vs terminal sedikit",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n5",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6852,
+                6850,
+                6378,
+                6854,
+                6403,
+                6381,
+                6376,
+                6397
+              ],
+              "note": "umumnya tenang, berisik saat ramai",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n6",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q03",
+      "source": "user",
+      "query": "Mencari suasana yang tenang, dingin dan internet yang stabil",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "suasana tenang",
+          "query": "suasana tenang dan tidak bising",
+          "terms": [
+            "tenang",
+            "sepi",
+            "tidak berisik"
+          ],
+          "recall_terms": [
+            "berisik",
+            "ribut",
+            "bising",
+            "rame",
+            "ramai",
+            "sunyi",
+            "kondusif"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "ruangan dingin",
+          "query": "ruangan dingin dan sejuk ber-AC",
+          "terms": [
+            "dingin",
+            "sejuk",
+            "ac"
+          ],
+          "recall_terms": [
+            "adem",
+            "panas",
+            "gerah",
+            "pendingin"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "internet stabil",
+          "query": "wifi atau internet yang kencang dan stabil",
+          "terms": [
+            "wifi",
+            "internet",
+            "wifi kencang"
+          ],
+          "recall_terms": [
+            "wi-fi",
+            "sinyal",
+            "koneksi",
+            "lemot",
+            "lancar",
+            "jaringan"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+          "name": "Tropic di Suprapto",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7024,
+                7025,
+                6835,
+                7026,
+                5853,
+                6837,
+                5812,
+                5765
+              ],
+              "note": "tenang pagi, ramai/berisik weekend",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                7028,
+                7032,
+                6833,
+                5796
+              ],
+              "note": "r5796 \"AC terlalu dingin\" tetap bukti dingin",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7028,
+                5858,
+                5807,
+                5796,
+                5785
+              ],
+              "note": "wifi kencang vs lelet/gangguan/mati",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+          "name": "Tropic di Merdeka",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "dikeluhkan",
+              "gold_review_ids": [
+                6812,
+                6815,
+                5587,
+                5623,
+                5585
+              ],
+              "note": "ramai, tidak cocok yang cari sepi",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7012,
+                5617,
+                5618,
+                7010,
+                6815,
+                5669,
+                5597,
+                5624
+              ],
+              "note": "indoor AC dingin, lantai 2 panas",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6811,
+                6812,
+                5591,
+                6826,
+                5621,
+                5575,
+                5586,
+                5598,
+                5599
+              ],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+          "name": "Rice 'N Shine (RnS)",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6084,
+                6079,
+                6085,
+                6070
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6081,
+                6084,
+                6080
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6084,
+                6080,
+                6078
+              ],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q04",
+      "source": "user",
+      "query": "estetik, wfc-able, designnya bagus untuk ootd-an",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "estetik",
+          "query": "tempat dengan tampilan estetik dan instagramable",
+          "terms": [
+            "estetik",
+            "aesthetic",
+            "instagramable"
+          ],
+          "recall_terms": [
+            "aestetik",
+            "estetis",
+            "cantik",
+            "bagus",
+            "vibes",
+            "interior"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "cocok untuk WFC",
+          "query": "nyaman untuk bekerja dengan laptop atau work from cafe",
+          "terms": [
+            "wfc",
+            "kerja",
+            "laptop"
+          ],
+          "recall_terms": [
+            "work from cafe",
+            "nugas",
+            "kerjain tugas",
+            "meeting",
+            "belajar",
+            "colokan",
+            "wifi"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "desain bagus untuk foto ootd",
+          "query": "desain dan interior bagus, banyak spot foto untuk ootd",
+          "terms": [
+            "spot foto",
+            "foto",
+            "ootd"
+          ],
+          "recall_terms": [
+            "photo",
+            "instagramable",
+            "desain",
+            "interior",
+            "dekorasi",
+            "fotogenik",
+            "estetik"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+          "name": "Rice 'N Shine (RnS)",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6081,
+                6084,
+                6974,
+                6978
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6079,
+                6089,
+                6970,
+                6082,
+                6087,
+                6078
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6079,
+                6084,
+                6978
+              ],
+              "note": "desain earthy/estetik; spot foto/ootd tidak eksplisit",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+          "name": "Tropic di Suprapto",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6833,
+                5818,
+                6837,
+                6838,
+                5814,
+                7027
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7024,
+                5800,
+                7023,
+                7028,
+                5807,
+                5796,
+                5785
+              ],
+              "note": "cocok kerja/meeting; wifi kadang lelet/gangguan",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6836,
+                7025,
+                7027,
+                5792,
+                6838,
+                5814
+              ],
+              "note": "banyak spot foto, interior modern",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+          "name": "Toko Diantara Kopi - Pattimura, 23",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6995,
+                6992,
+                6997
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6993,
+                6998,
+                6841,
+                5445,
+                5429,
+                6848,
+                5459
+              ],
+              "note": "cozy buat nugas vs tidak pewe / lebih cocok nongkrong",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6995,
+                6992,
+                5422
+              ],
+              "note": "instagramable, dekorasi; satu keluhan photobooth rusak",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q05",
+      "source": "user",
+      "query": "sepi dan sunyi untuk me time dan baca buku",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "sepi dan sunyi",
+          "query": "suasana sepi, sunyi, dan hening",
+          "terms": [
+            "sepi",
+            "sunyi",
+            "tenang"
+          ],
+          "recall_terms": [
+            "hening",
+            "berisik",
+            "ribut",
+            "rame",
+            "ramai",
+            "bising",
+            "kondusif"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "me time dan baca buku",
+          "query": "cocok untuk menyendiri, me time, dan membaca buku",
+          "terms": [
+            "me time",
+            "baca buku",
+            "membaca"
+          ],
+          "recall_terms": [
+            "buku",
+            "sendiri",
+            "menyendiri",
+            "santai",
+            "rak buku",
+            "perpustakaan",
+            "library"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJrRJTD5BZHS4RaITri8RlMXQ",
+          "name": "House of Le Gita",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6252,
+                6918,
+                6274,
+                6237,
+                6245
+              ],
+              "note": "tenang vs ramai di jam sibuk",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6247,
+                6274
+              ],
+              "note": "enak dinikmati sendiri; baca buku tidak disebut",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+          "name": "Segitiga Coffee",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6979,
+                5220
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6979,
+                6692,
+                5222
+              ],
+              "note": "area baca buku / mini library",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+          "name": "Rice 'N Shine (RnS)",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6084,
+                6079,
+                6085,
+                6070
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6073
+              ],
+              "note": "syahdu buat menyendiri; baca buku tidak disebut",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q06",
+      "source": "user",
+      "query": "kafe yang enak untuk kumpul rame rame bareng temen dan tersedia makanan yang enak",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "kumpul rame-rame bareng teman",
+          "query": "cocok untuk kumpul dan nongkrong ramai-ramai bersama teman",
+          "terms": [
+            "kumpul",
+            "nongkrong",
+            "rame-rame"
+          ],
+          "recall_terms": [
+            "teman",
+            "temen",
+            "kawan",
+            "rombongan",
+            "bareng",
+            "hangout",
+            "meja panjang",
+            "ngumpul"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "makanan enak",
+          "query": "makanannya enak dan lezat",
+          "terms": [
+            "makanan enak",
+            "makanannya enak"
+          ],
+          "recall_terms": [
+            "makanan",
+            "food",
+            "rasa",
+            "lezat",
+            "nasi",
+            "menu",
+            "hambar",
+            "kurang enak"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJpeyzZQBZHS4RxeETIFi61AA",
+          "name": "Tropic di Sepakat II",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5731,
+                5723,
+                5724,
+                5729,
+                5726
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                5726,
+                5713,
+                5703,
+                5674,
+                5723,
+                5732,
+                5705,
+                5697,
+                5680,
+                5683,
+                5710
+              ],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+          "name": "tumbuh",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                7039,
+                7038,
+                6770,
+                5943,
+                6768,
+                5957
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7040,
+                7034,
+                6783,
+                5863,
+                5862,
+                5945,
+                5955,
+                5887
+              ],
+              "note": "enak vs rasa biasa/standar",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+          "name": "GOFFEE PONTIANAK",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6889,
+                4372,
+                4373,
+                4382,
+                4375
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6889,
+                6893,
+                6897,
+                4375,
+                6890,
+                4382,
+                4329
+              ],
+              "note": "satu keluhan donat kurang",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q07",
+      "source": "user",
+      "query": "Tempatnya yang minimalis dan cocok untuk WFC, dan tidak terlalu rame dan berisik",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "minimalis",
+          "query": "desain tempat yang minimalis dan simpel",
+          "terms": [
+            "minimalis",
+            "simpel"
+          ],
+          "recall_terms": [
+            "minimalist",
+            "simple",
+            "clean",
+            "desain",
+            "interior"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "cocok untuk WFC",
+          "query": "nyaman untuk bekerja dengan laptop atau work from cafe",
+          "terms": [
+            "wfc",
+            "kerja",
+            "laptop"
+          ],
+          "recall_terms": [
+            "work from cafe",
+            "nugas",
+            "meeting",
+            "belajar",
+            "colokan",
+            "wifi"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "tidak terlalu rame dan berisik",
+          "query": "suasana tidak terlalu ramai dan tidak berisik",
+          "terms": [
+            "tenang",
+            "tidak berisik",
+            "tidak rame"
+          ],
+          "recall_terms": [
+            "berisik",
+            "ribut",
+            "bising",
+            "rame",
+            "ramai",
+            "sepi",
+            "sunyi"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+          "name": "Haruna Cafe",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6721,
+                6724,
+                4435,
+                6732
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4489,
+                6899,
+                4418,
+                4435,
+                6905
+              ],
+              "note": "colokan outdoor hanya satu per meja (netral)",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6722,
+                6721,
+                4489,
+                4396
+              ],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+          "name": "Franco’s Cafe",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6883,
+                6879
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4234,
+                4203,
+                4238,
+                4252,
+                4276,
+                6887
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4238,
+                4239,
+                4203
+              ],
+              "note": "outdoor untuk nongkrong berisik (minor)",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+          "name": "KOKOTUKU",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6711,
+                6920,
+                6922,
+                6698,
+                6695,
+                4720
+              ],
+              "note": "satu keluhan wifi",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6920,
+                6703,
+                6925
+              ],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q08",
+      "source": "user",
+      "query": "ada mushola, acnya dingin, wangi, duduknya ada jarak",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "mushola",
+          "query": "tersedia mushola atau tempat sholat",
+          "terms": [
+            "mushola",
+            "musholla",
+            "tempat sholat"
+          ],
+          "recall_terms": [
+            "musala",
+            "sholat",
+            "salat",
+            "solat",
+            "ibadah",
+            "wudhu"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "AC dingin",
+          "query": "ruangan ber-AC yang dingin dan sejuk",
+          "terms": [
+            "ac dingin",
+            "sejuk",
+            "adem"
+          ],
+          "recall_terms": [
+            "ac",
+            "dingin",
+            "panas",
+            "gerah",
+            "pendingin"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "wangi",
+          "query": "ruangan wangi dan harum",
+          "terms": [
+            "wangi",
+            "harum"
+          ],
+          "recall_terms": [
+            "bau",
+            "aroma",
+            "pengharum",
+            "apek"
+          ]
+        },
+        {
+          "id": "n4",
+          "label": "tempat duduk berjarak",
+          "query": "jarak antar meja dan tempat duduk lega, tidak berdempetan",
+          "terms": [
+            "berjarak",
+            "lega",
+            "luas"
+          ],
+          "recall_terms": [
+            "jarak",
+            "dempet",
+            "sempit",
+            "space",
+            "privasi",
+            "privat",
+            "meja"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+          "name": "Tropic di Merdeka",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5669,
+                7016,
+                6817,
+                5618
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7012,
+                5617,
+                5618,
+                7010,
+                5669,
+                5597,
+                5624
+              ],
+              "note": "indoor dingin, lantai 2 panas",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6811
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5626,
+                5620
+              ],
+              "note": "\"lega gak sempit-sempitan\"; jarak antar meja tidak eksplisit",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+          "name": "Tropic di Suprapto",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5800,
+                6833
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                7028,
+                7032,
+                6833,
+                5796
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5855
+              ],
+              "note": "hanya WC yang disebut wangi",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6835,
+                5815,
+                5800
+              ],
+              "note": "luas banyak tempat duduk vs posisi duduk berdekatan di area luar",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+          "name": "Toko Diantara Kopi - Perdana",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5516,
+                5528
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                7004,
+                5528,
+                5516,
+                5518,
+                5497
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                5516,
+                5494
+              ],
+              "note": "wangi vs area dekat WC bau",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7006,
+                5523,
+                5528,
+                5502,
+                7002
+              ],
+              "note": "luas vs personal space kurang / tidak terlalu luas",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q09",
+      "source": "user",
+      "query": "yang parkirnya luas, tempatnya luas untuk bersantai dengan teman teman dan makanannya enak",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "parkir luas",
+          "query": "area parkir yang luas dan mudah",
+          "terms": [
+            "parkir luas",
+            "parkiran luas"
+          ],
+          "recall_terms": [
+            "parkir",
+            "parkiran",
+            "parking",
+            "mobil",
+            "motor",
+            "sempit"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "tempat luas untuk santai bareng teman",
+          "query": "tempatnya luas dan nyaman untuk bersantai bersama teman",
+          "terms": [
+            "tempat luas",
+            "luas",
+            "nongkrong"
+          ],
+          "recall_terms": [
+            "lega",
+            "spacious",
+            "teman",
+            "temen",
+            "kumpul",
+            "santai",
+            "sempit"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "makanan enak",
+          "query": "makanannya enak dan lezat",
+          "terms": [
+            "makanan enak",
+            "makanannya enak"
+          ],
+          "recall_terms": [
+            "makanan",
+            "food",
+            "rasa",
+            "lezat",
+            "nasi",
+            "menu",
+            "hambar",
+            "kurang enak"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJpeyzZQBZHS4RxeETIFi61AA",
+          "name": "Tropic di Sepakat II",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5711,
+                5710,
+                5726,
+                5723
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                7020,
+                5704,
+                5709,
+                5726,
+                5731
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                5726,
+                5713,
+                5703,
+                5674,
+                5723,
+                5732,
+                5705,
+                5697,
+                5680,
+                5683,
+                5710
+              ],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+          "name": "lokale select - M Sohor",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6939,
+                4953,
+                6807
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6806,
+                6946,
+                6805,
+                6802,
+                6797
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6943,
+                6941,
+                6948,
+                6947,
+                4982,
+                6942,
+                6806,
+                4940,
+                4956
+              ],
+              "note": "mayoritas enak; beberapa keluhan rasa (nasi goreng tawar)",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+          "name": "Anomali Coffee & Kitchen - Pontianak",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6585
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6588,
+                6564,
+                6866,
+                6862
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6859,
+                6861,
+                6863,
+                6586,
+                6866,
+                6864,
+                6548,
+                6562,
+                6563,
+                6564,
+                6568
+              ],
+              "note": "enak porsi besar vs rasa mengecewakan/tidak sebanding harga",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q10",
+      "source": "user",
+      "query": "ruangan outdoor smoking area yang nyaman, banyak kipas, adem, ada colokan",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "outdoor smoking area nyaman",
+          "query": "area outdoor untuk merokok yang nyaman",
+          "terms": [
+            "outdoor",
+            "smoking area"
+          ],
+          "recall_terms": [
+            "smoking",
+            "rokok",
+            "merokok",
+            "luar",
+            "teras",
+            "semi outdoor"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "banyak kipas",
+          "query": "tersedia banyak kipas angin",
+          "terms": [
+            "kipas",
+            "kipas angin"
+          ],
+          "recall_terms": [
+            "fan",
+            "angin",
+            "panas",
+            "gerah"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "adem",
+          "query": "suasana adem dan sejuk, tidak panas",
+          "terms": [
+            "adem",
+            "sejuk"
+          ],
+          "recall_terms": [
+            "dingin",
+            "panas",
+            "gerah",
+            "teduh",
+            "rindang",
+            "angin"
+          ]
+        },
+        {
+          "id": "n4",
+          "label": "ada colokan",
+          "query": "tersedia colokan atau stopkontak",
+          "terms": [
+            "colokan",
+            "stopkontak"
+          ],
+          "recall_terms": [
+            "stop kontak",
+            "charger",
+            "charging",
+            "ngecas",
+            "cas",
+            "plug",
+            "terminal"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+          "name": "lokale select - M Sohor",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "dikeluhkan",
+              "gold_review_ids": [
+                4933,
+                6808,
+                4960
+              ],
+              "note": "outdoor ada tetapi banyak nyamuk/panas; smoking tidak eksplisit (saran asbak)",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "dikeluhkan",
+              "gold_review_ids": [
+                6808,
+                4933
+              ],
+              "note": "saran tambah kipas; kipas outdoor rusak",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6948,
+                6797,
+                6942,
+                4982,
+                6806,
+                6808
+              ],
+              "note": "indoor adem, outdoor panas",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6805
+              ],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+          "name": "KOKOTUKU",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4721,
+                4716,
+                6698,
+                6700
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6698
+              ],
+              "note": "kipas angin di setiap sudut semi outdoor",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6923,
+                6695,
+                6699,
+                6704,
+                6698,
+                4715,
+                4700,
+                4702,
+                6924
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4715,
+                6711,
+                4716,
+                6920,
+                6695,
+                6698,
+                4726
+              ],
+              "note": "satu keluhan indoor tidak ada tempat cas",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+          "name": "Butu Kopi",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6619,
+                6618,
+                6620
+              ],
+              "note": "ada outdoor smoking area terpisah; satu keluhan outdoor lantai 2 kurang bersih",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "tidak ada yang menyebut kipas",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6613,
+                6620,
+                6639,
+                6878
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n4",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "\"saklar listrik selalu mati\" bukan soal colokan",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q11",
+      "source": "extra_dialek_pontianak",
+      "query": "ape ade kafe yang adem, ndak rame, bise duduk lame?",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "adem",
+          "query": "suasana adem dan sejuk",
+          "terms": [
+            "adem",
+            "sejuk"
+          ],
+          "recall_terms": [
+            "dingin",
+            "ac",
+            "panas",
+            "gerah",
+            "teduh"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "ndak rame",
+          "query": "suasana tidak ramai dan tidak berisik",
+          "terms": [
+            "tidak ramai",
+            "sepi",
+            "tenang"
+          ],
+          "recall_terms": [
+            "rame",
+            "ramai",
+            "berisik",
+            "ribut",
+            "sunyi",
+            "penuh"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "bise duduk lame",
+          "query": "nyaman dan betah untuk duduk berlama-lama",
+          "terms": [
+            "betah",
+            "duduk lama",
+            "berlama-lama"
+          ],
+          "recall_terms": [
+            "lama",
+            "seharian",
+            "berjam-jam",
+            "nyaman",
+            "nongkrong"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+          "name": "tumbuh",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7038,
+                7037,
+                6785,
+                5940,
+                5943,
+                6779,
+                6772
+              ],
+              "note": "adem pagi/pepohonan vs siang panas tanpa AC",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7036,
+                6770,
+                7039,
+                6780,
+                5895
+              ],
+              "note": "tenang vs selalu ramai",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5895
+              ],
+              "note": "\"bagi yang suka nongkrong mungkin bakal betah\" (bukti lemah)",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+          "name": "lokale select - M Sohor",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6948,
+                6797,
+                6942,
+                4982,
+                6806,
+                6808
+              ],
+              "note": "indoor adem, outdoor panas",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6797,
+                6805,
+                4944,
+                6807,
+                4937
+              ],
+              "note": "tenang/privat vs ramai malam minggu, karyawan teriak",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "hanya \"nyaman\"/\"nyaman buat nugas\" umum; tidak ada yang menyebut betah/duduk lama",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+          "name": "NUTRICULA COFFEE",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                3651,
+                3664
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                3639,
+                3643
+              ],
+              "note": "sepi vs ramai berisik setelah jam 3 sore",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                3641,
+                3613,
+                3604
+              ],
+              "note": "nongkrong berjam-jam vs kursi murah tidak nyaman",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q12",
+      "source": "extra_bahasa_inggris",
+      "query": "quiet cafe with fast wifi for working",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "quiet",
+          "query": "quiet and calm atmosphere, not noisy",
+          "terms": [
+            "quiet",
+            "calm",
+            "tenang"
+          ],
+          "recall_terms": [
+            "sepi",
+            "sunyi",
+            "noisy",
+            "berisik",
+            "ribut",
+            "rame",
+            "ramai"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "fast wifi",
+          "query": "fast and stable wifi internet",
+          "terms": [
+            "wifi",
+            "fast wifi",
+            "internet"
+          ],
+          "recall_terms": [
+            "wi-fi",
+            "kencang",
+            "lemot",
+            "koneksi",
+            "sinyal",
+            "jaringan"
+          ]
+        },
+        {
+          "id": "n3",
+          "label": "for working",
+          "query": "good place for working with a laptop",
+          "terms": [
+            "work",
+            "working",
+            "wfc",
+            "laptop"
+          ],
+          "recall_terms": [
+            "kerja",
+            "nugas",
+            "meeting",
+            "belajar",
+            "study",
+            "colokan"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+          "name": "Tropic di Suprapto",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7024,
+                7025,
+                6835,
+                7026,
+                5853,
+                6837,
+                5812,
+                5765
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                7028,
+                5858,
+                5807,
+                5796,
+                5785
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                7024,
+                7028,
+                7023,
+                5800
+              ],
+              "note": "keluhan wifi dihitung di need wifi",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+          "name": "Tropic di Merdeka",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "dikeluhkan",
+              "gold_review_ids": [
+                6812,
+                6815,
+                5587,
+                5623,
+                5585
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6811,
+                6812,
+                5591,
+                6826,
+                5621,
+                5575,
+                5586,
+                5598,
+                5599
+              ],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                7010,
+                5669,
+                6811,
+                5624,
+                6812,
+                7016,
+                6817,
+                7011,
+                7015
+              ],
+              "note": "satu keluhan wifi lelet untuk nugas",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+          "name": "Upz Coffee Space",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6851,
+                6852,
+                6850,
+                6378,
+                6854,
+                6379,
+                6395,
+                6396,
+                6381,
+                6376,
+                6397
+              ],
+              "note": "umumnya tenang, berisik saat ramai",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6398,
+                6855,
+                6396,
+                6380,
+                6375,
+                6381
+              ],
+              "note": "kadang drop saat ramai (r6856)",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n3",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6402,
+                6852,
+                6361,
+                6850,
+                6399,
+                6378,
+                6404,
+                6400,
+                6401
+              ],
+              "note": "",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q13",
+      "source": "extra_negasi",
+      "query": "tanpa live music, bukan smoking area",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "tanpa live music",
+          "query": "tidak ada live music, suasana tanpa musik keras",
+          "terms": [
+            "live music",
+            "musik"
+          ],
+          "recall_terms": [
+            "band",
+            "akustik",
+            "acoustic",
+            "nyanyi",
+            "penyanyi",
+            "lagu",
+            "music",
+            "keras"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "bukan smoking area",
+          "query": "area bebas asap rokok, ruangan non-smoking",
+          "terms": [
+            "non smoking",
+            "bebas rokok",
+            "asap rokok"
+          ],
+          "recall_terms": [
+            "smoking",
+            "rokok",
+            "merokok",
+            "asap",
+            "perokok",
+            "indoor"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+          "name": "lokale select - M Sohor",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "tidak ada yang menyebut live music",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "area non-smoking tidak eksplisit; ada saran asbak di outdoor (r4960)",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+          "name": "Tropic di Suprapto",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5812
+              ],
+              "note": "\"Gak ada live music\"",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                5831,
+                5785
+              ],
+              "note": "ada area smoking & non-smoking terpisah vs pengunjung kecewa duduk di area boleh merokok",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+          "name": "Anomali Coffee & Kitchen - Pontianak",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "lagu diputar karyawan, bukan live music",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6583,
+                6565,
+                6582
+              ],
+              "note": "smoking room terpisah (implikasi area lain bebas rokok)",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q14",
+      "source": "extra_abstrak",
+      "query": "tempat romantis buat dinner berdua",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "suasana romantis",
+          "query": "suasana romantis dan intim untuk pasangan",
+          "terms": [
+            "romantis",
+            "romantic"
+          ],
+          "recall_terms": [
+            "pasangan",
+            "pacar",
+            "date",
+            "kencan",
+            "lampu",
+            "intim",
+            "candle"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "dinner berdua",
+          "query": "cocok untuk makan malam berdua dengan menu makanan",
+          "terms": [
+            "dinner",
+            "makan malam"
+          ],
+          "recall_terms": [
+            "malam",
+            "berdua",
+            "steak",
+            "makanan berat",
+            "pasangan",
+            "date"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+          "name": "Haruna Cafe",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4436,
+                4489,
+                6732
+              ],
+              "note": "romantis, cocok ngedate, lampu hangat",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                4436,
+                4489
+              ],
+              "note": "cocok ngedate/proposal dengan makanan lezat",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJrRJTD5BZHS4RaITri8RlMXQ",
+          "name": "House of Le Gita",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "hanya cozy/hangat, romantis tidak disebut",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                6242
+              ],
+              "note": "datang untuk dinner; \"berdua\" tidak disebut",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+          "name": "Segitiga Coffee",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "tidak_dibahas",
+              "gold_review_ids": [],
+              "note": "",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "dikeluhkan",
+              "gold_review_ids": [
+                5190
+              ],
+              "note": "\"kurang makanan\" (bukti lemah)",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "qid": "q15",
+      "source": "extra_layanan_harga",
+      "query": "pelayanan cepat dan harga terjangkau",
+      "needs": [
+        {
+          "id": "n1",
+          "label": "pelayanan cepat",
+          "query": "pelayanan dan penyajian pesanan yang cepat",
+          "terms": [
+            "pelayanan cepat",
+            "cepat",
+            "fast service"
+          ],
+          "recall_terms": [
+            "lama",
+            "lambat",
+            "nunggu",
+            "menunggu",
+            "pelayanan",
+            "service",
+            "sat set"
+          ]
+        },
+        {
+          "id": "n2",
+          "label": "harga terjangkau",
+          "query": "harga terjangkau dan murah, ramah di kantong",
+          "terms": [
+            "harga terjangkau",
+            "murah",
+            "affordable"
+          ],
+          "recall_terms": [
+            "harga",
+            "mahal",
+            "pricey",
+            "worth",
+            "budget",
+            "kantong",
+            "price"
+          ]
+        }
+      ],
+      "shops": [
+        {
+          "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+          "name": "Tropic di Merdeka",
+          "selected_by": "semantic_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6815,
+                5578,
+                5572
+              ],
+              "note": "cukup cepat vs pelayanan lama/pesanan 1 jam",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5669,
+                5620,
+                7017,
+                5623,
+                6826,
+                5600,
+                6811
+              ],
+              "note": "satu ulasan nasi goreng tidak worth it",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJpeyzZQBZHS4RxeETIFi61AA",
+          "name": "Tropic di Sepakat II",
+          "selected_by": "lexical_top",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                5704,
+                5672,
+                5680,
+                5699
+              ],
+              "note": "cepat vs menunggu 1-2 jam",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "didukung",
+              "gold_review_ids": [
+                5703,
+                5732,
+                5728,
+                5727
+              ],
+              "note": "satu ulasan agak pricey",
+              "status": "draft_claude"
+            }
+          ]
+        },
+        {
+          "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+          "name": "Toko Diantara Kopi - Pattimura, 23",
+          "selected_by": "random",
+          "judgments": [
+            {
+              "need_id": "n1",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6997,
+                6846,
+                5375,
+                6994
+              ],
+              "note": "cepat vs menunggu 50 menit/antrian",
+              "status": "draft_claude"
+            },
+            {
+              "need_id": "n2",
+              "gold_verdict": "campuran",
+              "gold_review_ids": [
+                6839,
+                6841,
+                6846,
+                5402,
+                6989,
+                6991,
+                6848,
+                6993,
+                5427
+              ],
+              "note": "affordable vs pricey/mahal",
+              "status": "draft_claude"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

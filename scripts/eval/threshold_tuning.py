@@ -24,7 +24,6 @@ METRICS = ROOT / "scripts" / "eval" / "relevance_metrics.py"
 def _grid() -> dict[str, list[str]]:
     return {
         "COFIND_RRF_K": ["40", "60", "80"],
-        "COFIND_CE_RERANK_WEIGHT": ["0.4", "0.55", "0.7"],
         "COFIND_TAU_LOW": ["0.30", "0.35", "0.40"],
         "COFIND_TAU_HIGH": ["0.68", "0.72", "0.76"],
     }
@@ -33,7 +32,6 @@ def _grid() -> dict[str, list[str]]:
 def _run_combo(env_overrides: dict[str, str], judgments: Path, k: int) -> float | None:
     env = os.environ.copy()
     env.update(env_overrides)
-    env["COFIND_CROSS_ENCODER"] = "false"
     proc = subprocess.run(
         [
             sys.executable,

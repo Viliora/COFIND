@@ -49,15 +49,6 @@
       },
       "source": "curated"
     },
-    "gaming": {
-      "expansion_groups": {
-        "standard": ["mabar"],
-        "typo": ["ngegame"],
-        "english": ["gaming", "mobile legends"],
-        "local": ["push rank"]
-      },
-      "source": "curated"
-    },
     "meeting": {
       "expansion_groups": {
         "standard": ["meeting"],

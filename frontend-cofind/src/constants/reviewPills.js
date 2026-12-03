@@ -11,11 +11,6 @@ export const CONTEXT_PILL_OPTIONS = [
     desc: 'Kebutuhan kerja remote/WFC berdurasi lama, laptopan, dan fokus deadline.',
   },
   {
-    label: 'Main Game',
-    value: 'gaming',
-    desc: 'Koneksi stabil untuk mabar game online tanpa pembatasan waktu ketat.',
-  },
-  {
     label: 'Meeting/Rapat',
     value: 'meeting',
     desc: 'Kapasitas meja kelompok dan ruang yang nyaman untuk diskusi/rapat.',
@@ -183,10 +178,6 @@ export const CONTEXT_PILL_THEMES = {
   kerja: {
     idle: PILL_IDLE,
     selected: PILL_SELECTED_PRIMARY,
-  },
-  gaming: {
-    idle: PILL_IDLE,
-    selected: 'border border-stone-700 bg-stone-700 text-white shadow-cofind-md',
   },
   meeting: {
     idle: PILL_IDLE,

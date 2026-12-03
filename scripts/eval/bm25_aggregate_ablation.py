@@ -21,7 +21,6 @@ def main() -> int:
     from dotenv import load_dotenv
 
     load_dotenv(ROOT / ".env")
-    os.environ["COFIND_CROSS_ENCODER"] = "false"
     os.environ["COFIND_BM25_UNIT"] = "review"
     os.environ.setdefault("COFIND_DENSE_USE_ANN", "false")
     os.environ.setdefault("COFIND_REVIEW_ACTIVITY_INDEX", "false")

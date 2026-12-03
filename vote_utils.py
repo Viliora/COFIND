@@ -17,7 +17,7 @@ logger = get_logger('votes')
 PRESENCE_OPTIONS = ('here', 'been', 'want')
 RATING_OPTIONS = ('love', 'like', 'ok', 'dislike', 'hate')
 BEST_FOR_OPTIONS = (
-    'belajar', 'kerja', 'gaming', 'meeting', 'family_time', 'photogenic', 'hangout',
+    'belajar', 'kerja', 'meeting', 'family_time', 'photogenic', 'hangout',
 )
 SLIDER_FIELDS = ('pelayanan', 'kebersihan', 'kenyamanan', 'harga')
 
@@ -348,7 +348,7 @@ def get_vote_summary(place_id):
     Agregasi vote untuk satu coffee shop:
     - presence_counts: {here, been, want}
     - rating_counts: {love, like, ok, dislike, hate}
-    - best_for_counts: {belajar, kerja, gaming, meeting, family_time, photogenic, hangout}
+    - best_for_counts: {belajar, kerja, meeting, family_time, photogenic, hangout}
     - slider_averages: {pelayanan, kebersihan, kenyamanan, harga} (float, None jika tidak ada data)
     - slider_distributions: {field: {'1': n, '2': n, '3': n, '4': n, '5': n}}
     - total_votes

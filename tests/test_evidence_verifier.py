@@ -1,4 +1,4 @@
-"""Evidence Verifier: relevansi (cross-encoder) + polaritas leksikal → supporting / caveat / irrelevant."""
+"""Evidence Verifier: relevansi (embedding) + polaritas leksikal → supporting / caveat / irrelevant."""
 
 import os
 import sys
@@ -43,18 +43,6 @@ class EvidenceVerifierTests(unittest.TestCase):
         self.assertEqual(verdicts[quote_key(semantic)]['label'], LABEL_SUPPORTING)
         self.assertEqual(verdicts[quote_key(OFF)]['label'], LABEL_IRRELEVANT)
         self.assertEqual(tel['relevance_source'], 'embedding')
-
-    @patch.dict(os.environ, {'COFIND_EVIDENCE_RELEVANCE': 'cross_encoder', 'COFIND_EVIDENCE_MIN_RELEVANCE': '-2'})
-    @patch('cross_encoder.score_pairs')
-    def test_cross_encoder_backend(self, ce):
-        semantic = 'Tempatnya bikin betah buka laptop berjam-jam.'
-        ce.return_value = [3.1, -5.0]
-        verdicts, tel = verify_quotes(
-            [semantic, OFF], need_text='tempat kerja nyaman', pills=[], keywords=['wfc'],
-        )
-        self.assertEqual(verdicts[quote_key(semantic)]['label'], LABEL_SUPPORTING)
-        self.assertEqual(verdicts[quote_key(OFF)]['label'], LABEL_IRRELEVANT)
-        self.assertEqual(tel['relevance_source'], 'cross_encoder')
 
     @patch('semantic_match.score_documents', return_value=([], {'skipped': 'no_input'}))
     def test_free_text_keywords_produce_verdicts(self, _emb):

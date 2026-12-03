@@ -44,7 +44,6 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
 
-    os.environ["COFIND_CROSS_ENCODER"] = "false"
     os.environ["COFIND_ABSA_ENABLED"] = "false"
     os.environ.setdefault("COFIND_SEMANTIC_GATE", "false")
 
@@ -136,7 +135,6 @@ def main() -> int:
         "git_commit": _git_head(),
         "profile_count": len(profiles),
         "env_flags": {
-            "COFIND_CROSS_ENCODER": os.environ.get("COFIND_CROSS_ENCODER"),
             "COFIND_ABSA_ENABLED": os.environ.get("COFIND_ABSA_ENABLED"),
             "COFIND_SEMANTIC_GATE": os.environ.get("COFIND_SEMANTIC_GATE"),
             "COFIND_BM25_BACKEND": os.environ.get("COFIND_BM25_BACKEND"),

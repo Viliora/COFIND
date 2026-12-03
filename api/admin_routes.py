@@ -23,10 +23,10 @@ from api.admin_coffee_shop import (
 )
 from llm_backend import HF_MODEL, llm_is_available
 from logging_config import get_logger
-from cache_paths import RERANK_CACHE_EXPIRY_DAYS
 from recommendation_feedback_utils import ensure_recommendation_feedback_table
 from pipeline_telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
 from redis_utils import ping_redis
+from catalog_cache import invalidate_catalog_cache
 from review_embedding_store import fetch_embedding_coverage_stats
 
 REVIEW_AUTHOR_COALESCE_SQL = """
@@ -468,7 +468,7 @@ def admin_update_user(user_id):
                 conn.close()
                 return jsonify({'status': 'error', 'message': 'Anda tidak dapat mencabut role admin dari akun sendiri.'}), 400
             cursor.execute('UPDATE users SET is_admin = ?, updated_at = ? WHERE id = ?', (
-                1 if data.get('is_admin') else 0,
+                bool(data.get('is_admin')),
                 datetime.utcnow().isoformat(),
                 user_id,
             ))
@@ -478,7 +478,7 @@ def admin_update_user(user_id):
                 conn.close()
                 return jsonify({'status': 'error', 'message': 'Anda tidak dapat menonaktifkan akun sendiri.'}), 400
             cursor.execute('UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?', (
-                1 if data.get('is_active') else 0,
+                bool(data.get('is_active')),
                 datetime.utcnow().isoformat(),
                 user_id,
             ))
@@ -542,8 +542,8 @@ def admin_create_user():
 
         pwd_hash = _hash_password(password)
         cursor.execute(
-            'INSERT INTO users (email, username, password_hash, is_admin, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)',
-            (email, username, pwd_hash, 1 if is_admin_flag else 0,
+            'INSERT INTO users (email, username, password_hash, is_admin, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            (email, username, pwd_hash, is_admin_flag, True,
              datetime.utcnow().isoformat(), datetime.utcnow().isoformat())
         )
         user_id = cursor.lastrowid
@@ -838,6 +838,7 @@ def admin_create_shop():
         conn.commit()
         conn.close()
 
+        invalidate_catalog_cache()
         return jsonify({'status': 'success', 'message': 'Coffee shop created successfully'}), 201
     except Exception as e:
         LOG_API.exception("admin_create_shop gagal")
@@ -887,6 +888,7 @@ def admin_update_shop(place_id):
 
         conn.commit()
         conn.close()
+        invalidate_catalog_cache()
         return jsonify({'status': 'success', 'message': 'Coffee shop updated successfully'}), 200
     except Exception as e:
         LOG_API.exception("admin_update_shop gagal")
@@ -916,6 +918,7 @@ def admin_delete_shop(place_id):
 
         conn.commit()
         conn.close()
+        invalidate_catalog_cache()
         return jsonify({'status': 'success', 'message': 'Coffee shop deleted successfully'}), 200
     except Exception as e:
         LOG_API.exception("admin_delete_shop gagal")
@@ -1206,7 +1209,6 @@ def admin_get_settings_summary():
                 'llm_available': llm_is_available(),
                 'llm_model': HF_MODEL,
                 'api_base_note': 'Frontend memakai VITE_API_BASE untuk mengakses Flask API',
-                'rerank_cache_expiry_days': RERANK_CACHE_EXPIRY_DAYS,
                 'pipeline_config': full_pipeline_config(),
             }
         }), 200

@@ -88,6 +88,31 @@ def _fallback_keywords(text: str) -> List[str]:
     return out
 
 
+def _parse_needs(raw: object) -> List[Dict[str, object]]:
+    """Normalisasi field `needs` dari JSON intent LLM (maks. 6, tanpa duplikat label)."""
+    out: List[Dict[str, object]] = []
+    seen = set()
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        label = re.sub(r'\s+', ' ', str(item.get('label') or '')).strip()
+        if not label or label.lower() in seen:
+            continue
+        seen.add(label.lower())
+        query = re.sub(r'\s+', ' ', str(item.get('query') or '')).strip() or label
+        terms = item.get('terms') or []
+        if isinstance(terms, str):
+            terms = [terms]
+        out.append({
+            'label': label[:60],
+            'query': query[:200],
+            'terms': [str(t).strip()[:40] for t in terms if str(t or '').strip()][:5],
+        })
+        if len(out) >= 6:
+            break
+    return out
+
+
 def _empty_result(raw: str, *, backend: str, error: Optional[str] = None) -> Dict[str, object]:
     telemetry = {'backend': backend, 'input_chars': len(raw), **_dialect_telemetry(raw)}
     if error:
@@ -98,6 +123,7 @@ def _empty_result(raw: str, *, backend: str, error: Optional[str] = None) -> Dic
         'keywords': _fallback_keywords(raw),
         'keyword_expansions': [],
         'dense_query': raw,
+        'needs': [],
         'telemetry': telemetry,
     }
 
@@ -150,6 +176,7 @@ def extract_search_intent(
         'Balas HANYA JSON (tanpa markdown) dengan struktur:\n'
         '{"matched_pill": null, "matched_attribute_pills": [], '
         '"keywords": ["..."], "keyword_expansions": ["..."], "dense_query": "...", '
+        '"needs": [{"label": "...", "query": "...", "terms": ["..."]}], '
         '"query_class": "standard", "impossible_detail": null, '
         '"alternative_keywords": []}\n\n'
         'Aturan ketat:\n'
@@ -166,6 +193,17 @@ def extract_search_intent(
         '(parafrase niat user, bukan salin mentah jika terlalu panjang). '
         'Untuk kueri non-harfiah (vibe, persona, hiperbola menu): terjemahkan ke fasilitas/ulasan '
         'nyata; jangan jadikan kata meta (buntu, pusing, nendang) sebagai keyword utama.\n'
+        '- needs (WAJIB): 1-6 kebutuhan BERMAKNA yang diminta user, satu objek per kebutuhan. '
+        '"label" = istilah user yang singkat (mis. "musala", "tidak terlalu ribut"); '
+        '"query" = satu kalimat deskripsi makna kebutuhan seperti ditulis di ulasan, untuk '
+        'pencarian semantik (mis. "tersedia musala atau tempat sholat yang nyaman"); '
+        '"terms" = 1-5 ejaan/sinonim yang lazim di ulasan (mis. ["musholla","mushola","tempat sholat"]). '
+        'Pahami negasi: "ngga terlalu ribut" berarti kebutuhan suasana tenang, BUKAN kata "ribut". '
+        'Gabungkan HANYA sinonim jadi satu kebutuhan (colokan + stop kontak = satu kebutuhan); '
+        'aspek yang berbeda tetap kebutuhan terpisah walau mirip suasana '
+        '(mis. "tidak ribut" dan "tidak banyak anak kecil" = dua kebutuhan). '
+        'Jangan masukkan kata filler/superlatif (terbaik, bagus, coffee shop) dan jangan '
+        'menambah kebutuhan yang tidak diucapkan user.\n'
         '- matched_pill / matched_attribute_pills: opsional; isi null/[] kecuali user jelas '
         'meminta satu pill persis dari daftar; jangan paksa mapping pill.\n'
         '- query_class (WAJIB): salah satu dari '
@@ -244,6 +282,7 @@ def extract_search_intent(
             'query_class': query_class,
             'impossible_detail': impossible_detail,
             'alternative_keywords': alternative_keywords,
+            'needs': _parse_needs(parsed.get('needs')),
             'telemetry': {
                 'backend': 'llm',
                 'input_chars': len(raw),

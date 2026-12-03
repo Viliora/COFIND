@@ -239,9 +239,7 @@ def api_report_review(review_id):
 def api_get_shop_review_rating_summary(place_id):
     """Distribusi bintang 1–5 dari kolom reviews.rating."""
     try:
-        _, auth_error = require_authenticated_user()
-        if auth_error:
-            return auth_error
+        # Agregat publik (tanpa data user): boleh diakses guest.
         result = get_review_star_counts(place_id)
         if not result.get('success'):
             return jsonify({'status': 'error', 'message': result.get('error', 'Gagal memuat ringkasan rating')}), 400

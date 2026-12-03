@@ -30,3 +30,22 @@ def test_quoted_span_in_summary_links_to_quote():
     assert spans
     assert spans[0]['text'].lower().startswith('tempatnya cozy')
     assert spans[0]['evidence']['review_id'] == 7
+
+def test_span_dropped_when_clause_does_not_support_query():
+    summary = 'Wifi stabil dan kencang, tempatnya juga punya parkiran luas.'
+    quotes = [{
+        'quote': 'wifi stabil dan kencang, parkiran luas banget',
+        'quote_full': 'wifi stabil dan kencang, parkiran luas banget',
+        'review_id': 1,
+    }]
+    supports = lambda clause: 'wifi' in clause.lower()
+    spans = build_summary_evidence_spans(summary, quotes, supports_query=supports)
+    assert spans
+    assert all('parkiran' not in s['text'].lower() for s in spans)
+    assert any('wifi' in s['text'].lower() for s in spans)
+
+
+def test_no_span_when_nothing_supports_query():
+    summary = 'Tempatnya luas dan bersih sekali.'
+    quotes = [{'quote': 'tempatnya luas dan bersih sekali', 'review_id': 2}]
+    assert build_summary_evidence_spans(summary, quotes, supports_query=lambda c: False) == []

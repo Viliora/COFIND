@@ -80,7 +80,7 @@ class PillRoutingTests(unittest.TestCase):
         self.assertEqual(result.mode, MODE_SPARSE)
 
     def test_activity_pill_goes_hybrid(self):
-        result = classify_retrieval_strategy(activity_pills=['gaming'])
+        result = classify_retrieval_strategy(activity_pills=['kerja'])
         self.assertEqual(result.mode, MODE_HYBRID)
 
     def test_ambience_pill_goes_hybrid(self):

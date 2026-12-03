@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import threading
 from datetime import datetime
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -134,6 +135,7 @@ def upsert_review_embedding(review_id: int, review_text: str) -> bool:
         )
         cur.execute(sql, (review_id, literal, model_id, text_hash, now))
         conn.commit()
+        _forget_embedding(review_id)
         return True
     except Exception as err:
         conn.rollback()
@@ -151,6 +153,7 @@ def delete_review_embedding(review_id: int) -> None:
         cur = conn.cursor()
         cur.execute(f"DELETE FROM {embeddings_table()} WHERE review_id = %s", (review_id,))
         conn.commit()
+        _forget_embedding(review_id)
     except Exception as err:
         conn.rollback()
         logger.debug("delete_review_embedding(%s): %s", review_id, err)
@@ -158,10 +161,27 @@ def delete_review_embedding(review_id: int) -> None:
         conn.close()
 
 
-def fetch_embeddings(review_ids: Sequence[int]) -> Dict[int, Tuple[np.ndarray, str, str]]:
-    ids = [int(i) for i in review_ids if i is not None]
-    if not ids or not use_pgvector_store():
-        return {}
+# Cache vektor ulasan per proses. Aman dari data basi karena pemanggil selalu mencocokkan
+# source_text_hash + model_id; upsert/delete tetap membuang entri terkait.
+_EMBEDDING_MEMO: Dict[int, Tuple[np.ndarray, str, str]] = {}
+_EMBEDDING_MISSING: set = set()
+_EMBEDDING_MEMO_LOCK = threading.Lock()
+_EMBEDDING_MEMO_MAX = 50000
+
+
+def _forget_embedding(review_id: int) -> None:
+    with _EMBEDDING_MEMO_LOCK:
+        _EMBEDDING_MEMO.pop(int(review_id), None)
+        _EMBEDDING_MISSING.discard(int(review_id))
+
+
+def clear_embedding_memo() -> None:
+    with _EMBEDDING_MEMO_LOCK:
+        _EMBEDDING_MEMO.clear()
+        _EMBEDDING_MISSING.clear()
+
+
+def _query_embeddings(ids: Sequence[int]) -> Dict[int, Tuple[np.ndarray, str, str]]:
     placeholders = ",".join(["%s"] * len(ids))
     conn = get_connection()
     try:
@@ -180,6 +200,43 @@ def fetch_embeddings(review_ids: Sequence[int]) -> Dict[int, Tuple[np.ndarray, s
         return out
     finally:
         conn.close()
+
+
+def fetch_embeddings(review_ids: Sequence[int]) -> Dict[int, Tuple[np.ndarray, str, str]]:
+    """Vektor tersimpan per review_id; hanya id yang belum ada di cache proses yang di-query."""
+    ids = list(dict.fromkeys(int(i) for i in review_ids if i is not None))
+    if not ids or not use_pgvector_store():
+        return {}
+    out: Dict[int, Tuple[np.ndarray, str, str]] = {}
+    with _EMBEDDING_MEMO_LOCK:
+        pending = []
+        for rid in ids:
+            hit = _EMBEDDING_MEMO.get(rid)
+            if hit is not None:
+                out[rid] = hit
+            elif rid not in _EMBEDDING_MISSING:
+                pending.append(rid)
+    if pending:
+        fetched = _query_embeddings(pending)
+        out.update(fetched)
+        with _EMBEDDING_MEMO_LOCK:
+            if len(_EMBEDDING_MEMO) + len(fetched) > _EMBEDDING_MEMO_MAX:
+                _EMBEDDING_MEMO.clear()
+                _EMBEDDING_MISSING.clear()
+            _EMBEDDING_MEMO.update(fetched)
+            _EMBEDDING_MISSING.update(rid for rid in pending if rid not in fetched)
+    return out
+
+
+def prefetch_embeddings(review_ids: Sequence[int]) -> int:
+    """Ambil vektor banyak ulasan sekaligus (satu query) ke cache proses. Return jumlah baru."""
+    if not use_pgvector_store():
+        return 0
+    with _EMBEDDING_MEMO_LOCK:
+        before = len(_EMBEDDING_MEMO)
+    fetch_embeddings(review_ids)
+    with _EMBEDDING_MEMO_LOCK:
+        return max(0, len(_EMBEDDING_MEMO) - before)
 
 
 def sync_review_embedding_after_write(review_id: int, review_text: str) -> None:

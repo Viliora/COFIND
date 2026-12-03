@@ -7,12 +7,6 @@ import { distanceKmFromUser, formatDistanceKm, parseShopLatLng } from '../utils/
 import SummaryWithEvidenceLinks from './SummaryWithEvidenceLinks';
 import { resolveSummaryEvidenceSpans } from '../utils/summaryEvidenceSpans';
 import { googleMapsDirectionsUrl } from '../utils/mapDirections';
-import { API_BASE } from '../config/apiBase';
-import { authService } from '../services/authService';
-import {
-    fetchSessionRecommendationFeedback,
-    submitSessionRecommendationFeedback,
-} from '../services/recommendationFeedbackService';
 
 function normalizeMatchText(value) {
     return String(value ?? '').trim().toLowerCase();
@@ -104,21 +98,6 @@ function formatTotalDurationLabel(totalSec) {
     return n === 1 ? '1 detik' : `${n} detik`;
 }
 
-function ThumbIcon({ up, className = '' }) {
-    if (up) {
-        return (
-            <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path d="M2 10.5a1.5 1.5 0 113 0v6a1.5 1.5 0 01-3 0v-6zM6 10.333v5.43a2 2 0 001.106 1.79l.05.025a4 4 0 002.496 0l.217-.108a2 2 0 001.685-1.982V8.317a1 1 0 00-.553-.894l-4.553-2.277a1 1 0 00-1.332.454L6 10.333zM16.5 7.5h-1.875a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-6.75 0v8.25A3.375 3.375 0 009.75 13.5h5.085a2.25 2.25 0 001.99-1.206l.057-.113A2.25 2.25 0 0018 10.962V9.375A1.875 1.875 0 0016.125 7.5H16.5z" />
-            </svg>
-        );
-    }
-    return (
-        <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d="M18 9.5a1.5 1.5 0 11-3 0v-6a1.5 1.5 0 013 0v6zM14 9.667V4.237a2 2 0 00-1.106-1.79l-.05-.025a4 4 0 00-2.496 0l-.217.108a2 2 0 00-1.685 1.982v6.234a1 1 0 00.553.894l4.553 2.277a1 1 0 001.332-.454L14 9.667zM3.5 12.5h1.875A1.125 1.125 0 016.5 13.625v1.5a3.375 3.375 0 006.75 0v-8.25A3.375 3.375 0 0010.25 6.5H5.165a2.25 2.25 0 00-1.99 1.206l-.057.113A2.25 2.25 0 002 9.038V10.625A1.875 1.875 0 003.875 12.5H3.5z" />
-        </svg>
-    );
-}
-
 const iconProps = {
     viewBox: '0 0 20 20',
     fill: 'none',
@@ -165,90 +144,6 @@ function RouteIcon({ className = '' }) {
 const FOCUS_RING =
     'focus:outline-none focus-visible:ring-2 focus-visible:ring-cofind-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-cofind-surface';
 
-function feedbackChoiceClass(isActive, tone) {
-    const base = `inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control border px-3.5 text-sm font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none ${FOCUS_RING}`;
-    if (isActive && tone === 'helpful') {
-        return `${base} border-cofind-secondary bg-cofind-secondary text-cofind-on-secondary`;
-    }
-    if (isActive && tone === 'not_helpful') {
-        return `${base} border-cofind-primary bg-cofind-primary text-cofind-on-primary`;
-    }
-    return `${base} border-cofind-rule bg-cofind-surface text-cofind-ink hover:bg-cofind-paper`;
-}
-
-function RecommendationSessionFeedback({
-    sessionVote,
-    feedbackLoading,
-    feedbackSaving,
-    feedbackError,
-    onVote,
-}) {
-    const busy = feedbackLoading || feedbackSaving;
-
-    return (
-        <div
-            className="min-w-0 flex-1"
-            role="region"
-            aria-labelledby="recommendation-feedback-title"
-        >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                <div className="min-w-0">
-                    <p
-                        id="recommendation-feedback-title"
-                        className="text-sm font-semibold text-cofind-ink"
-                    >
-                        Apakah rekomendasi ini membantu?
-                    </p>
-                    <p className="mt-0.5 hidden text-xs leading-relaxed text-cofind-muted sm:block">
-                        Satu jawaban untuk seluruh daftar rekomendasi pada sesi ini.
-                    </p>
-                </div>
-
-                <div
-                    className="flex items-center gap-2"
-                    role="group"
-                    aria-label="Umpan balik rekomendasi"
-                >
-                    <button
-                        type="button"
-                        disabled={busy}
-                        aria-pressed={sessionVote === 'helpful'}
-                        onClick={() => onVote('helpful')}
-                        className={feedbackChoiceClass(sessionVote === 'helpful', 'helpful')}
-                    >
-                        <ThumbIcon up className="h-4 w-4 shrink-0" />
-                        <span>Membantu</span>
-                    </button>
-                    <button
-                        type="button"
-                        disabled={busy}
-                        aria-pressed={sessionVote === 'not_helpful'}
-                        onClick={() => onVote('not_helpful')}
-                        className={feedbackChoiceClass(sessionVote === 'not_helpful', 'not_helpful')}
-                    >
-                        <ThumbIcon up={false} className="h-4 w-4 shrink-0" />
-                        <span>Tidak membantu</span>
-                    </button>
-                </div>
-            </div>
-
-            <div className="mt-1 min-h-4 text-xs" aria-live="polite">
-                {feedbackLoading ? <span className="text-cofind-muted">Memuat pilihan Anda…</span> : null}
-                {feedbackSaving ? <span className="text-cofind-muted">Menyimpan…</span> : null}
-                {sessionVote && !feedbackSaving && !feedbackLoading ? (
-                    <span className="font-medium text-cofind-secondary">Terima kasih.</span>
-                ) : null}
-            </div>
-
-            {feedbackError ? (
-                <p className="mt-1 text-xs text-red-700 dark:text-red-400" role="alert">
-                    {feedbackError}
-                </p>
-            ) : null}
-        </div>
-    );
-}
-
 function secondaryActionClass() {
     return `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-cofind-rule bg-cofind-surface px-4 text-sm font-medium text-cofind-ink transition-colors duration-200 hover:bg-cofind-paper ${FOCUS_RING}`;
 }
@@ -275,8 +170,7 @@ const RecommendationModal = ({
     userLocation = null,
     totalDurationSeconds = null,
     responseNotice = '',
-    feedbackPreferences = [],
-    canSubmitFeedback = false,
+    intentOpening = '',
 }) => {
     const dialogRef = useRef(null);
     const itemRefs = useRef({});
@@ -323,68 +217,9 @@ const RecommendationModal = ({
         };
     }, [isOpen, onClose]);
 
-    const [sessionVote, setSessionVote] = useState(null);
-    const [feedbackLoading, setFeedbackLoading] = useState(false);
-    const [feedbackSaving, setFeedbackSaving] = useState(false);
-    const [feedbackError, setFeedbackError] = useState('');
-
     useEffect(() => {
-        if (!isOpen) {
-            setSessionVote(null);
-            setFeedbackError('');
-            setActiveKey(null);
-            return undefined;
-        }
-        if (!canSubmitFeedback || !feedbackPreferences.length || !recommendations.length) {
-            setSessionVote(null);
-            return undefined;
-        }
-        const token = authService.getToken();
-        if (!token) return undefined;
-
-        let cancelled = false;
-        setFeedbackLoading(true);
-        setFeedbackError('');
-        fetchSessionRecommendationFeedback({
-            apiBase: API_BASE,
-            token,
-            preferences: feedbackPreferences,
-        })
-            .then(({ vote }) => {
-                if (!cancelled) setSessionVote(vote);
-            })
-            .catch((err) => {
-                if (!cancelled) setFeedbackError(err.message || 'Gagal memuat umpan balik');
-            })
-            .finally(() => {
-                if (!cancelled) setFeedbackLoading(false);
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [isOpen, canSubmitFeedback, feedbackPreferences, recommendations.length]);
-
-    const handleSessionVote = async (vote) => {
-        if (!canSubmitFeedback || feedbackSaving || feedbackLoading) return;
-        const token = authService.getToken();
-        if (!token) return;
-        setFeedbackSaving(true);
-        setFeedbackError('');
-        try {
-            await submitSessionRecommendationFeedback({
-                apiBase: API_BASE,
-                token,
-                preferences: feedbackPreferences,
-                vote,
-            });
-            setSessionVote(vote);
-        } catch (err) {
-            setFeedbackError(err.message || 'Gagal menyimpan umpan balik');
-        } finally {
-            setFeedbackSaving(false);
-        }
-    };
+        if (!isOpen) setActiveKey(null);
+    }, [isOpen]);
 
     // Klik marker di peta → sorot item daftar dan gulir ke sana.
     const handleMapSelect = useCallback((key) => {
@@ -435,7 +270,6 @@ const RecommendationModal = ({
         confirmedAttributes,
         confirmedSearchKeyword,
     );
-    const showFeedback = canSubmitFeedback && items.length > 0;
     const hasEvidenceLinks = items.some(
         ({ rec }) => resolveSummaryEvidenceSpans(rec, getModalSummaryText(rec)).length > 0,
     );
@@ -496,6 +330,12 @@ const RecommendationModal = ({
                     </button>
                 </header>
 
+                {String(intentOpening || '').trim() ? (
+                    <p className="border-b border-cofind-rule px-4 py-3 text-sm leading-relaxed text-cofind-ink sm:px-6">
+                        {String(intentOpening).trim()}
+                    </p>
+                ) : null}
+
                 {responseNotice ? (
                     <p
                         role="status"
@@ -549,7 +389,7 @@ const RecommendationModal = ({
                         <div className="cofind-scroll min-h-0 flex-1 overflow-y-auto lg:w-[44%] lg:flex-none">
                             {hasEvidenceLinks ? (
                                 <p className="border-b border-cofind-rule px-4 py-2.5 text-xs text-cofind-muted sm:px-6">
-                                    Teks bergaris putus-putus adalah kutipan ulasan; ketuk untuk membacanya.
+                                    Teks bergaris putus-putus adalah klausa yang mendukung kebutuhan Anda dan terbukti dari ulasan pengunjung lain; ketuk untuk membaca ulasan aslinya.
                                 </p>
                             ) : null}
                             <ol className="divide-y divide-cofind-rule">
@@ -693,19 +533,10 @@ const RecommendationModal = ({
                 )}
 
                 <footer className="flex flex-col gap-3 border-t border-cofind-rule bg-cofind-paper px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
-                    {showFeedback ? (
-                        <RecommendationSessionFeedback
-                            sessionVote={sessionVote}
-                            feedbackLoading={feedbackLoading}
-                            feedbackSaving={feedbackSaving}
-                            feedbackError={feedbackError}
-                            onVote={handleSessionVote}
-                        />
-                    ) : null}
                     <button
                         type="button"
                         onClick={onClose}
-                        className={`${primaryActionClass()} w-full sm:ml-auto sm:w-auto ${showFeedback ? 'hidden sm:inline-flex' : ''}`}
+                        className={`${primaryActionClass()} w-full sm:ml-auto sm:w-auto`}
                     >
                         Tutup
                     </button>

@@ -85,8 +85,8 @@ def signup(email: str, username: str, password: str, full_name: str = "") -> dic
             password_hash = hash_password(password)
             cursor.execute('''
                 INSERT INTO users (email, username, password_hash, is_admin, is_active)
-                VALUES (?, ?, ?, 0, 1)
-            ''', (email, username, password_hash))
+                VALUES (?, ?, ?, ?, ?)
+            ''', (email, username, password_hash, False, True))
             
             user_id = cursor.lastrowid
             

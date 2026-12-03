@@ -51,7 +51,6 @@ def main() -> int:
         print(err, file=sys.stderr)
         return 1
     from hybrid_retrieval import retrieval_top_k
-    from cross_encoder_rerank import ce_rerank_enabled
     from postgres_fts import bm25_backend
     from semantic_match import model_name
 
@@ -69,12 +68,9 @@ def main() -> int:
         "recorded_at": datetime.now(timezone.utc).isoformat(),
         "git_commit": _git_head(),
         "mode": {
-            "ce_rerank": ce_rerank_enabled(),
             "bm25_backend": bm25_backend(),
             "embedding_model": model_name(),
             "retrieval_top_k": retrieval_top_k(),
-            "COFIND_CROSS_ENCODER": os.getenv("COFIND_CROSS_ENCODER"),
-            "COFIND_CE_RERANK_WEIGHT": os.getenv("COFIND_CE_RERANK_WEIGHT"),
             "COFIND_BM25_BACKEND": os.getenv("COFIND_BM25_BACKEND"),
         },
         "eval_query_count": len(rows),

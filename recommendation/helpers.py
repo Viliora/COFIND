@@ -27,6 +27,8 @@ from llm_backend import (
     llm_chat_completions_create_with_usage,
     llm_is_available,
     probe_llm_for_recommendation_run,
+    start_llm_probe,
+    finish_llm_probe,
     reset_llm_run_route,
 )
 from review_utils import get_reviews_for_recommendation_batch
@@ -57,7 +59,6 @@ from hybrid_retrieval import (
     text_rejects_requested_activity,
     compile_activity_matcher,
     compute_pill_coverage,
-    min_fit_score,
     shop_has_activity_signal,
     review_text,
 )
@@ -79,19 +80,12 @@ from id_token_match import token_matches_keyword_token as _id_token_matches_keyw
 from rating_aggregate import bayesian_rating_unit_score
 from recommendation.stats import build_evidence_keyword_detail, _score_shop_by_user_reviews
 from pill_aspect_sentiment import aggregate_reviews_sentiment
-from cross_encoder_rerank import (
-    ce_rerank_candidates,
-    ce_rerank_enabled,
-)
 from llm_recommender import (
-    build_user_taste_profile,
     format_activity_context_block,
-    format_user_taste_prompt_block,
     grounding_check_enabled as llm_grounding_check_enabled,
     shop_corpus_text,
     ungrounded_quotes,
 )
-from rerank_blend import effective_rerank_pool, rerank_candidate_pool
 from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
 from semantic_match import (
     begin_encode_budget as begin_semantic_encode_budget,
@@ -117,7 +111,7 @@ from evidence_verifier import (
 from db_backend import dict_from_row, get_connection
 from facilities_store import load_facilities_index
 from logging_config import get_logger
-from cache_paths import CACHE_DIR, RERANK_CACHE_EXPIRY_DAYS
+from cache_paths import CACHE_DIR
 from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 from recommendation.quote_snippet import (
     MODAL_QUOTE_CHAR_LIMIT,
@@ -128,7 +122,6 @@ from recommendation.quote_snippet import (
 
 LOG_RECOMMEND = get_logger("recommend")
 LOG_METRIC = get_logger("metric")
-LOG_CACHE = get_logger("cache")
 
 COFIND_DEV_LLM_STRICT = os.getenv("COFIND_DEV_LLM_STRICT", "false").strip().lower() in (
     "1", "true", "yes", "on",
@@ -190,13 +183,9 @@ _FACILITY_HIGHLIGHT_ORDER = [
     "good_coffee", "good_desserts", "good_tea_selection", "live_music", "sports",
 ]
 
-RERANK_CACHE_PATH = os.path.join(CACHE_DIR, "rerank_cache.json")
-RERANK_CACHE_VERSION = "v5-ce-rerank"
-
 PILL_TO_REVIEW_CATEGORY = {
     'belajar': 'rating_suasana',
     'kerja': 'rating_suasana',
-    'gaming': 'rating_suasana',
     'meeting': 'rating_suasana',
     'keluarga': 'rating_suasana',
     'photogenic': 'rating_suasana',
@@ -231,6 +220,22 @@ def _unsuitability_phrases():
 
 
 _MIN_QUOTE_CHARS = 6
+# Kutipan bukti minimal sekian kata: potongan seperti "utk kerja" / "meeting room" tidak
+# cukup jadi bukti dan membuat ringkasan fallback tidak bermakna.
+_MIN_QUOTE_WORDS = max(1, int(os.getenv('COFIND_MIN_QUOTE_WORDS', '4') or 4))
+_QUOTE_WORD_RE = re.compile(r'[0-9A-Za-zÀ-ɏ]+')
+
+
+def _quote_word_count(text):
+    return len(_QUOTE_WORD_RE.findall(str(text or '')))
+
+
+def _quote_too_short(text):
+    """True bila kutipan terlalu pendek untuk jadi bukti (< 6 karakter atau < 4 kata)."""
+    stripped = str(text or '').strip()
+    return len(stripped) < _MIN_QUOTE_CHARS or _quote_word_count(stripped) < _MIN_QUOTE_WORDS
+
+
 _MEETING_OVERBROAD_TERMS = frozenset({
     'kumpul', 'ngumpul', 'berkumpul', 'grup', 'group', 'acara', 'komunitas',
     'nongkrong', 'nongki', 'hangout',
@@ -794,7 +799,7 @@ def _merge_caveat_quote_rows(*groups, limit=2):
             if not isinstance(row, dict):
                 continue
             quote = str(row.get('quote') or '').strip()
-            if len(quote) < _MIN_QUOTE_CHARS:
+            if _quote_too_short(quote):
                 continue
             marker = _quote_marker_key(quote)
             if not marker or marker in seen:
@@ -1524,6 +1529,16 @@ def _third_person_review_snippet(quote, *, limit=140):
     return snippet
 def _build_review_summary_deterministic(shop, pills, search_keywords=None, user_intent_line=None):
     """Fallback summary (tanpa LLM) — paragraf naratif berbasis review."""
+    need_evidence = (shop.get('evidence') or {}).get('need_evidence') or []
+    if need_evidence:
+        # Dengan need: paragraf dari verdict data per need, tanpa token retrieval.
+        from need_evidence import deterministic_need_paragraph
+
+        return deterministic_need_paragraph(
+            shop.get('name') or '',
+            need_evidence,
+            avg_rating=(shop.get('evidence') or {}).get('avg_user_rating'),
+        )
     # Kalimat pembuka hanya menyebut pill yang punya bukti di kutipan.
     detail = shop.get('score_detail') or {}
     covered_pills = detail.get('covered_pills')
@@ -1653,6 +1668,59 @@ def _plain_pill_label(label):
         if text.startswith(prefix):
             return text[len(prefix):]
     return text
+def _make_query_support_predicate(pills, search_keywords, activity_matcher, activity_tokens):
+    """
+    Predikat klausa ulasan yang MENDUKUNG kueri pengguna: menyebut aktivitas, fasilitas
+    (pill), atau kata kunci kueri, dan tidak menolaknya. Dipakai untuk memutuskan potongan
+    ringkasan mana yang boleh bergaris bawah sebagai bukti.
+    """
+    facility_pills = [p for p in (pills or []) if p in FACILITY_ATTRIBUTE_PILLS]
+    keywords = [str(k) for k in (search_keywords or []) if str(k).strip()]
+    activity_matcher = activity_matcher if isinstance(activity_matcher, dict) else {}
+
+    def _predicate(clause):
+        clause = str(clause or '').strip()
+        if not clause:
+            return False
+        if text_rejects_requested_activity(clause, activity_matcher, activity_tokens):
+            return False
+        if _quote_has_unsuitability_phrase(clause):
+            return False
+        if activity_matcher.get('pills') and text_has_activity_signal(clause, activity_matcher):
+            return True
+        if activity_tokens and text_matches_tokens(clause, activity_tokens):
+            return True
+        if any(_matched_terms_for_pill(clause, pill) for pill in facility_pills):
+            return True
+        return bool(keywords) and text_matches_tokens(clause, keywords)
+
+    return _predicate
+def _need_coverage_payload(need_evidence, need_verdicts, guard_sentences):
+    if not need_evidence:
+        return None
+    from need_evidence import need_coverage_for_api
+
+    return need_coverage_for_api(need_evidence, need_verdicts, guard_sentences)
+def _apply_need_modal_quotes(evidence_out, need_evidence, need_verdicts):
+    """
+    Ganti kutipan modal dengan klausa bukti need (pendukung + keluhan). Klausa dipakai apa
+    adanya (hanya dipotong panjangnya), tidak dipilih ulang dengan keyword. Bila tidak ada
+    klausa pendukung (semua need tidak dibahas), kutipan jalur lama dipertahankan supaya
+    toko tidak kehilangan seluruh buktinya.
+    """
+    from need_evidence import need_modal_quotes
+    from recommendation.quote_snippet import truncate_modal_quote
+
+    display, caveats = need_modal_quotes(need_evidence, need_verdicts)
+    if not display:
+        evidence_out['modal_quote_source'] = 'fallback'
+        return evidence_out
+    for row in [*display, *caveats]:
+        row['quote'] = truncate_modal_quote(row.get('quote') or '')
+    evidence_out['modal_display_quotes'] = display
+    evidence_out['modal_caveat_quotes'] = caveats
+    evidence_out['modal_quote_source'] = 'need'
+    return evidence_out
 def _build_summary_output_entry(
     shop, summary, pills, search_keywords, *, opening_line=None,
 ):
@@ -1664,39 +1732,66 @@ def _build_summary_output_entry(
     detail = shop.get('score_detail') if isinstance(shop.get('score_detail'), dict) else {}
     activity_matcher = detail.get('activity_matcher')
     activity_tokens = detail.get('activity_tokens') or []
+    need_evidence = (shop.get('evidence') or {}).get('need_evidence') or []
+    need_verdicts = (shop.get('evidence') or {}).get('need_verdicts') or []
+    # Token retrieval hanya untuk menjaring kandidat; potongan kutipan, kutipan modal, dan
+    # penanda bukti mengikuti kebutuhan user (need) bila tersedia.
+    snippet_keywords = search_keywords
+    if need_evidence:
+        from need_evidence import need_snippet_keywords
+
+        snippet_keywords = need_snippet_keywords(need_evidence)
     evidence_out = _attach_modal_evidence_to_supporting(
         shop.get('evidence') or _build_empty_supporting_evidence(),
         shop.get('name') or '',
         pills,
-        search_keywords=search_keywords,
+        search_keywords=snippet_keywords,
         activity_matcher=activity_matcher,
         activity_tokens=activity_tokens,
     )
+    if need_evidence and need_verdicts:
+        _apply_need_modal_quotes(evidence_out, need_evidence, need_verdicts)
     # Shop tanpa kutipan relevan tidak boleh masuk respons.
     if not (evidence_out.get('modal_display_quotes') or []):
         return None
-    llm_fit = shop.get('llm_fit') if isinstance(shop.get('llm_fit'), dict) else None
     detail = shop.get('score_detail') or {}
     matched_pills, matched_labels = _matched_facility_from_gate(
         evidence_out.get('metadata_gate'),
         detail,
         reviews=_shop_reviews_for_facility_badge(shop),
     )
-    summary_for_ui = str(evidence_out.get('modal_quote_summary') or summary or '').strip() or summary
+    guard_sentences = list((shop.get('evidence') or {}).get('need_guard_sentences') or [])
+    modal_summary = str(evidence_out.get('modal_quote_summary') or '').strip()
+    if modal_summary and need_evidence and need_verdicts:
+        # Ringkasan kutipan modal (opsional) juga wajib membahas semua need.
+        from need_evidence import ensure_need_coverage
+
+        modal_summary, modal_guard = ensure_need_coverage(modal_summary, need_evidence, need_verdicts)
+        evidence_out['modal_quote_summary'] = modal_summary
+        guard_sentences.extend(modal_guard)
+    summary_for_ui = modal_summary or str(summary or '').strip() or summary
     from recommendation.summary_evidence_spans import build_summary_evidence_spans
 
+    if need_evidence and need_verdicts:
+        from need_evidence import need_support_predicate
+
+        supports_query = need_support_predicate(need_evidence, need_verdicts)
+    else:
+        supports_query = _make_query_support_predicate(
+            pills, search_keywords, activity_matcher, activity_tokens,
+        )
     summary_evidence_spans = build_summary_evidence_spans(
         summary_for_ui,
         evidence_out.get('modal_display_quotes') or [],
+        supports_query=supports_query,
     )
 
     return {
         'place_id': shop['place_id'],
         'name': shop['name'],
         'score': shop.get('score', 0),
-        'final_score': shop.get('final_score', shop.get('score', 0)),
-        'ranking_source': 'llm' if llm_fit else 'hybrid',
-        'llm_fit': llm_fit,
+        'final_score': shop.get('score', 0),
+        'ranking_source': 'rrf',
         'explanation': summary,
         'summary_evidence_spans': summary_evidence_spans,
         'matched_facility_pills': matched_pills,
@@ -1716,6 +1811,9 @@ def _build_summary_output_entry(
             'attribute_coverage': detail.get('attribute_coverage'),
             'coverage_ratio': detail.get('coverage_ratio'),
         },
+        # Pemenuhan tiap kebutuhan user (bukti semantik + verdict tervalidasi). Kalimat
+        # guard ditandai supaya evaluasi Faithfulness dapat mengecualikannya.
+        'need_coverage': _need_coverage_payload(need_evidence, need_verdicts, guard_sentences),
         'supporting_evidence': evidence_out,
         'review_count': evidence_out.get('review_count', 0),
         'avg_user_rating': evidence_out.get('avg_user_rating'),
@@ -1753,28 +1851,92 @@ def _build_other_options_from_phase2(scored_candidates, recommended_place_ids, *
     return out
 
 
+def _attach_need_evidence(top_shops, needs):
+    """
+    Hitung bukti semantik per need untuk tiap toko (paralel, sekali per toko).
+    Hasil disimpan di shop['evidence']['need_evidence'].
+    """
+    if not needs or not top_shops:
+        return {'enabled': False}
+    from need_evidence import collect_need_evidence, need_config
+
+    t0 = time.perf_counter()
+
+    def _one(shop):
+        if not isinstance(shop.get('evidence'), dict):
+            shop['evidence'] = {}
+        if shop['evidence'].get('need_evidence'):
+            return
+        reviews = (shop.get('profile') or {}).get('reviews') or []
+        try:
+            shop['evidence']['need_evidence'] = collect_need_evidence(reviews, needs)
+        except Exception as err:  # bukti need opsional; ringkasan tetap jalan
+            LOG_RECOMMEND.warning(f"Need evidence gagal untuk {shop.get('name')}: {err}")
+            shop['evidence']['need_evidence'] = []
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    workers = max(1, min(3, len(top_shops)))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(lambda s: contextvars.copy_context().run(_one, s), top_shops))
+    for shop in top_shops:
+        rows = (shop.get('evidence') or {}).get('need_evidence') or []
+        LOG_RECOMMEND.info(
+            f"Need evidence {shop.get('name')}: "
+            + ', '.join(f"{r['label']}={r['data_verdict']}({r['n_reviews']})" for r in rows)
+        )
+    return {
+        **need_config(),
+        'enabled': True,
+        'needs': [n.get('label') for n in needs],
+        'ms': round((time.perf_counter() - t0) * 1000, 1),
+    }
+def _merge_citation_stats(total, shop, part):
+    """Akumulasi statistik cek sitasi per toko ke telemetri request."""
+    method = (part or {}).get('method')
+    if not method or method == 'off':
+        return
+    total['shops'] += 1
+    if method == 'legacy':
+        total['legacy_shops'] += 1
+        return
+    for key in ('sentences', 'kept', 'dropped', 'absence_sentences', 'embedding_checks'):
+        total[key] += int(part.get(key) or 0)
+    for reason, count in (part.get('reasons') or {}).items():
+        total['reasons'][reason] = total['reasons'].get(reason, 0) + int(count or 0)
+    total['per_shop'].append({
+        'place_id': shop.get('place_id'),
+        'name': shop.get('name'),
+        'sentences': part.get('sentences'),
+        'dropped': part.get('dropped'),
+        'dropped_texts': part.get('dropped_texts') or [],
+    })
 def _generate_llm_review_summary(
     top_shops,
     pills,
     search_keywords=None,
     user_intent_line=None,
     summary_framing=None,
+    needs=None,
 ):
     """
     NLP summary per shop, **selalu** dibangkitkan ulang setiap request.
 
-    Sengaja tanpa cache: ringkasan harus menyesuaikan kombinasi pill aktivitas +
-    atribut fasilitas yang dipilih user saat itu, termasuk catatan pill mana yang
-    belum terbukti di ulasan. Cache per (place_id + pill) dulu membuat paragraf
-    lama ikut terbawa dan sempat mengunci satu paragraf yang salah nama toko.
+    Sengaja tanpa cache: ringkasan harus menyesuaikan kebutuhan user saat itu.
+    Bila `needs` diberikan, tiap toko mendapat bukti semantik per need, LLM menilai
+    verdict per need dalam panggilan yang sama, verdict divalidasi terhadap data, lalu
+    guard memastikan setiap need dibahas jujur di paragraf.
     Jika LLM tidak tersedia / gagal parse, pakai fallback deterministik.
     Shop tanpa kutipan relevan dibuang dari output.
     """
+    from need_evidence import ensure_need_coverage, validate_need_verdicts
+
     empty_stats = {'summary_llm_count': 0, 'summary_fallback_count': 0}
     if not top_shops:
         return [], empty_stats
 
     search_keywords = _light_keyword_phrase_list(search_keywords or [])
+    need_stats = _attach_need_evidence(top_shops, needs)
 
     LOG_RECOMMEND.info(f"Summary: generate={len(top_shops)} (tanpa cache)")
     generated_summary_map, summary_stats = _llm_summaries_for_shops(
@@ -1786,12 +1948,20 @@ def _generate_llm_review_summary(
     )
 
     # Rakit output sesuai urutan asli; skip shop tanpa bukti kutipan.
-    output = []
+    summaries_by_pid = {}
+    llm_needs_by_pid = {}
+    citation_stats = {
+        'enabled': bool(needs), 'method': 'citation', 'shops': 0, 'sentences': 0,
+        'kept': 0, 'dropped': 0, 'absence_sentences': 0, 'embedding_checks': 0,
+        'legacy_shops': 0, 'reasons': {}, 'per_shop': [],
+    }
     for rank_index, shop in enumerate(top_shops):
         pack = generated_summary_map.get(shop['place_id'])
         if isinstance(pack, dict):
             opening = pack.get('opening') or ''
             summary = pack.get('summary') or ''
+            llm_needs_by_pid[shop['place_id']] = pack.get('llm_needs') or []
+            _merge_citation_stats(citation_stats, shop, pack.get('citation_check') or {})
         elif isinstance(pack, str):
             opening, summary = _split_opening_and_body(pack)
             if not summary:
@@ -1807,6 +1977,44 @@ def _generate_llm_review_summary(
         _opening, summary = _finalize_summary_parts(
             opening, summary, shop, pills, search_keywords, rank_index=rank_index,
         )
+        summaries_by_pid[shop['place_id']] = summary
+
+    summaries_by_pid, verify_stats = _verify_summary_claims(top_shops, summaries_by_pid)
+
+    # Verdict per need (LLM, divalidasi data) + guard "tidak pernah miss". Guard berjalan
+    # SETELAH Claim Verifier: kalimatnya berasal dari data sistem, ditandai
+    # `need_guard_sentences` dan dikecualikan dari penilaian Faithfulness (RAGAS).
+    guard_total = 0
+    override_total = 0
+    for shop in top_shops:
+        evidence = shop.get('evidence') if isinstance(shop.get('evidence'), dict) else None
+        need_evidence = (evidence or {}).get('need_evidence') or []
+        if not need_evidence:
+            continue
+        verdicts, vstats = validate_need_verdicts(
+            llm_needs_by_pid.get(shop['place_id']), need_evidence,
+        )
+        override_total += vstats.get('overridden', 0)
+        paragraph, guard_sentences = ensure_need_coverage(
+            summaries_by_pid.get(shop['place_id']) or '', need_evidence, verdicts,
+        )
+        summaries_by_pid[shop['place_id']] = paragraph
+        evidence['need_verdicts'] = verdicts
+        evidence['need_guard_sentences'] = guard_sentences
+        guard_total += len(guard_sentences)
+    if need_stats.get('enabled'):
+        need_stats.update(guard_sentences=guard_total, verdict_overrides=override_total)
+
+    summary_stats = {
+        **(summary_stats or {}),
+        'claim_verification': verify_stats,
+        'need_coverage': need_stats,
+        'citation_check': citation_stats,
+    }
+
+    output = []
+    for shop in top_shops:
+        summary = summaries_by_pid.get(shop['place_id']) or ''
         entry = _build_summary_output_entry(
             shop, summary, pills, search_keywords,
         )
@@ -1816,6 +2024,78 @@ def _generate_llm_review_summary(
             continue
         output.append(entry)
     return output, summary_stats
+def _verify_summary_claims(top_shops, summaries_by_pid):
+    """
+    Claim Verifier: buang kalimat yang tidak didukung kutipan ulasan yang di-retrieve.
+
+    Berjalan paralel per toko setelah ringkasan jadi; prompt dan temperatur ringkasan
+    tidak disentuh, kalimat yang lolos tidak ditulis ulang.
+    """
+    from claim_verifier import (
+        claim_verifier_enabled,
+        quote_only_summary,
+        verifier_context_quotes,
+        verify_summary,
+    )
+
+    agg = {
+        'enabled': claim_verifier_enabled(),
+        'shops': 0, 'checked': 0, 'dropped': 0, 'trimmed': 0,
+        'fallback_lexical': 0, 'fallback_quote_only': 0, 'ms': 0.0,
+        'per_shop': [],
+    }
+    if not agg['enabled'] or not top_shops:
+        return summaries_by_pid, agg
+
+    t0 = time.perf_counter()
+
+    def _one(shop):
+        evidence = shop.get('evidence')
+        quotes = verifier_context_quotes(evidence or {})
+        if isinstance(evidence, dict):
+            # Bekukan konteks: export RAGAS menilai daftar kutipan yang persis sama.
+            evidence['faithfulness_contexts'] = list(quotes)
+        summary = summaries_by_pid.get(shop['place_id']) or ''
+        kept, stats = verify_summary(summary, quotes, shop.get('name') or '')
+        used_fallback = False
+        if not kept and summary:
+            kept = quote_only_summary(quotes, shop.get('name') or '')
+            used_fallback = bool(kept)
+        return shop, kept, stats, used_fallback
+
+    out = dict(summaries_by_pid)
+    from concurrent.futures import ThreadPoolExecutor
+    workers = max(1, min(3, len(top_shops)))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(
+            lambda s: contextvars.copy_context().run(_one, s), top_shops,
+        ))
+    for shop, kept, stats, used_fallback in results:
+        out[shop['place_id']] = kept
+        agg['shops'] += 1
+        agg['checked'] += stats.get('checked', 0)
+        agg['dropped'] += stats.get('dropped', 0)
+        agg['trimmed'] += stats.get('trimmed', 0)
+        agg['fallback_lexical'] += int(stats.get('method') == 'lexical_fallback')
+        agg['fallback_quote_only'] += int(used_fallback)
+        agg['per_shop'].append({
+            'place_id': shop['place_id'],
+            'name': shop.get('name'),
+            'method': stats.get('method'),
+            'checked': stats.get('checked', 0),
+            'dropped': stats.get('dropped', 0),
+            'trimmed': stats.get('trimmed', 0),
+            'dropped_sentences': stats.get('dropped_sentences', []),
+            'trimmed_sentences': stats.get('trimmed_sentences', []),
+            'quote_only_fallback': used_fallback,
+        })
+        if stats.get('dropped') or stats.get('trimmed'):
+            LOG_RECOMMEND.info(
+                f"ClaimVerifier: {shop.get('name')} buang {stats['dropped']}, "
+                f"pangkas {stats.get('trimmed', 0)} dari {stats['checked']} kalimat "
+                f"({stats.get('method')})")
+    agg['ms'] = round((time.perf_counter() - t0) * 1000, 1)
+    return out, agg
 def _unverified_summary_quotes(summary, shop):
     """
     Kutipan pada summary LLM yang tidak bisa ditemukan di korpus review toko.
@@ -2061,25 +2341,30 @@ def _split_opening_and_body(text):
 
 
 def _coerce_step5_summary_parts(raw, shop):
-    """Paragraf summary toko dari respons LLM (tanpa opening per toko)."""
+    """
+    Paragraf toko dari respons LLM format lama {"opening","summary"}.
+
+    Opening (kalimat jawaban + alasan utama) DIGABUNG di depan summary. Sebelumnya opening
+    dibuang sehingga paragraf dimulai dari tengah ("Suasananya juga ...").
+    """
     opening = _parse_single_shop_opening(raw, shop)
     summary = _coerce_step5_summary_text(raw, shop)
     if opening and summary:
-        summary = _strip_opening_prefix(summary, opening) or summary
-    elif summary and not opening:
-        _lead, tail = _split_opening_and_body(summary)
-        if tail:
-            summary = tail
+        body = _strip_opening_prefix(summary, opening) or summary
+        if opening[-1] not in '.!?':
+            opening += '.'
+        summary = body if body.lower().startswith(opening.lower()) else f'{opening} {body}'
+    elif opening and not summary:
+        summary = opening
     if summary and summary[-1] not in '.!?':
         summary += '.'
-    return '', summary.strip()
+    return '', _normalize_whitespace(summary)
 
 
 _ACTIVITY_SUITABILITY = {
     'belajar': 'belajar, baca buku, atau mengerjakan tugas',
     'kerja': 'kerja ringan, WFH, atau meeting santai',
     'meeting': 'diskusi kelompok atau hangout produktif',
-    'gaming': 'mabar atau main game bareng teman',
     'photogenic': 'foto-foto atau konten estetik',
     'hangout': 'nongkrong atau ngobrol santai',
     'keluarga': 'ngopi bareng keluarga atau anak',
@@ -2365,13 +2650,18 @@ def _invalid_llm_summary_reason(summary, shop, all_shops):
     low = summary.lower()
     if any(bad in low for bad in ['place_id', '[fasilitas]', '[review]', 'json']):
         return 'summary mengandung artefak prompt'
-    if re.search(
+    # Dengan bukti per need, kejujuran soal ketiadaan dijaga validator + guard need,
+    # jadi dua penolakan berbasis frasa ketiadaan di bawah tidak berlaku.
+    has_need_evidence = bool(((shop or {}).get('evidence') or {}).get('need_evidence'))
+    if not has_need_evidence and re.search(
         r'cocok.{0,50}(tidak ada (informasi|ulasan|data)|belum ada informasi)',
         summary,
         re.I,
     ):
         return 'mengklaim cocok dari ketiadaan informasi'
-    if re.search(r'tidak (?:cocok untuk|memiliki fasilitas|mendukung)', summary, re.I):
+    if not has_need_evidence and re.search(
+        r'tidak (?:cocok untuk|memiliki fasilitas|mendukung)', summary, re.I,
+    ):
         # Menyimpulkan ketiadaan fasilitas dari ketiadaan ulasan adalah
         # klaim yang tidak tergrounding — lebih baik pakai deterministik.
         return 'menyimpulkan negatif dari absennya ulasan'
@@ -2441,7 +2731,12 @@ def _user_need_coverage_prompt_lines(shop, pills, search_keywords):
     """
     Baris injeksi konteks untuk Step 5: kebutuhan user mana yang terbukti vs belum
     di ulasan toko ini (pill path atau free-text keywords).
+
+    Bila `need_evidence` (bukti semantik per need) sudah dihitung, blok leksikal ini
+    tidak dipakai: cakupan leksikal bisa salah (mis. "musala" vs "musholla").
     """
+    if (shop.get('evidence') or {}).get('need_evidence'):
+        return []
     detail = shop.get('score_detail') or {}
     lines = []
     if pills:
@@ -2480,69 +2775,95 @@ def _shop_summary_data_block(shop, pills, search_keywords, *, prefer_gemini=Fals
     """
     Blok data SATU toko untuk prompt ringkasan.
 
-    Sengaja pendek: kutipan relevan dan sinyal fasilitas/aktivitas terbukti.
+    Bila `need_evidence` tersedia (bukti semantik per kebutuhan user), blok data HANYA berisi
+    klausa ber-ID per kebutuhan (termasuk klausa KELUHAN) dan sinyal profil. Kutipan umum
+    yang dipilih token retrieval tidak lagi dikirim: token retrieval hanya untuk menjaring
+    kandidat, sehingga LLM tidak membahas hal yang tidak diminta (mis. wifi dari hint pill).
     """
+    from need_evidence import need_prompt_block
+
     evidence = shop.get('evidence') or {}
-    supporting_quotes, _caveat_quotes = _collect_modal_quote_groups(
-        evidence, pills, search_keywords=search_keywords,
-    )
-    if not evidence.get('llm_extracted'):
-        supporting_quotes = _filter_generic_unrelated_quotes(
-            supporting_quotes, pills, search_keywords,
+    need_evidence = evidence.get('need_evidence') or []
+    supporting_quotes = []
+    quote_limit = 0
+    if not need_evidence:
+        supporting_quotes, _caveat_quotes = _collect_modal_quote_groups(
+            evidence, pills, search_keywords=search_keywords,
         )
-    quote_limit = 5 if prefer_gemini else 4
+        if not evidence.get('llm_extracted'):
+            supporting_quotes = _filter_generic_unrelated_quotes(
+                supporting_quotes, pills, search_keywords,
+            )
+        quote_limit = 5 if prefer_gemini else 4
     quote_char_limit = 260 if prefer_gemini else 220
-    relevant_quote_lines = _relevant_quote_lines_for_prompt(
-        {'modal_display_quotes': supporting_quotes[:quote_limit]},
-        limit=quote_limit,
-        char_limit=quote_char_limit,
-    ) or ['- (tidak ada kutipan yang cocok konteks)']
-
-    detail = shop.get('score_detail') or {}
-    covered_activity = [
-        _plain_pill_label(PILL_LABELS.get(p, p))
-        for p in (detail.get('activity_pills') or [])
-        if p in set(detail.get('covered_pills') or [])
-    ]
-    covered_activity_line = (
-        ", ".join(covered_activity) if covered_activity else "(tidak ada bukti aktivitas di kutipan)"
-    )
-    shop_name = shop.get('name') or 'Coffee shop ini'
     supplement = supplemental_coverage_lines(shop, pills)
-    supplement_block = ''
+    # Catat konteks yang dilihat LLM: konteks cek sitasi / Claim Verifier + retrieved_contexts RAGAS.
+    if isinstance(shop.get('evidence'), dict):
+        context_texts = [
+            _normalize_whitespace(str((row or {}).get('quote') or (row or {}).get('text') or ''))
+            for row in supporting_quotes[:quote_limit]
+            if isinstance(row, dict)
+        ]
+        for entry in need_evidence:
+            for cand in entry.get('candidates') or []:
+                context_texts.append(_normalize_whitespace(str(cand.get('clause') or '')))
+        seen_ctx = set()
+        context_rows = []
+        for text in context_texts:
+            key = text.lower()
+            if not text or key in seen_ctx or (not need_evidence and _quote_too_short(text)):
+                continue
+            seen_ctx.add(key)
+            context_rows.append({'quote': text})
+        shop['evidence']['summary_context_quotes'] = context_rows
+        shop['evidence']['summary_profile_lines'] = list(supplement or [])
+
+    shop_name = shop.get('name') or 'Coffee shop ini'
+    lines = [f"Tempat: {shop_name}"]
+    if pills and not need_evidence:
+        detail = shop.get('score_detail') or {}
+        covered = set(detail.get('covered_pills') or [])
+        covered_activity = [
+            _plain_pill_label(PILL_LABELS.get(p, p))
+            for p in (detail.get('activity_pills') or [])
+            if p in covered
+        ]
+        covered_attrs = [
+            _plain_pill_label(PILL_LABELS.get(p, p))
+            for p in (detail.get('attribute_pills') or [])
+            if p in covered
+        ]
+        if covered_activity:
+            lines.append(f"Aktivitas yang ADA bukti ulasannya: {', '.join(covered_activity)}")
+        if covered_attrs:
+            lines.append(
+                f"Fasilitas tambahan yang ADA buktinya (ulasan/profil/jam buka): {', '.join(covered_attrs)}"
+            )
     if supplement:
-        supplement_block = (
-            'Sinyal pendukung (profil/jam buka):\n'
-            + '\n'.join(supplement)
-            + '\n'
-        )
-    covered_attrs = [
-        _plain_pill_label(PILL_LABELS.get(p, p))
-        for p in (detail.get('attribute_pills') or [])
-        if p in set(detail.get('covered_pills') or [])
-    ]
-    covered_attr_line = (
-        ', '.join(covered_attrs) if covered_attrs else '(tidak ada fasilitas tambahan terbukti)'
-    )
+        lines.append('Sinyal pendukung (profil/jam buka):\n' + '\n'.join(supplement))
 
-    need_coverage_lines = _user_need_coverage_prompt_lines(shop, pills, search_keywords)
-    need_coverage_block = ''
-    if need_coverage_lines:
-        need_coverage_block = (
-            'Cakupan kebutuhan user vs ulasan toko (WAJIB dibahas di summary):\n'
-            + '\n'.join(f'- {line}' for line in need_coverage_lines)
-            + '\n'
+    if need_evidence:
+        lines.append(
+            'Bukti per kebutuhan user (klausa ulasan ber-ID, dipilih berdasarkan MAKNA; '
+            'KELUHAN = ulasan negatif soal kebutuhan itu):\n'
+            + need_prompt_block(need_evidence)
         )
-
-    return (
-        f"Tempat: {shop_name}\n"
-        f"Aktivitas yang ADA bukti ulasannya: {covered_activity_line}\n"
-        f"Fasilitas tambahan yang ADA buktinya (ulasan/profil/jam buka): {covered_attr_line}\n"
-        f"{supplement_block}"
-        f"{need_coverage_block}"
-        "Kutipan relevan (bukti utama — utamakan ini untuk kalimat pembuka):\n"
-        + "\n".join(relevant_quote_lines)
-    )
+    else:
+        relevant_quote_lines = _relevant_quote_lines_for_prompt(
+            {'modal_display_quotes': supporting_quotes[:quote_limit]},
+            limit=quote_limit,
+            char_limit=quote_char_limit,
+        ) or ['- (tidak ada kutipan yang cocok konteks)']
+        need_coverage_lines = _user_need_coverage_prompt_lines(shop, pills, search_keywords)
+        if need_coverage_lines:
+            lines.append(
+                'Cakupan kebutuhan user vs ulasan toko (WAJIB dibahas):\n'
+                + '\n'.join(f'- {line}' for line in need_coverage_lines)
+            )
+        lines.append(
+            'Kutipan relevan (bukti utama):\n' + '\n'.join(relevant_quote_lines)
+        )
+    return '\n'.join(lines)
 def _summary_use_gemini(summary_route_mode=None):
     """True jika Step 5 memakai Gemini sebagai provider utama."""
     if summary_route_mode == 'gemini':
@@ -2557,29 +2878,20 @@ def _summary_output_requirements_block(*, strict=False):
     min_chars = COFIND_SUMMARY_MIN_CHARS
     lines = [
         'Persyaratan panjang & kualitas:',
-        f'- Field "summary" {COFIND_SUMMARY_MIN_SENTENCES}-4 kalimat mengalir dan '
-        f'minimal ±{min_chars} karakter — tapi PRIORITASKAN kalimat selesai dengan rapi '
-        'di atas menambah detail baru. Lebih baik 3 kalimat tuntas daripada 4 kalimat '
-        'yang terpotong di tengah.',
-        '- Isinya: nama toko + relevansi ke kebutuhan user, lalu 1-2 detail fasilitas/suasana '
-        'konkret dari kutipan, dan selipkan secara natural info soal kebutuhan user yang '
-        'belum ada buktinya di ulasan (jika ada) — bukan sebagai kalimat template terpisah, '
-        'tapi menyatu dengan gaya bahasa paragraf.',
-        '- Gunakan Bahasa Indonesia sehari-hari yang hangat dan mengalir seperti rekomendasi '
-        'dari teman, BUKAN bahasa laporan/formal baku (hindari frasa seperti "berdasarkan hasil '
-        'analisis", "sehubungan dengan", "secara eksplisit", "TERBUKTI"/"BELUM terbukti" '
-        'secara literal — parafrase, jangan copy label data).',
-        '- DILARANG kalimat generik seperti "X dinilai cocok", "X menjadi salah", '
-        'atau hanya menyebut nama toko tanpa detail ulasan.',
-        '- Jangan mengarang kebutuhan di luar data, dan jangan mengada-ada kekurangan kalau '
-        'tidak ada data "belum terbukti".',
-        '- WAJIB akhiri paragraf dengan tanda baca (. ! atau ?) sebelum berhenti menulis.',
+        f'- Paragraf (field "paragraph", atau gabungan "sentences") 3-5 kalimat utuh, '
+        f'minimal ±{min_chars} karakter. Prioritaskan '
+        'kalimat yang selesai rapi di atas menambah detail baru.',
+        '- Bahasa Indonesia sehari-hari yang hangat seperti rekomendasi dari teman, bukan '
+        'laporan formal (hindari "berdasarkan hasil analisis", "secara eksplisit"); jangan '
+        'menyalin label data (ID, "didukung", "KELUHAN") ke dalam paragraf.',
+        '- DILARANG kalimat generik seperti "X dinilai cocok" atau hanya menyebut nama toko '
+        'tanpa detail ulasan.',
+        '- WAJIB akhiri paragraf dengan tanda baca (. ! atau ?).',
     ]
     if strict:
         lines.append(
-            '- Respons sebelumnya ditolak (terlalu pendek/generik/terpotong di tengah kalimat). '
-            'Tulis ulang paragraf PENDEK tapi TUNTAS (3 kalimat utuh lebih aman daripada 4 '
-            'kalimat yang berisiko terpotong), tetap berbasis kutipan di data.'
+            '- Respons sebelumnya ditolak (terlalu pendek/generik/terpotong). Tulis ulang '
+            'paragraf yang ringkas tapi TUNTAS, tetap berbasis data.'
         )
     return '\n'.join(lines)
 def _single_shop_summary_prompt(
@@ -2592,14 +2904,14 @@ def _single_shop_summary_prompt(
     prefer_gemini=False,
     summary_framing=None,
 ):
-    """Prompt ringkas: satu toko, paragraf objektif dari kutipan relevan."""
+    """Prompt satu toko: verdict per kebutuhan + satu paragraf jujur berbasis klausa ulasan."""
     shop_name = shop.get('name') or 'Coffee shop ini'
-    use_quality = quality_boost or prefer_gemini
+    need_evidence = (shop.get('evidence') or {}).get('need_evidence') or []
     data_block = _compact_prompt_block(
         _shop_summary_data_block(
             shop, pills, search_keywords, prefer_gemini=prefer_gemini,
         ),
-        2400,
+        3400 if need_evidence else 2400,
     )
     activity_pills, _ = _split_preference_pills(pills)
     activity_context = format_activity_context_block(
@@ -2608,47 +2920,65 @@ def _single_shop_summary_prompt(
         pill_labels=PILL_LABELS,
     )
     context_section = f'{activity_context}\n\n' if activity_context else ''
-    example_block = ''
-    if use_quality:
-        min_c = COFIND_SUMMARY_MIN_CHARS
-        example_block = (
-            f"\nContoh gaya (isi harus dari data {shop_name}, jangan salin teks contoh; "
-            f'natural, bukan laporan formal):\n'
-            f'{{"opening":"Kalau Anda cari tempat kerja santai, {shop_name} kami sorot '
-            f'karena ulasan bilang duduknya enak dan colokannya memadai.",'
-            f'"summary":"Area duduk nyaman dan AC dingin. Colokan lumayan banyak di meja. '
-            f'Belum ada yang nyebut musholla di ulasan, jadi belum pasti ada atau tidak."}}'
-        )
     framing_block = ''
     if summary_framing:
         framing_block = f'Catatan framing (WAJIB diikuti):\n{summary_framing}\n\n'
+
+    style_rules = (
+        "Aturan gaya:\n"
+        "- Netral dan berbasis ulasan; hindari kata sifat emosional ekstrem dan jangan "
+        "menyerang pemilik/staf secara personal.\n"
+        "- Sudut pandang orang ketiga; JANGAN menyalin kata 'saya'/'aku'/'kami' dari ulasan.\n"
+        "- Kalimat pertama langsung menjawab kebutuhan user dan alasan utama toko ini "
+        "direkomendasikan (sebut nama toko).\n"
+        "- Jangan menambah fakta (harga, jam buka, fasilitas) yang tidak ada di data.\n"
+    )
+    if need_evidence:
+        need_ids = ', '.join(str(e['need_id']) for e in need_evidence)
+        task = (
+            f"Langkah 1 — nilai SETIAP kebutuhan ({need_ids}) dari klausa ber-ID di data:\n"
+            '- "didukung": ada klausa positif yang benar-benar membahas kebutuhan itu;\n'
+            '- "dikeluhkan": klausa yang relevan justru mengeluhkan atau menyatakan tidak ada;\n'
+            '- "campuran": ada klausa positif dan ada keluhan;\n'
+            '- "tidak_dibahas": tidak ada klausa yang benar-benar membahas kebutuhan itu.\n'
+            'Klausa dipilih mesin berdasarkan kemiripan MAKNA, jadi ejaan/kata bisa berbeda dari '
+            'kata user (mis. "mushola" sama dengan "musala", "sunyi" sama dengan "tidak ribut"). '
+            'Abaikan klausa yang tidak nyambung dengan kebutuhannya.\n\n'
+            "Langkah 2 — tulis paragraf sebagai daftar kalimat bersitasi (\"sentences\"):\n"
+            "- WAJIB menyinggung SEMUA kebutuhan sesuai verdict-nya (boleh digabung dalam satu "
+            "kalimat), dengan detail konkret dari klausanya.\n"
+            "- SETIAP kalimat wajib mencantumkan ID klausa yang mendasarinya di \"evidence\" dan "
+            "ID kebutuhan yang dibahas di \"need\". Isi kalimat hanya boleh berasal dari klausa "
+            "yang dirujuk; kalimat tanpa klausa pendukung akan dibuang sistem.\n"
+            "- Dikeluhkan/campuran: sampaikan jujur apa keluhannya, jangan diperhalus jadi pujian.\n"
+            "- Tidak dibahas: tulis kalimat terus terang bahwa belum ada ulasan yang membahasnya "
+            "(\"evidence\": [], \"need\": [id kebutuhan itu]); jangan menyimpulkan fasilitas itu "
+            "tidak ada.\n"
+            "- Jangan menambah saran atau fakta di luar klausa (jam datang, harga, menu, dll.).\n"
+        )
+        output_line = (
+            'Balas HANYA dengan JSON murni: '
+            '{"needs":[{"id":"n1","verdict":"didukung|dikeluhkan|campuran|tidak_dibahas",'
+            '"evidence":["c1"]}],"sentences":[{"text":"...","evidence":["c1"],"need":["n1"]}]}'
+        )
+    else:
+        task = (
+            "Tulis satu paragraf: jawab kebutuhan user, beri 1-2 detail konkret dari kutipan, dan "
+            "bila ada kebutuhan user yang belum ada buktinya di blok cakupan, sebutkan terus terang "
+            "secara natural (jangan menyimpulkan fasilitasnya tidak ada).\n"
+        )
+        output_line = 'Balas HANYA dengan JSON murni: {"paragraph":"..."}'
     return (
-        f"Tulis respons JSON untuk {shop_name} berdasarkan ulasan pelanggan — gaya rekomendasi "
+        f"Tulis rekomendasi untuk {shop_name} berdasarkan ulasan pelanggan — gaya rekomendasi "
         "dari teman, bukan laporan formal.\n\n"
         f"Kebutuhan user: {intent_line}.\n\n"
         f"{framing_block}"
-        "Cek blok \"Cakupan kebutuhan user vs ulasan\" di data: sebutkan secara natural (bukan "
-        "copy-paste label TERBUKTI/BELUM terbukti) apakah kebutuhan itu kelihatan ada buktinya "
-        "di ulasan toko ini atau belum — selipkan jadi 1 klausa/kalimat singkat dalam paragraf, "
-        "jangan dipaksakan jadi kalimat tambahan yang kaku.\n\n"
         f"{context_section}"
         f"{data_block}\n\n"
-        "Aturan Penulisan:\n"
-        "0. Guardrail: netral dan berbasis ulasan; hindari kata sifat emosional ekstrem "
-        "(menjijikkan, sampah, dsb) dan jangan menyerang pemilik/staf secara personal.\n"
-        "1. Faktual & Objektif tapi santai: sudut pandang orang ketiga, bahasa sehari-hari yang "
-        "hangat (hindari \"berdasarkan hasil analisis\", \"secara eksplisit\", dsb). JANGAN "
-        "menyalin kata 'saya'/'aku'/'kami' dari ulasan.\n"
-        '2. Field "opening": 1 kalimat langsung — jawab kebutuhan user dan jelaskan mengapa toko '
-        "ini direkomendasikan (alasannya).\n"
-        '3. Field "summary": detail 2-3 kalimat dari kutipan, tanpa mengulang opening.\n'
-        "4. Cakupan Kebutuhan: selipkan 1 klausa natural soal kebutuhan yang belum ada buktinya "
-        "(jika ada di data) — contoh gaya: \"belum ada yang nyebut soal musholla\", bukan "
-        "\"BELUM terbukti: musholla\". Jangan klaim ada fasilitas yang justru belum terbukti.\n"
-        "6. Prioritaskan kalimat tuntas: lebih baik ringkas utuh daripada terpotong.\n"
-        f"{example_block}\n"
+        f"{task}\n"
+        f"{style_rules}\n"
         f"{_summary_output_requirements_block(strict=False)}\n\n"
-        'Balas HANYA dengan JSON murni: {"opening":"...","summary":"..."}'
+        f"{output_line}"
     )
 def _parse_summary_json_local(raw_text, *, expected='any'):
     """Parse JSON tanpa panggilan LLM repair (json.loads + json_repair library)."""
@@ -2722,23 +3052,22 @@ def _parse_single_shop_summary(raw, shop):
     return loose or ''
 def _step5_summary_system_message(*, strict_json=False, for_gemini=False):
     base = (
-        'Anda merangkum SATU coffee shop dari ulasan pelanggan untuk modal rekomendasi, '
-        'dengan gaya rekomendasi santai dari teman — bukan laporan formal/baku. '
+        'Anda menulis rekomendasi SATU coffee shop dari ulasan pelanggan untuk modal rekomendasi, '
+        'dengan gaya santai dari teman — bukan laporan formal/baku. '
         'Sudut pandang orang ketiga; jangan menyalin kata saya/aku/kami. '
-        f'Field "summary" = {COFIND_SUMMARY_MIN_SENTENCES}-3 kalimat detail dari kutipan toko. '
-        'Hanya fakta dari data; WAJIB tanda baca penutup pada tiap field. '
-        'Selipkan secara natural (bukan copy label) apakah kebutuhan user didukung ulasan '
-        'toko ini atau belum, sesuai blok cakupan kebutuhan di data user. '
+        'Pahami MAKSUD kebutuhan user, bukan kecocokan kata persis. '
+        'Setiap kebutuhan user wajib dibahas jujur: didukung, dikeluhkan, campuran, atau belum '
+        'dibahas ulasan. Hanya fakta dari data; paragraf wajib diakhiri tanda baca. '
     )
     if for_gemini or strict_json:
         base += (
-            f'Field "summary" WAJIB minimal {COFIND_SUMMARY_MIN_SENTENCES} kalimat '
-            f'dan sekitar {COFIND_SUMMARY_MIN_CHARS}+ karakter total, Bahasa Indonesia. '
+            f'Paragraf WAJIB minimal {COFIND_SUMMARY_MIN_SENTENCES} kalimat '
+            f'dan sekitar {COFIND_SUMMARY_MIN_CHARS}+ karakter, Bahasa Indonesia. '
             'Tanpa markdown, tanpa code fence, tanpa teks di luar JSON. '
         )
     if strict_json:
-        base += 'Respons sebelumnya ditolak karena terlalu pendek atau generik — perbaiki sekarang. '
-    base += 'Jawab hanya JSON {"summary":"..."}.'
+        base += 'Respons sebelumnya ditolak — perbaiki sekarang. '
+    base += 'Jawab hanya JSON sesuai format yang diminta.'
     return base
 def _log_summary_llm_response(shop_name, raw, *, usage=None, label=''):
     """Log ringkas respons summary (tanpa dump penuh ke prod verbose)."""
@@ -2787,7 +3116,7 @@ def _summary_user_prompt_for_shop(
     reject_reason=None,
     summary_framing=None,
 ):
-    """User prompt Step 5; untuk Gemini sudah strict sejak panggilan pertama."""
+    """User prompt Step 5. Catatan "ditolak" hanya ditambahkan saat retry."""
     prompt = _single_shop_summary_prompt(
         shop,
         pills,
@@ -2797,18 +3126,123 @@ def _summary_user_prompt_for_shop(
         prefer_gemini=prefer_gemini,
         summary_framing=summary_framing,
     )
-    if prefer_gemini:
-        prompt += (
-            f"\n\n{_summary_output_requirements_block(strict=True)}\n"
-            f'Field "summary" WAJIB ≥{COFIND_SUMMARY_MIN_CHARS} karakter dan '
-            f'{COFIND_SUMMARY_MIN_SENTENCES}+ kalimat sebelum mengirim JSON.'
-        )
     if reject_reason:
         prompt += (
-            f"\n\nRespons ditolak: {reject_reason}. "
-            f'Tulis ulang JSON dengan paragraf lengkap.'
+            f"\n\nRespons sebelumnya ditolak: {reject_reason}.\n"
+            f"{_summary_output_requirements_block(strict=True)}\n"
+            'Tulis ulang JSON dengan paragraf lengkap.'
         )
     return prompt
+def _parse_step5_json(raw):
+    """Parse JSON Step 5 sekali (json.loads + json_repair, repair LLM hanya di luar Gemini)."""
+    # expected='object': dengan 'any', ekstraktor mengambil array pertama (`needs`)
+    # alih-alih objek luar {"needs":[...],"paragraph":"..."}.
+    parsed = _parse_summary_json_local(raw, expected='object')
+    if parsed is None:
+        parsed = _parse_summary_json_local(raw, expected='any')
+    route = get_llm_run_route()
+    skip_llm_repair = route is not None and route.mode == 'gemini'
+    if parsed is None and llm_is_available() and not skip_llm_repair:
+        try:
+            parsed = _parse_llm_json_with_repair(
+                raw,
+                expected='any',
+                model=None,
+                max_llm_passes=1,
+                usage_stage='summary_json_repair',
+            )
+        except ValueError:
+            parsed = None
+    if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
+        parsed = parsed[0]
+    return parsed if isinstance(parsed, dict) else None
+def _extract_paragraph_field_loose(raw_text):
+    match = re.search(
+        r'"(?:paragraph|paragraf)"\s*:\s*"((?:\\.|[^"\\])*)"',
+        str(raw_text or ''),
+        flags=re.I | re.S,
+    )
+    if not match:
+        return ''
+    try:
+        return json.loads(f'"{match.group(1)}"')
+    except Exception:
+        return match.group(1).replace('\\"', '"').replace('\\n', ' ').strip()
+def _coerce_step5_response(raw, shop):
+    """
+    Respons Step 5 -> (paragraf, verdict per need dari LLM, kalimat bersitasi).
+
+    Format utama: {"needs":[...], "sentences":[{"text","evidence","need"}]}; paragraf =
+    gabungan teks kalimat. Format {"paragraph":"..."} dan format lama {"opening","summary"}
+    tetap diterima (kalimat bersitasi kosong; opening DIGABUNG, tidak dibuang).
+    """
+    parsed = _parse_step5_json(raw) or {}
+    llm_needs = parsed.get('needs') if isinstance(parsed.get('needs'), list) else []
+    sentences = []
+    for item in parsed.get('sentences') or parsed.get('kalimat') or []:
+        if isinstance(item, str):
+            item = {'text': item}
+        if not isinstance(item, dict):
+            continue
+        text = _strip_structured_summary_labels(_normalize_whitespace(str(item.get('text') or '')))
+        if not text:
+            continue
+        if text[-1] not in '.!?"”':
+            text += '.'
+        sentences.append({**item, 'text': text})
+    if sentences:
+        return ' '.join(s['text'] for s in sentences).strip(), llm_needs, sentences
+    paragraph = parsed.get('paragraph') or parsed.get('paragraf') or ''
+    if isinstance(paragraph, list):
+        paragraph = ' '.join(str(p) for p in paragraph)
+    paragraph = _strip_structured_summary_labels(_normalize_whitespace(str(paragraph or '')))
+    if not paragraph:
+        paragraph = _normalize_whitespace(_extract_paragraph_field_loose(raw))
+    if not paragraph:
+        _opening, paragraph = _coerce_step5_summary_parts(raw, shop)
+    if paragraph and paragraph[-1] not in '.!?':
+        paragraph += '.'
+    return paragraph.strip(), llm_needs, []
+def _apply_citation_check(shop, summary, llm_needs, sentences):
+    """
+    Cek sitasi deterministik (pengganti Claim Verifier LLM): buang kalimat yang tidak
+    tertelusur ke klausa bukti. Return (paragraf, statistik). Format tanpa `sentences`
+    hanya dicatat (method=legacy), tidak dibuang.
+    """
+    evidence = shop.get('evidence') if isinstance(shop.get('evidence'), dict) else {}
+    need_evidence = evidence.get('need_evidence') or []
+    if not need_evidence:
+        return summary, {'method': 'off'}
+    if not sentences:
+        return summary, {'method': 'legacy', 'sentences': _summary_sentence_count(summary or '')}
+    from need_evidence import check_sentence_citations, validate_need_verdicts
+
+    verdicts, _ = validate_need_verdicts(llm_needs, need_evidence)
+    kept, stats = check_sentence_citations(
+        sentences,
+        need_evidence,
+        verdicts,
+        shop_name=shop.get('name') or '',
+        extra_context=evidence.get('summary_profile_lines') or [],
+    )
+    if stats.get('dropped'):
+        LOG_RECOMMEND.info(
+            f"Citation check {shop.get('name')}: buang {stats['dropped']}/{stats['sentences']} "
+            f"kalimat {stats.get('dropped_texts')}"
+        )
+    return ' '.join(kept).strip(), stats
+def _citation_reject_reason(stats):
+    """Retry bila kalimat pembuka dibuang atau >1/3 kalimat tidak bersitasi valid."""
+    if not stats or stats.get('method') != 'citation' or not stats.get('dropped'):
+        return None
+    total = int(stats.get('sentences') or 0)
+    if not stats.get('opening_dropped') and int(stats['dropped']) * 3 <= total:
+        return None
+    dropped = '; '.join(stats.get('dropped_texts') or [])[:400]
+    return (
+        'ada kalimat yang tidak didukung klausa yang dirujuk dan dibuang sistem '
+        f'({dropped}). Setiap kalimat harus berasal dari klausa ber-ID yang dirujuknya'
+    )
 def _llm_summary_for_one_shop(
     shop,
     pills,
@@ -2860,8 +3294,12 @@ def _llm_summary_for_one_shop(
             f"({round((time.perf_counter() - t0) * 1000, 1)} ms, "
             f"raw_chars={len(str(raw or ''))})")
         _log_summary_llm_response(shop.get('name'), raw, usage=usage, label='initial')
-        opening, summary = _coerce_step5_summary_parts(raw, shop)
-        reason = _invalid_llm_summary_reason(summary, shop, all_shops)
+        summary, llm_needs, sentences = _coerce_step5_response(raw, shop)
+        summary, citation_stats = _apply_citation_check(shop, summary, llm_needs, sentences)
+        reason = (
+            _invalid_llm_summary_reason(summary, shop, all_shops)
+            or _citation_reject_reason(citation_stats)
+        )
         if not summary and raw:
             LOG_RECOMMEND.info(
                 f"Summary parse kosong untuk {shop.get('name')} "
@@ -2918,13 +3356,20 @@ def _llm_summary_for_one_shop(
                 usage=usage_retry,
                 label=f'retry{attempt}',
             )
-            opening, summary = _coerce_step5_summary_parts(raw_retry, shop)
+            summary, llm_needs, sentences = _coerce_step5_response(raw_retry, shop)
+            summary, citation_stats = _apply_citation_check(shop, summary, llm_needs, sentences)
+            citation_stats['retries'] = attempt
+            # Retry karena sitasi cukup sekali; selanjutnya hanya validasi kualitas biasa.
             reason = _invalid_llm_summary_reason(summary, shop, all_shops)
+        # Alasan sitasi hanya memicu retry; paragraf yang sudah dibersihkan tetap dipakai
+        # selama lolos validasi kualitas biasa.
+        if reason and not _invalid_llm_summary_reason(summary, shop, all_shops):
+            reason = None
         if reason:
             LOG_RECOMMEND.warning(
                 f"Summary ditolak untuk {shop.get('name')}: {reason}")
             return None
-        return {'summary': summary}
+        return {'summary': summary, 'llm_needs': llm_needs, 'citation_check': citation_stats}
     except Exception as e:
         LOG_RECOMMEND.warning(
             f"Summary error {shop.get('name')}: {e}")
@@ -3047,7 +3492,12 @@ def _llm_summaries_for_shops(
                 search_keywords,
                 rank_index=rank_index,
             )
-            pack = {'opening': opening, 'summary': summary}
+            pack = {
+                'opening': opening,
+                'summary': summary,
+                'llm_needs': pack.get('llm_needs') or [],
+                'citation_check': pack.get('citation_check') or {},
+            }
         result_map[shop['place_id']] = pack
     llm_count = len(top_shops) - skipped
     LOG_RECOMMEND.info(
@@ -3126,7 +3576,7 @@ def _candidate_quotes_for_sentiment(evidence, limit=_SENTIMENT_QUOTES_PER_CANDID
             if len(quotes) >= limit:
                 return quotes
             text = _normalize_whitespace((row or {}).get('quote') or '')
-            if len(text) < _MIN_QUOTE_CHARS:
+            if _quote_too_short(text):
                 continue
             marker = clause_quote_key(text)
             if marker in seen:
@@ -3176,11 +3626,6 @@ def _attach_pill_coverage(shop, pills):
     shop['score_detail'] = detail
     return shop
 def _iter_shop_quote_texts(shop):
-    fit = shop.get('llm_fit') if isinstance(shop.get('llm_fit'), dict) else {}
-    for key in ('evidence_quote', 'caveat_quote'):
-        text = str(fit.get(key) or '').strip()
-        if text:
-            yield text
     evidence = shop.get('evidence') or {}
     for group in (
         'review_quotes',
@@ -3248,66 +3693,6 @@ def _supporting_quotes_without_activity_contradiction(
         else:
             out.append(span)
     return out
-def _shop_has_activity_evidence(
-    shop, activity_tokens, activity_pills=None, activity_matcher=None,
-):
-    activity_pills = list(activity_pills or [])
-
-    def _usable(quote):
-        text = str(quote or '')
-        if _activity_support_span(text, activity_matcher, activity_tokens):
-            return True
-        if text_rejects_requested_activity(text, activity_matcher, activity_tokens):
-            return False
-        if activity_matcher and activity_matcher.get('pills'):
-            return text_has_activity_signal(text, activity_matcher)
-        if not activity_tokens:
-            return True
-        return text_matches_tokens(text, activity_tokens)
-
-    if activity_matcher and activity_matcher.get('pills'):
-        fit = shop.get('llm_fit') if isinstance(shop.get('llm_fit'), dict) else {}
-        if _usable(fit.get('evidence_quote') or ''):
-            return True
-        evidence = shop.get('evidence') or {}
-        for key in ('modal_display_quotes', 'review_quotes'):
-            for row in evidence.get(key) or []:
-                quote = row.get('quote') if isinstance(row, dict) else str(row or '')
-                if _usable(quote):
-                    return True
-        reviews = (shop.get('profile') or {}).get('reviews') or []
-        pid = str(shop.get('place_id') or (shop.get('profile') or {}).get('place_id') or '').strip()
-        if shop_has_activity_signal(
-            reviews,
-            activity_tokens or [],
-            activity_matcher=activity_matcher,
-            place_id=pid or None,
-        ):
-            return True
-        return False
-    if not activity_tokens:
-        return True
-    fit = shop.get('llm_fit') if isinstance(shop.get('llm_fit'), dict) else {}
-    if _usable(fit.get('evidence_quote') or ''):
-        return True
-    evidence = shop.get('evidence') or {}
-    for key in ('modal_display_quotes', 'review_quotes'):
-        for row in evidence.get(key) or []:
-            quote = row.get('quote') if isinstance(row, dict) else str(row or '')
-            if _usable(quote):
-                return True
-    reviews = (shop.get('profile') or {}).get('reviews') or []
-    pid = str(shop.get('place_id') or (shop.get('profile') or {}).get('place_id') or '').strip()
-    if shop_has_activity_signal(
-        reviews,
-        activity_tokens or [],
-        activity_matcher=activity_matcher,
-        place_id=pid or None,
-    ):
-        return True
-    return False
-
-
 def _activity_quote_rows(evidence, pills, activity_tokens, *, limit=3, activity_matcher=None):
     """Kutipan yang membahas aktivitas, urutan sudah dari rank_reviews_for_query."""
     pill = pills[0] if pills else ''
@@ -3317,11 +3702,13 @@ def _activity_quote_rows(evidence, pills, activity_tokens, *, limit=3, activity_
         if not isinstance(row, dict):
             continue
         quote = (row.get('quote') or '').strip()
-        if len(quote) < _MIN_QUOTE_CHARS:
+        if _quote_too_short(quote):
             continue
         span = _activity_support_span(quote, activity_matcher, activity_tokens)
         if span:
-            quote = span
+            from recommendation.quote_snippet import expand_short_snippet
+
+            quote = expand_short_snippet(quote, span)
         elif text_rejects_requested_activity(quote, activity_matcher, activity_tokens):
             continue
         elif _quote_has_unsuitability_phrase(quote):
@@ -3331,7 +3718,7 @@ def _activity_quote_rows(evidence, pills, activity_tokens, *, limit=3, activity_
                 continue
         elif activity_tokens and not text_matches_tokens(quote, activity_tokens):
             continue
-        if len(quote) < _MIN_QUOTE_CHARS:
+        if _quote_too_short(quote):
             continue
         marker = clause_quote_key(quote)
         if not marker or marker in seen:
@@ -3396,7 +3783,7 @@ def _attribute_quotes_from_reviews(
             if not isinstance(review, dict):
                 continue
             text = _normalize_whitespace(review.get('text') or '')
-            if len(text) < _MIN_QUOTE_CHARS:
+            if _quote_too_short(text):
                 continue
             terms = _matched_terms_for_pill(text, pill)
             if not terms:
@@ -3521,7 +3908,7 @@ def _build_retrieval_evidence(
         if not isinstance(review, dict):
             continue
         text = _normalize_whitespace(review.get('text') or '')
-        if len(text) < _MIN_QUOTE_CHARS:
+        if _quote_too_short(text):
             continue
         pill, reason = _tag_pill_for_review_excerpt(
             text,
@@ -3566,22 +3953,10 @@ def _build_retrieval_evidence(
     })
     return ev
 def _apply_llm_extracted_quotes(shop, pills, activity_tokens=None, activity_matcher=None):
-    """Isi kutipan tampilan: utamakan ulasan aktivitas; label sentimen LLM menang."""
-    fit = shop.get('llm_fit') if isinstance(shop.get('llm_fit'), dict) else {}
+    """Isi kutipan tampilan: utamakan ulasan aktivitas; verdict Evidence Verifier menang."""
     evidence = dict(shop.get('evidence') or _build_empty_supporting_evidence())
-    supporting = str(fit.get('evidence_quote') or '').strip()
-    caveat = str(fit.get('caveat_quote') or '').strip()
-    reason = str(fit.get('reason') or '').strip() or 'cocok dengan preferensi'
+    reason = 'cocok dengan preferensi'
     pill = pills[0] if pills else ''
-
-    def _is_activity_quote(text):
-        if _activity_support_span(text, activity_matcher, activity_tokens):
-            return True
-        if activity_matcher and activity_matcher.get('pills'):
-            return text_has_activity_signal(text, activity_matcher)
-        if activity_tokens:
-            return text_matches_tokens(text, activity_tokens)
-        return True
 
     activity_rows = _activity_quote_rows(
         evidence, pills, activity_tokens, limit=3, activity_matcher=activity_matcher,
@@ -3611,7 +3986,7 @@ def _apply_llm_extracted_quotes(shop, pills, activity_tokens=None, activity_matc
                 text = span
             elif text_rejects_requested_activity(text, activity_matcher, activity_tokens):
                 return
-        if len(text) < _MIN_QUOTE_CHARS:
+        if _quote_too_short(text):
             return
         marker = clause_quote_key(text)
         if not marker or marker in seen:
@@ -3629,8 +4004,6 @@ def _apply_llm_extracted_quotes(shop, pills, activity_tokens=None, activity_matc
         else:
             display.append(item)
 
-    if supporting and _is_activity_quote(supporting):
-        _accept(supporting, reason, 'supporting')
     for row in activity_rows:
         if len(display) >= 3:
             break
@@ -3664,15 +4037,9 @@ def _apply_llm_extracted_quotes(shop, pills, activity_tokens=None, activity_matc
                 'supporting',
                 extra=row,
             )
-    if caveat:
-        _accept(caveat, 'catatan dari ulasan', 'caveat')
     if display:
         evidence['modal_display_quotes'] = display[:3]
         evidence['llm_extracted'] = True
-        if fit and display[0].get('quote'):
-            fit = dict(fit)
-            fit['evidence_quote'] = display[0]['quote']
-            shop['llm_fit'] = fit
     merged_caveats = _merge_caveat_quote_rows(
         evidence.get('metadata_contradiction_quotes'),
         caveats_out,
@@ -3685,6 +4052,58 @@ def _apply_llm_extracted_quotes(shop, pills, activity_tokens=None, activity_matc
             evidence['llm_extracted'] = True
     shop['evidence'] = evidence
     return shop
+def _prepare_curation_candidate(
+    shop, pills, activity_pills, attribute_pills, activity_tokens=None, activity_matcher=None,
+):
+    """
+    Siapkan satu kandidat RRF untuk Response Curation: bangun kutipan tampilan lalu cek
+    penolakan aktivitas (leksikal, sebelum ringkasan LLM supaya tidak membuang panggilan).
+
+    Return: alasan dibuang ('contradiction') atau None bila kandidat boleh diringkas.
+    """
+    _apply_llm_extracted_quotes(
+        shop, pills, activity_tokens=activity_tokens, activity_matcher=activity_matcher,
+    )
+    if activity_pills and _shop_has_activity_contradiction(
+        shop, activity_pills, activity_tokens, activity_matcher=activity_matcher,
+    ):
+        return 'contradiction'
+    evidence = shop.get('evidence') or {}
+    caveat_keys = {
+        clause_quote_key(row.get('quote') if isinstance(row, dict) else row)
+        for row in (evidence.get('modal_caveat_quotes') or [])
+    }
+    display = _supporting_quotes_without_activity_contradiction(
+        evidence.get('modal_display_quotes') or [],
+        activity_pills,
+        activity_tokens,
+        activity_matcher=activity_matcher,
+    )
+    display = [
+        row for row in display
+        if clause_quote_key(row.get('quote') if isinstance(row, dict) else row) not in caveat_keys
+    ]
+    if not display and attribute_pills:
+        display = _attribute_quote_rows(evidence, attribute_pills, limit=3)
+    if not display and activity_pills:
+        display = _activity_quotes_from_reviews(shop, activity_matcher, activity_tokens, limit=3)
+    if attribute_pills and len(display) < 3:
+        existing = {
+            clause_quote_key(row.get('quote') if isinstance(row, dict) else row)
+            for row in display
+        }
+        for row in _attribute_quote_rows(evidence, attribute_pills, limit=3):
+            if len(display) >= 3:
+                break
+            key = clause_quote_key(row.get('quote'))
+            if not key or key in existing:
+                continue
+            existing.add(key)
+            display.append(row)
+    evidence['modal_display_quotes'] = display
+    shop['evidence'] = evidence
+    _attach_pill_coverage(shop, pills)
+    return None
 def _activity_quotes_from_reviews(shop, activity_matcher=None, activity_tokens=None, *, limit=3):
     """Cadangan kutipan aktivitas dari korpus ulasan, tanpa syarat fasilitas."""
     detail = shop.get('score_detail') if isinstance(shop.get('score_detail'), dict) else {}
@@ -3693,8 +4112,13 @@ def _activity_quotes_from_reviews(shop, activity_matcher=None, activity_tokens=N
     rows = []
     seen = set()
     for row in (shop.get('profile') or {}).get('reviews') or []:
-        span = _activity_support_span(review_text(row), activity_matcher, activity_tokens)
-        if not span or len(span) < _MIN_QUOTE_CHARS:
+        full_text = review_text(row)
+        span = _activity_support_span(full_text, activity_matcher, activity_tokens)
+        if span:
+            from recommendation.quote_snippet import expand_short_snippet
+
+            span = expand_short_snippet(full_text, span)
+        if not span or _quote_too_short(span):
             continue
         marker = clause_quote_key(span)
         if not marker or marker in seen:
@@ -3711,61 +4135,6 @@ def _activity_quotes_from_reviews(shop, activity_matcher=None, activity_tokens=N
         if len(rows) >= limit:
             break
     return rows
-def _post_rerank_tie_break_activity() -> bool:
-    raw = (os.getenv('COFIND_POST_RERANK_TIE_BREAK') or '').strip().lower()
-    return raw in ('1', 'true', 'yes', 'on', 'activity')
-
-
-def _shop_relevance_sort_key(shop):
-    """Urutan utama: final_score (CE blend) atau skor hybrid RRF."""
-    final = float(shop.get('final_score') or shop.get('score') or 0.0)
-    if not _post_rerank_tie_break_activity():
-        return (-final,)
-    detail = shop.get('score_detail') if isinstance(shop.get('score_detail'), dict) else {}
-    act = float(detail.get('activity_combo') or detail.get('activity_lex') or 0.0)
-    return (-final, -act)
-
-
-def _select_top_shops(
-    ranked_candidates,
-    max_rec=3,
-    activity_tokens=None,
-    activity_pills=None,
-    activity_matcher=None,
-):
-    """
-    Filter bukti aktivitas (pasca-rerank); urutan = final_score hybrid/CE.
-    Kontradiksi eksplisit dibuang; gate hard retrieval sudah di Fase 2.
-    """
-    activity_pills = list(activity_pills or [])
-    matcher = activity_matcher if isinstance(activity_matcher, dict) else {}
-    require_activity_evidence = bool(activity_pills or matcher.get('pills'))
-
-    def _eligible(shop):
-        if not require_activity_evidence:
-            return True
-        if _shop_has_activity_contradiction(
-            shop, activity_pills, activity_tokens, activity_matcher=activity_matcher,
-        ):
-            return False
-        return _shop_has_activity_evidence(
-            shop, activity_tokens,
-            activity_pills=activity_pills,
-            activity_matcher=activity_matcher,
-        )
-
-    picked = [shop for shop in (ranked_candidates or []) if _eligible(shop)]
-    if ranked_candidates and not picked:
-        for shop in ranked_candidates:
-            fit = shop.get('llm_fit') if isinstance(shop.get('llm_fit'), dict) else {}
-            LOG_RECOMMEND.info(
-                f"Fase 3 skip {shop.get('name')}: selected={fit.get('selected')} "
-                f"fit={fit.get('fit_score')} quote={(fit.get('evidence_quote') or '')[:80]}"
-            )
-    picked.sort(key=_shop_relevance_sort_key)
-    return picked[:max_rec]
-
-
 def _sse_pack(event, payload):
     return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 def _recommendation_summary_pill_key(pills):
@@ -3787,99 +4156,6 @@ def _preference_definition_digest(pills):
         parts.append(f'{pill}|{definition}|{negative_scope}')
     blob = '\n'.join(parts)
     return hashlib.md5(blob.encode('utf-8')).hexdigest()[:12]
-def rerank_cache_enabled():
-    raw = (os.getenv('COFIND_CE_RERANK_CACHE') or '').strip().lower()
-    if not raw:
-        return True
-    return raw in ('1', 'true', 'yes', 'on')
-def _load_rerank_cache():
-    if os.path.exists(RERANK_CACHE_PATH):
-        try:
-            with open(RERANK_CACHE_PATH, 'r', encoding='utf-8') as f:
-                cache = json.load(f)
-                return cache if isinstance(cache, dict) else {}
-        except Exception:
-            return {}
-    return {}
-def _save_rerank_cache(cache):
-    try:
-        os.makedirs(CACHE_DIR, exist_ok=True)
-        with open(RERANK_CACHE_PATH, 'w', encoding='utf-8') as f:
-            json.dump(cache, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        LOG_CACHE.warning(f"Error saving rerank cache: {e}")
-def _rerank_candidate_fingerprint(candidates):
-    """
-    Sidik jari kandidat: place_id BESERTA jumlah ulasannya.
-
-    Konsekuensinya disengaja: satu ulasan baru pada salah satu kandidat mengubah
-    sidik jari, jadi penilaian dihitung ulang dan ulasan baru itu ikut
-    diperhitungkan — cache tidak pernah menyembunyikan ulasan terbaru. Diurutkan
-    supaya urutan skor hybrid tidak ikut jadi bagian kunci.
-    """
-    parts = []
-    for candidate in candidates or []:
-        place_id = str(candidate.get('place_id') or '').strip()
-        reviews = ((candidate.get('profile') or {}).get('reviews') or [])
-        parts.append(f"{place_id}:{len(reviews)}")
-    return '|'.join(sorted(parts))
-def _rerank_cache_key(candidates, pills, user_id=None, search_keywords=None):
-    """
-    Kunci cache rerank: kombinasi pill + hash definisi + user + sidik jari kandidat.
-
-    Hash definisi membuat cache otomatis usang jika definition/negative_scope
-    di PILL_MAPPING berubah. user_id wajib masuk kunci karena prompt rerank
-    memuat konteks selera user (review sendiri + favorit). Tanpa itu, user
-    kedua dengan pill sama akan memakai penilaian yang dipersonalisasi untuk
-    user pertama.
-    """
-    blob = '\u241f'.join([
-        _recommendation_summary_pill_key(pills),
-        _preference_definition_digest(pills),
-        _recommendation_summary_keyword_digest(search_keywords),
-        str(user_id or 'anon'),
-        _rerank_candidate_fingerprint(candidates),
-    ])
-    return hashlib.sha1(blob.encode('utf-8')).hexdigest()
-def _get_cached_rerank_fits(candidates, pills, user_id=None, search_keywords=None):
-    """Penilaian LLM per place_id dari cache, atau None bila tidak ada/kedaluwarsa."""
-    if not rerank_cache_enabled():
-        return None
-    try:
-        cache = _load_rerank_cache()
-    except Exception:
-        return None
-    entry = cache.get(_rerank_cache_key(candidates, pills, user_id, search_keywords))
-    if not isinstance(entry, dict):
-        return None
-    if entry.get('version') != RERANK_CACHE_VERSION:
-        return None
-    if (time.time() - entry.get('timestamp', 0)) / (60 * 60 * 24) > RERANK_CACHE_EXPIRY_DAYS:
-        return None
-    fits = entry.get('fits')
-    return fits if isinstance(fits, dict) and fits else None
-def _store_rerank_fits(candidates, pills, fits, user_id=None, search_keywords=None):
-    if not fits or not rerank_cache_enabled():
-        return
-    try:
-        cache = _load_rerank_cache()
-    except Exception:
-        cache = {}
-    if not isinstance(cache, dict):
-        cache = {}
-    cache[_rerank_cache_key(candidates, pills, user_id, search_keywords)] = {
-        'version': RERANK_CACHE_VERSION,
-        'timestamp': time.time(),
-        'pills': sorted(str(p).strip().lower() for p in (pills or []) if str(p).strip()),
-        'user_id': str(user_id or 'anon'),
-        'fits': fits,
-    }
-    try:
-        _save_rerank_cache(cache)
-    except Exception as e:
-        LOG_CACHE.warning(f"Error storing rerank fits: {e}")
-
-
 _RECOMMENDATION_PROGRESS_STAGES = (
     ('start', 6, 'Memahami konteks Anda'),
     ('profiles', 22, 'Mengumpulkan ulasan pengunjung'),

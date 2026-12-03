@@ -29,19 +29,6 @@
       ]
     },
     {
-      "id": "gq-pill-game-04",
-      "route": "pill",
-      "input": {
-        "pills": [
-          "gaming"
-        ]
-      },
-      "tags": [
-        "game",
-        "mabar"
-      ]
-    },
-    {
       "id": "gq-pill-keluarga-05",
       "route": "pill",
       "input": {

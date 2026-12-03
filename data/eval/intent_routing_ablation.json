@@ -1,6 +1,6 @@
 {
   "classifier": {
-    "n": 34,
+    "n": 33,
     "accuracy": 1.0,
     "per_class_accuracy": {
       "activity": 1.0,
@@ -20,7 +20,7 @@
         "sparse": 14
       },
       "hybrid": {
-        "hybrid": 18
+        "hybrid": 17
       },
       "dense": {
         "dense": 2
@@ -193,7 +193,7 @@
         "query": "tempat mabar ML",
         "expected": "hybrid",
         "predicted": "hybrid",
-        "reason": "vibe_or_activity",
+        "reason": "ambiguous_default",
         "correct": true
       },
       {
@@ -277,14 +277,6 @@
         "correct": true
       },
       {
-        "id": "ic-32",
-        "query": "gaming",
-        "expected": "hybrid",
-        "predicted": "hybrid",
-        "reason": "vibe_or_activity",
-        "correct": true
-      },
-      {
         "id": "ic-33",
         "query": "kerja,wifi_kencang",
         "expected": "hybrid",
@@ -304,39 +296,39 @@
   },
   "retrieval": {
     "k": 7,
-    "n_queries": 20,
+    "n_queries": 19,
     "summary": {
       "routed": {
-        "R@7": 0.4847,
-        "nDCG@7": 0.703,
-        "avg_ms": 7160.64
+        "R@7": 0.4576,
+        "nDCG@7": 0.6934,
+        "avg_ms": 212.6526
       },
       "hybrid": {
-        "R@7": 0.4903,
-        "nDCG@7": 0.7034,
-        "avg_ms": 6633.16
+        "R@7": 0.4634,
+        "nDCG@7": 0.6954,
+        "avg_ms": 247.7105
       },
       "sparse": {
-        "R@7": 0.4788,
-        "nDCG@7": 0.7084,
-        "avg_ms": 6175.68
+        "R@7": 0.4576,
+        "nDCG@7": 0.711,
+        "avg_ms": 160.8421
       },
       "dense": {
-        "R@7": 0.4506,
-        "nDCG@7": 0.6483,
-        "avg_ms": 382.365
+        "R@7": 0.4366,
+        "nDCG@7": 0.6527,
+        "avg_ms": 121.9421
       }
     },
     "routed_vs_hybrid_by_strategy_ndcg": {
       "hybrid": {
-        "n": 15,
-        "routed": 0.6871,
-        "hybrid": 0.6871
+        "n": 14,
+        "routed": 0.6669,
+        "hybrid": 0.6669
       },
       "sparse": {
         "n": 5,
-        "routed": 0.7506,
-        "hybrid": 0.7523
+        "routed": 0.7676,
+        "hybrid": 0.7753
       }
     },
     "per_query": [
@@ -347,29 +339,29 @@
         "reason": "attribute_with_vibe",
         "routed": {
           "recall": 0.4118,
-          "ndcg": 0.9392,
-          "ms": 19067.3,
+          "ndcg": 0.944,
+          "ms": 277.3,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.4118,
-          "ndcg": 0.9392,
-          "ms": 15071.4,
+          "ndcg": 0.944,
+          "ms": 237.1,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
-          "recall": 0.3529,
-          "ndcg": 0.8626,
-          "ms": 15047.8,
+          "recall": 0.4118,
+          "ndcg": 1.0,
+          "ms": 139.5,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.4118,
-          "ndcg": 0.9324,
-          "ms": 518.3,
+          "ndcg": 0.9089,
+          "ms": 124.5,
           "effective": "dense",
           "fallback": false
         }
@@ -382,62 +374,28 @@
         "routed": {
           "recall": 0.4118,
           "ndcg": 0.9215,
-          "ms": 17044.9,
+          "ms": 231.7,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.4118,
           "ndcg": 0.9215,
-          "ms": 16217.0,
+          "ms": 268.0,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.4118,
           "ndcg": 1.0,
-          "ms": 14306.7,
+          "ms": 125.7,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.3529,
           "ndcg": 0.7714,
-          "ms": 360.1,
-          "effective": "dense",
-          "fallback": false
-        }
-      },
-      {
-        "id": "gq-pill-game-04",
-        "route": "pill",
-        "strategy": "hybrid",
-        "reason": "vibe_or_activity",
-        "routed": {
-          "recall": 1.0,
-          "ndcg": 1.0,
-          "ms": 15069.0,
-          "effective": "hybrid",
-          "fallback": false
-        },
-        "hybrid": {
-          "recall": 1.0,
-          "ndcg": 1.0,
-          "ms": 15090.7,
-          "effective": "hybrid",
-          "fallback": false
-        },
-        "sparse": {
-          "recall": 1.0,
-          "ndcg": 1.0,
-          "ms": 15156.7,
-          "effective": "hybrid",
-          "fallback": true
-        },
-        "dense": {
-          "recall": 0.8,
-          "ndcg": 0.9407,
-          "ms": 335.8,
+          "ms": 112.7,
           "effective": "dense",
           "fallback": false
         }
@@ -450,28 +408,28 @@
         "routed": {
           "recall": 0.3889,
           "ndcg": 0.6106,
-          "ms": 14401.6,
+          "ms": 272.1,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.3889,
           "ndcg": 0.6106,
-          "ms": 15281.6,
+          "ms": 257.2,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.3889,
           "ndcg": 0.5158,
-          "ms": 14373.3,
+          "ms": 143.8,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.3333,
           "ndcg": 0.7471,
-          "ms": 374.8,
+          "ms": 112.1,
           "effective": "dense",
           "fallback": false
         }
@@ -484,28 +442,28 @@
         "routed": {
           "recall": 0.5385,
           "ndcg": 0.8305,
-          "ms": 17456.0,
+          "ms": 310.7,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.5385,
           "ndcg": 0.8305,
-          "ms": 14530.7,
+          "ms": 369.6,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.5385,
           "ndcg": 0.8356,
-          "ms": 15750.6,
+          "ms": 205.2,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.5385,
           "ndcg": 0.595,
-          "ms": 402.1,
+          "ms": 115.2,
           "effective": "dense",
           "fallback": false
         }
@@ -518,28 +476,28 @@
         "routed": {
           "recall": 0.3889,
           "ndcg": 0.6336,
-          "ms": 15796.7,
+          "ms": 299.6,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.3889,
           "ndcg": 0.6336,
-          "ms": 14503.0,
+          "ms": 297.7,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.3889,
           "ndcg": 0.6336,
-          "ms": 14785.0,
+          "ms": 313.4,
           "effective": "hybrid",
           "fallback": true
         },
         "dense": {
           "recall": 0.3889,
           "ndcg": 0.6513,
-          "ms": 380.1,
+          "ms": 111.5,
           "effective": "dense",
           "fallback": false
         }
@@ -551,29 +509,29 @@
         "reason": "exact_attribute",
         "routed": {
           "recall": 0.35,
-          "ndcg": 0.9476,
-          "ms": 325.4,
+          "ndcg": 1.0,
+          "ms": 117.1,
           "effective": "sparse",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.35,
           "ndcg": 1.0,
-          "ms": 1207.0,
+          "ms": 240.3,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.35,
-          "ndcg": 0.9476,
-          "ms": 307.1,
+          "ndcg": 1.0,
+          "ms": 120.0,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.35,
           "ndcg": 1.0,
-          "ms": 373.8,
+          "ms": 132.9,
           "effective": "dense",
           "fallback": false
         }
@@ -585,29 +543,29 @@
         "reason": "exact_attribute",
         "routed": {
           "recall": 0.5,
-          "ndcg": 0.6719,
-          "ms": 325.1,
+          "ndcg": 0.7043,
+          "ms": 117.8,
           "effective": "sparse",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.5,
-          "ndcg": 0.5912,
-          "ms": 1137.9,
+          "ndcg": 0.7062,
+          "ms": 240.0,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.5,
-          "ndcg": 0.6719,
-          "ms": 321.8,
+          "ndcg": 0.7043,
+          "ms": 118.3,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
-          "recall": 0.5,
-          "ndcg": 0.5225,
-          "ms": 359.0,
+          "recall": 0.5833,
+          "ndcg": 0.9222,
+          "ms": 133.2,
           "effective": "dense",
           "fallback": false
         }
@@ -619,29 +577,29 @@
         "reason": "attribute_with_vibe",
         "routed": {
           "recall": 0.4118,
-          "ndcg": 0.8214,
-          "ms": 16687.8,
+          "ndcg": 0.8462,
+          "ms": 275.4,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.4118,
-          "ndcg": 0.8214,
-          "ms": 14608.5,
+          "ndcg": 0.8462,
+          "ms": 267.0,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
-          "recall": 0.3529,
-          "ndcg": 0.7082,
-          "ms": 13882.0,
+          "recall": 0.4118,
+          "ndcg": 0.8262,
+          "ms": 186.5,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.4118,
           "ndcg": 0.9089,
-          "ms": 384.0,
+          "ms": 158.0,
           "effective": "dense",
           "fallback": false
         }
@@ -654,28 +612,28 @@
         "routed": {
           "recall": 0.3684,
           "ndcg": 0.605,
-          "ms": 1219.9,
+          "ms": 223.9,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.3684,
           "ndcg": 0.605,
-          "ms": 1958.6,
+          "ms": 222.5,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.3684,
           "ndcg": 0.7778,
-          "ms": 271.6,
+          "ms": 105.4,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.3684,
           "ndcg": 0.5247,
-          "ms": 373.9,
+          "ms": 119.6,
           "effective": "dense",
           "fallback": false
         }
@@ -688,28 +646,28 @@
         "routed": {
           "recall": 0.6364,
           "ndcg": 0.742,
-          "ms": 274.2,
+          "ms": 103.3,
           "effective": "sparse",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.6364,
           "ndcg": 0.8037,
-          "ms": 1107.8,
+          "ms": 218.5,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.6364,
           "ndcg": 0.742,
-          "ms": 306.5,
+          "ms": 101.8,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.5455,
           "ndcg": 0.5751,
-          "ms": 378.0,
+          "ms": 115.7,
           "effective": "dense",
           "fallback": false
         }
@@ -722,28 +680,28 @@
         "routed": {
           "recall": 0.5714,
           "ndcg": 0.6653,
-          "ms": 1114.1,
+          "ms": 216.7,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.5714,
           "ndcg": 0.6653,
-          "ms": 857.2,
+          "ms": 217.3,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.5714,
           "ndcg": 0.6653,
-          "ms": 696.2,
+          "ms": 220.6,
           "effective": "hybrid",
           "fallback": true
         },
         "dense": {
           "recall": 0.5714,
           "ndcg": 0.5916,
-          "ms": 340.0,
+          "ms": 118.0,
           "effective": "dense",
           "fallback": false
         }
@@ -752,32 +710,32 @@
         "id": "gq-ft-game-15",
         "route": "free_text",
         "strategy": "hybrid",
-        "reason": "vibe_or_activity",
+        "reason": "ambiguous_default",
         "routed": {
           "recall": 0.5,
           "ndcg": 0.2708,
-          "ms": 1350.4,
+          "ms": 219.8,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.5,
           "ndcg": 0.2708,
-          "ms": 649.9,
+          "ms": 219.9,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.5,
           "ndcg": 0.2708,
-          "ms": 652.7,
+          "ms": 222.4,
           "effective": "hybrid",
           "fallback": true
         },
         "dense": {
           "recall": 0.5,
           "ndcg": 0.2708,
-          "ms": 342.5,
+          "ms": 116.1,
           "effective": "dense",
           "fallback": false
         }
@@ -790,28 +748,28 @@
         "routed": {
           "recall": 0.5,
           "ndcg": 0.2921,
-          "ms": 1077.3,
+          "ms": 225.9,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.5,
           "ndcg": 0.2921,
-          "ms": 647.0,
+          "ms": 222.4,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.5,
           "ndcg": 0.2921,
-          "ms": 1569.6,
+          "ms": 223.0,
           "effective": "hybrid",
           "fallback": true
         },
         "dense": {
           "recall": 0.5,
           "ndcg": 0.2921,
-          "ms": 489.4,
+          "ms": 120.1,
           "effective": "dense",
           "fallback": false
         }
@@ -824,28 +782,28 @@
         "routed": {
           "recall": 0.4444,
           "ndcg": 0.5878,
-          "ms": 315.4,
+          "ms": 101.8,
           "effective": "sparse",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.5556,
           "ndcg": 0.5254,
-          "ms": 1141.9,
+          "ms": 224.5,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.4444,
           "ndcg": 0.5878,
-          "ms": 322.2,
+          "ms": 102.6,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.4444,
           "ndcg": 0.3066,
-          "ms": 380.6,
+          "ms": 115.9,
           "effective": "dense",
           "fallback": false
         }
@@ -858,28 +816,28 @@
         "routed": {
           "recall": 0.35,
           "ndcg": 0.7573,
-          "ms": 1110.1,
+          "ms": 219.7,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.35,
           "ndcg": 0.7573,
-          "ms": 644.1,
+          "ms": 233.3,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.35,
           "ndcg": 0.8894,
-          "ms": 309.2,
+          "ms": 101.8,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.35,
           "ndcg": 0.7254,
-          "ms": 375.5,
+          "ms": 125.2,
           "effective": "dense",
           "fallback": false
         }
@@ -892,28 +850,28 @@
         "routed": {
           "recall": 0.35,
           "ndcg": 0.9215,
-          "ms": 17759.6,
+          "ms": 267.9,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.35,
           "ndcg": 0.9215,
-          "ms": 15357.3,
+          "ms": 295.7,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.35,
           "ndcg": 0.9161,
-          "ms": 14167.2,
+          "ms": 187.5,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.35,
           "ndcg": 0.9215,
-          "ms": 374.7,
+          "ms": 124.4,
           "effective": "dense",
           "fallback": false
         }
@@ -926,28 +884,28 @@
         "routed": {
           "recall": 0.7,
           "ndcg": 0.8037,
-          "ms": 307.0,
+          "ms": 113.6,
           "effective": "sparse",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.7,
           "ndcg": 0.8413,
-          "ms": 1307.7,
+          "ms": 228.4,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.7,
           "ndcg": 0.8037,
-          "ms": 327.2,
+          "ms": 111.6,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.5,
           "ndcg": 0.6734,
-          "ms": 347.3,
+          "ms": 119.0,
           "effective": "dense",
           "fallback": false
         }
@@ -960,28 +918,28 @@
         "routed": {
           "recall": 0.5385,
           "ndcg": 0.7763,
-          "ms": 1154.3,
+          "ms": 222.7,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.5385,
           "ndcg": 0.7763,
-          "ms": 679.5,
+          "ms": 221.1,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.5385,
           "ndcg": 0.7864,
-          "ms": 297.1,
+          "ms": 103.3,
           "effective": "sparse",
           "fallback": false
         },
         "dense": {
           "recall": 0.4615,
           "ndcg": 0.7542,
-          "ms": 380.6,
+          "ms": 118.0,
           "effective": "dense",
           "fallback": false
         }
@@ -994,28 +952,28 @@
         "routed": {
           "recall": 0.3333,
           "ndcg": 0.2618,
-          "ms": 1356.7,
+          "ms": 223.4,
           "effective": "hybrid",
           "fallback": false
         },
         "hybrid": {
           "recall": 0.3333,
           "ndcg": 0.2618,
-          "ms": 664.4,
+          "ms": 226.0,
           "effective": "hybrid",
           "fallback": false
         },
         "sparse": {
           "recall": 0.3333,
           "ndcg": 0.2618,
-          "ms": 663.1,
+          "ms": 223.6,
           "effective": "hybrid",
           "fallback": true
         },
         "dense": {
           "recall": 0.3333,
           "ndcg": 0.2618,
-          "ms": 376.8,
+          "ms": 124.8,
           "effective": "dense",
           "fallback": false
         }

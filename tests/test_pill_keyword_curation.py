@@ -101,7 +101,6 @@ class PillKeywordCurationTests(unittest.TestCase):
         # colokan -> stopkontak).
         required = {
             "kerja": {"work", "cafe", "laptopan"},
-            "gaming": {"bareng", "mlbb"},
             "belajar": {"nugas", "skripsi"},
             "hangout": {"nongkrong", "hangout", "mengobrol"},
             "wifi_kencang": {"wifi"},

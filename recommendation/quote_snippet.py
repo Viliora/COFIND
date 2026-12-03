@@ -16,6 +16,36 @@ from semantic_match import split_clauses
 MODAL_QUOTE_CHAR_LIMIT = 280
 
 
+_SENTENCE_BOUNDARY_RE = re.compile(r'[.!?\n]+')
+
+
+def expand_short_snippet(full_text: object, snippet: object) -> str:
+    """
+    Klausa yang terlalu pendek (mis. "utk kerja") diganti kalimat utuh asalnya di ulasan.
+
+    Hasilnya tetap salinan verbatim ulasan. Bila kalimatnya pun terlalu pendek, snippet asli
+    dikembalikan (pemanggil yang memutuskan membuangnya).
+    """
+    from recommendation.helpers import _quote_too_short
+
+    snip = re.sub(r'\s+', ' ', str(snippet or '')).strip()
+    if not snip or not _quote_too_short(snip):
+        return snip
+    raw = re.sub(r'\s+', ' ', str(full_text or '')).strip()
+    pos = raw.lower().find(snip.lower())
+    if pos < 0:
+        return snip
+    start = 0
+    for match in _SENTENCE_BOUNDARY_RE.finditer(raw, 0, pos):
+        start = match.end()
+    tail = _SENTENCE_BOUNDARY_RE.search(raw, pos + len(snip))
+    end = tail.start() if tail else len(raw)
+    sentence = raw[start:end].strip(' ,;:-')
+    if sentence and not _quote_too_short(sentence):
+        return sentence
+    return snip
+
+
 def truncate_modal_quote(text: object, limit: int = MODAL_QUOTE_CHAR_LIMIT) -> str:
     cleaned = re.sub(r'\s+', ' ', str(text or '')).strip()
     if len(cleaned) <= limit:
@@ -50,15 +80,40 @@ def snippet_for_modal_quote(
     activity_matcher: Optional[dict] = None,
     activity_tokens: Optional[Sequence[str]] = None,
     preference_keywords: Optional[Sequence[str]] = None,
+    full_text: object = None,
 ) -> str:
     """
     Ambil satu klausa/snippet dari ulasan untuk tampilan modal (bukan ulasan penuh).
+
+    Klausa terpilih yang terlalu pendek diperluas ke kalimat utuh asalnya
+    (`full_text` bila ada, kalau tidak `text`), lihat `expand_short_snippet`.
     """
     from recommendation.helpers import _matches_keyword_phrase, _normalize_whitespace
 
     raw = _normalize_whitespace(text)
     if not raw:
         return ''
+    source = _normalize_whitespace(full_text) or raw
+    chosen = _snippet_clause(
+        raw,
+        activity_matcher=activity_matcher,
+        activity_tokens=activity_tokens,
+        preference_keywords=preference_keywords,
+        match_keyword=_matches_keyword_phrase,
+    )
+    return truncate_modal_quote(expand_short_snippet(source, chosen))
+
+
+def _snippet_clause(
+    raw: str,
+    *,
+    activity_matcher: Optional[dict],
+    activity_tokens: Optional[Sequence[str]],
+    preference_keywords: Optional[Sequence[str]],
+    match_keyword,
+) -> str:
+    """Klausa terbaik (belum dipotong panjangnya) untuk satu ulasan."""
+    _matches_keyword_phrase = match_keyword
 
     keywords = [str(k).strip() for k in (preference_keywords or []) if str(k).strip()]
     clauses = split_clauses(raw) or [raw]
@@ -144,6 +199,7 @@ def apply_snippet_to_quote_row(
         activity_matcher=activity_matcher,
         activity_tokens=activity_tokens,
         preference_keywords=prefs,
+        full_text=out.get('quote_full') or quote,
     )
     out.pop('text', None)
     return out
@@ -169,13 +225,15 @@ def normalize_evidence_quotes_for_modal(
     activity_tokens: Optional[Sequence[str]] = None,
 ) -> dict:
     """Pastikan semua kutipan di evidence berupa snippet dengan panjang seragam."""
+    from recommendation.helpers import _quote_too_short
+
     ev = dict(evidence or {})
     pref_kw = _preference_keywords(pills, search_keywords)
     for key in _QUOTE_LIST_KEYS:
         rows = ev.get(key)
         if not isinstance(rows, list):
             continue
-        ev[key] = [
+        normalized = [
             apply_snippet_to_quote_row(
                 row,
                 activity_matcher=activity_matcher,
@@ -185,4 +243,8 @@ def normalize_evidence_quotes_for_modal(
             for row in rows
             if isinstance(row, dict)
         ]
+        # Buang kutipan yang tetap terlalu pendek setelah diperluas; jika SEMUA pendek,
+        # daftar dipertahankan agar toko tidak kehilangan seluruh buktinya di tahap akhir.
+        substantial = [row for row in normalized if not _quote_too_short(row.get('quote'))]
+        ev[key] = substantial or normalized
     return ev

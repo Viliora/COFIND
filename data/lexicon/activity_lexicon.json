@@ -69,56 +69,6 @@
         "ngopi"
       ]
     },
-    "gaming": {
-      "terms": [
-        "mabar",
-        "main game",
-        "mlbb",
-        "mobile legends",
-        "pubg",
-        "valorant",
-        "bermain game",
-        "nge game",
-        "ngegame",
-        "main bareng game",
-        "mobile legend",
-        "free fire",
-        "push rank",
-        "nge rank",
-        "ngerank",
-        "ngemabar",
-        "gas game",
-        "turnamen",
-        "esport",
-        "e sport",
-        "playstation",
-        "ps5",
-        "ps4",
-        "nintendo",
-        "main ml",
-        "main ff",
-        "main pubg",
-        "main valorant",
-        "main hok",
-        "gamer",
-        "gaming",
-        "gamers",
-        "game",
-        "games",
-        "esports"
-      ],
-      "stop_tokens": [
-        "nongkrong",
-        "main",
-        "bareng",
-        "gas",
-        "push",
-        "rank",
-        "bermain",
-        "mobile",
-        "nge"
-      ]
-    },
     "meeting": {
       "terms": [
         "meeting",

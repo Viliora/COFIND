@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import time
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
+
+from catalog_cache import browser_ttl, get_catalog_payload
 
 from coffee_shop_serialize import enrich_coffee_shop_row, fetch_catalog_stats
 from db_backend import dict_from_row, get_connection
@@ -30,33 +33,49 @@ def test_api():
         "llm_backend": LLM_BACKEND,
     })
 
-@bp.route('/api/coffeeshops', methods=['GET'])
-def get_coffeeshops():
-    """Get all coffee shops from database (dengan jam operasional)"""
+def _build_catalog_body() -> bytes:
+    conn = get_connection()
     try:
-        conn = get_connection()
         cursor = conn.cursor()
-        
         cursor.execute("""
             SELECT *
             FROM coffee_shops
             ORDER BY rating DESC
         """)
         rows = cursor.fetchall()
-
         shops = [
             enrich_coffee_shop_row(dict_from_row(cursor, row), for_catalog=True)
             for row in rows
         ]
         catalog_stats = fetch_catalog_stats(cursor)
+    finally:
         conn.close()
+    return json.dumps({
+        'status': 'success',
+        'data': shops,
+        'total': len(shops),
+        'catalog_stats': catalog_stats,
+    }, ensure_ascii=False, default=str).encode('utf-8')
 
-        return jsonify({
-            'status': 'success',
-            'data': shops,
-            'total': len(shops),
-            'catalog_stats': catalog_stats,
-        })
+
+@bp.route('/api/coffeeshops', methods=['GET'])
+def get_coffeeshops():
+    """Daftar semua coffee shop (cache server + ETag; lihat catalog_cache.py)."""
+    try:
+        body, etag = get_catalog_payload(_build_catalog_body)
+        max_age = browser_ttl()
+        cache_control = (
+            f'public, max-age={max_age}, stale-while-revalidate=300'
+            if max_age else 'no-cache'
+        )
+        if etag in (request.headers.get('If-None-Match') or ''):
+            resp = Response(status=304)
+        else:
+            resp = Response(body, mimetype='application/json')
+        resp.headers['ETag'] = etag
+        resp.headers['Cache-Control'] = cache_control
+        resp.headers['Vary'] = 'Origin, Accept-Encoding'
+        return resp
     except Exception as e:
         LOG_API.error(f"Failed to fetch coffeeshops: {str(e)}")
         return jsonify({

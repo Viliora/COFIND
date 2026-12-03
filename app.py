@@ -66,7 +66,6 @@ from hybrid_retrieval import (
     text_rejects_requested_activity,
     compile_activity_matcher,
     compute_pill_coverage,
-    min_fit_score,
     shop_has_activity_signal,
     review_text,
 )
@@ -84,16 +83,12 @@ from recommendation_coverage import (
     supplemental_coverage_lines,
 )
 from pill_aspect_sentiment import aggregate_reviews_sentiment
-from cross_encoder_rerank import ce_rerank_enabled
 from llm_recommender import (
-    build_user_taste_profile,
     format_activity_context_block,
-    format_user_taste_prompt_block,
     grounding_check_enabled as llm_grounding_check_enabled,
     shop_corpus_text,
     ungrounded_quotes,
 )
-from rerank_blend import rerank_candidate_pool
 from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
 from semantic_match import (
     begin_encode_budget as begin_semantic_encode_budget,
@@ -115,7 +110,7 @@ from api import register_blueprints
 from auth_guards import require_authenticated_user
 from facilities_store import load_facilities_index
 from logging_config import configure_logging, get_logger
-from cache_paths import CACHE_DIR, RERANK_CACHE_EXPIRY_DAYS
+from cache_paths import CACHE_DIR
 
 configure_logging()
 LOG_STARTUP = get_logger('startup')
@@ -133,8 +128,8 @@ app = Flask(__name__)
 register_blueprints(app)
 
 # Database: lihat db_backend.py (Supabase Postgres via DATABASE_URL / SUPABASE_DB_URL)
-# Rerank Fase 3: cross-encoder Jina (lihat cross_encoder_rerank.py).
-COFIND_RERANK_BACKEND = 'cross_encoder' if ce_rerank_enabled() else 'none'
+# Urutan akhir = skor RRF + Response Curation (lihat response_curation.py); tanpa reranker.
+COFIND_RERANK_BACKEND = 'rrf'
 COFIND_DEV_LLM_STRICT = os.getenv('COFIND_DEV_LLM_STRICT', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
 # Modal quote summary: default deterministik (tanpa LLM per toko). Set true untuk LLM.
 COFIND_MODAL_QUOTE_LLM = os.getenv('COFIND_MODAL_QUOTE_LLM', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
@@ -176,32 +171,6 @@ if COFIND_SEMANTIC_PRELOAD and semantic_gate_enabled():
     threading.Thread(
         target=semantic_model_available,
         name='cofind-semantic-preload',
-        daemon=True,
-    ).start()
-
-COFIND_CE_PRELOAD = os.getenv('COFIND_CE_PRELOAD', 'true').strip().lower() in (
-    '1', 'true', 'yes', 'on',
-)
-
-
-def _preload_cross_encoder_startup() -> None:
-    try:
-        from cross_encoder import cross_encoder_enabled, preload_cross_encoder
-
-        if not COFIND_CE_PRELOAD or not ce_rerank_enabled() or not cross_encoder_enabled():
-            return
-        LOG_STARTUP.info('Cross-encoder preload: muat reranker di background...')
-        preload_cross_encoder()
-    except Exception as err:
-        LOG_STARTUP.warning('Cross-encoder preload gagal: %s', err)
-
-
-if COFIND_CE_PRELOAD:
-    import threading as _ce_threading
-
-    _ce_threading.Thread(
-        target=_preload_cross_encoder_startup,
-        name='cofind-ce-preload',
         daemon=True,
     ).start()
 
@@ -331,6 +300,43 @@ CORS(
 )
 
 
+_GZIP_MIN_BYTES = 1024
+
+
+@app.after_request
+def gzip_json_response(response):
+    """
+    Kompres respons JSON biasa (bukan stream SSE) bila klien mendukung gzip.
+    Katalog toko bisa ratusan KB; JSON turun ~5-10x. Berjalan sebelum header CORS.
+    """
+    try:
+        if (
+            response.status_code != 200
+            or response.direct_passthrough
+            or response.is_streamed
+            or response.mimetype != 'application/json'
+            or 'Content-Encoding' in response.headers
+            or 'gzip' not in (request.headers.get('Accept-Encoding') or '').lower()
+        ):
+            return response
+        data = response.get_data()
+        if len(data) < _GZIP_MIN_BYTES:
+            return response
+        import gzip
+
+        response.set_data(gzip.compress(data, compresslevel=5))
+        response.headers['Content-Encoding'] = 'gzip'
+        response.headers['Content-Length'] = str(len(response.get_data()))
+        vary = response.headers.get('Vary')
+        if not vary:
+            response.headers['Vary'] = 'Accept-Encoding'
+        elif 'accept-encoding' not in vary.lower():
+            response.headers['Vary'] = f'{vary}, Accept-Encoding'
+    except Exception:
+        pass
+    return response
+
+
 @app.after_request
 def add_cors_headers_to_response(response):
     """Pastikan semua response /api/* (termasuk 4xx/5xx & preflight) punya CORS headers."""
@@ -360,194 +366,6 @@ def add_cors_headers_to_response(response):
     return response
 
 
-# ============================================================================
-# COFFEE SHOPS API ENDPOINTS
-# ============================================================================
-
-
-
-
-
-
-# ============================================================================
-# AUTHENTICATION API ENDPOINTS
-# ============================================================================
-
-
-
-
-
-
-
-
-
-# ============================================================================
-# ADMIN API ENDPOINTS
-# ============================================================================
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# ============================================================================
-# REVIEWS API ENDPOINTS
-# ============================================================================
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# ============================================================================
-# FAVORITES API ENDPOINTS
-# ============================================================================
-
-
-
-
-
-
-# ============================================================================
-# SHOP VOTES API ENDPOINTS
-# ============================================================================
-
-
-
-
-
-
-# ============================================================================
-# PROS & CONS ("What People Say") API ENDPOINTS
-# ============================================================================
-
-
-
-
-# ============================================================================
-# WANT TO VISIT API ENDPOINTS
-# ============================================================================
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# Helper function untuk fetch coffee shops dengan REVIEWS dari file JSON lokal
-
-
-# ============================================================================
-# NEW RECOMMENDATION PIPELINE - Weighted Multi-Signal Scoring + LLM Reasoning
-# ============================================================================
-
-# Pill config: lihat pill_config.py
-
 from recommendation.pipeline import recommendation_pipeline_events
 from recommendation.evidence import _quote_is_caveat
 from recommendation.helpers import (
@@ -568,7 +386,6 @@ from recommendation.helpers import (
     _semantic_reference_terms,
     _set_evidence_verdicts,
     _summary_sentence_count,
-    rerank_cache_enabled,
 )
 from pill_config import PILL_MAPPING, PILL_LABELS, FACILITY_ATTRIBUTE_PILLS
 
@@ -576,43 +393,7 @@ from pill_config import PILL_MAPPING, PILL_LABELS, FACILITY_ATTRIBUTE_PILLS
 _recommendation_pipeline_events = recommendation_pipeline_events
 from recommendation.request_prefs import read_recommendation_preferences as _read_recommendation_preferences
 
-from pill_config import (
-    FACILITY_ATTRIBUTE_PILLS,
-    PILL_LABELS,
-    PILL_MAPPING,
-)
-
 from recommendation.helpers import RATING_VOTE_WEIGHTS  # noqa: F401 — compat smoke/tests
-
-
-
-
-
-
-
-
-
-
-
-
-
-# ============================================================================
-# REVIEW-ONLY RECOMMENDATION PIPELINE
-# ----------------------------------------------------------------------------
-# Semua ranking, evidence, dan summary rekomendasi dibangun dari review
-# user di tabel `reviews`. Data facilities.json hanya prior/penguat lemah
-# (bisa self-claim owner) dan dipotong jika ulasan menentang klaim itu.
-# Rating Google hanya untuk fallback tampilan nama/rating.
-# ============================================================================
-
-
-
-
-
-
-
-
-
 
 
 # Endpoint rekomendasi: api/recommendation_routes.py (blueprint)
@@ -666,23 +447,6 @@ def health_check():
         health['celery_worker_ok'] = False
     code = 200 if health['llm_available'] else 503
     return jsonify(health), code
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 if __name__ == '__main__':

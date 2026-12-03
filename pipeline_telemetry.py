@@ -152,17 +152,12 @@ def build_degradation_snapshot(
     elif skipped:
         evidence_mode = f'skipped:{skipped}'
     else:
-        # cross_encoder | lexical
+        # embedding | lexical
         evidence_mode = str(evidence.get('relevance_source') or 'lexical')
 
     rerank_tel = dict(rerank_telemetry or {})
     rerank_backend = str(rerank_backend or 'hybrid').strip().lower()
-    if rerank_backend in ('cross_encoder', 'cache'):
-        ranking = 'cross_encoder'
-    elif rerank_backend == 'llm':
-        ranking = 'llm'
-    else:
-        ranking = 'hybrid_fallback'
+    ranking = 'rrf'
 
     return {
         'llm_available': bool(llm_available),
@@ -298,7 +293,6 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
         'avg_clause_sentiment_ms': None,
         'avg_llm_tokens': None,
         'max_llm_tokens': None,
-        'rerank_llm_rate': None,
         'clause_applied_rate': None,
         'avg_metadata_prior_applied': None,
         'avg_hybrid_retrieval_ms': None,
@@ -323,8 +317,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                        AVG(total_ms) AS avg_total_ms,
                        MAX(total_ms) AS max_total_ms,
                        AVG(clause_sentiment_ms) AS avg_clause_sentiment_ms,
-                       AVG(CASE WHEN clause_sentiment_mode = 'cross_encoder' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
-                       AVG(CASE WHEN rerank_backend = 'llm' THEN 1.0 ELSE 0.0 END) AS rerank_llm_rate,
+                       AVG(CASE WHEN clause_sentiment_mode = 'embedding' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
                        AVG(llm_total_tokens) AS avg_llm_tokens,
                        MAX(llm_total_tokens) AS max_llm_tokens,
                        AVG(metadata_prior_applied) AS avg_metadata_prior_applied
@@ -341,8 +334,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                        AVG(total_ms) AS avg_total_ms,
                        MAX(total_ms) AS max_total_ms,
                        AVG(clause_sentiment_ms) AS avg_clause_sentiment_ms,
-                       AVG(CASE WHEN clause_sentiment_mode = 'cross_encoder' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
-                       AVG(CASE WHEN rerank_backend = 'llm' THEN 1.0 ELSE 0.0 END) AS rerank_llm_rate,
+                       AVG(CASE WHEN clause_sentiment_mode = 'embedding' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
                        AVG(llm_total_tokens) AS avg_llm_tokens,
                        MAX(llm_total_tokens) AS max_llm_tokens,
                        AVG(metadata_prior_applied) AS avg_metadata_prior_applied
@@ -369,7 +361,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
             max_tokens = rd.get('max_llm_tokens')
             if max_tokens is not None:
                 out['max_llm_tokens'] = int(round(float(max_tokens)))
-            for key in ('clause_applied_rate', 'rerank_llm_rate'):
+            for key in ('clause_applied_rate',):
                 val = rd.get(key)
                 if val is not None:
                     out[key] = round(100.0 * float(val), 1)

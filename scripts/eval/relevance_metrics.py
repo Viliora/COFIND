@@ -109,7 +109,6 @@ def _rankings_from_snapshot(path: Path) -> Dict[str, List[str]]:
 def _rankings_from_retrieval() -> Dict[str, List[str]]:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    os.environ.setdefault("COFIND_CROSS_ENCODER", "false")
     os.environ.setdefault("COFIND_ABSA_ENABLED", "false")
     from dotenv import load_dotenv
 

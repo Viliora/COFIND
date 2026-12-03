@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from llm_recommender import extract_quoted_spans, normalize_for_grounding, text_is_grounded
 from semantic_match import split_clauses
@@ -196,18 +196,47 @@ def _overlaps(occupied: List[Tuple[int, int]], start: int, end: int) -> bool:
     return False
 
 
+def _source_clause(span_text: str, row: dict) -> str:
+    """Klausa ulasan yang paling mirip dengan potongan ringkasan (untuk uji dukungan kueri)."""
+    span_tokens = set(normalize_for_grounding(span_text).split())
+    if not span_tokens:
+        return ''
+    best, best_hits = '', 0
+    for clause in split_clauses(_quote_corpus(row)) or []:
+        hits = len(span_tokens & set(normalize_for_grounding(clause).split()))
+        if hits > best_hits:
+            best, best_hits = clause, hits
+    return best
+
+
 def build_summary_evidence_spans(
     summary: object,
     quotes: object,
+    supports_query: Optional[Callable[[str], bool]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Kembalikan span ber-offset pada `summary` yang bisa diklik di UI.
     Tiap item: {start, end, text, evidence}.
+
+    Span hanya dibuat bila (1) potongan itu tertelusur ke kutipan ulasan (grounded) dan
+    (2) klausa ulasan sumbernya mendukung kueri pengguna (`supports_query`). Tanpa
+    `supports_query`, syarat (2) dilewati.
     """
     text = str(summary or '')
     rows = [dict(r) for r in (quotes or []) if isinstance(r, dict)]
     if not text or not rows:
         return []
+
+    def _query_supported(start: int, end: int, row: dict) -> bool:
+        if supports_query is None:
+            return True
+        phrase = text[start:end]
+        try:
+            return bool(supports_query(phrase)) or bool(
+                supports_query(_source_clause(phrase, row))
+            )
+        except Exception:
+            return False
 
     candidates: List[Tuple[str, dict, int]] = []
 
@@ -237,6 +266,8 @@ def build_summary_evidence_spans(
                 continue
             if _overlaps(occupied, start, end):
                 continue
+            if not _query_supported(start, end, row):
+                continue
             occupied.append((start, end))
             spans.append({
                 'start': start,
@@ -248,6 +279,8 @@ def build_summary_evidence_spans(
     for row in rows:
         for start, end in _word_chain_span_candidates(text, row):
             if _overlaps(occupied, start, end):
+                continue
+            if not _query_supported(start, end, row):
                 continue
             occupied.append((start, end))
             spans.append({

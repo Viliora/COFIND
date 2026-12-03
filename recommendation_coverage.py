@@ -1,7 +1,7 @@
 """
 Sinyal coverage pill di luar kutipan modal.
 
-Coverage untuk ranking/rerank hanya memakai sinyal ulasan. Metadata dan jam buka
+Coverage untuk ranking hanya memakai sinyal ulasan. Metadata dan jam buka
 tetap tersedia sebagai support output, tetapi tidak dihitung sebagai coverage.
 """
 

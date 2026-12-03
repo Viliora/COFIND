@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Bandingkan jalur retrieval: dense-only → (opsional CE rerank) vs hybrid RRF (BM25+dense).
+Bandingkan jalur retrieval: dense-only vs hybrid RRF (BM25+dense).
 
 Tujuan: ukur recall@k / nDCG@k pada judgments, lalu hitung miss dense yang
 「diselamatkan」 leksikal (ulasan mengandung token query / BM25 top-k).
@@ -8,7 +8,6 @@ Tujuan: ukur recall@k / nDCG@k pada judgments, lalu hitung miss dense yang
 Urutan disarankan:
   1. python scripts/eval/build_eval_relevance_judgments.py
   2. python scripts/eval/dense_vs_hybrid_ablation.py
-  3. python scripts/eval/dense_vs_hybrid_ablation.py --with-rerank  # butuh CE lokal
 
 Usage:
   python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
@@ -234,98 +233,6 @@ def _run_hybrid_lane(
     )
 
 
-def _run_dense_ce_rerank(
-    *,
-    profiles: Sequence[dict],
-    query_caches: Dict[str, dict],
-    rel_by_query: Dict[str, Dict[str, float]],
-    k_values: Sequence[int],
-    top_k: int,
-    pool_k: int,
-) -> dict:
-    from cross_encoder_rerank import ce_rerank_candidates
-    from hybrid_retrieval import build_dense_query_text, compile_activity_matcher
-    from pill_config import PILL_LABELS, PILL_MAPPING
-
-    ndcg_at_k, rank_by_score, recall_at_k = _import_metrics()
-    profiles_by_pid = {
-        str(p.get("place_id")): p for p in profiles if p.get("place_id")
-    }
-    per_query: List[dict] = []
-
-    for qid, cache in query_caches.items():
-        rel_map = rel_by_query.get(qid) or {}
-        if not rel_map:
-            continue
-        dense_ranked = rank_by_score(cache["dense_raw"], pool_k)
-        candidates = []
-        for pid in dense_ranked:
-            profile = profiles_by_pid.get(pid)
-            if not profile:
-                continue
-            candidates.append({
-                "place_id": pid,
-                "name": profile.get("name") or pid,
-                "score": float(cache["dense_raw"].get(pid) or 0.0),
-                "profile": profile,
-                "evidence": {},
-            })
-        route = cache["route"]
-        inp = cache.get("input") or {}
-        pills = list(cache.get("pills") or [])
-        activity = list(cache.get("activity_pills") or [])
-        keyword_line = ""
-        activity_query_text = ""
-        activity_matcher = None
-        activity_tokens: List[str] = []
-        if route == "pill":
-            activity_query_text = build_dense_query_text(
-                activity or pills,
-                pill_labels=PILL_LABELS,
-                pill_mapping=PILL_MAPPING,
-            )
-            keyword_line = ", ".join(_sparse_tokens_for_cache(cache)[:12])
-            if activity:
-                activity_matcher = compile_activity_matcher(
-                    activity, pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
-                )
-                activity_tokens = list(activity_matcher.get("bm25_tokens") or [])
-        else:
-            keyword_line = ", ".join(inp.get("keywords_mock") or [])
-            activity_query_text = str(inp.get("dense_query_mock") or inp.get("query_text") or "")
-
-        rerank = ce_rerank_candidates(
-            candidates,
-            pills if route == "pill" else [],
-            pill_labels=PILL_LABELS,
-            keyword_line=keyword_line,
-            activity_pills=activity,
-            activity_tokens=activity_tokens,
-            activity_matcher=activity_matcher,
-            activity_query_text=activity_query_text,
-            max_candidates=pool_k,
-        )
-        ranked_list = (rerank or {}).get("ranked") if rerank else None
-        if ranked_list:
-            ranked = [
-                str(c.get("place_id") or "")
-                for c in ranked_list
-                if c.get("place_id")
-            ]
-        else:
-            ranked = dense_ranked[:top_k]
-
-        per_query.append(
-            _metrics_row(
-                qid, route, ranked, rel_map, k_values,
-                ndcg_at_k=ndcg_at_k, recall_at_k=recall_at_k,
-                extra={"rerank_backend": (rerank or {}).get("telemetry", {}).get("backend")},
-            ),
-        )
-
-    return {"summary": _macro_summary(per_query, k_values), "per_query": per_query}
-
-
 def _interpretation(summary: dict, miss_rows: List[dict], primary_k: int) -> str:
     dense = summary.get("dense_only", {}).get("summary", {})
     hybrid = summary.get("hybrid_rrf", {}).get("summary", {})
@@ -365,8 +272,6 @@ def main() -> int:
     parser.add_argument("--k", type=int, nargs="+", default=[7, 30])
     parser.add_argument("--top-k", type=int, default=30, help="Panjang ranking retrieval")
     parser.add_argument("--miss-k", type=int, default=7, help="k untuk analisis miss dense")
-    parser.add_argument("--with-rerank", action="store_true", help="Lane dense pool + CE rerank")
-    parser.add_argument("--rerank-pool", type=int, default=30)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
 
@@ -376,7 +281,6 @@ def main() -> int:
     if str(_dir) not in sys.path:
         sys.path.insert(0, str(_dir))
 
-    os.environ.setdefault("COFIND_CROSS_ENCODER", "false")
     os.environ.setdefault("COFIND_ABSA_ENABLED", "false")
     os.environ["COFIND_RETRIEVAL_TOP_K"] = str(args.top_k)
     os.environ.setdefault("COFIND_DENSE_USE_ANN", "false")
@@ -440,18 +344,6 @@ def main() -> int:
         "bm25_only": bm25_block,
         "hybrid_rrf": hybrid_block,
     }
-
-    if args.with_rerank:
-        os.environ["COFIND_CROSS_ENCODER"] = "true"
-        print("=== dense_pool + cross_encoder rerank ===", flush=True)
-        variants["dense_ce_rerank"] = _run_dense_ce_rerank(
-            profiles=profiles,
-            query_caches=query_caches,
-            rel_by_query=rel_by_query,
-            k_values=args.k,
-            top_k=args.top_k,
-            pool_k=args.rerank_pool,
-        )
 
     payload = {
         "config": {

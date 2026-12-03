@@ -14,17 +14,12 @@ DEFAULT_LEXICON_PATH = ROOT / "data" / "lexicon" / "activity_lexicon.json"
 ACTIVITY_PILL_KEYS = (
     "belajar",
     "kerja",
-    "gaming",
     "meeting",
     "keluarga",
     "photogenic",
     "hangout",
 )
 
-_GAME_WORD_RE = re.compile(
-    r"^(?:nge)?game(?:nya|an)?$|^gaming$|^gamers?$",
-    re.IGNORECASE,
-)
 _HIDDEN_GEM_TYPO_RE = re.compile(r"\bhidden\s+games?\b")
 
 
@@ -142,10 +137,6 @@ def apply_activity_lexicon_to_mapping(pill_mapping: dict) -> None:
         terms = activity_terms(pill)
         if terms:
             entry["review_keywords"] = terms
-
-
-def game_word_re() -> re.Pattern[str]:
-    return _GAME_WORD_RE
 
 
 def hidden_gem_typo_re() -> re.Pattern[str]:

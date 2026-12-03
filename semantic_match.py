@@ -9,7 +9,7 @@ dengan pill "wifi kencang".
 Modul ini menambahkan jaring kedua: kalimat/klausa yang GAGAL pencocokan kata
 dibandingkan maknanya dengan frasa acuan pill memakai sentence embedding
 (cosine similarity). Perannya hanya penyaring murah — keputusan sentimen kutipan
-ditentukan evidence_verifier.py (cross-encoder + polaritas leksikal).
+ditentukan evidence_verifier.py (relevansi embedding + polaritas leksikal).
 
 Vektor yang sudah dihitung disimpan di vector_cache (memori → Redis → file),
 jadi review yang sama tidak pernah di-encode dua kali.
@@ -447,6 +447,58 @@ def embed_texts(texts: Sequence[str], *, role: str = 'passage') -> Dict[str, obj
         _cache.set_many(to_store)
 
     return vectors
+
+
+def prefetch_review_vectors(review_lists: Sequence[Sequence[object]]) -> Dict[str, object]:
+    """
+    Ambil vektor semua kandidat sekaligus sebelum evidence dibangun per toko.
+
+    Tanpa ini, tiap toko memicu satu query pgvector (vektor ulasan) dan satu `mget` Redis
+    (vektor klausa) secara berurutan; dengan 7 kandidat itu puluhan detik latensi jaringan.
+    Prefetch hanya mengisi cache memori; jalur per toko tetap sama dan tetap benar bila
+    prefetch gagal.
+    """
+    import time
+
+    started = time.perf_counter()
+    telemetry: Dict[str, object] = {'review_vectors': 0, 'clause_keys': 0, 'clause_hits': 0}
+    reviews = [r for rows in review_lists or [] for r in rows or []]
+    if not reviews:
+        return telemetry
+
+    ids = []
+    for review in reviews:
+        if isinstance(review, dict) and review.get('id') is not None:
+            try:
+                ids.append(int(review['id']))
+            except (TypeError, ValueError):
+                continue
+    try:
+        from review_embedding_store import prefetch_embeddings, use_pgvector_store
+
+        if ids and use_pgvector_store():
+            telemetry['review_vectors'] = prefetch_embeddings(ids)
+    except Exception as err:
+        telemetry['review_vectors_error'] = str(err)[:160]
+
+    keys = []
+    seen = set()
+    for review in reviews:
+        text = review.get('text') or review.get('review_text') if isinstance(review, dict) else review
+        for clause in split_clauses(text):
+            cleaned = _clean_clause(clause)
+            if not cleaned or cleaned.lower() in seen:
+                continue
+            seen.add(cleaned.lower())
+            keys.append(_cache_key(cleaned, role='passage'))
+    telemetry['clause_keys'] = len(keys)
+    if keys:
+        try:
+            telemetry['clause_hits'] = len(_cache.get_many(keys))
+        except Exception as err:
+            telemetry['clause_error'] = str(err)[:160]
+    telemetry['ms'] = round((time.perf_counter() - started) * 1000, 1)
+    return telemetry
 
 
 def reference_embeddings(terms: Sequence[str]):

@@ -95,6 +95,21 @@ def _collect_weakness_token_spans(tokens, spans, line):
     return found
 
 
+def clause_has_weakness(text) -> bool:
+    """
+    True bila klausa memuat sinyal keluhan (tanpa jangkar kata kunci).
+
+    Dipakai untuk klausa yang SUDAH terbukti membahas kebutuhan (mis. dipilih lewat
+    embedding), sehingga jangkar leksikal tidak diperlukan; negasi ("tidak ramai") tetap
+    dihormati oleh `_collect_weakness_token_spans`.
+    """
+    normalized_line = normalize_keyword_phrase(text)
+    if not normalized_line:
+        return False
+    tokens, spans = _split_tokens_with_spans(normalized_line)
+    return bool(_collect_weakness_token_spans(tokens, spans, normalized_line))
+
+
 def _weakness_overlaps_anchor_window(weak_span, anchor_span, n_tokens, window):
     if n_tokens <= 0:
         return False

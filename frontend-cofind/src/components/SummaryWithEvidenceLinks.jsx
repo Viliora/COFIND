@@ -87,7 +87,10 @@ function EvidenceBubble({ anchor, evidence, onClose }) {
             : 'top-[-5px] border-l border-t'
         }`}
       />
-      <p className="truncate text-xs font-semibold text-cofind-ink dark:text-gray-100">{author}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-cofind-secondary">
+        Bukti dari ulasan pengunjung lain
+      </p>
+      <p className="mt-1 truncate text-xs font-semibold text-cofind-ink dark:text-gray-100">{author}</p>
       <p className="mt-1 max-h-40 overflow-y-auto text-xs leading-relaxed text-cofind-muted dark:text-gray-300">
         {review}
       </p>

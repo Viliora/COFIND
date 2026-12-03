@@ -36,6 +36,7 @@ function normalizeUserId(userId) {
  * @param {string[]} [payload.confirmedAttributes]
  * @param {string} [payload.confirmedSearchKeyword]
  * @param {number|null} [payload.totalDurationSeconds]
+ * @param {string} [payload.intentOpening]
  */
 export function saveLastRecommendationSession(payload) {
   const userId = normalizeUserId(payload?.userId);
@@ -58,6 +59,7 @@ export function saveLastRecommendationSession(payload) {
         payload.totalDurationSeconds != null
           ? Number(payload.totalDurationSeconds)
           : null,
+      intentOpening: String(payload.intentOpening || '').trim(),
       savedAt: new Date().toISOString(),
     };
     clearLegacyLocalStorage();
@@ -120,6 +122,7 @@ export function applyLastRecommendationSession(session, setters) {
   setters.setConfirmedPills(session.confirmedPills || []);
   setters.setConfirmedAttributes(session.confirmedAttributes || []);
   setters.setConfirmedSearchKeyword(session.confirmedSearchKeyword || '');
+  if (setters.setIntentOpening) setters.setIntentOpening(session.intentOpening || '');
   const total = session.totalDurationSeconds;
   setters.setRecommendationTotalSeconds(
     total != null && Number.isFinite(Number(total)) ? Number(total) : null,

@@ -20,7 +20,7 @@ Sistem Cofind diimplementasikan sebagai aplikasi web rekomendasi kedai kopi di K
 | Preferensi teks bebas | 4.3.3 | Kalimat bebas pengguna | `keywords`, `dense_query`, kelas kueri |
 | Retrieval hibrida (Fase 2) | 4.4 | Token sparse, teks dense, profil toko | Daftar kandidat top-7 beserta skor |
 | Pembentukan bukti | 4.5 | Kandidat dan ulasannya | Kutipan terurut dengan verdict sentimen |
-| *Rerank* (Fase 3) | 4.6 | Kutipan per kandidat | Urutan akhir 0–3 toko |
+| *Response Curation* (Fase 3) | 4.6 | Kandidat RRF + kutipan | Satu sampai tiga toko |
 | Ringkasan | 4.7 | Toko terpilih dan kutipan | Ringkasan tergrounding |
 
 ---
@@ -409,21 +409,11 @@ Kutipan yang diperoleh perlu dibedakan antara yang mendukung preferensi (*suppor
 
 ---
 
-## 4.6 Implementasi Pemeringkatan Ulang dengan *Cross-Encoder* (Fase 3)
+## 4.6 Implementasi Seleksi Akhir dengan *Response Curation* (Fase 3)
 
-Pemeringkatan ulang menggunakan model `jinaai/jina-reranker-v2-base-multilingual` yang memproses pasangan kueri dan kutipan secara bersama (*joint encoding*) sehingga mampu menangkap interaksi antartoken yang tidak tertangkap oleh model *bi-encoder*. Kueri dibentuk dari teks dense aktivitas, label pill aktivitas, dan baris kata kunci. Setiap kandidat diwakili paling banyak enam kutipan terbaik, lalu skor mentah dinormalisasi *min–max* menjadi skor kecocokan (*fit*) 0–10 dari kutipan terbaik. Kutipan terbaik wajib memuat bukti aktivitas; bila tidak, sistem memilih kutipan peringkat berikutnya yang memenuhi syarat. Skor akhir dihitung sebagai \( s_{final}=w\cdot\frac{fit}{10}+(1-w)\cdot s_{hybrid} \) dengan \( w=0{,}6 \), sehingga kandidat dapat berpindah peringkat terhadap urutan hibrida.
+Sistem tidak memakai *reranker*: urutan akhir adalah skor RRF dari Fase 2. Tahap ini menentukan toko mana (satu sampai tiga) yang layak diberikan kepada pengguna berdasarkan bukti ulasan, tanpa model tambahan. Kandidat dari pool teratas RRF (`COFIND_CURATION_POOL` = 5) diproses bertahap: (1) *precheck* leksikal membuang toko yang kutipannya menolak aktivitas yang diminta, (2) ringkasan LLM dibuat per toko, (3) *Claim Verifier* membuang atau memangkas kalimat yang tidak didukung kutipan ulasan, (4) toko lolos bila ringkasan akhir masih ada dan kutipan yang selamat mendukung kebutuhan pengguna (aktivitas, fasilitas, atau kutipan bukti untuk teks bebas umum). Bila kurang dari tiga toko lolos, batch berikutnya mengisi kekurangan dari pool.
 
-**Tabel 4.24 Masukan dan keluaran *rerank***
-
-| Toko | Skor hibrida | Kutipan terbaik (masukan) *(ilustrasi)* | *Fit* (0–10) | Skor akhir | Peringkat hibrida → akhir |
-|------|:--:|--------------------------------|:--:|:--:|:--:|
-| A | 0,9800 | `"Wifinya ngebut, cocok WFC seharian"` | 7,0 | 0,8120 | 2 → 2 |
-| B | 0,9851 | `"Colokan banyak, enak laptopan berjam-jam"` | 9,0 | 0,9340 | 1 → 1 |
-| C | 0,9462 | `"Kopi enak, lumayan buat duduk"` | 4,0 | 0,6185 | 3 → 3 |
-
-Keluaran tahap ini adalah urutan akhir dan paling banyak tiga toko yang memenuhi batas minimum kecocokan (`COFIND_LLM_MIN_FIT` = 5,0) beserta kutipan pendukung dan *caveat*. Hasil *rerank* disimpan pada cache untuk mempercepat permintaan berulang.
-
----
+Keluaran tahap ini adalah satu sampai tiga toko beserta ringkasan terverifikasi dan kutipan pendukung. Toko yang disaring beserta alasannya (`contradiction`, `no_need_evidence`, `no_quotes`, `no_summary`) dicatat pada `llm_pipeline.curation`.
 
 ## 4.7 Implementasi Pembangkitan Ringkasan Tergrounding
 
@@ -454,7 +444,7 @@ Hasil pipeline disajikan melalui *endpoint* `/api/recommend-by-preferences` dan 
 
 ## 4.9 Hasil Pengujian dan Evaluasi
 
-Evaluasi dilakukan untuk mengukur kualitas peringkat secara kuantitatif. Kueri uji diambil dari kutipan calon pengguna (jalur pill dan teks bebas) dan setiap pasangan kueri–toko dinilai relevansinya secara manual pada skala 0–3. Kualitas peringkat diukur dengan nDCG@k, Recall@k, dan MRR@k, sedangkan stabilitas hasil Fase 2 dipantau melalui *golden snapshot* tanpa *cross-encoder* dan ABSA. Hasil kuantitatif pada tabel berikut mesti diisi dari keluaran skrip evaluasi.
+Evaluasi dilakukan untuk mengukur kualitas peringkat secara kuantitatif. Kueri uji diambil dari kutipan calon pengguna (jalur pill dan teks bebas) dan setiap pasangan kueri–toko dinilai relevansinya secara manual pada skala 0–3. Kualitas peringkat diukur dengan nDCG@k, Recall@k, dan MRR@k, sedangkan stabilitas hasil Fase 2 dipantau melalui *golden snapshot*. Hasil kuantitatif pada tabel berikut mesti diisi dari keluaran skrip evaluasi.
 
 **Tabel 4.27 Masukan dan keluaran evaluasi**
 
@@ -471,12 +461,12 @@ Evaluasi dilakukan untuk mengukur kualitas peringkat secara kuantitatif. Kueri u
 | BM25 saja | Pill | [isi] | [isi] | [isi] | [isi] |
 | Dense saja | Pill | [isi] | [isi] | [isi] | [isi] |
 | Hibrida RRF + gerbang aktivitas | Pill | [isi] | [isi] | [isi] | [isi] |
-| Hibrida + *cross-encoder* | Pill | [isi] | [isi] | [isi] | [isi] |
+| Hibrida (RRF, tanpa *reranker*) | Pill | [isi] | [isi] | [isi] | [isi] |
 | Hibrida RRF | Teks bebas | [isi] | [isi] | [isi] | [isi] |
-| Hibrida + *cross-encoder* | Teks bebas | [isi] | [isi] | [isi] | [isi] |
+| Hibrida (RRF, tanpa *reranker*) | Teks bebas | [isi] | [isi] | [isi] | [isi] |
 
 ---
 
 ## 4.10 Pembahasan
 
-Hasil implementasi memperlihatkan bahwa pemisahan peran antara cabang sparse dan dense merupakan keputusan rancangan yang menentukan. Cabang sparse sengaja dibatasi pada jangkar leksikal (slang, singkatan, nama khas) karena BM25 meratakan frasa menjadi unigram sehingga kata modifikator dan kata umum menarik toko yang tidak relevan, sedangkan parafrase dan sentimen ditangani cabang dense. Penggunaan RRF yang hanya bergantung pada peringkat menghindari kebutuhan menyelaraskan skala BM25 dan kosinus, sementara normalisasi sebelum pembobotan kualitas menjaga agar relevansi tetap dominan. Gerbang aktivitas leksikal menekan positif palsu dari kemiripan semantik, dan *cross-encoder* berfungsi sebagai penyaring akhir yang membaca kutipan secara bersama dengan kueri. Keterbatasan yang perlu dicatat meliputi cakupan korpus yang masih terbatas pada 50 toko dan sejumlah kecil ulasan per toko baru, jalur teks bebas yang tidak menerapkan gerbang aktivitas sehingga lebih rentan terhadap positif palsu, serta ketergantungan ekstraksi intent pada ketersediaan LLM.
+Hasil implementasi memperlihatkan bahwa pemisahan peran antara cabang sparse dan dense merupakan keputusan rancangan yang menentukan. Cabang sparse sengaja dibatasi pada jangkar leksikal (slang, singkatan, nama khas) karena BM25 meratakan frasa menjadi unigram sehingga kata modifikator dan kata umum menarik toko yang tidak relevan, sedangkan parafrase dan sentimen ditangani cabang dense. Penggunaan RRF yang hanya bergantung pada peringkat menghindari kebutuhan menyelaraskan skala BM25 dan kosinus, sementara normalisasi sebelum pembobotan kualitas menjaga agar relevansi tetap dominan. Daftar peringkat leksikal untuk aktivitas dan fasilitas ikut digabung di RRF untuk menekan positif palsu dari kemiripan semantik, dan *Response Curation* berfungsi sebagai penyaring akhir yang hanya meloloskan toko dengan bukti kutipan. Keterbatasan yang perlu dicatat meliputi cakupan korpus yang masih terbatas pada 50 toko dan sejumlah kecil ulasan per toko baru, jalur teks bebas yang bergantung pada deteksi fasilitas dari teks kueri, serta ketergantungan ekstraksi intent pada ketersediaan LLM.

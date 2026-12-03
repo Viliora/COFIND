@@ -21,15 +21,13 @@
 
 ---
 
-## B. Fase 3 — Cross-encoder rerank
+## B. Fase 3 — Response Curation
 
 | Nama Parameter | Lokasi | Default | Env | Efek | Rentang | Validasi |
 |----------------|--------|---------|-----|------|---------|----------|
-| CE enabled | `cross_encoder_rerank.py` | true | `COFIND_CE_RERANK`, `COFIND_CROSS_ENCODER` | Urutan vs hybrid | on/off | `rerank_backend=cross_encoder` |
-| Rerank weight | `cross_encoder_rerank.py` / `rerank_blend.py` | 0.6 | `COFIND_CE_RERANK_WEIGHT` | Blend fit CE vs hybrid | 0.4–0.7 | Grid tuning |
-| Rerank candidates | `cross_encoder_rerank.py` | 7 | `COFIND_CE_RERANK_CANDIDATES` | Toko dinilai CE | 5–10 | Telemetry |
-| Rerank cache | `app.py` | true | `COFIND_CE_RERANK_CACHE` | Latency | — | Invalidate saat review baru |
-| Min fit floor | `hybrid_retrieval.py` | 5.0 | `COFIND_LLM_MIN_FIT` | Floor skor corpus | 4.0–6.0 | Log fit |
+| Pool kandidat RRF | `response_curation.py` | 5 | `COFIND_CURATION_POOL` | Kandidat teratas yang boleh dipertimbangkan (diisi bertahap sampai 3 lolos) | 3–10 | `llm_pipeline.curation.dropped` |
+| Claim Verifier | `claim_verifier.py` | true | `COFIND_CLAIM_VERIFIER` | Buang/pangkas klaim tanpa bukti kutipan | on/off | `llm_pipeline.claim_verification` |
+| Kutipan minimal (kata) | `recommendation/helpers.py` | 4 | `COFIND_MIN_QUOTE_WORDS` | Kutipan lebih pendek diperluas ke kalimat asal atau dibuang | 3–5 | Uji `test_retrieval_fixes.py` |
 | Grounding | `llm_recommender.py` | true | `COFIND_LLM_GROUNDING_CHECK` | Kutipan harus di review | — | Ungrounded count |
 
 ---
@@ -53,9 +51,7 @@
 | Kandidat minimum lajur tunggal | `query_intent_classifier.py` | 3 | `COFIND_INTENT_MIN_CANDIDATES` | telemetri `strategy_fallback` |
 | Evidence Verifier on | `evidence_verifier.py` | true | `COFIND_EVIDENCE_VERIFIER` | `tests/test_evidence_verifier.py` |
 | Pool kandidat diverifikasi | `evidence_verifier.py` | 6 | `COFIND_EVIDENCE_POOL` | latensi `evidence_verification_ms` |
-| Backend relevansi | `evidence_verifier.py` | embedding | `COFIND_EVIDENCE_RELEVANCE` | `relevance_ms` di telemetri |
 | Ambang cosine (embedding) | `evidence_verifier.py` | = `COFIND_SEMANTIC_THRESHOLD` | `COFIND_EVIDENCE_MIN_SIMILARITY` | rasio `irrelevant` di telemetri |
-| Ambang skor (cross_encoder) | `evidence_verifier.py` | -2 | `COFIND_EVIDENCE_MIN_RELEVANCE` | rasio `irrelevant` di telemetri |
 
 Caveat kutipan: frasa unsuitability + polaritas negatif dari aturan leksikal pada kutipan yang relevan.
 

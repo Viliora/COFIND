@@ -15,7 +15,6 @@ export const PRESENCE_META = [
 export const BEST_FOR_META = [
   { key: 'belajar', label: 'Belajar/Baca Buku', emoji: '📚' },
   { key: 'kerja', label: 'Working Space/WFC', emoji: '💻' },
-  { key: 'gaming', label: 'Main Game', emoji: '🎮' },
   { key: 'meeting', label: 'Meeting/Rapat', emoji: '🤝' },
   { key: 'family_time', label: 'Ramah Keluarga', emoji: '👨‍👩‍👧' },
   { key: 'photogenic', label: 'Foto-foto', emoji: '📸' },

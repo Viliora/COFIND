@@ -33,7 +33,6 @@
     {"id": "ic-29", "query_text": "pengen menyendiri sambil merenung", "sparse_tokens": [], "expected_strategy": "dense", "class": "no_anchor"},
     {"id": "ic-30", "pills": ["musholla"], "expected_strategy": "sparse", "class": "pill_attribute"},
     {"id": "ic-31", "pills": ["parkir_luas", "toilet_bersih"], "expected_strategy": "sparse", "class": "pill_attribute"},
-    {"id": "ic-32", "pills": ["gaming"], "expected_strategy": "hybrid", "class": "pill_activity"},
     {"id": "ic-33", "pills": ["kerja", "wifi_kencang"], "expected_strategy": "hybrid", "class": "pill_activity"},
     {"id": "ic-34", "pills": ["suasana_tenang"], "expected_strategy": "hybrid", "class": "pill_vibe"}
   ]

@@ -6,13 +6,11 @@ from __future__ import annotations
 PILL_KEY_ALIASES: dict[str, str] = {
     "instagrammable": "photogenic",
     "meeting_sosialisasi": "meeting",
-    "bermain game": "gaming",
     "nongkrong_hangout": "hangout",
 }
 
 # Shop vote best_for (CSV di shop_votes)
 VOTE_BEST_FOR_ALIASES: dict[str, str] = {
-    "nge_game": "gaming",
     "instagrammable": "photogenic",
     **{k: v for k, v in PILL_KEY_ALIASES.items()},
 }

@@ -28,6 +28,7 @@ _PARKING_EASY = frozenset({
 })
 _NEGATION_PREFIXES = frozenset({
     'tidak', 'bukan', 'jangan', 'belum', 'tanpa', 'ga', 'gak', 'nggak', 'enggak',
+    'tak', 'ngga', 'engga', 'gk', 'tdk', 'ndak', 'nda', 'kagak',
 })
 
 from config_env import env_flag as _env_flag

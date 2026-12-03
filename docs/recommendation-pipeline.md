@@ -1,6 +1,6 @@
 # Pipeline rekomendasi Cofind
 
-Dokumen ini menjelaskan alur rekomendasi produksi setelah penyederhanaan untuk skripsi: **Query Intent Classifier → retrieval sparse/dense/hybrid (RRF) → bukti kutipan → Evidence Verifier → cross-encoder rerank → summary LLM**. Metadata fasilitas dan LLM rerank **tidak** lagi memengaruhi ranking.
+Dokumen ini menjelaskan alur rekomendasi produksi setelah penyederhanaan untuk skripsi: **Query Intent Classifier → retrieval sparse/dense/hybrid (RRF) → bukti kutipan → Evidence Verifier → urutan RRF → bukti per kebutuhan (need evidence) → summary LLM bersitasi → cek sitasi deterministik → guard cakupan need → Response Curation**. Tanpa reranker: urutan akhir = skor RRF. Metadata fasilitas dan LLM rerank **tidak** memengaruhi ranking.
 
 ## Ringkasan arsitektur
 
@@ -12,9 +12,9 @@ Dokumen ini menjelaskan alur rekomendasi produksi setelah penyederhanaan untuk s
    - `dense` (embedding saja): kueri tanpa jangkar leksikal (token BM25 kosong).
    - Lajur tunggal dengan kandidat < `COFIND_INTENT_MIN_CANDIDATES` otomatis dilengkapi lajur lain (fallback hybrid).
 4. **Fase 2:** retrieval sesuai strategi → **RRF**; jalur pill aktivitas menambah daftar leksikal aktivitas.
-5. **Fase 2b: Evidence Verifier** (`evidence_verifier.py`): relevansi kutipan memakai cosine embedding (kebutuhan, kutipan) dari model + cache gerbang makna (opsional cross-encoder lewat `COFIND_EVIDENCE_RELEVANCE`); polaritas memakai aturan leksikal (`pill_aspect_sentiment`, `review_weakness`) → supporting / caveat / irrelevant. Berlaku untuk pill dan teks bebas; tanpa LLM dan tanpa tabel offline. Menggantikan ABSA IndoBERT per klausa.
-6. **Fase 3:** **`ce_rerank_candidates`** (Jina cross-encoder), blend dengan skor hybrid.
-7. **Pasca-ranking:** summary/modal LLM (`llm_recommender.py`) dengan grounding kutipan; **bukan** rerank LLM.
+5. **Fase 2b: Evidence Verifier** (`evidence_verifier.py`): relevansi kutipan memakai cosine embedding (kebutuhan, kutipan) dari model + cache gerbang makna; polaritas memakai aturan leksikal (`pill_aspect_sentiment`, `review_weakness`) → supporting / caveat / irrelevant. Berlaku untuk pill dan teks bebas; tanpa LLM dan tanpa tabel offline. Menggantikan ABSA IndoBERT per klausa.
+6. **Fase 3: Response Curation** (`response_curation.py`): urutan kandidat = skor RRF. Pool teratas (`COFIND_CURATION_POOL`, default 5) diproses bertahap: precheck penolakan aktivitas (leksikal) → bukti per need (`need_evidence.py`) → summary LLM bersitasi (verdict per need + kalimat yang merujuk ID klausa, satu panggilan) → **cek sitasi deterministik** (`need_evidence.check_sentence_citations`, membuang kalimat tanpa klausa pendukung) → validasi verdict + guard cakupan need → seleksi: toko lolos bila ringkasan akhir masih ada dan ada need yang didukung/campuran, atau kutipan mendukung kebutuhan pill (aktivitas, fasilitas), atau kutipan bukti untuk teks bebas umum. Claim Verifier LLM (`claim_verifier.py`) hanya opsional untuk evaluasi (`COFIND_CLAIM_VERIFIER=false` di produksi). Batch berikutnya mengisi kekurangan sampai 3 toko, sehingga hasil **1 sampai 3 toko**.
+7. **Respons:** `recommendations` (skema tidak berubah) + telemetri `llm_pipeline.curation` (toko yang disaring dan alasannya).
 
 Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re-export dari [`app.py`](app.py)).
 
@@ -30,7 +30,8 @@ Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re
 | Retrieval RRF (sparse/dense/hybrid) | `hybrid_retrieval.py` |
 | Bukti & kutipan | `recommendation/evidence.py`, `recommendation/helpers.py` |
 | Evidence Verifier Fase 2b | `evidence_verifier.py` |
-| Rerank Fase 3 | `cross_encoder_rerank.py`, `rerank_blend.py` |
+| Bukti per kebutuhan, cek sitasi | `need_evidence.py` |
+| Response Curation Fase 3 | `response_curation.py`, `claim_verifier.py` (opsional) |
 | Summary LLM | `llm_recommender.py` |
 
 ### Env aktif (subset)
@@ -38,9 +39,10 @@ Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re
 | Env | Fungsi |
 |-----|--------|
 | `COFIND_RRF_K`, `COFIND_RRF_POOL_SIZE`, `COFIND_RETRIEVAL_TOP_K` | Retrieval |
-| `COFIND_CROSS_ENCODER`, `COFIND_CE_RERANK*`, `COFIND_CE_RERANK_WEIGHT` | Fase 3 CE |
+| `COFIND_CURATION_POOL`, `COFIND_CLAIM_VERIFIER`, `COFIND_MIN_QUOTE_WORDS` | Fase 3 Response Curation |
+| `COFIND_NEED_TOPK`, `COFIND_NEED_CLAUSE_MIN_SIM`, `COFIND_NEED_STRONG_SIM`, `COFIND_NEED_MAX`, `COFIND_CITATION_MIN_SIM` | Need evidence + cek sitasi |
 | `COFIND_QUERY_INTENT_ROUTING`, `COFIND_INTENT_MIN_CANDIDATES` | Query Intent Classifier |
-| `COFIND_EVIDENCE_VERIFIER`, `COFIND_EVIDENCE_POOL`, `COFIND_EVIDENCE_RELEVANCE`, `COFIND_EVIDENCE_MIN_SIMILARITY` | Evidence Verifier |
+| `COFIND_EVIDENCE_VERIFIER`, `COFIND_EVIDENCE_POOL`, `COFIND_EVIDENCE_MIN_SIMILARITY` | Evidence Verifier |
 | `COFIND_FREE_TEXT_INTENT` | Intent LLM |
 | `COFIND_BM25_BACKEND`, `COFIND_EMBEDDING_MODEL` | Dense + BM25 |
 
@@ -61,8 +63,9 @@ flowchart TD
   hy --> ev
   de --> ev
   ev --> ver[Fase2b Evidence Verifier embedding plus polaritas]
-  ver --> ce[Fase3 cross_encoder rerank]
-  ce --> out[Summary LLM plus kutipan grounded]
+  ver --> rrf[Urutan skor RRF]
+  rrf --> need[Bukti per need: embedding klausa + frasa leksikal]
+  need --> out[Summary LLM bersitasi, cek sitasi, guard need, Response Curation 1 sampai 3 toko]
 ```
 
 ---
@@ -101,6 +104,37 @@ Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`n
 
 ---
 
+## Need evidence, aturan pemisahan, dan cek sitasi
+
+**Aturan pemisahan.** Token retrieval (`query_tokens`, ekspansi kueri, token hint pill) hanya dipakai untuk menjaring kandidat (BM25 / dense / RRF). Semua yang dilihat LLM ringkasan atau pengguna berasal dari **needs** (`{id, label, query, terms}`; dari intent LLM untuk teks bebas, dari `dense_query` pill untuk jalur pill):
+
+| Yang dilihat | Sumber |
+|---|---|
+| Blok data prompt ringkasan | klausa ber-ID per need (`need_prompt_block`), tanpa "kutipan umum" |
+| Kutipan modal (pendukung + keluhan) | klausa need yang dirujuk verdict (`need_modal_quotes`) |
+| Garis bawah bukti di paragraf | predikat berbasis need (`need_support_predicate`) |
+| Fallback tanpa LLM | verdict data per need (`deterministic_need_paragraph`) |
+
+Akibatnya token bocor seperti `wifi` dari hint pill atau `stop`/`kontak` yang terpecah (kini dinormalisasi jadi `stopkontak`) tidak pernah muncul sebagai topik jawaban.
+
+**Bukti per need.** Ulasan disaring dengan vektor ulasan, lalu klausa paling mirip dilokalisasi (ambang `COFIND_NEED_CLAUSE_MIN_SIM=0.85`) dan digabung dengan pencocokan **frasa** leksikal (bukan kantong kata). Polaritas per klausa leksikal (keluhan/ketiadaan, negasi ganda seperti "jarang ribut"); need ternegasi ("tidak banyak anak kecil", "tanpa live music") membalik makna kemunculan kata.
+
+**Generasi bersitasi menggantikan Claim Verifier LLM.** Step 5 mengembalikan `{"needs":[...], "sentences":[{"text","evidence":["c1"],"need":["n1"]}]}` dalam satu panggilan. `check_sentence_citations` (deterministik) membuang kalimat yang: tidak merujuk klausa valid; isinya tidak tertelusur ke klausa yang dirujuk (kata isi bersama atau embedding ≥ `COFIND_CITATION_MIN_SIM`); menyebut fakta konkret (harga, jam, fasilitas) yang tidak ada di klausa/kebutuhan/profil; mengklaim need yang tidak dibahas ulasan; atau menyatakan "belum ada ulasan" untuk need yang punya bukti. Kalimat ketiadaan yang jujur untuk need `tidak_dibahas` dipertahankan. Bila kalimat pembuka atau >1/3 kalimat dibuang, ringkasan di-retry sekali dengan umpan balik kalimat yang dibuang. Telemetri: `llm_pipeline.citation_check`.
+
+Alasan Claim Verifier LLM tidak dipakai di produksi: (1) satu panggilan LLM tambahan per toko; (2) prompt-nya menilai klaim ketiadaan sebagai "tidak didukung", sehingga kalimat jujur "belum ada ulasan soal X" dibuang; (3) verdict per need sudah divalidasi data. Celah yang tersisa (klaim bebas di luar kebutuhan) ditutup cek sitasi tanpa biaya LLM.
+
+**Evaluasi** (`scripts/eval/need_coverage_eval.py`, 135 sel gold, draf Claude belum diverifikasi):
+
+| konfigurasi | accuracy | macro-F1 | absence error | hallucinated support |
+|---|---|---|---|---|
+| Leksikal saja | 0.600 | 0.413 | 0.091 | 0.071 |
+| Semantik, verdict data @0.85 | 0.652 | 0.437 | 0.025 | 0.357 |
+| Semantik + verdict LLM (produksi) | 0.726 | 0.632 | 0.033 | 0.286 |
+
+Semantik memangkas absence error (kasus "musala tidak dibahas" padahal ada ulasan) dari 9,1% menjadi 2,5–3,3%; verdict LLM menekan dukungan palsu dari klausa generik ("tempatnya nyaman"). Ambang 0.85 terbaik pada sweep 0.78–0.92. Angka diperbarui setelah gold diverifikasi (`--verified-only`).
+
+---
+
 ## Evaluasi (skripsi)
 
 | Artefak | Peran |
@@ -110,6 +144,9 @@ Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`n
 | [`scripts/eval/relevance_metrics.py`](../scripts/eval/relevance_metrics.py) | nDCG@k, Recall@k, MRR@k |
 | [`scripts/eval/threshold_tuning.py`](../scripts/eval/threshold_tuning.py) | Grid dev pada env ranking |
 | [`scripts/eval/golden_retrieval_snapshot.py`](../scripts/eval/golden_retrieval_snapshot.py) | Snapshot Fase 2 tanpa CE/Evidence Verifier |
+| [`data/eval/need_gold.json`](../data/eval/need_gold.json) | Set gold need coverage: 15 query × 3 toko × need, verdict dianotasi (draf Claude → verifikasi manusia) |
+| [`scripts/eval/build_need_gold_sheet.py`](../scripts/eval/build_need_gold_sheet.py) | Pilih toko per query + lembar verifikasi berisi semua ulasan |
+| [`scripts/eval/need_coverage_eval.py`](../scripts/eval/need_coverage_eval.py) | Akurasi verdict need: leksikal vs semantik (sweep ambang) vs semantik+LLM; absence error & hallucinated support |
 
 Kalibrasi parameter: [`docs/kalibrasi-parameter.md`](kalibrasi-parameter.md).
 
@@ -120,5 +157,7 @@ Kalibrasi parameter: [`docs/kalibrasi-parameter.md`](kalibrasi-parameter.md).
 - `python -m pytest tests -q -p no:cacheprovider`
 - `python -m unittest discover -s tests -p "*_checks.py"`
 - `tests/test_llm_recommender.py` — grounding + format konteks (bukan LLM rerank)
+- `tests/test_response_curation.py`, `tests/test_claim_verifier.py` — seleksi 1–3 toko dan verifikasi klaim
+- `tests/test_need_evidence.py`, `tests/test_step5_response_parse.py`, `tests/test_need_gold.py` — bukti per need, cek sitasi, parse kalimat bersitasi, skema gold + metrik
 - `tests/test_env_example_sync.py` — sinkron `.env.example` ↔ kode
 - `free_text_rrf_checks.py` — RRF + intent mock

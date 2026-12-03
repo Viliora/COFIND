@@ -1,3 +1,4 @@
+import { readCatalogCache, writeCatalogCache } from '../services/catalogCache';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import CoffeeShopCard, { SHOP_CATALOG_GRID_CLASS, SHOP_CAROUSEL_ITEM_CLASS } from '../components/CoffeeShopCard';
@@ -133,6 +134,7 @@ export default function ShopList() {
   const [confirmedSearchKeyword, setConfirmedSearchKeyword] = useState('');
   /** Pesan framing dari backend (negatif / abstention parsial), ditampilkan di modal. */
   const [recommendationResponseNotice, setRecommendationResponseNotice] = useState('');
+  const [recommendationIntentOpening, setRecommendationIntentOpening] = useState('');
   const hasLoadedRef = useRef(false);
   const [catalogVisibleCount, setCatalogVisibleCount] = useState(CATALOG_PAGE_SIZE);
 
@@ -196,6 +198,7 @@ export default function ShopList() {
       setConfirmedAttributes,
       setConfirmedSearchKeyword,
       setRecommendationTotalSeconds,
+      setIntentOpening: setRecommendationIntentOpening,
     });
   }, [authLoading, user?.id]);
 
@@ -247,16 +250,28 @@ export default function ShopList() {
       controller.abort();
     }, 45000);
 
+    const applyCatalog = (result) => {
+      ensureCoffeeShopImageMap(result.data);
+      setCoffeeShops(result.data);
+      setCatalogStats(
+        result.catalog_stats && typeof result.catalog_stats === 'object' ? result.catalog_stats : null,
+      );
+    };
+
     const loadShops = async () => {
+      // Stale-while-revalidate: tampilkan katalog tersimpan seketika, segarkan di latar belakang.
+      const cached = readCatalogCache();
+      if (cached) {
+        applyCatalog(cached);
+        setIsLoading(false);
+        hasLoadedRef.current = true;
+      }
       try {
         setError(null);
-        console.log('[ShopList] Loading coffee shops from backend API...');
 
+        // Tanpa header Content-Type di GET: menghindari preflight CORS; ETag ditangani cache HTTP browser.
         const response = await fetch(`${API_BASE}/api/coffeeshops`, {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
           signal: controller.signal,
         });
 
@@ -271,14 +286,8 @@ export default function ShopList() {
         }
 
         if (result.status === 'success' && result.data) {
-          console.log('[ShopList] ✅ Loaded from backend:', result.data.length, 'shops');
-          ensureCoffeeShopImageMap(result.data);
-          setCoffeeShops(result.data);
-          if (result.catalog_stats && typeof result.catalog_stats === 'object') {
-            setCatalogStats(result.catalog_stats);
-          } else {
-            setCatalogStats(null);
-          }
+          applyCatalog(result);
+          writeCatalogCache(result);
           setIsLoading(false);
           hasLoadedRef.current = true;
         } else {
@@ -288,9 +297,13 @@ export default function ShopList() {
         if (!isMounted) {
           return;
         }
+        if (cached) {
+          // Katalog tersimpan sudah tampil; kegagalan penyegaran tidak perlu mengganggu pengguna.
+          console.warn('[ShopList] Revalidasi katalog gagal, memakai cache:', err);
+          return;
+        }
         if (err?.name === 'AbortError') {
           if (timedOut && !hasLoadedRef.current) {
-            console.error('[ShopList] ❌ Timeout — backend tidak merespons');
             setError('Server tidak merespons. Pastikan Flask jalan, lalu coba lagi.');
             setCoffeeShops([]);
             setCatalogStats(null);
@@ -620,6 +633,7 @@ export default function ShopList() {
       if (data.status === 'success' && Array.isArray(data.recommendations)) {
         setLlmRecommendations(data.recommendations);
         setLlmOtherOptions(Array.isArray(data.other_options) ? data.other_options : []);
+        setRecommendationIntentOpening(String(data.intent_opening || '').trim());
         setRecommendationResponseNotice(
           data.recommendations.length > 0 && data?.message
             ? String(data.message)
@@ -644,6 +658,7 @@ export default function ShopList() {
             confirmedAttributes: hasAttributes ? [...attributeValues] : [],
             confirmedSearchKeyword: hasQueryText ? trimmedQueryText : '',
             totalDurationSeconds: totalSec,
+            intentOpening: String(data.intent_opening || '').trim(),
           });
         }
         setRecommendationTotalSeconds(
@@ -1460,6 +1475,7 @@ export default function ShopList() {
         userLocation={userLocation}
         totalDurationSeconds={recommendationTotalSeconds}
         responseNotice={recommendationResponseNotice}
+        intentOpening={recommendationIntentOpening}
         feedbackPreferences={recommendationFeedbackPreferences}
         canSubmitFeedback={Boolean(user?.id)}
       />

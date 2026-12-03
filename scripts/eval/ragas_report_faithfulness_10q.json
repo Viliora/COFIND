@@ -1,0 +1,478 @@
+{
+  "dataset": "data\\eval\\ragas_cases_faithfulness_10q.jsonl",
+  "case_count": 10,
+  "simple_coverage": [
+    {
+      "id": "fq-pill-01",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 11,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-pill-02",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 12,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-pill-03",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 12,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-pill-04",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 12,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-pill-05",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 12,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-ft-01",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 12,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-ft-02",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 9,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-ft-03",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 12,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-ft-04",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 12,
+      "has_reference": true,
+      "has_gold_place": false
+    },
+    {
+      "id": "fq-ft-05",
+      "has_user_input": true,
+      "has_response": true,
+      "context_count": 12,
+      "has_reference": true,
+      "has_gold_place": false
+    }
+  ],
+  "ragas": {
+    "ragas_version": "0.4.3",
+    "judge_model": "gemini-3.8-flash",
+    "embedding_model": "gemini-embedding-001",
+    "judge_temperature": 0.0,
+    "metrics_requested": [
+      "faithfulness",
+      "answer_relevancy"
+    ],
+    "runs_requested": 3,
+    "answer_relevancy_strictness": 3,
+    "bootstrap": {
+      "resamples": 2000,
+      "seed": 0,
+      "unit": "case"
+    },
+    "metric_means": {
+      "faithfulness": 0.8316,
+      "answer_relevancy": 0.7306
+    },
+    "aggregate": {
+      "faithfulness": {
+        "mean": 0.8316,
+        "sd_between_runs": 0.0252,
+        "mean_within_case_sd": 0.0684,
+        "ci95": [
+          0.7652,
+          0.887
+        ],
+        "n_cases_scored": 10,
+        "n_cases_total": 10
+      },
+      "answer_relevancy": {
+        "mean": 0.7306,
+        "sd_between_runs": 0.0055,
+        "mean_within_case_sd": 0.0105,
+        "ci95": [
+          0.6815,
+          0.7822
+        ],
+        "n_cases_scored": 10,
+        "n_cases_total": 10
+      }
+    },
+    "runs": [
+      {
+        "run": 1,
+        "metric_means": {
+          "faithfulness": 0.8277,
+          "answer_relevancy": 0.7369
+        },
+        "metric_coverage": {
+          "faithfulness": {
+            "total": 10,
+            "scored": 10,
+            "skipped": 0,
+            "failed": 0
+          },
+          "answer_relevancy": {
+            "total": 10,
+            "scored": 10,
+            "skipped": 0,
+            "failed": 0
+          }
+        }
+      },
+      {
+        "run": 2,
+        "metric_means": {
+          "faithfulness": 0.8085,
+          "answer_relevancy": 0.7272
+        },
+        "metric_coverage": {
+          "faithfulness": {
+            "total": 10,
+            "scored": 10,
+            "skipped": 0,
+            "failed": 0
+          },
+          "answer_relevancy": {
+            "total": 10,
+            "scored": 10,
+            "skipped": 0,
+            "failed": 0
+          }
+        }
+      },
+      {
+        "run": 3,
+        "metric_means": {
+          "faithfulness": 0.8585,
+          "answer_relevancy": 0.7276
+        },
+        "metric_coverage": {
+          "faithfulness": {
+            "total": 10,
+            "scored": 10,
+            "skipped": 0,
+            "failed": 0
+          },
+          "answer_relevancy": {
+            "total": 10,
+            "scored": 10,
+            "skipped": 0,
+            "failed": 0
+          }
+        }
+      }
+    ],
+    "per_case_scores": [
+      {
+        "id": "fq-pill-01",
+        "faithfulness": [
+          0.8571,
+          0.8571,
+          0.8571
+        ],
+        "answer_relevancy": [
+          0.8252,
+          0.8233,
+          0.82
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.8571,
+        "answer_relevancy_mean": 0.8228
+      },
+      {
+        "id": "fq-pill-02",
+        "faithfulness": [
+          0.8333,
+          0.9091,
+          1.0
+        ],
+        "answer_relevancy": [
+          0.8469,
+          0.8286,
+          0.7747
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.9141,
+        "answer_relevancy_mean": 0.8167
+      },
+      {
+        "id": "fq-pill-03",
+        "faithfulness": [
+          0.8889,
+          0.8889,
+          0.8889
+        ],
+        "answer_relevancy": [
+          0.6797,
+          0.6942,
+          0.6904
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.8889,
+        "answer_relevancy_mean": 0.6881
+      },
+      {
+        "id": "fq-pill-04",
+        "faithfulness": [
+          0.8333,
+          0.8333,
+          0.8333
+        ],
+        "answer_relevancy": [
+          0.6893,
+          0.6861,
+          0.6838
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.8333,
+        "answer_relevancy_mean": 0.6864
+      },
+      {
+        "id": "fq-pill-05",
+        "faithfulness": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "answer_relevancy": [
+          0.8044,
+          0.7984,
+          0.806
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.75,
+        "answer_relevancy_mean": 0.8029
+      },
+      {
+        "id": "fq-ft-01",
+        "faithfulness": [
+          1.0,
+          0.875,
+          0.875
+        ],
+        "answer_relevancy": [
+          0.8076,
+          0.8029,
+          0.8084
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.9167,
+        "answer_relevancy_mean": 0.8063
+      },
+      {
+        "id": "fq-ft-02",
+        "faithfulness": [
+          0.4,
+          0.4,
+          1.0
+        ],
+        "answer_relevancy": [
+          0.7866,
+          0.7348,
+          0.7811
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.6,
+        "answer_relevancy_mean": 0.7675
+      },
+      {
+        "id": "fq-ft-03",
+        "faithfulness": [
+          1.0,
+          1.0,
+          0.8571
+        ],
+        "answer_relevancy": [
+          0.5601,
+          0.5633,
+          0.5654
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.9524,
+        "answer_relevancy_mean": 0.5629
+      },
+      {
+        "id": "fq-ft-04",
+        "faithfulness": [
+          0.8571,
+          0.7143,
+          0.6667
+        ],
+        "answer_relevancy": [
+          0.7139,
+          0.6936,
+          0.6931
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.746,
+        "answer_relevancy_mean": 0.7002
+      },
+      {
+        "id": "fq-ft-05",
+        "faithfulness": [
+          0.8571,
+          0.8571,
+          0.8571
+        ],
+        "answer_relevancy": [
+          0.6558,
+          0.6471,
+          0.6533
+        ],
+        "status": {
+          "faithfulness": [
+            "ok",
+            "ok",
+            "ok"
+          ],
+          "answer_relevancy": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        "reasons": {},
+        "faithfulness_mean": 0.8571,
+        "answer_relevancy_mean": 0.6521
+      }
+    ]
+  }
+}

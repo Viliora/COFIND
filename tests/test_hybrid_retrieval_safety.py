@@ -34,7 +34,6 @@ from hybrid_retrieval import (  # noqa: E402
 
 MINI_PILL_LABELS = {
     "kerja": "Kerja/WFC",
-    "gaming": "Nge-game",
     "wifi_kencang": "Wifi kencang",
     "parkir_luas": "Parkir luas",
     "musholla": "Ada musholla",
@@ -48,17 +47,6 @@ MINI_PILL_MAPPING = {
             "popular_for": ["good_for_working_on_laptop"],
             "amenities": ["wifi"],
         },
-    },
-    "gaming": {
-        "definition": "Mabar mobile legends dan game online.",
-        "review_keywords": [
-            "main game",
-            "mabar",
-            "mobile legends",
-            "main ml",
-            "nge-game",
-        ],
-        "facility_fields": {"popular_for": ["good_for_groups"]},
     },
     "wifi_kencang": {
         "review_keywords": ["wifi kencang", "internet stabil"],
@@ -327,44 +315,19 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
 
 class TestActivityGate(unittest.TestCase):
     def setUp(self):
-        self.game_matcher = compile_activity_matcher(
-            ["gaming"],
-            pill_labels=MINI_PILL_LABELS,
-            pill_mapping=MINI_PILL_MAPPING,
-        )
         self.kerja_matcher = compile_activity_matcher(
             ["kerja"],
             pill_labels=MINI_PILL_LABELS,
             pill_mapping=MINI_PILL_MAPPING,
         )
 
-    def test_game_review_mabar_ml_has_signal(self):
-        reviews = [{"text": "seru buat mabar ML bareng temen"}]
-        self.assertTrue(
-            shop_has_activity_signal(
-                reviews,
-                self.game_matcher.get("bm25_tokens") or [],
-                activity_matcher=self.game_matcher,
-            )
-        )
-
-    def test_nge_charge_laptop_not_game_signal(self):
-        reviews = [{"text": "colokan banyak buat nge-charge laptop"}]
-        self.assertFalse(
-            shop_has_activity_signal(
-                reviews,
-                self.game_matcher.get("bm25_tokens") or [],
-                activity_matcher=self.game_matcher,
-            )
-        )
-
     def test_rejection_clause_not_activity_signal(self):
-        reviews = [{"text": "Tidak cocok untuk main game di sini, terlalu sepi."}]
+        reviews = [{"text": "Tidak cocok untuk kerja di sini, terlalu berisik."}]
         self.assertFalse(
             shop_has_activity_signal(
                 reviews,
-                self.game_matcher.get("bm25_tokens") or [],
-                activity_matcher=self.game_matcher,
+                self.kerja_matcher.get("bm25_tokens") or [],
+                activity_matcher=self.kerja_matcher,
             )
         )
 
@@ -377,12 +340,6 @@ class TestActivityGate(unittest.TestCase):
                 activity_matcher=self.kerja_matcher,
             )
         )
-
-    def test_activity_signal_tokens_drops_nongkrong_for_game(self):
-        raw = ["nongkrong", "mabar", "ml", "main"]
-        filtered = activity_signal_tokens(raw, activity_pills=["gaming"])
-        self.assertIn("mabar", filtered)
-        self.assertNotIn("nongkrong", filtered)
 
 
 class TestRetrieveTopKEntrypointsMocked(unittest.TestCase):

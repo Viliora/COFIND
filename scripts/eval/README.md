@@ -67,7 +67,7 @@ Filter baris yang `export_error` / `response` kosong sebelum interpretasi peneli
 ## Dense vs hybrid (E2E hingga respons user)
 
 Satu query free-text — bandingkan **hybrid RRF** (produksi) vs **dense-only** (patch Fase 2),
-tetap menjalankan ABSA, cross-encoder, dan ringkasan LLM:
+tetap menjalankan ringkasan LLM:
 
 ```powershell
 python scripts/eval/e2e_dense_hybrid_ablation.py "coffee shop nyaman belajar musala dingin"
@@ -79,12 +79,11 @@ Retrieval saja (tanpa Step 5): [`single_query_dense_hybrid_ablation.py`](single_
 
 ## Dense vs hybrid (retrieval lane)
 
-Uji apakah **BM25+RRF** perlu dibanding **dense saja** (+ opsional CE rerank) pada ~33 golden query.
+Uji apakah **BM25+RRF** perlu dibanding **dense saja** pada ~33 golden query.
 
 ```powershell
 python scripts/eval/build_eval_relevance_judgments.py
 python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
-python scripts/eval/dense_vs_hybrid_ablation.py --with-rerank --k 7
 ```
 
 Keluaran: [`data/eval/dense_vs_hybrid_ablation.json`](../../data/eval/dense_vs_hybrid_ablation.json) — macro recall/nDCG per lane, plus analisis toko relevan yang terlewat dense@7 tetapi punya hit leksikal / masuk BM25 top-k.
@@ -101,3 +100,19 @@ Tahap D di [`llm_recommender.py`](../../llm_recommender.py) (`text_is_grounded`,
 |----------|---------|
 | `COFIND_RAGAS_GEMINI_MODEL` | `GEMINI_MODEL` |
 | `COFIND_RAGAS_EMBEDDING_MODEL` | `gemini-embedding-001` |
+
+## Need coverage (set gold, tanpa RAGAS)
+
+Mengukur apakah sistem menilai benar, per (query, toko, kebutuhan), bahwa ulasan **mendukung / mengeluhkan / campuran / tidak membahas** kebutuhan itu.
+
+```bash
+# 1. pilih toko per query + tulis lembar verifikasi (semua ulasan per toko)
+python scripts/eval/build_need_gold_sheet.py --select-shops
+# 2. verifikasi data/eval/need_gold.json pakai data/eval/human_validation/need_gold_sheet.md
+#    (ubah status draft_claude -> verified, koreksi gold_verdict bila perlu)
+# 3. evaluasi: leksikal vs semantik (sweep ambang) vs semantik + verdict LLM
+python scripts/eval/need_coverage_eval.py --with-llm --check-decomposition
+python scripts/eval/need_coverage_eval.py --with-llm --verified-only
+```
+
+Output: `data/eval/need_coverage_report.json` dan `.md`. Hasil LLM di-cache di `data/eval/need_llm_cache.json` (hapus atau `--refresh-llm` untuk mengulang).

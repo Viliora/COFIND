@@ -1,11 +1,11 @@
 """
-Lapisan LLM untuk rekomendasi Cofind (summary, personalisasi, grounding).
+Lapisan LLM untuk rekomendasi Cofind (summary, grounding).
 
-Fase 3 rerank produksi: cross-encoder (`cross_encoder_rerank.py`), bukan modul ini.
+Fase 3 produksi: urutan RRF + Response Curation (`response_curation.py`), bukan modul ini.
 
 Env:
-  COFIND_LLM_PERSONALIZATION        aktifkan konteks selera user (default: true)
   COFIND_LLM_GROUNDING_CHECK        grounding kutipan summary (default: true)
+  COFIND_CLAIM_VERIFIER             buang kalimat summary tanpa bukti kutipan (default: true)
 """
 
 from __future__ import annotations
@@ -13,10 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
-import time
-from typing import Callable, Dict, List, Optional, Sequence
-
-from hybrid_retrieval import review_text
+from typing import Dict, List, Optional, Sequence
 
 try:  # opsional, sama seperti pemakaian di app.py
     import importlib
@@ -59,35 +56,18 @@ def _env_float(name: str, default: float, *, min_value: float, max_value: float)
     return max(min_value, min(max_value, value))
 
 
-def personalization_enabled() -> bool:
-    return _env_flag('COFIND_LLM_PERSONALIZATION', True)
-
-
 def grounding_check_enabled() -> bool:
     return _env_flag('COFIND_LLM_GROUNDING_CHECK', True)
 
 
-# Label vote shop (love/like/…) untuk blok personalisasi prompt LLM.
-_RATING_PROMPT_LABELS: Dict[str, str] = {
-    'love': 'sangat suka',
-    'like': 'suka',
-    'ok': 'biasa',
-    'dislike': 'kurang suka',
-    'hate': 'tidak suka',
-}
-
-
 def pipeline_config() -> Dict[str, object]:
     """Ringkasan flag pipeline untuk telemetry / endpoint status."""
-    from cross_encoder_rerank import ce_rerank_enabled, ce_rerank_weight
-    from rerank_blend import rerank_candidate_pool
+    from response_curation import curation_pool_size
 
     return {
-        'ce_rerank': ce_rerank_enabled(),
-        'ce_rerank_weight': ce_rerank_weight(),
-        'personalization': personalization_enabled(),
         'grounding_check': grounding_check_enabled(),
-        'rerank_candidate_pool': rerank_candidate_pool(),
+        'claim_verifier': _env_flag('COFIND_CLAIM_VERIFIER', True),
+        'curation_pool': curation_pool_size(),
     }
 
 
@@ -200,185 +180,7 @@ def _loads_json(raw_text: object, *, expected: str):
 
 
 # --------------------------------------------------------------------------
-# Tahap C: konteks personalisasi dari histori user
-# --------------------------------------------------------------------------
-
-def build_user_taste_profile(
-    user_id: object,
-    *,
-    max_reviews: int = 6,
-    max_favorites: int = 6,
-    max_votes: int = 12,
-) -> Dict[str, object]:
-    """
-    Ringkasan selera user dari data yang sudah dimiliki aplikasi:
-    review yang pernah ia tulis, coffee shop favorit, dan penilaian tokonya.
-    Dipakai hanya sebagai konteks preferensi, bukan sumber fakta tentang kandidat.
-    """
-    profile: Dict[str, object] = {
-        'enabled': personalization_enabled(),
-        'has_history': False,
-        'avg_rating_given': None,
-        'review_lines': [],
-        'favorite_names': [],
-        'vote_rating_bits': [],
-        'vote_best_for_bits': [],
-        'vote_slider_bits': [],
-        'vote_shop_lines': [],
-    }
-    if not profile['enabled']:
-        return profile
-    try:
-        uid = int(user_id)
-    except (TypeError, ValueError):
-        return profile
-
-    try:
-        from db_backend import get_connection
-
-        conn = get_connection()
-        try:
-            cursor = conn.cursor()
-            review_rows = cursor.execute(
-                'SELECT r.rating, r.review_text, c.name '
-                'FROM reviews r LEFT JOIN coffee_shops c ON r.place_id = c.place_id '
-                'WHERE r.user_id = ? ORDER BY r.created_at DESC LIMIT ?',
-                (uid, int(max_reviews)),
-            ).fetchall()
-            favorite_rows = cursor.execute(
-                'SELECT c.name FROM favorites f '
-                'LEFT JOIN coffee_shops c ON f.place_id = c.place_id '
-                'WHERE f.user_id = ? ORDER BY f.added_at DESC LIMIT ?',
-                (uid, int(max_favorites)),
-            ).fetchall()
-            try:
-                vote_rows = cursor.execute(
-                    'SELECT sv.rating, sv.best_for, sv.pelayanan, sv.kebersihan, '
-                    'sv.kenyamanan, sv.harga, c.name '
-                    'FROM shop_votes sv LEFT JOIN coffee_shops c ON sv.place_id = c.place_id '
-                    'WHERE sv.user_id = ? '
-                    'ORDER BY COALESCE(sv.updated_at, sv.created_at) DESC LIMIT ?',
-                    (uid, int(max_votes)),
-                ).fetchall()
-            except Exception:
-                vote_rows = []
-        finally:
-            conn.close()
-    except Exception as err:
-        profile['error'] = str(err)[:200]
-        return profile
-
-    ratings = []
-    review_lines = []
-    for row in review_rows or []:
-        rating, review_text, shop_name = (list(row) + [None, None, None])[:3]
-        try:
-            if rating is not None:
-                ratings.append(float(rating))
-        except (TypeError, ValueError):
-            pass
-        text = re.sub(r'\s+', ' ', str(review_text or '')).strip()
-        if not text:
-            continue
-        if len(text) > 160:
-            text = text[:157].rstrip() + '...'
-        rating_label = f'{rating}\u2b50' if rating is not None else 'tanpa rating'
-        shop_label = str(shop_name or 'coffee shop lain').strip()
-        review_lines.append(f'({rating_label} di {shop_label}) "{text}"')
-
-    favorite_names = []
-    for row in favorite_rows or []:
-        name = str((list(row) + [None])[0] or '').strip()
-        if name and name not in favorite_names:
-            favorite_names.append(name)
-
-    rating_counts: Dict[str, int] = {}
-    slider_sums: Dict[str, float] = {}
-    slider_n: Dict[str, int] = {}
-    vote_shop_lines = []
-    for row in vote_rows or []:
-        rating, _best_for_raw, pelayanan, kebersihan, kenyamanan, harga, shop_name = (
-            list(row) + [None] * 7
-        )[:7]
-        rating_key = str(rating or '').strip().lower()
-        if rating_key in _RATING_PROMPT_LABELS:
-            rating_counts[rating_key] = rating_counts.get(rating_key, 0) + 1
-        for field, val in (
-            ('pelayanan', pelayanan),
-            ('kebersihan', kebersihan),
-            ('kenyamanan', kenyamanan),
-            ('harga', harga),
-        ):
-            try:
-                if val is not None:
-                    slider_sums[field] = slider_sums.get(field, 0.0) + float(val)
-                    slider_n[field] = slider_n.get(field, 0) + 1
-            except (TypeError, ValueError):
-                pass
-        shop_label = str(shop_name or '').strip()
-        if shop_label and len(vote_shop_lines) < 3:
-            bits = []
-            if rating_key in _RATING_PROMPT_LABELS:
-                bits.append(_RATING_PROMPT_LABELS[rating_key])
-            if bits:
-                vote_shop_lines.append(f'{shop_label}: {", ".join(bits)}')
-
-    vote_rating_bits = [
-        f'{_RATING_PROMPT_LABELS[key]} ({count})'
-        for key, count in sorted(rating_counts.items(), key=lambda item: (-item[1], item[0]))
-        if count
-    ]
-    vote_slider_bits = [
-        f'{field} {slider_sums[field] / slider_n[field]:.1f}/5'
-        for field in ('pelayanan', 'kebersihan', 'kenyamanan', 'harga')
-        if slider_n.get(field)
-    ]
-
-    profile['avg_rating_given'] = round(sum(ratings) / len(ratings), 2) if ratings else None
-    profile['review_lines'] = review_lines
-    profile['favorite_names'] = favorite_names
-    profile['vote_rating_bits'] = vote_rating_bits
-    profile['vote_best_for_bits'] = []
-    profile['vote_slider_bits'] = vote_slider_bits
-    profile['vote_shop_lines'] = vote_shop_lines
-    profile['has_history'] = bool(
-        review_lines or favorite_names or vote_rating_bits or vote_slider_bits
-    )
-    return profile
-
-
-def format_user_taste_prompt_block(taste_profile: Optional[Dict[str, object]]) -> str:
-    """Blok prompt personalisasi; string kosong bila user belum punya histori."""
-    profile = taste_profile or {}
-    if not profile.get('enabled') or not profile.get('has_history'):
-        return ''
-
-    lines = [
-        'Konteks selera user (hanya untuk memahami preferensi; JANGAN dipakai sebagai fakta tentang kandidat):',
-    ]
-    if profile.get('avg_rating_given') is not None:
-        lines.append(f"- Rata-rata rating yang biasa user berikan: {profile['avg_rating_given']}/5")
-    vote_rating_bits = profile.get('vote_rating_bits') or []
-    if vote_rating_bits:
-        lines.append(f"- Penilaian toko yang biasa user pilih: {', '.join(vote_rating_bits[:4])}")
-    vote_best_for_bits = profile.get('vote_best_for_bits') or []
-    if vote_best_for_bits:
-        lines.append(f"- Aktivitas yang user sering tandai cocok: {', '.join(vote_best_for_bits)}")
-    vote_slider_bits = profile.get('vote_slider_bits') or []
-    if vote_slider_bits:
-        lines.append(f"- Pengalaman yang user utamakan: {', '.join(vote_slider_bits)}")
-    for line in (profile.get('vote_shop_lines') or [])[:3]:
-        lines.append(f'- Penilaian user sebelumnya: {line}')
-    for line in (profile.get('review_lines') or [])[:4]:
-        lines.append(f'- Ulasan user sebelumnya: {line}')
-    favorites = profile.get('favorite_names') or []
-    if favorites:
-        lines.append(f"- Coffee shop favorit user: {', '.join(favorites[:5])}")
-    return '\n'.join(lines)
-
-
-# --------------------------------------------------------------------------
-# Konteks aktivitas (prompt summary / CE query)
+# Konteks aktivitas (prompt summary)
 # --------------------------------------------------------------------------
 
 def format_activity_context_block(

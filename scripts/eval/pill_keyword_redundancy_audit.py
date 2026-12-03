@@ -13,7 +13,6 @@ sys.path.insert(0, str(ROOT))
 from dotenv import load_dotenv
 
 load_dotenv(ROOT / ".env")
-os.environ.setdefault("COFIND_CROSS_ENCODER", "false")
 os.environ.setdefault("COFIND_SEMANTIC_GATE", "false")
 
 

@@ -7,7 +7,7 @@ Vote:
 
 Data dipakai untuk evaluasi sistem dan state UI (thumbs di modal).
 Vote not_helpful tidak lagi mengecualikan toko dari pipeline rekomendasi;
-jika LLM rerank tetap memilih toko tersebut, hasil tetap ditampilkan.
+jika toko tersebut tetap lolos Response Curation, hasil tetap ditampilkan.
 
 Umpan balik tingkat sesi (seluruh modal rekomendasi) memakai place_id sentinel
 SESSION_FEEDBACK_PLACE_ID — bukan per coffee shop.

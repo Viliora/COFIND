@@ -8,8 +8,24 @@ Daftar periksa untuk menyelaraskan README, `docs/`, materi sidang, dan `.env.exa
 
 ## Ringkasan kebenaran kode (referensi cepat)
 
+> **Catatan:** tabel butir di bawah ini ditulis untuk keadaan kode Maret 2026 (Fase 3 = cross-encoder, ABSA, gerbang aktivitas). Kode sudah berubah; gunakan tabel ringkasan ini sebagai sumber kebenaran dan anggap butir lama yang menyebut CE/LLM rerank sebagai riwayat.
+
 | Topik | Keadaan kode sekarang |
 |--------|------------------------|
+| Orkestrasi pipeline | `recommendation/pipeline.py` → `recommendation_pipeline_events` |
+| HTTP API | `api/recommendation_routes.py` (JSON + SSE stream + feedback) |
+| Parse body | `recommendation/request_prefs.py` → `read_recommendation_preferences` |
+| Fase 1 | Min **1 ulasan pipeline**, `get_reviews_for_recommendation_batch` |
+| Query Intent Classifier | `query_intent_classifier.py`: sparse / dense / hybrid per kueri |
+| Fase 2 | BM25 + dense/ANN → **RRF**; lajur aktivitas dan lajur atribut (fasilitas) ikut RRF; Evidence Verifier (embedding + polaritas leksikal) |
+| Fase 3 | **Tanpa reranker**: urutan = skor RRF. `response_curation.py` memproses pool teratas bertahap: ringkasan LLM → Claim Verifier → seleksi bukti per kebutuhan |
+| LLM rerank / cross-encoder | **Sudah dihapus** dari kode |
+| Output ke user | Pool curation `COFIND_CURATION_POOL` (5); dikirim **1 sampai 3** toko (`MAX_REC=3`) |
+| LLM di pipeline | Intent (free text), **Step 5 summary**, Claim Verifier |
+| Telemetri | `llm_pipeline.curation`, `llm_pipeline.claim_verification`, `rerank_backend='rrf'` |
+| Fasilitas runtime | **`coffee_shops.facilities` (JSONB)** via `facilities_store.py` |
+
+--------|------------------------|
 | Orkestrasi pipeline | `recommendation/pipeline.py` → `recommendation_pipeline_events` |
 | HTTP API | `api/recommendation_routes.py` (JSON + SSE stream + feedback) |
 | Parse body | `recommendation/request_prefs.py` → `read_recommendation_preferences` (alias `_read_…` di `app.py` untuk compat) |
@@ -153,7 +169,7 @@ Daftar periksa untuk menyelaraskan README, `docs/`, materi sidang, dan `.env.exa
 3. **P2 kalibrasi-parameter §C** — env dan tuning CE vs LLM.
 4. **P3 komentar kode + cache doc** — konsistensi jangka panjang.
 
-Setelah semua P1 centang, jalankan smoke: `python -m pytest tests/test_recommendation_wiring.py tests/test_cross_encoder_rerank.py -q` dan satu request manual ke `/api/recommend-by-preferences/stream` untuk memverifikasi `llm_pipeline.rerank.backend` = `cross_encoder` bila CE aktif.
+Setelah semua P1 centang, jalankan smoke: `python -m pytest tests/test_recommendation_wiring.py tests/test_response_curation.py -q` dan satu request manual ke `/api/recommend-by-preferences/stream` untuk memverifikasi `llm_pipeline.rerank.backend` = `rrf` dan `llm_pipeline.curation`.
 
 ---
 

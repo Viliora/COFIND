@@ -167,8 +167,8 @@ def _quote_is_caveat(quote_text, preference_keywords):
     return False
 def _apply_llm_verdicts_to_quote_groups(supporting, caveats):
     """
-    Re-bucket kutipan rerank/modal menurut verdict LLM.
-    Tanpa verdict, bucket asal dipertahankan (rule tidak menimpa rerank).
+    Re-bucket kutipan modal menurut verdict Evidence Verifier.
+    Tanpa verdict, bucket asal dipertahankan.
     """
     out_supporting = []
     out_caveats = []
@@ -178,7 +178,7 @@ def _apply_llm_verdicts_to_quote_groups(supporting, caveats):
         if not isinstance(row, dict):
             return
         quote = str(row.get('quote') or '').strip()
-        if len(quote) < _MIN_QUOTE_CHARS:
+        if _quote_too_short(quote):
             return
         marker = clause_quote_key(quote)
         if not marker or marker in seen:
@@ -241,7 +241,7 @@ def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
 
     def push(item):
         q = str(item.get('quote') or '').strip()
-        if len(q) < _MIN_QUOTE_CHARS:
+        if _quote_too_short(q):
             return
         k = clause_quote_key(q)
         if not k or k in seen:
@@ -421,7 +421,7 @@ def _relevant_quote_lines_for_prompt(evidence, *, limit=6, char_limit=260):
             if not isinstance(row, dict):
                 continue
             text = _normalize_whitespace(str(row.get('quote') or row.get('text') or ''))
-            if len(text) < _MIN_QUOTE_CHARS:
+            if _quote_too_short(text):
                 continue
             dedupe = clause_quote_key(text)
             if not dedupe or dedupe in seen:
@@ -455,7 +455,7 @@ def _weakness_quote_lines_for_prompt(evidence, *, limit=2, char_limit=220):
         if not isinstance(row, dict):
             continue
         text = _normalize_whitespace(str(row.get('quote') or row.get('text') or ''))
-        if len(text) < _MIN_QUOTE_CHARS:
+        if _quote_too_short(text):
             continue
         rating = row.get('rating')
         rating_text = str(rating) if rating not in (None, '') else '?'
@@ -603,6 +603,71 @@ Kutipan ulasan paling relevan dengan konteks:
         LOG_RECOMMEND.warning(
             f"Modal quote summary LLM fallback triggered ({name}): {err}")
         return fallback_summary
+def _build_user_intent_opening_deterministic(pill_labels, raw_query, search_keywords):
+    """Kalimat pembuka tanpa LLM dari pill/kueri/keyword yang sudah terdeteksi."""
+    labels = [str(x).strip() for x in (pill_labels or []) if str(x).strip()]
+    query = _normalize_whitespace(str(raw_query or '').strip())
+    if labels:
+        needs = ' dan '.join(labels[:3])
+        return f'Anda sedang mencari coffee shop yang cocok untuk {needs}.'
+    if query:
+        return f'Anda sedang mencari coffee shop dengan kebutuhan: "{query[:160]}".'
+    kws = _light_keyword_phrase_list(search_keywords or [])[:3]
+    if kws:
+        return f'Anda sedang mencari coffee shop terkait {", ".join(kws)}.'
+    return ''
+
+
+def _build_user_intent_opening(pill_labels, raw_query, search_keywords):
+    """
+    Satu kalimat pembuka modal: apa yang diinginkan user menurut pemahaman LLM.
+    Fallback deterministik bila LLM mati/gagal atau keluaran tidak valid.
+    """
+    fallback = _build_user_intent_opening_deterministic(pill_labels, raw_query, search_keywords)
+    if not fallback or not llm_is_available():
+        return fallback
+
+    labels = [str(x).strip() for x in (pill_labels or []) if str(x).strip()]
+    keyword_line = ', '.join(_light_keyword_phrase_list(search_keywords or [])) or 'tidak ada'
+    prompt = f"""Tulis TEPAT 1 kalimat bahasa Indonesia yang menjelaskan apa yang sedang dicari pengguna coffee shop, sebagaimana Anda pahami.
+
+Syarat:
+- Diawali "Anda mencari" atau "Anda sedang mencari"
+- Rangkum kebutuhan inti secara natural, maksimal 25 kata
+- Hanya gunakan informasi di bawah; jangan menambah kebutuhan baru, jangan sebut nama toko
+- Tanpa markdown, tanpa tanda kutip pembuka/penutup
+
+Pill preferensi: {', '.join(labels) if labels else 'tidak ada'}
+Kueri bebas pengguna: {_normalize_whitespace(str(raw_query or ''))[:300] or 'tidak ada'}
+Kata kunci terdeteksi: {keyword_line}"""
+    try:
+        raw = llm_chat_completions_create(
+            model=(HF_MODEL or "meta-llama/Meta-Llama-3-8B").strip(),
+            messages=[
+                {
+                    'role': 'system',
+                    'content': 'Anda merumuskan maksud pencarian pengguna dalam 1 kalimat singkat.',
+                },
+                {'role': 'user', 'content': prompt},
+            ],
+            max_tokens=80,
+            temperature=0.2,
+        )
+        line = _normalize_whitespace(str(raw or '')).strip().strip('"').strip()
+        if line.startswith('```') or '```' in line or line[:1] in '{[':
+            return fallback
+        parts = [p.strip() for p in re.split(r'(?<=[.!?])\s+', line) if p.strip()]
+        if not parts:
+            return fallback
+        line = parts[0]
+        if len(line) < 12 or len(line) > 260:
+            return fallback
+        if line[-1] not in '.!?':
+            line += '.'
+        return line
+    except Exception as err:
+        LOG_RECOMMEND.warning(f'User intent opening LLM fallback: {err}')
+        return fallback
 def _attach_modal_evidence_to_supporting(
     evidence,
     shop_name,
@@ -666,7 +731,7 @@ def _attach_modal_evidence_to_supporting(
         activity_tokens=activity_tokens,
     )
 def _quote_has_activity_or_semantic_link(row, pills, search_keywords=None):
-    """True jika kutipan terhubung ke aktivitas, rerank, atau gerbang makna."""
+    """True jika kutipan terhubung ke aktivitas atau gerbang makna."""
     if not isinstance(row, dict):
         return False
     pill = str(row.get('pill') or '').strip().lower()

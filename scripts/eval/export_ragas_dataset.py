@@ -4,6 +4,13 @@ Export case RAGAS dari pipeline rekomendasi (Gemini-only): query pill atau free 
 
   python scripts/eval/export_ragas_dataset.py --dry-run
   python scripts/eval/export_ragas_dataset.py --limit 18
+  python scripts/eval/export_ragas_dataset.py --include-free-text --per-query 2 --out data/eval/ragas_cases_40.jsonl
+
+Konteks = kutipan ulasan yang dilihat LLM ringkasan + kutipan modal (lihat
+claim_verifier.faithfulness_context_quotes), sama dengan yang diperiksa Claim Verifier.
+Setiap kutipan konteks diawali nama toko ("[Nama Toko] kutipan"), sama seperti blok data
+yang dilihat LLM ringkasan. Tanpa ini penilai Faithfulness menolak setiap klaim yang
+menyebut nama toko karena nama itu tidak ada di konteks.
 """
 from __future__ import annotations
 
@@ -12,21 +19,18 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Set
+from typing import Any, Dict, List
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / "data" / "eval" / "ragas_cases.jsonl"
 
-MAX_CONTEXT_CHUNKS = 12
-# Selaras modal: recommendation/quote_snippet.py + frontend constants/evidenceQuotes.js
-MAX_CHUNK_CHARS = 280
+MAX_CONTEXT_CHUNKS = 12  # panjang per kutipan: claim_verifier.CONTEXT_CHUNK_CHARS (280)
 
 
 def _configure_gemini_only_env() -> None:
     """Matikan HF agar probe pipeline memakai Gemini."""
     os.environ["HF_API_TOKEN"] = ""
     os.environ["HF_TOKEN"] = ""
-    os.environ.setdefault("COFIND_CE_RERANK", "true")
     os.environ.setdefault("COFIND_LLM_GROUNDING_CHECK", "true")
     os.environ.setdefault("COFIND_MODAL_QUOTE_LLM", "false")
     os.environ.setdefault("COFIND_LLM_KEYWORD_EXPANSION", "false")
@@ -38,24 +42,12 @@ def _quote_text(item: Any) -> str:
     return str(item or "").strip()
 
 
-def _collect_contexts(evidence: Dict[str, Any]) -> List[str]:
-    seen: Set[str] = set()
-    chunks: List[str] = []
-    keys = (
-        "modal_display_quotes",
-        "review_quotes",
-        "positive_review_quotes",
-    )
-    for key in keys:
-        for item in evidence.get(key) or []:
-            text = _quote_text(item)
-            if not text or text in seen:
-                continue
-            seen.add(text)
-            chunks.append(text[:MAX_CHUNK_CHARS])
-            if len(chunks) >= MAX_CONTEXT_CHUNKS:
-                return chunks
-    return chunks
+def _collect_contexts(evidence: Dict[str, Any], shop_name: str = "") -> List[str]:
+    """Konteks RAGAS = daftar kutipan yang sama dengan yang diperiksa Claim Verifier."""
+    from claim_verifier import faithfulness_context_quotes
+
+    prefix = f"[{shop_name.strip()}] " if shop_name and shop_name.strip() else ""
+    return [prefix + q for q in faithfulness_context_quotes(evidence, limit=MAX_CONTEXT_CHUNKS)]
 
 
 def _build_response(rec: Dict[str, Any]) -> str:
@@ -63,11 +55,14 @@ def _build_response(rec: Dict[str, Any]) -> str:
     name = rec.get("name") or ""
     if name:
         parts.append(f"Rekomendasi: {name}.")
-    fit = rec.get("llm_fit") if isinstance(rec.get("llm_fit"), dict) else {}
-    reason = (fit.get("reason") or fit.get("summary") or "").strip()
-    if reason:
-        parts.append(reason)
+    # Response = teks yang benar-benar dibaca pengguna di UI: ringkasan terverifikasi + bukti.
     explanation = (rec.get("explanation") or "").strip()
+    # Kalimat guard need (dari data sistem, bukan klaim LLM; mis. "Belum ada ulasan yang
+    # membahas X") dikecualikan dari Faithfulness — diukur terpisah sebagai need coverage.
+    guard = (rec.get("need_coverage") or {}).get("guard_sentences") or []
+    for sentence in guard:
+        explanation = explanation.replace(str(sentence), " ")
+    explanation = " ".join(explanation.split())
     if explanation:
         parts.append(explanation)
     evidence = rec.get("supporting_evidence") or {}
@@ -82,7 +77,11 @@ def _user_input_from_query(query: Dict[str, Any]) -> str:
     inp = query.get("input") or {}
     pills = inp.get("pills") or []
     if pills:
-        return "Preferensi aktivitas/fasilitas: " + ", ".join(str(p) for p in pills)
+        # Label yang dibaca pengguna di UI (mis. "Working Space/WFC"), bukan kunci internal.
+        from pill_config import PILL_LABELS
+
+        labels = [str(PILL_LABELS.get(p) or p) for p in pills]
+        return "Cari coffee shop dengan preferensi: " + ", ".join(labels)
     text = (inp.get("query_text") or "").strip()
     return text or str(query.get("id") or "")
 
@@ -128,34 +127,54 @@ def _pipeline_inputs_from_query(query: Dict[str, Any]) -> tuple[List[str], str]:
     return pills, ""
 
 
-def export_case(query: Dict[str, Any], auth_user: Dict[str, Any]) -> Dict[str, Any]:
+def export_case(
+    query: Dict[str, Any],
+    auth_user: Dict[str, Any],
+    *,
+    per_query: int = 1,
+) -> List[Dict[str, Any]]:
+    """Satu baris per rekomendasi (hingga `per_query` teratas) untuk satu kueri."""
     pills, query_text = _pipeline_inputs_from_query(query)
     result = _run_pipeline(pills, auth_user, query_text=query_text)
     body = result.get("body") or {}
     recs = body.get("recommendations") or []
-    row: Dict[str, Any] = {
-        "id": query.get("id"),
+    base: Dict[str, Any] = {
+        "query_id": query.get("id"),
+        "route": query.get("route"),
         "user_input": _user_input_from_query(query),
         "ground_truth": _ground_truth_from_query(query),
         "export_status": result.get("status"),
         "pipeline_message": body.get("message"),
     }
-    if not recs:
-        row["export_error"] = "no_recommendations"
-        row["contexts"] = []
-        row["response"] = ""
-        return row
-
-    top = recs[0]
-    evidence = top.get("supporting_evidence") or {}
-    row["contexts"] = _collect_contexts(evidence)
-    row["response"] = _build_response(top)
-    row["place_id"] = top.get("place_id")
-    row["ranking_source"] = top.get("ranking_source")
     llm_pipe = body.get("llm_pipeline") or {}
     deg = llm_pipe.get("degradation") or {}
-    row["llm_route"] = deg.get("llm_route") or deg.get("route")
-    return row
+    strategy = (llm_pipe.get("retrieval") or {}).get("retrieval_strategy")
+    verify_by_pid = {
+        str(row.get("place_id")): row
+        for row in ((llm_pipe.get("claim_verification") or {}).get("per_shop") or [])
+    }
+    if not recs:
+        return [{**base, "id": query.get("id"), "rank": None, "export_error": "no_recommendations",
+                 "contexts": [], "response": ""}]
+
+    rows: List[Dict[str, Any]] = []
+    for rank, rec in enumerate(recs[: max(1, per_query)], start=1):
+        evidence = rec.get("supporting_evidence") or {}
+        shop_name = str(rec.get("name") or "")
+        rows.append({
+            **base,
+            "id": query.get("id") if per_query <= 1 else f"{query.get('id')}#r{rank}",
+            "rank": rank,
+            "shop_name": shop_name,
+            "contexts": _collect_contexts(evidence, shop_name),
+            "response": _build_response(rec),
+            "place_id": rec.get("place_id"),
+            "ranking_source": rec.get("ranking_source"),
+            "retrieval_strategy": strategy,
+            "llm_route": deg.get("llm_route") or deg.get("route"),
+            "claim_verification": verify_by_pid.get(str(rec.get("place_id"))),
+        })
+    return rows
 
 
 def main() -> int:
@@ -166,6 +185,10 @@ def main() -> int:
     parser.add_argument("--ids", type=str, default=None, help="Comma-separated query ids")
     parser.add_argument("--dry-run", action="store_true", help="Hanya 1 query pertama")
     parser.add_argument("--include-free-text", action="store_true")
+    parser.add_argument(
+        "--per-query", type=int, default=1,
+        help="Jumlah rekomendasi teratas yang diekspor per kueri (1 = hanya teratas).",
+    )
     args = parser.parse_args()
 
     if str(ROOT) not in sys.path:
@@ -205,18 +228,21 @@ def main() -> int:
         for query in queries:
             print(f"Export {query.get('id')} ...", flush=True)
             try:
-                row = export_case(query, auth_user)
+                rows = export_case(query, auth_user, per_query=args.per_query)
             except Exception as err:
-                row = {
+                rows = [{
                     "id": query.get("id"),
+                    "query_id": query.get("id"),
                     "export_error": str(err)[:500],
                     "user_input": _user_input_from_query(query),
                     "contexts": [],
                     "response": "",
                     "ground_truth": _ground_truth_from_query(query),
-                }
-            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-            written += 1
+                }]
+            for row in rows:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                written += 1
+            fh.flush()
 
     print(f"Tulis {written} baris → {args.out}")
     return 0

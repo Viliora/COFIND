@@ -18,7 +18,9 @@ from __future__ import annotations
 import contextvars
 import os
 import re
+import threading
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from time import time as monotonic_time
 from typing import Dict, List, Literal, Optional, Tuple
@@ -49,7 +51,7 @@ _BACKOFF_FACTOR = float(os.getenv("HF_LLM_BACKOFF_FACTOR", "0.8"))
 # Model Gemini "thinking" menghitung token penalaran ke max_tokens; 1024 sering habis
 # sebelum JSON summary selesai (finish_reason=length, completion ~35 token).
 GEMINI_SUMMARY_MAX_TOKENS = int(os.getenv("GEMINI_SUMMARY_MAX_TOKENS", "2048"))
-# Berlaku untuk semua panggilan Gemini (intent, rerank, sentimen, summary): tanpa ini
+# Berlaku untuk semua panggilan Gemini (intent, summary, Claim Verifier): tanpa ini
 # token penalaran menghabiskan max_tokens dan JSON terpotong. Kosongkan untuk mematikan.
 GEMINI_REASONING_EFFORT = (
     os.getenv("GEMINI_REASONING_EFFORT", "low") or ""
@@ -100,6 +102,8 @@ def _env_flag(name: str, default: bool) -> bool:
 
 COFIND_LLM_GEMINI_FALLBACK = _env_flag("COFIND_LLM_GEMINI_FALLBACK", True)
 COFIND_LLM_PROBE_RECOMMEND = _env_flag("COFIND_LLM_PROBE_RECOMMEND", True)
+# Hasil probe yang sukses dipakai ulang selama N detik (0 = probe di setiap run).
+COFIND_LLM_PROBE_CACHE_SECONDS = float(os.getenv("COFIND_LLM_PROBE_CACHE_SECONDS", "120") or 0)
 
 hf_client = None
 gemini_client = None
@@ -271,9 +275,9 @@ def _probe_provider_once(provider: str, model_id: str) -> Tuple[bool, Optional[s
         return False, str(err)[:200]
 
 
-def probe_llm_for_recommendation_run() -> LlmRunRoute:
+def _probe_llm_uncached() -> LlmRunRoute:
     """
-    Probe sekali per run rekomendasi; set context route untuk anti-spam fallback.
+    Probe sekali; set context route untuk anti-spam fallback.
     """
     now = monotonic_time()
     if not llm_is_available():
@@ -355,6 +359,69 @@ def probe_llm_for_recommendation_run() -> LlmRunRoute:
         return route
 
     route = LlmRunRoute(mode="off", reason="no_client_configured", probed_at=now)
+    set_llm_run_route(route)
+    return route
+
+
+_probe_cache_lock = threading.Lock()
+_probe_cache: Optional[LlmRunRoute] = None
+_probe_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="llm-probe")
+
+
+def clear_llm_probe_cache() -> None:
+    global _probe_cache
+    with _probe_cache_lock:
+        _probe_cache = None
+
+
+def _cached_probe_route() -> Optional[LlmRunRoute]:
+    ttl = COFIND_LLM_PROBE_CACHE_SECONDS
+    if ttl <= 0:
+        return None
+    with _probe_cache_lock:
+        cached = _probe_cache
+    if cached is None or (monotonic_time() - cached.probed_at) > ttl:
+        return None
+    return cached
+
+
+def probe_llm_for_recommendation_run(*, use_cache: bool = False) -> LlmRunRoute:
+    """
+    Probe route LLM untuk satu run rekomendasi dan set route di context saat ini.
+
+    `use_cache=True` memakai ulang hasil probe yang sukses (mode gemini/hf) selama
+    `COFIND_LLM_PROBE_CACHE_SECONDS`, sehingga request berturut-turut tidak membayar satu
+    panggilan LLM hanya untuk cek ketersediaan. Hasil `off` tidak pernah di-cache supaya
+    pemulihan provider langsung terdeteksi.
+    """
+    if use_cache:
+        cached = _cached_probe_route()
+        if cached is not None:
+            route = LlmRunRoute(
+                mode=cached.mode,
+                reason=f"{cached.reason}_cached",
+                probed_at=cached.probed_at,
+                hf_error_snippet=cached.hf_error_snippet,
+            )
+            set_llm_run_route(route)
+            return route
+    route = _probe_llm_uncached()
+    if use_cache and COFIND_LLM_PROBE_CACHE_SECONDS > 0 and route.mode in ("gemini", "hf"):
+        global _probe_cache
+        with _probe_cache_lock:
+            _probe_cache = route
+    return route
+
+
+def start_llm_probe() -> "Future[LlmRunRoute]":
+    """Mulai probe di thread latar (dengan cache) agar jalan paralel dengan pemuatan data."""
+    ctx = contextvars.copy_context()
+    return _probe_executor.submit(ctx.run, probe_llm_for_recommendation_run, use_cache=True)
+
+
+def finish_llm_probe(future: "Future[LlmRunRoute]") -> LlmRunRoute:
+    """Tunggu probe selesai dan set route-nya di context pemanggil."""
+    route = future.result()
     set_llm_run_route(route)
     return route
 

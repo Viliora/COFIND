@@ -1,0 +1,1791 @@
+{
+ "q01|ChIJW0ypCwBZHS4RXZ7renLGdwo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "campuran",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Tropic di Suprapto menyediakan ruang terbuka yang nyaman dan memperbolehkan pengunjung untuk merokok. Pilihan makanan berat seperti nasi goreng dan burger juga tersedia, meski ada pengunjung yang merasa rasa makanan beratnya agak kurang. Sementara itu, ulasan yang ada belum membahas apakah lokasinya berada di jalan kecil atau gang.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 1,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q01|ChIJI_MGWABZHS4RGQqgB7wNr_o|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n2",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Kalau kamu mencari tempat makan kenyang, GOFFEE PONTIANAK menyediakan aneka menu makanan berat yang lengkap dan bervariasi dengan porsi nasi yang banyak. Namun, ulasan yang ada belum membahas apakah lokasinya berada di jalan kecil atau gang. Selain itu, ulasan pelanggan juga belum menyebutkan ketersediaan ruangan khusus untuk perokok di sana.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 2,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q01|ChIJBYqZVwBZHS4Rk3hdsQzoQSo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8"
+    ]
+   }
+  ],
+  "summary": "KOKOTUKU bisa jadi pilihan pas karena kafe ini menyediakan smoking area bagi pengunjung yang ingin merokok. Pilihan makanan beratnya juga memuaskan, dengan porsi yang rata-rata banyak serta menu lezat seperti nasi mangkok beef sambal matah. Namun, belum ada ulasan pelanggan yang membahas apakah lokasinya berada di dalam gang atau jalan kecil.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 1,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q02|ChIJp8-aIJdZHS4RntlOSrphQj8|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "dikeluhkan",
+    "evidence": [
+     "c4"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n5",
+    "verdict": "campuran",
+    "evidence": [
+     "c13",
+     "c15"
+    ]
+   },
+   {
+    "id": "n6",
+    "verdict": "dikeluhkan",
+    "evidence": [
+     "c16"
+    ]
+   }
+  ],
+  "summary": "Lokale KHW Hasyim menawarkan ruangan full AC yang adem untuk nugas, lengkap dengan tempat duduk berupa kursi empuk yang nyaman. Suasananya sebenarnya terbilang tenang berkat pelayanan yang ramah, meski ada pengunjung yang sempat merasa tempatnya agak bising. Sayangnya, belum tersedia ruangan khusus ibadah atau mushola di sini, dan terkadang masih ada anak kecil yang lumayan sering datang. Terkait ketersediaan banyak colokan, saat ini belum ada ulasan pengunjung yang membahasnya.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 4,
+   "kept": 4,
+   "dropped": 0,
+   "absence_sentences": 1,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q02|ChIJV7mtlzNZHS4R0rK_eHkd0LU|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "didukung",
+    "evidence": [
+     "c10",
+     "c11",
+     "c12"
+    ]
+   },
+   {
+    "id": "n5",
+    "verdict": "campuran",
+    "evidence": [
+     "c13",
+     "c15"
+    ]
+   },
+   {
+    "id": "n6",
+    "verdict": "dikeluhkan",
+    "evidence": [
+     "c16"
+    ]
+   }
+  ],
+  "summary": "Rice 'N Shine (RnS) ini pas banget buat yang cari tempat adem karena lantai 1 dan 2 ber-AC, ditambah tempat duduknya comfy lengkap dengan sofa yang ada colokan bebas untuk charge HP atau laptop. Fasilitas ibadahnya juga aman karena di sini tersedia mushola yang bikin makin tenang kalau mau lama-lama. Suasananya sebenarnya tenang, walau ulasan soal ketenangan tempatnya terbilang campuran. Namun kalau berharap bebas dari anak kecil, sempat ada yang menyebut tempat ini dipakai numpang tidur bocil waktu mati lampu.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 4,
+   "kept": 4,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q02|ChIJ2Xb_uKFZHS4R6PYxDLj5m_A|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "dikeluhkan",
+    "evidence": [
+     "c1"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "campuran",
+    "evidence": [
+     "c10",
+     "c11",
+     "c12"
+    ]
+   },
+   {
+    "id": "n5",
+    "verdict": "campuran",
+    "evidence": [
+     "c13",
+     "c14",
+     "c15"
+    ]
+   },
+   {
+    "id": "n6",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   }
+  ],
+  "summary": "Upz Coffee Space pas banget buat duduk lama karena sofanya nyaman serta sudah tersedia mushola yang nyaman untuk beribadah. Sayangnya, AC di sini sempat dikeluhkan karena tidak terasa sama sekali. Soal colokan ada yang merasa tercukupi dengan adanya terminal listrik di setiap meja, tapi ada juga ulasan yang mengeluhkan colokan masih minim. Suasananya sendiri bisa cukup tenang dan sunyi, meski ada pengunjung yang merasa agak berisik saat tempatnya sedang ramai. Terkait keberadaan anak kecil, belum ada ulasan pelanggan yang membahasnya.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 5,
+   "kept": 5,
+   "dropped": 0,
+   "absence_sentences": 1,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q03|ChIJW0ypCwBZHS4RXZ7renLGdwo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "campuran",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Tropic di Suprapto bisa jadi pilihan tempat santai yang adem karena ruangannya memang dingin ber-AC, bahkan ada yang merasa AC-nya terlalu dingin. Soal ketenangan suasananya tergolong beragam, ada pengunjung yang merasa tenang sekali saat masih pagi dan cukup tenang saat sedang ramai, tapi tetap ada ulasan yang mengeluhkan kondisinya. Koneksi internetnya juga memiliki catatan campuran, sebab meski sempat dipuji sangat kencang, pengunjung lain mengeluhkan wifinya suka gangguan hingga ngeleg parah.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q03|ChIJl_N1TQBZHS4RxXxEX3Hc958|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "campuran",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Tropic di Merdeka punya ruangan ber-AC yang dingin dan nyaman, bahkan ada yang merasa sampai kedinginan. Meskipun tempatnya strategis dan nyaman, kedai ini sangat tidak cocok buat yang mencari suasana sepi. Koneksi wifinya pun menuai ulasan beragam karena ada yang merasa lancar banget untuk main game atau edit video, tetapi ada juga yang mengeluhkan jaringannya lelet betul.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q03|ChIJV7mtlzNZHS4R0rK_eHkd0LU|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8"
+    ]
+   }
+  ],
+  "summary": "Rice 'N Shine (RnS) ini pas banget kalau kamu cari tempat tenang karena suasananya sepi tanpa musik dan nyaman untuk fokus. Untuk urusan koneksi, tempat ini juga menyediakan fasilitas free WiFi yang lancar.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 2,
+   "dropped": 1,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {
+    "contradicts_evidence": 1
+   },
+   "dropped_texts": [
+    "[contradicts_evidence] Hanya saja, ulasan pelanggan sejauh ini belum ada yang secara khusus membahas seberapa dingin atau sejuknya ruangan di sana."
+   ]
+  }
+ },
+ "q04|ChIJV7mtlzNZHS4R0rK_eHkd0LU|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Kalau mencari tempat yang visualnya menarik sekaligus nyaman buat produktif, Rice 'N Shine (RnS) ini pas banget karena suasananya dinilai sangat estetik dan bagus untuk foto-foto OOTD. Selain tempatnya yang estetik didukung pelayanan yang ramah, ambiens di sini juga terbukti cocok buat kerja seharian ataupun ngerjain tugas. Banyak yang memasukkan kafe ini ke dalam daftar tempat favorit buat nongkrong, nugas, hingga WFC yang nyaman.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q04|ChIJW0ypCwBZHS4RXZ7renLGdwo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Tropic di Suprapto pas banget buat yang cari tempat estetik karena suasananya kekinian, tempatnya luas, dan tampilannya sangat bagus. Buat yang mau WFC atau nugas, tempat ini juga sangat direkomendasikan karena nyaman dipakai buat kerja maupun meeting. Desainnya pun mendukung banget buat foto OOTD karena banyak sudut menarik yang bisa dijadikan spot foto.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q04|ChIJQaiE-XBZHS4RziD64BSUOBM|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Toko Diantara Kopi - Pattimura, 23 pas banget buat kamu karena tempatnya dinilai bagus dan instagramable banget. Desain tempatnya yang bagus, cozy, dan instagramable juga cocok buat kamu yang mau foto OOTD. Buat yang mau WFC, suasananya juga mendukung karena tempatnya cozy, nyaman, dan lumayan enak buat beraktivitas.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q05|ChIJrRJTD5BZHS4RaITri8RlMXQ|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   }
+  ],
+  "summary": "House of Le Gita pas banget buat kamu yang butuh me time karena suasananya dinilai cocok untuk dinikmati sendirian. Tempatnya sendiri terasa tenang sehingga mendukung suasana sepi yang kamu cari. Selain itu, ruangannya juga terasa sangat cozy dan comfy buat santai sambil baca buku.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q05|ChIJN85HBqJZHS4R7h6R0jSP2QE|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   }
+  ],
+  "summary": "Segitiga Coffee bisa jadi tempat yang pas buat me time karena suasananya sangat nyaman untuk menyendiri. Buat yang hobi baca buku, di sana tersedia banyak pilihan buku untuk dibaca santai. Keberadaan mini library di kafenya pun diakui bikin pengunjung makin betah sampai lupa waktu.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q05|ChIJV7mtlzNZHS4R0rK_eHkd0LU|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   }
+  ],
+  "summary": "Kalau kamu butuh tempat yang pas buat me time atau baca buku, Rice 'N Shine (RnS) bisa jadi pilihan karena suasananya tenang dan sepi tanpa musik. Tempatnya juga nyaman serta dinilai sangat cocok untuk dipakai nongkrong santai maupun nugas. Ditambah lagi, ambience di sini terasa pas buat yang ingin fokus beraktivitas atau kerja seharian dengan tenang.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q06|ChIJpeyzZQBZHS4RxeETIFi61AA|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "campuran",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   }
+  ],
+  "summary": "Tropic di Sepakat II bisa jadi pilihan pas buat kamu yang mau kumpul bareng teman karena tempatnya asik dan enak buat nongkrong. Meski begitu, suasananya memang ramai dan ada keluhan soal lantai dua yang cukup berisik. Untuk urusan menu, makanan di sini rasanya enak, murah, dan ramah di kantong.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q06|ChIJadxvpWNZHS4ReuOoPA-QLqU|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   }
+  ],
+  "summary": "Kalau lagi cari tempat buat kumpul bareng teman-teman, tumbuh bisa jadi pilihan rekomendasi yang cocok banget buat nongkrong dan hang out ramai-ramai. Urusan perut juga aman karena makanannya dinilai enak dengan pilihan menu yang beragam. Selain makanan dan minumannya lezat, tempatnya pun cozy dan pelayanannya profesional.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q06|ChIJI_MGWABZHS4RGQqgB7wNr_o|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   }
+  ],
+  "summary": "Kalau mau cari tempat kumpul bareng teman-teman, GOFFEE PONTIANAK bisa jadi pilihan seru karena lokasinya adem dan asyik buat nongkrong maupun nugas bareng. Meski begitu, ada pengunjung yang merasa tempatnya bisa jadi terlalu ramai saat dikunjungi. Soal konsumsi tidak perlu khawatir, karena semua makanannya enak dan sajian makanan serta minumannya memang sangat direkomendasikan.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q07|ChIJhx6zl0BZHS4RGNla_oPoIJ0|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Haruna Cafe bisa jadi pilihan pas karena tempatnya mengusung desain minimalis perpaduan warna putih dan kayu, meski ada yang merasa ruangannya agak terbatas dan tidak terlalu luas. Buat kamu yang butuh tempat WFC, suasananya dinilai sangat oke dan cocok untuk sekadar nongkrong maupun fokus mengerjakan tugas atau kerjaan. Areanya juga nyaman dengan ambience yang tenang serta suasana homey yang pas buat kamu yang tidak suka keramaian atau suara berisik.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q07|ChIJKw9wJpxZHS4RZefJ0o8VSA0|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Franco’s Cafe punya desain tempat yang elegan dan minimalis sehingga pas banget dengan seleramu. Tempat ini memang sangat cocok dan suasananya seolah sengaja dibuat nyaman bagi yang mau nugas atau work from cafe. Bahkan saat terisi delapan orang di area dalam, suasananya tetap terasa tenang banget dan ditemani musik yang membuat nyaman.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q07|ChIJBYqZVwBZHS4Rk3hdsQzoQSo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "KOKOTUKU pas banget buat kamu karena tempatnya estetik, bersih, dan nyaman. Buat urusan WFC atau nugas juga sangat mendukung karena areanya banyak dan tersedia meja untuk kerja. Ditambah lagi, tempatnya luas, cozy, dan lumayan tenang sehingga suasananya tidak terasa terlalu ramai atau berisik.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q08|ChIJl_N1TQBZHS4RxXxEX3Hc958|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "didukung",
+    "evidence": [
+     "c10",
+     "c11"
+    ]
+   }
+  ],
+  "summary": "Tropic di Merdeka pas banget buat dikunjungi karena areanya ber-AC dingin dan tempatnya wangi. Suasananya juga lega tanpa perlu sempit-sempitan saat duduk santai. Selain itu, urusan ibadah tetap aman karena tersedia musala di lantai dua yang muat untuk sekitar empat sampai lima orang.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q08|ChIJW0ypCwBZHS4RXZ7renLGdwo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "campuran",
+    "evidence": [
+     "c10",
+     "c11",
+     "c12"
+    ]
+   }
+  ],
+  "summary": "Tropic di Suprapto pas banget buat kamu karena sudah menyediakan mushola yang lumayan luas dan penting untuk beribadah. Suasana di dalam ruangannya juga adem dengan AC yang dingin, bahkan ada yang merasa pendinginnya terlalu dingin. Selain itu, kebersihannya terjaga dengan fasilitas WC yang terbukti bersih dan wangi. Meskipun tempatnya secara keseluruhan luas dan punya banyak tempat duduk, ada ulasan yang merasa posisi duduk di area luarnya masih lumayan berdekatan sehingga agak kurang nyaman.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 4,
+   "kept": 4,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q08|ChIJuXs4d51ZHS4R-WXLVHSAO2M|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "didukung",
+    "evidence": [
+     "c10",
+     "c11",
+     "c12"
+    ]
+   }
+  ],
+  "summary": "Toko Diantara Kopi - Perdana pas banget buat tempat santai karena areanya cukup luas, nyaman, dan tidak terlalu banyak kursi sehingga duduknya terasa lebih berjarak. Bagian dalamnya juga tetap dingin, adem, dan tercium wangi meskipun posisinya agak bersampingan dengan toilet. Selain itu, tempat ini juga menyediakan fasilitas musala yang bersih untuk kamu yang mau beribadah.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q09|ChIJpeyzZQBZHS4RxeETIFi61AA|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "campuran",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Tropic di Sepakat II sangat pas buat kumpul bareng teman karena tempatnya asik, enak, dan sangat direkomendasikan untuk nongkrong maupun nugas. Area parkirannya pun luas banget dan sangat lapang, jadi urusan parkir kendaraan terasa aman. Menu makanannya juga enak dan ramah di kantong, meskipun ada pengunjung yang merasa lantai dua agak berisik.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q09|ChIJc2rVCdpZHS4Rt-_m1ezrp4Y|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Kalau mencari tempat kumpul bareng teman, lokale select - M Sohor sangat pas karena areanya adem, nyaman, dan punya banyak space buat santai. Urusan kendaraan juga tenang karena tempat parkirnya luas dan cukup lapang, termasuk untuk motor. Selain itu, sajian makanan dan minumannya juga dipuji enak-enak semua.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q09|ChIJAc2rWgxZHS4Re-5WLXo_dro|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c2",
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Kalau mencari tempat kumpul yang seru, Anomali Coffee & Kitchen - Pontianak punya area parkiran luas sehingga tidak perlu pusing memikirkan kendaraan. Area indoor maupun outdoor tempat ini juga sangat luas dan nyaman dengan suasana teduh, pas sekali untuk ngobrol santai bersama teman-teman atau keluarga. Selain tempatnya yang asyik buat nongkrong, pilihan makanannya juga terkenal enak-enak untuk dinikmati bersama.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q10|ChIJc2rVCdpZHS4Rt-_m1ezrp4Y|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "dikeluhkan",
+    "evidence": [
+     "c4",
+     "c5"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "didukung",
+    "evidence": [
+     "c10"
+    ]
+   }
+  ],
+  "summary": "lokale select - M Sohor punya area outdoor yang bagus dan nyaman buat santai sekaligus mengakomodasi pengunjung yang ingin merokok. Suasananya secara umum adem dan nyaman, didukung ruangan ber-AC yang dingin dan sejuk. Urusan daya gadget juga aman karena colokan tersedia di mana-mana. Hanya saja ketersediaan kipas angin masih dikeluhkan, mulai dari saran penambahan unit di area luar karena masih terasa gerah hingga kipas outdoor lantai dua yang sudah tidak berfungsi.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 4,
+   "kept": 4,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q10|ChIJBYqZVwBZHS4Rk3hdsQzoQSo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c9"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "didukung",
+    "evidence": [
+     "c10",
+     "c11",
+     "c12"
+    ]
+   }
+  ],
+  "summary": "KOKOTUKU pas banget buat tempat nongkrong karena punya area outdoor yang luas dan nyaman. Suasananya juga tetap adem dan tidak terasa panas berkat adanya kipas angin yang disediakan di setiap sudut area semi outdoor. Selain itu, urusan daya gawai dijamin aman karena tersedia banyak colokan dan stopkontak buat dipakai.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q10|ChIJnZIEEABZHS4RBs_9Iy6wESM|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   },
+   {
+    "id": "n4",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   }
+  ],
+  "summary": "Butu Kopi menyediakan area duduk outdoor dua lantai yang menghadap ke jalan dengan suasana adem dan tidak terasa panas saat siang berkat adanya AC. Meski begitu, kebersihan area outdoor lantai dua sempat dikeluhkan pengunjung karena dirasa kurang dibersihkan. Untuk ketersediaan banyak kipas angin maupun colokan listrik, sayangnya belum ada ulasan pelanggan yang membahas kedua hal tersebut.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 1,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q11|ChIJadxvpWNZHS4ReuOoPA-QLqU|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Kalau mencari tempat santai, kafe tumbuh ini tempatnya adem berkat banyaknya pepohonan, meski saat siang hari suasananya masih terasa agak panas. Suasananya juga tenang, tidak pengap, dan punya area luas yang tidak bising sehingga terasa pas buat yang tidak suka keramaian. Selain itu, tempatnya memang sangat nyaman untuk nongkrong dan duduk berlama-lama sambil menikmati kopi serta camilan.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q11|ChIJc2rVCdpZHS4Rt-_m1ezrp4Y|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "campuran",
+    "evidence": [
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Kalau mencari tempat yang adem, lokale select - M Sohor punya ruangan ber-AC yang suhunya sejuk dan ambiensinya terasa nyaman begitu masuk. Suasananya juga relatif tenang karena pengunjungnya jarang ribut, meski sempat ada catatan soal pengunjung yang berisik. Secara keseluruhan tempatnya sangat nyaman sehingga bikin betah untuk duduk berlama-lama di sana.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q11|ChIJ71m2hZZZHS4RrOgKJYP_7zw|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "campuran",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "campuran",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Kalau mencari tempat yang adem dan bikin betah, NUTRICULA COFFEE punya suasana nyaman dengan tempat yang bersih serta wangi. Tempatnya asik dan nyaman, meski ada catatan bahwa suasananya bisa dipakai nongkrong sebentar ataupun lama dengan kawan maupun keluarga. Kafe ini juga menjadi tempat santai untuk menikmati kopi dan suasananya nyaman, walau ada ulasan yang menyinggung soal nongkrong sebentar ataupun lama bersama kawan dan keluarga.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q12|ChIJW0ypCwBZHS4RXZ7renLGdwo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "campuran",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   }
+  ],
+  "summary": "Tropic di Suprapto punya suasana yang tenang, meski ada yang merasa ketenangannya pas-pasan saat jumlah pengunjung sedang ramai. Koneksi internet di sini juga campur aduk; beberapa pengunjung memuji wifinya sangat kencang dan kuat, tetapi ada juga yang mengeluhkan kedua channel wifi 4G dan 5G sama sekali tidak berfungsi.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 2,
+   "dropped": 1,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {
+    "contradicts_evidence": 1
+   },
+   "dropped_texts": [
+    "[contradicts_evidence] Terkait kenyamanan tempat ini secara khusus untuk bekerja atau buka laptop, belum ada ulasan yang membahasnya secara jelas."
+   ]
+  }
+ },
+ "q12|ChIJl_N1TQBZHS4RxXxEX3Hc958|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "campuran",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "didukung",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Tropic di Merdeka pas banget buat pilihan tempat kerja karena suasananya nyaman untuk nugas maupun WFH. Koneksi internet di sini banyak dipuji kencang dan lancar untuk edit video maupun main game. Meski begitu, ada juga pengunjung yang sempat mengeluhkan jaringan wifinya lelet.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q12|ChIJ2Xb_uKFZHS4R6PYxDLj5m_A|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "campuran",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   },
+   {
+    "id": "n3",
+    "verdict": "campuran",
+    "evidence": [
+     "c7",
+     "c8",
+     "c9"
+    ]
+   }
+  ],
+  "summary": "Upz Coffee Space pas banget buat yang cari tempat kerja tenang karena suasananya terbukti cukup sunyi dan santai meski sedang ada orang di dalamnya. Koneksi internet gratisnya dipuji sangat cepat, walau ada pengunjung yang mengeluhkan wifinya kadang agak drop kalau kondisi kafe sedang agak ramai.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 2,
+   "dropped": 1,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {
+    "unsupported_fact": 1
+   },
+   "dropped_texts": [
+    "[unsupported_fact:stopkontak] Tempat ini memang sangat cocok untuk kerja jarak jauh atau belajar, tetapi ada keluhan soal colokan terminal yang dinilai cuma sedikit untuk mengisi daya laptop maupun ponsel."
+   ]
+  }
+ },
+ "q13|ChIJc2rVCdpZHS4Rt-_m1ezrp4Y|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   }
+  ],
+  "summary": "Kalau mencari tempat yang tenang tanpa live music, lokale select - M Sohor punya suasana yang nyaman, adem, dan terasa lebih privat tanpa banyak gangguan dari luar. Pengunjung bisa menikmati waktu mereka dengan santai karena suasananya yang mendukung ketenangan tersebut. Namun, ulasan yang ada belum membahas secara jelas mengenai ketersediaan area khusus yang bebas asap rokok atau non-smoking.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 1,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q13|ChIJW0ypCwBZHS4RXZ7renLGdwo|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   }
+  ],
+  "summary": "Tropic di Suprapto pas banget buat santai karena suasananya cukup tenang saat pengunjung sedang ramai dan memang tidak ada live music. Buat yang cari area bebas asap rokok juga aman karena tempatnya terbagi menjadi area merokok dan non-merokok. Tersedia juga ruang terbuka tersendiri yang nyaman bagi pengunjung yang ingin merokok.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q13|ChIJAc2rWgxZHS4Re-5WLXo_dro|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   }
+  ],
+  "summary": "Anomali Coffee & Kitchen - Pontianak pas banget kalau kamu cari tempat yang suasananya tenang dan sangat nyaman tanpa kebisingan musik. Banyak pengunjung juga merasa betah karena suasananya enak serta tersedia fasilitas mushola. Namun, sejauh ini belum ada ulasan yang membahas ketersediaan area non-smoking atau ruangan yang bebas asap rokok di sana.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 1,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q14|ChIJhx6zl0BZHS4RGNla_oPoIJ0|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "didukung",
+    "evidence": [
+     "c1"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5"
+    ]
+   }
+  ],
+  "summary": "Haruna Cafe bisa kamu pertimbangkan buat agenda makan bareng karena suasananya terasa nyaman. Selain itu, rasa makanannya memang terbukti enak menurut para pengunjung.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 2,
+   "dropped": 1,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {
+    "unsupported_fact": 1
+   },
+   "dropped_texts": [
+    "[unsupported_fact:harga] Pilihan hidangan di sini juga lezat serta harganya terjangkau untuk dinikmati berdua."
+   ]
+  }
+ },
+ "q14|ChIJrRJTD5BZHS4RaITri8RlMXQ|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5"
+    ]
+   }
+  ],
+  "summary": "House of Le Gita bisa jadi pilihan tempat dinner karena pengunjung memang biasa datang ke sini untuk makan malam. Ditambah lagi, ulasan menyebutkan makanan serta suasananya terasa enak buat dinikmati. Hanya saja, belum ada ulasan yang secara khusus membahas apakah suasananya romantis untuk kencan berdua.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 1,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q14|ChIJN85HBqJZHS4R7h6R0jSP2QE|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   },
+   {
+    "id": "n2",
+    "verdict": "tidak_dibahas",
+    "evidence": []
+   }
+  ],
+  "summary": "Kalau mencari tempat romantis buat dinner berdua di Segitiga Coffee, sayangnya belum ada ulasan pengunjung yang menceritakan apakah suasananya cukup romantis dan intim untuk pasangan. Selain itu, ulasan pelanggan juga belum membahas apakah tempat ini cocok dan menyediakan menu yang pas untuk makan malam berdua.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 2,
+   "dropped": 1,
+   "absence_sentences": 2,
+   "embedding_checks": 0,
+   "reasons": {
+    "uncited": 1
+   },
+   "dropped_texts": [
+    "[uncited] Jadi, belum banyak info yang bisa memastikan apakah Segitiga Coffee pas untuk rencana kencan makan malammu."
+   ]
+  }
+ },
+ "q15|ChIJl_N1TQBZHS4RxXxEX3Hc958|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5"
+    ]
+   }
+  ],
+  "summary": "Kalau mencari tempat nongkrong yang ramah di kantong, Tropic di Merdeka punya menu dengan harga murah dan bersahabat. Di samping itu, staf di sana juga memberikan pelayanan yang ramah saat melayani pengunjung.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 2,
+   "dropped": 1,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {
+    "unsupported_fact": 1
+   },
+   "dropped_texts": [
+    "[unsupported_fact:jam] Hanya saja soal kecepatan penyajian masih ada catatan, karena sempat ada pesanan yang baru datang setelah satu jam meski pengunjung lain merasa pelayanannya sudah oke."
+   ],
+   "retries": 1
+  }
+ },
+ "q15|ChIJpeyzZQBZHS4RxeETIFi61AA|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5",
+     "c6"
+    ]
+   }
+  ],
+  "summary": "Tropic di Sepakat II punya menu dengan harga yang terjangkau dan ramah di kantong menurut ulasan pelanggan. Untuk pelayanannya sendiri dinilai sudah baik dan oke oleh sebagian pengunjung. Namun, kecepatan penyajiannya masih bercampur karena ada pengunjung yang sempat menunggu pesanan makanan sampai satu jam lebih.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 3,
+   "kept": 3,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ },
+ "q15|ChIJQaiE-XBZHS4RziD64BSUOBM|0.85": {
+  "llm_needs": [
+   {
+    "id": "n1",
+    "verdict": "campuran",
+    "evidence": [
+     "c1",
+     "c3"
+    ]
+   },
+   {
+    "id": "n2",
+    "verdict": "didukung",
+    "evidence": [
+     "c4",
+     "c5"
+    ]
+   }
+  ],
+  "summary": "Toko Diantara Kopi - Pattimura, 23 bisa jadi pilihan pas buat kamu yang cari tempat dengan harga makanan yang ramah di kantong dan lumayan terjangkau. Soal pelayanannya sendiri ada yang merasa penyajiannya terbilang cepat, walau pengunjung lain sempat mengeluhkan pelayanan yang dirasa masih kurang.",
+  "citation_check": {
+   "method": "citation",
+   "sentences": 2,
+   "kept": 2,
+   "dropped": 0,
+   "absence_sentences": 0,
+   "embedding_checks": 0,
+   "reasons": {},
+   "dropped_texts": []
+  }
+ }
+}

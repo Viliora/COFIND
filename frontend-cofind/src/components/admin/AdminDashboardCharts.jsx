@@ -270,8 +270,7 @@ export default function AdminDashboardCharts({ charts }) {
             points={pipelineTrend.length ? pipelineTrend : [{ date: '-', label: '—', count: 0 }]}
           />
           <p className="mt-3 text-xs text-cofind-muted">
-            {pipeline.runs_total || 0} run · rerank LLM{' '}
-            {pipeline.rerank_llm_rate != null ? `${pipeline.rerank_llm_rate}%` : '—'}
+            {pipeline.runs_total || 0} run
           </p>
         </ChartCard>
       </SectionBlock>

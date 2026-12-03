@@ -4,12 +4,8 @@ Evidence Verifier: memilah kutipan ulasan kandidat menjadi supporting / caveat /
 Pengganti clause aspect sentiment (ABSA IndoBERT per klausa × pill), dengan dua sinyal:
 
 1. **Relevansi** (apakah kutipan membahas kebutuhan pengguna), ditambah kecocokan kata
-   kunci preferensi. Backend dipilih lewat ``COFIND_EVIDENCE_RELEVANCE``:
-   - ``embedding`` (default): cosine embedding (kebutuhan, kutipan) memakai model dan
-     cache vektor yang sama dengan gerbang makna; satu panggilan batch per request.
-   - ``cross_encoder``: jina-reranker (model rerank Fase 3). Lebih presisi tetapi di CPU
-     butuh puluhan detik untuk ~36 pasangan, jadi tidak dijadikan default.
-   Kebutuhan bisa berupa label pill atau teks bebas, jadi jalur teks bebas ikut terlayani.
+   kunci preferensi: cosine embedding (kebutuhan, kutipan) memakai model dan cache vektor
+   yang sama dengan gerbang makna; satu panggilan batch per request. Kebutuhan bisa berupa label pill atau teks bebas, jadi jalur teks bebas ikut terlayani.
 2. **Polaritas** (apakah kutipan memuji atau mengeluhkan aspek itu). Sumbernya aturan
    leksikal yang sudah teruji: `pill_aspect_sentiment.review_sentiment_for_pill` untuk
    pill, dan `review_weakness` (keluhan dekat kata kunci) untuk teks bebas.
@@ -25,9 +21,7 @@ yang dipotong ulang di Fase 3 tetap mendapat verdict.
 
 Env:
   COFIND_EVIDENCE_VERIFIER          aktifkan (default true)
-  COFIND_EVIDENCE_RELEVANCE         embedding (default) | cross_encoder
-  COFIND_EVIDENCE_MIN_SIMILARITY    ambang cosine mode embedding (default = COFIND_SEMANTIC_THRESHOLD)
-  COFIND_EVIDENCE_MIN_RELEVANCE     ambang skor mode cross_encoder (default = COFIND_CE_RERANK_MIN_SCORE, -2)
+  COFIND_EVIDENCE_MIN_SIMILARITY    ambang cosine embedding (default = COFIND_SEMANTIC_THRESHOLD)
   COFIND_EVIDENCE_POOL              jumlah kandidat teratas yang diverifikasi (default 6)
 """
 
@@ -69,11 +63,6 @@ def candidate_pool() -> int:
     return max(1, min(20, value))
 
 
-def relevance_backend() -> str:
-    raw = (os.getenv('COFIND_EVIDENCE_RELEVANCE') or 'embedding').strip().lower()
-    return 'cross_encoder' if raw in ('cross_encoder', 'ce', 'cross-encoder') else 'embedding'
-
-
 def min_similarity() -> float:
     raw = (os.getenv('COFIND_EVIDENCE_MIN_SIMILARITY') or '').strip()
     if raw:
@@ -86,32 +75,14 @@ def min_similarity() -> float:
     return similarity_threshold()
 
 
-def min_relevance() -> float:
-    raw = (os.getenv('COFIND_EVIDENCE_MIN_RELEVANCE') or '').strip()
-    if raw:
-        try:
-            return float(raw)
-        except ValueError:
-            pass
-    from cross_encoder_rerank import ce_rerank_min_raw_score
-
-    return ce_rerank_min_raw_score()
-
-
 def verifier_config() -> Dict[str, object]:
-    backend = relevance_backend()
-    if backend == 'cross_encoder':
-        from cross_encoder import cross_encoder_model_name
+    from semantic_match import model_name
 
-        model, threshold = cross_encoder_model_name(), min_relevance()
-    else:
-        from semantic_match import model_name
-
-        model, threshold = model_name(), min_similarity()
+    model, threshold = model_name(), min_similarity()
     return {
         'enabled': evidence_verifier_enabled(),
         'pool': candidate_pool(),
-        'relevance_backend': backend,
+        'relevance_backend': 'embedding',
         'relevance_model': model,
         'relevance_threshold': threshold,
         'polarity': 'lexical_rules',
@@ -209,7 +180,7 @@ def verify_quotes(
     need = str(need_text or '').strip()
     scores, source = _relevance_scores(need, unique, telemetry) if need else ([], 'lexical')
     telemetry['relevance_source'] = source
-    threshold = min_relevance() if source == 'cross_encoder' else min_similarity()
+    threshold = min_similarity()
     telemetry['relevance_threshold'] = threshold
 
     verdicts: Dict[str, dict] = {}
@@ -243,20 +214,15 @@ def _relevance_scores(
     telemetry: Dict[str, object],
 ) -> Tuple[List[float], str]:
     """Skor relevansi per kutipan + sumbernya; ([], 'lexical') bila model tidak tersedia."""
-    backend = relevance_backend()
+    backend = 'embedding'
     started = time.perf_counter()
     scores: List[float] = []
     try:
-        if backend == 'cross_encoder':
-            from cross_encoder import score_pairs
+        from semantic_match import score_documents
 
-            scores = score_pairs(need, quotes)
-        else:
-            from semantic_match import score_documents
-
-            scores, meta = score_documents(need, quotes)
-            if meta.get('skipped') or not int(meta.get('encoded') or 0):
-                scores = []
+        scores, meta = score_documents(need, quotes)
+        if meta.get('skipped') or not int(meta.get('encoded') or 0):
+            scores = []
     except Exception as err:  # pragma: no cover - model opsional
         logger.warning('Evidence verifier: relevansi %s gagal: %s', backend, str(err)[:160])
         scores = []
@@ -267,7 +233,7 @@ def _relevance_scores(
 
 
 def need_text_for(pills: Sequence[str], free_text: str = '') -> str:
-    """Kalimat kebutuhan pengguna untuk cross-encoder."""
+    """Kalimat kebutuhan pengguna untuk skor relevansi embedding."""
     free = str(free_text or '').strip()
     if free:
         return free

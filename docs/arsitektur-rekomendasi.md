@@ -23,10 +23,10 @@ flowchart TD
   Q -->|sparse / dense / hybrid| H[Fase 2 retrieval RRF sesuai strategi]
   H --> I[Evidence + scored_candidates]
   I --> J[Evidence Verifier: relevansi embedding + polaritas leksikal]
-  J --> K[Fase 3 CE rerank Jina]
-  K --> L[_select_top_shops max 3]
-  L --> M[Step 5 summary LLM]
-  M --> N[JSON recommendations]
+  J --> K[Fase 3 urutan skor RRF]
+  K --> L[Response Curation bertahap dari pool 5]
+  L --> M[Summary LLM + Claim Verifier per batch]
+  M --> N[JSON recommendations 1 sampai 3 toko]
 ```
 
 | Tahap | Peran | Bukti |
@@ -41,9 +41,9 @@ flowchart TD
 | Fase 2 | `retrieve_top_k` (pill) atau `retrieve_top_k_by_text`, parameter `retrieval_mode` | `hybrid_retrieval.py` (`_hybrid_retrieve_rrf_core`) |
 | Quality map | `_quality_score_for_profile` per `place_id` | `app.py:5594–5597`, `2332–2342` |
 | Post-retrieval | Evidence, pill coverage, Evidence Verifier | `recommendation/helpers.py` (`_run_evidence_verification`), `evidence_verifier.py` |
-| Fase 3 | `ce_rerank_candidates` jika `ce_rerank_enabled()` (Jina lokal) | `cross_encoder_rerank.py`, `recommendation/pipeline.py` |
-| Seleksi akhir | `_select_top_shops` → kutipan/kontradiksi → max 3 | `app.py:5767–5836`, `5392–5423` |
-| Step 5 | `_generate_llm_review_summary` | `app.py:5866–5875` |
+| Fase 3 | Urutan = skor RRF; `run_batched_curation` memproses pool teratas bertahap | `response_curation.py`, `recommendation/pipeline.py` |
+| Seleksi akhir | `_prepare_curation_candidate` (kutipan + penolakan aktivitas) → `curate_entries` (bukti kebutuhan) → max 3 | `recommendation/helpers.py`, `response_curation.py` |
+| Step 5 | `_generate_llm_review_summary` per batch + Claim Verifier | `recommendation/helpers.py`, `claim_verifier.py` |
 | Respons | `recommendations` + `llm_pipeline` telemetry | `app.py:5933–5958` |
 
 **Catatan Fase 1 vs docstring:** Docstring pipeline masih menyebut “minimal 1 review Cofind” (`app.py:5436`), sementara profil memuat ulasan dari batch unified (Cofind + Google Places) (`review_utils.py:172`) dan ambang hanya `review_count >= 1` (`app.py:1123`, `1231`).
@@ -99,10 +99,9 @@ flowchart TD
 
 ### 4. Fase 3 & skor akhir (di luar RRF)
 
-- **Campuran rerank:** cross-encoder Jina via `ce_rerank_candidates`, blend `COFIND_CE_RERANK_WEIGHT` (default 0.6) di `cross_encoder_rerank.py` / `rerank_blend.py`.
-- **Summary LLM:** `llm_recommender.py` (grounding kutipan, bukan rerank LLM).
-- **`COFIND_LLM_MIN_FIT`:** floor skor corpus pada jalur grounding/rerank blend.
-- **Seleksi akhir:** bukti aktivitas + urutan `_shop_relevance_sort_key`; free text dengan matcher kosong → `activity_tokens` kosong → `_shop_has_activity_evidence` dapat mengembalikan true tanpa token (`app.py:4934–4935`, `5624–5629`, `5767–5773`).
+- **Tanpa reranker:** urutan akhir = skor RRF (`score`); tidak ada blend skor lagi.
+- **Summary LLM:** `llm_recommender.py` (grounding kutipan, bukan rerank LLM), lalu `claim_verifier.py` membuang klaim tanpa bukti kutipan.
+- **Response Curation:** toko lolos bila ringkasan akhir ada dan kutipan yang selamat mendukung kebutuhan pengguna; kandidat ke-4 dan ke-5 mengisi kekurangan (`COFIND_CURATION_POOL`). Hasil 1 sampai 3 toko; telemetri di `llm_pipeline.curation`.
 
 ---
 
@@ -112,7 +111,6 @@ flowchart TD
 |---|--------|--------|--------|
 | P1 | **Dokumentasi env vs implementasi** (MinMax, gerbang cosine aktivitas) | Kalibrasi & onboarding salah | `.env.example:31–32`, `49–50` vs RRF `hybrid_retrieval.py:1021–1033`; `COFIND_ACTIVITY_DENSE_MIN` hanya telemetry `1296`, gerbang `900–927` tanpa cosine |
 | P1 | **Bobot hybrid env mati** | Tuning `COFIND_HYBRID_*` tidak mengubah ranking | `hybrid_retrieval.py:982–992` tidak dipanggil di `1048–1256` |
-| P2 | **`COFIND_LLM_MIN_FIT` semantik membingungkan** | Ekspektasi “filter fit≥5” tidak terpenuhi di seleksi | `hybrid_retrieval.py:247–248`, `llm_recommender.py:1034–1041`, `app.py:5392–5412` |
 | P2 | **Inkonsistensi narasi Fase 1** (“review Cofind” vs corpus unified) | Audit data & metrik salah interpretasi | `app.py:5436` vs `review_utils.py:172`, `1231` |
 | P2 | **Free text tanpa gerbang aktivitas/metadata Fase 2** | False positive leksikal/embedding; prior fasilitas tidak jalan | `hybrid_retrieval.py:1367–1370`, `1422` |
 | P3 | **Blend 0.9/0.1 RRF–quality hardcoded** | Tidak bisa A/B tanpa ubah kode | `hybrid_retrieval.py:1186` |
@@ -132,6 +130,5 @@ flowchart TD
 | Wire `COFIND_ACTIVITY_DENSE_MIN` ke `shop_has_activity_signal` **atau** hapus dari env | Gerbang selaras dokumentasi | Risiko false positive dense vs false negative lexical |
 | Eval set + log `score_detail` (rrf_norm, metadata, final_score) per run | Kalibrasi `k`, pool, prior/penalty | Biaya storage & privasi log |
 | Metadata gate ringan untuk free text (hint attribute dari intent saja) | Fasilitas lebih adil di free text | Kompleksitas; intent pill hanya hint (`free_text_intent.py:11–12`) |
-| Gunakan `min_fit_score()` eksplisit di `_select_top_shops` **atau** rename env ke “corpus floor” | Kontrak API jelas | Bisa mengurangi recall jika diaktifkan |
 | Ekspos env `COFIND_RRF_BLEND_QUALITY` (ganti magic 0.9/0.1) | A/B blend RRF–quality | Satu parameter lagi di matriks kalibrasi |
 | Backfill embedding + `COFIND_EMBEDDING_STORE=pgvector` untuk ANN konsisten | Dense stabil antar deploy | Operasional Supabase/Celery |

@@ -4,7 +4,7 @@ Peran field (tests/test_pill_retrieval_text.py):
   - label            teks UI/prompt saja; TIDAK masuk token sparse maupun teks dense.
   - dense_query      teks query dense: satu konsep, gaya bahasa ulasan, <=150 char, tanpa
                      negasi (embedding menangani negasi dengan buruk).
-  - definition /     konteks prompt LLM rerank/summary (+ kunci cache rerank).
+  - definition /     konteks prompt LLM summary.
     negative_scope   negative_scope sengaja tidak pernah masuk dense.
   - facility_fields  hanya pill atribut; penguat lemah (metadata prior). Bukti utama tetap
                      kecocokan preferensi dengan ulasan. Key yang belum ada di data
@@ -51,20 +51,6 @@ PILL_MAPPING = {
             'tanpa niat kerja remote atau menyelesaikan pekerjaan.'
         ),
         'dense_query': 'cocok buat kerja dan wfc, laptopan berjam-jam, kerja remote',
-        'review_keywords': [],
-    },
-    'gaming': {
-        'label': 'Main Game',
-        'definition': (
-            'Aktivitas bermain mobile/online game bersama teman (mabar) seperti Mobile Legends, '
-            'PUBG, atau turnamen game.'
-        ),
-        'negative_scope': (
-            'Bukan kafe hening/perpustakaan yang melarang obrolan seru, dan bukan tempat yang '
-            'membatasi waktu kunjungan singkat.'
-        ),
-        'dense_query': 'seru buat main game dan mabar bareng teman, main mobile legends atau pubg',
-        # review_keywords aktivitas diisi dari activity_lexicon.json saat import.
         'review_keywords': [],
     },
     'meeting': {
@@ -130,7 +116,7 @@ PILL_MAPPING = {
     },
     # --- Preferensi lapis 2: atribut fasilitas ---------------------------------
     # Struktur identik dengan pill aktivitas, jadi seluruh pipeline (BM25,
-    # evidence, rerank) otomatis mengenalinya tanpa cabang khusus.
+    # evidence, curation) otomatis mengenalinya tanpa cabang khusus.
     'ruangan_dingin': {
         # Label "Ruangan sejuk": sejuk karena AC maupun alami (adem), bukan hanya AC.
         'dense_query': 'ruangannya sejuk dan adem, ada AC, udaranya segar',
@@ -194,7 +180,7 @@ PILL_MAPPING = {
             'popular_for': ['good_for_working_on_laptop'],
         },
         'review_keywords': [
-            'colokan', 'stop kontak', 'ngecas', 'charger',
+            'colokan', 'ngecas', 'charger',  # "stop kontak" dinormalisasi jadi sama dengan colokan
         ],
     },
     'buka_24_jam': {

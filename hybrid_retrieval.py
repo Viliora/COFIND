@@ -19,7 +19,6 @@ Env (RRF aktif):
   COFIND_DENSE_USE_ANN             ANN pgvector scoped place_id (default: on if pgvector)
   COFIND_ANN_TOP_K                 review rows fetched by ANN (default: 300)
   COFIND_PROMPT_REVIEW_SCAN        ulasan yang di-scan saat pilih kutipan LLM (default: 60)
-  COFIND_LLM_MIN_FIT               fit_score minimum agar toko dipilih (default: 5.0)
   COFIND_REVIEW_ACTIVITY_INDEX     gunakan tabel review_activity_hits (default: true)
   COFIND_ACTIVITY_LEXICON_PATH     path JSON leksikon (default: data/lexicon/activity_lexicon.json)
   COFIND_RETRIEVAL_QUALITY_WEIGHT  blend RRF norm + quality (0..1, default: 0 = RRF murni)
@@ -48,7 +47,6 @@ from activity_lexicon import (
     ACTIVITY_PILL_KEYS,
     activity_stop_tokens_by_pill,
     activity_terms,
-    game_word_re,
     hidden_gem_typo_re,
     rejection_phrases,
 )
@@ -163,10 +161,6 @@ def dense_use_ann_enabled() -> bool:
 
 def ann_top_k() -> int:
     return _env_int('COFIND_ANN_TOP_K', 300, min_value=10, max_value=5000)
-
-
-def min_fit_score() -> float:
-    return _env_float('COFIND_LLM_MIN_FIT', 5.0, min_value=0.0, max_value=10.0)
 
 
 def tokenize_simple(value: str) -> List[str]:
@@ -365,11 +359,8 @@ def activity_text_score(text: str, matcher: Optional[dict]) -> float:
         if best >= 1.0:
             return 1.0
 
-    allow_game_word = 'gaming' in set(matcher.get('pills') or ())
     for tok in tokens:
-        if tok in (matcher.get('words') or ()) or (
-            allow_game_word and game_word_re().match(tok)
-        ):
+        if tok in (matcher.get('words') or ()):
             best = max(best, 1.0)
             return 1.0
 
@@ -1199,6 +1190,20 @@ def _hybrid_retrieve_rrf_core(
         if lex_rank_list:
             rank_lists.append(lex_rank_list)
 
+    # Lajur atribut: toko dengan bukti fasilitas yang diminta (ulasan; 24 jam juga dari
+    # jam buka profil) jadi daftar peringkat tersendiri, setara lajur aktivitas.
+    attr_rank_list: List[str] = []
+    if attribute_pills:
+        attr_scores, attr_hits = attribute_evidence_scores(
+            profiles_by_pid, attribute_pills, pill_mapping or {},
+        )
+        attr_rank_list = sorted(
+            attr_scores, key=lambda p: (-attr_scores[p], -attr_hits.get(p, 0)),
+        )[:pool_size]
+        telemetry['attribute_lane_matched'] = len(attr_rank_list)
+        if attr_rank_list:
+            rank_lists.append(attr_rank_list)
+
     rrf_scores = reciprocal_rank_fusion(rank_lists)
     telemetry['rrf_candidates'] = len(rrf_scores)
 
@@ -1261,6 +1266,112 @@ def _hybrid_retrieve_rrf_core(
         'activity_matcher': activity_matcher_out,
         'telemetry': telemetry,
     }
+
+
+# --------------------------------------------------------------------------
+# Lajur atribut (pill fasilitas)
+# --------------------------------------------------------------------------
+
+ATTRIBUTE_HIT_CAP = 3  # 3 ulasan berbukti = cakupan penuh satu atribut
+_ATTR_NEGATORS = frozenset(
+    'tidak tdk gak ga nggak ngga enggak engga kurang belum tanpa bukan no not'.split()
+)
+_ATTR_NEG_WINDOW = 3
+
+
+def attribute_phrases(pill: str, pill_mapping: Dict[str, dict]) -> List[str]:
+    """Frasa bukti satu pill fasilitas: review_keywords + ekspansi kueri kurasi."""
+    from query_expansion import pill_expansion_phrases
+
+    phrases = list((pill_mapping.get(pill) or {}).get('review_keywords') or [])
+    try:
+        phrases.extend(pill_expansion_phrases(pill))
+    except Exception:  # leksikon opsional
+        pass
+    out = []
+    for phrase in phrases:
+        cleaned = re.sub(r'\s+', ' ', str(phrase or '').strip().lower())
+        if cleaned and '_' not in cleaned:
+            out.append(cleaned)
+    return list(dict.fromkeys(out))
+
+
+def _phrase_regex(phrases: Sequence[str]) -> Optional['re.Pattern[str]']:
+    if not phrases:
+        return None
+    alts = sorted({re.escape(p) for p in phrases}, key=len, reverse=True)
+    return re.compile(r'(?<![0-9a-z])(?:' + '|'.join(alts) + r')(?![0-9a-z])', re.IGNORECASE)
+
+
+def review_supports_attribute(text: str, pattern: 're.Pattern[str]') -> bool:
+    """True bila frasa atribut muncul tanpa negasi dekat ("tidak ada musholla" bukan bukti)."""
+    lowered = str(text or '').lower()
+    for match in pattern.finditer(lowered):
+        # Negasi hanya dihitung di klausa yang sama ("tidak ramai, musholla bersih" tetap bukti).
+        clause_start = max(lowered.rfind(ch, 0, match.start()) for ch in ',.;!?\n') + 1
+        before = re.findall(r'[0-9a-z]+', lowered[clause_start: match.start()])[-_ATTR_NEG_WINDOW:]
+        if not any(tok in _ATTR_NEGATORS for tok in before):
+            return True
+    return False
+
+
+def attribute_pills_in_text(
+    texts: Sequence[str],
+    pill_mapping: Dict[str, dict],
+    candidate_pills: Sequence[str],
+) -> List[str]:
+    """
+    Pill fasilitas yang disebut di kueri teks bebas (kueri mentah + kata kunci intent).
+
+    Memakai frasa dan pengecek negasi yang sama dengan lajur atribut, jadi
+    "tidak banyak anak kecil" tidak dibaca sebagai permintaan `ramah_anak`.
+    """
+    joined = ' . '.join(str(t or '') for t in texts or [] if str(t or '').strip())
+    if not joined:
+        return []
+    found = []
+    for pill in candidate_pills or []:
+        pattern = _phrase_regex(attribute_phrases(pill, pill_mapping))
+        if pattern is not None and review_supports_attribute(joined, pattern):
+            found.append(pill)
+    return found
+
+
+def attribute_evidence_scores(
+    profiles_by_pid: Dict[str, dict],
+    attribute_pills: Sequence[str],
+    pill_mapping: Dict[str, dict],
+) -> Tuple[Dict[str, float], Dict[str, int]]:
+    """
+    Skor bukti atribut per toko = jumlah cakupan tiap pill fasilitas (0..1 per pill).
+
+    Cakupan pill = min(ulasan berbukti, ATTRIBUTE_HIT_CAP) / ATTRIBUTE_HIT_CAP. Untuk
+    `buka_24_jam`, jam buka 24 jam di profil toko dihitung cakupan penuh.
+    Toko tanpa bukti atribut apa pun tidak masuk daftar.
+    """
+    from recommendation_coverage import hours_indicate_24_7
+
+    patterns = {
+        pill: _phrase_regex(attribute_phrases(pill, pill_mapping))
+        for pill in attribute_pills or []
+    }
+    scores: Dict[str, float] = {}
+    hits_total: Dict[str, int] = {}
+    for pid, profile in profiles_by_pid.items():
+        texts = [review_text(r) for r in profile.get('reviews') or []]
+        score = 0.0
+        total = 0
+        for pill, pattern in patterns.items():
+            hits = sum(1 for t in texts if pattern is not None and review_supports_attribute(t, pattern))
+            coverage = min(hits, ATTRIBUTE_HIT_CAP) / ATTRIBUTE_HIT_CAP
+            if pill == 'buka_24_jam' and hours_indicate_24_7(profile.get('opening_hours_display') or ''):
+                coverage = 1.0
+            score += coverage
+            total += hits
+        if score > 0:
+            scores[pid] = round(score, 4)
+            hits_total[pid] = total
+    return scores, hits_total
 
 
 def retrieve_top_k(
@@ -1365,7 +1476,7 @@ def retrieve_top_k(
 # query_tokens, query_text, activity_tokens, attribute_tokens,
 # activity_query_text, activity_matcher, telemetry) supaya pemanggil
 # (app.py) bisa memperlakukan hasil jalur ini sama seperti jalur pill —
-# evidence building, LLM rerank, grounding, dan summary tidak perlu cabang
+# evidence building, grounding, dan summary tidak perlu cabang
 # kode baru.
 
 
@@ -1378,11 +1489,15 @@ def retrieve_top_k_by_text(
     top_k: Optional[int] = None,
     expansion_tokens: Optional[Sequence[str]] = None,
     retrieval_mode: Optional[str] = None,
+    attribute_pills: Optional[Sequence[str]] = None,
+    pill_mapping: Optional[Dict[str, dict]] = None,
 ) -> Dict[str, object]:
     """
     Free text (setelah intent LLM): BM25 + dense/ANN → RRF.
-    Tanpa gerbang aktivitas/metadata pill — rerank LLM yang memfilter bukti.
+    Tanpa gerbang aktivitas/metadata pill — Response Curation yang memilih toko berbukti.
     `expansion_tokens` = sinonim/slang hasil intent LLM (sudah disanitasi).
+    `attribute_pills` = petunjuk fasilitas dari orkestrator (mis. "ada mushola" → musholla);
+    bila ada, ikut lajur atribut RRF seperti jalur pill.
     """
     limit = top_k if top_k is not None else retrieval_top_k()
     quality_by_place = quality_by_place or {}
@@ -1417,6 +1532,8 @@ def retrieve_top_k_by_text(
         activity_query_text_out=dense_text,
         activity_matcher_out=empty_matcher,
         telemetry=telemetry,
+        pill_mapping=pill_mapping,
+        attribute_pills=list(attribute_pills or []),
         bm25_expansion_tokens=expansion_tokens,
         retrieval_mode=retrieval_mode,
     )
