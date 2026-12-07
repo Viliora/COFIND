@@ -144,12 +144,18 @@ seleksi Pontianak, sinkronisasi `.env.example`.
 
 ## 6. Temuan dan sisa pekerjaan
 
-Ada 22 temuan di [temuan.md](temuan.md). Yang diperbaiki: T6 (CI), T8 (teks E5 → Gemini-768),
-T9 (embed ulang di setiap request). T4 dan T5 ternyata bukan bug. Sisanya menunggu persetujuan
-untuk diperbaiki di luar refactor. Yang paling berdampak:
-- **T3:** `data/review_vocab.txt` diabaikan git, padahal dibaca saat runtime.
-- **T11–T13:** tiga skrip pendukung gagal dijalankan.
-- **T14:** mock tes hybrid tidak mengenai fungsi BM25 yang dipakai.
-- **T20:** modal vote tidak bisa dibuka, tetapi datanya tetap di-fetch.
-- **T21:** alias `_score_shop_by_user_reviews` mati dan hanya dijaga tes.
-- **T22:** demo `s4_8_1_summarization.py` memanggil `clip` tanpa impor.
+Ada 22 temuan di [temuan.md](temuan.md). T4 dan T5 ternyata bukan bug, dan T22 duplikat T16.
+Semua temuan lain sudah ditutup, kecuali dua:
+- **T3:** `data/review_vocab.txt` dibaca saat runtime. Aturan `.gitignore` sudah diperbaiki,
+  tinggal file ini di-commit oleh pengguna.
+- **T10:** mengimpor `app` memicu pemanasan cache di latar. Ini catatan risiko saja, tanpa
+  perubahan kode.
+
+Perbaikan setelah refactor dikerjakan dalam commit `fix(...)` terpisah:
+- **T11–T13:** tiga skrip pendukung kembali bisa dijalankan.
+- **T14:** mock tes hybrid sekarang mengenai fungsi BM25 yang benar.
+- **T18:** tabel admin dimuat ulang dengan filter yang aktif.
+- **T20:** modal vote yang mati dihapus beserta dua fetch-nya.
+- **T21:** alias mati dihapus.
+
+Golden snapshot tetap identik.
