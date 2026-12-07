@@ -17,11 +17,69 @@ try:
 except Exception:
     repair_json = None
 
+from activity_lexicon import rejection_phrases
+from cache_paths import CACHE_DIR
+from db_backend import dict_from_row, get_connection
+from evidence_verifier import (
+    candidate_pool as evidence_verifier_pool,
+)
+from evidence_verifier import (
+    collect_keywords as evidence_keywords,
+)
+from evidence_verifier import (
+    evidence_verifier_enabled,
+)
+from evidence_verifier import (
+    lookup_verdict as lookup_evidence_verdict,
+)
+from evidence_verifier import (
+    need_text_for as evidence_need_text,
+)
+from evidence_verifier import (
+    quote_key as clause_quote_key,
+)
+from evidence_verifier import (
+    verifier_config as evidence_verifier_config,
+)
+from evidence_verifier import (
+    verify_quotes as verify_evidence_quotes,
+)
+from facilities_store import load_facilities_index
+from free_text_guardrails import (
+    evaluate_input_guardrails,
+    output_fails_moderation,
+    policy_handling_from_guardrail,
+)
+from free_text_intent import MAX_FREE_TEXT_CHARS as FREE_TEXT_MAX_CHARS
+from free_text_intent import extract_search_intent
+from free_text_query_handling import (
+    QUERY_CLASS_FALSE_PRESUP,
+    apply_false_presupposition_retrieval,
+    merge_query_classification,
+    query_handling_for_api,
+)
+from hybrid_retrieval import (
+    build_sparse_query_tokens,
+    compile_activity_matcher,
+    compute_pill_coverage,
+    extract_activity_support_text,
+    rank_reviews_for_query,
+    retrieval_top_k,
+    retrieve_top_k,
+    retrieve_top_k_by_text,
+    review_text,
+    shop_has_activity_signal,
+    text_has_activity_signal,
+    text_matches_tokens,
+    text_rejects_requested_activity,
+)
+from id_token_match import token_matches_keyword_token as _id_token_matches_keyword
 from llm_backend import (
     GEMINI_SUMMARY_MAX_TOKENS,
     HF_MODEL,
     LLM_BACKEND,
     begin_llm_run_route,
+    finish_llm_probe,
     get_last_llm_finish_reason,
     get_last_llm_provider,
     get_llm_run_route,
@@ -29,97 +87,70 @@ from llm_backend import (
     llm_chat_completions_create_with_usage,
     llm_is_available,
     probe_llm_for_recommendation_run,
-    start_llm_probe,
-    finish_llm_probe,
     reset_llm_run_route,
+    start_llm_probe,
 )
-from review_utils import get_reviews_for_recommendation_batch
-from vote_utils import get_vote_summaries_batch
-from recommendation_feedback_utils import preferences_key_from_pills
+from llm_recommender import (
+    format_activity_context_block,
+    shop_corpus_text,
+    ungrounded_quotes,
+)
+from llm_recommender import (
+    grounding_check_enabled as llm_grounding_check_enabled,
+)
+from logging_config import get_logger
+from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
+from pill_aspect_sentiment import aggregate_reviews_sentiment
+from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 from pipeline_telemetry import (
+    begin_llm_usage_collection,
     build_degradation_snapshot,
     full_pipeline_config,
     log_recommendation_run_json,
     new_pipeline_run_id,
     record_pipeline_run,
-    summarize_llm_usage,
-    begin_llm_usage_collection,
     reset_llm_usage_collection,
+    summarize_llm_usage,
 )
-from review_text_normalize import shop_match_corpus_text
-from slang_normalize import normalize_text_with_slang, tokenize_normalized
-from hybrid_retrieval import (
-    retrieve_top_k,
-    retrieve_top_k_by_text,
-    retrieval_top_k,
-    rank_reviews_for_query,
-    build_sparse_query_tokens,
-    text_matches_tokens,
-    text_has_activity_signal,
-    extract_activity_support_text,
-    text_rejects_requested_activity,
-    compile_activity_matcher,
-    compute_pill_coverage,
-    shop_has_activity_signal,
-    review_text,
-)
-from free_text_intent import MAX_FREE_TEXT_CHARS as FREE_TEXT_MAX_CHARS, extract_search_intent
-from free_text_guardrails import (
-    evaluate_input_guardrails,
-    output_fails_moderation,
-    policy_handling_from_guardrail,
-)
-from free_text_query_handling import (
-    QUERY_CLASS_FALSE_PRESUP,
-    apply_false_presupposition_retrieval,
-    merge_query_classification,
-    query_handling_for_api,
-)
-from recommendation_coverage import merge_pill_coverage, supplemental_coverage_lines
-from activity_lexicon import rejection_phrases
-from id_token_match import token_matches_keyword_token as _id_token_matches_keyword
 from rating_aggregate import bayesian_rating_unit_score
-from recommendation.stats import build_evidence_keyword_detail, _score_shop_by_user_reviews
-from pill_aspect_sentiment import aggregate_reviews_sentiment
-from llm_recommender import (
-    format_activity_context_block,
-    grounding_check_enabled as llm_grounding_check_enabled,
-    shop_corpus_text,
-    ungrounded_quotes,
-)
-from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
-from semantic_match import (
-    begin_encode_budget as begin_semantic_encode_budget,
-    encode_budget_state as semantic_encode_budget_state,
-    flush_cache as flush_semantic_cache,
-    gate_config as semantic_gate_config,
-    match_reviews as semantic_match_reviews,
-    model_available as semantic_model_available,
-    reset_encode_budget as reset_semantic_encode_budget,
-    semantic_gate_enabled,
-    semantic_score_cap,
-)
-from evidence_verifier import (
-    candidate_pool as evidence_verifier_pool,
-    collect_keywords as evidence_keywords,
-    evidence_verifier_enabled,
-    lookup_verdict as lookup_evidence_verdict,
-    need_text_for as evidence_need_text,
-    quote_key as clause_quote_key,
-    verifier_config as evidence_verifier_config,
-    verify_quotes as verify_evidence_quotes,
-)
-from db_backend import dict_from_row, get_connection
-from facilities_store import load_facilities_index
-from logging_config import get_logger
-from cache_paths import CACHE_DIR
-from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 from recommendation.quote_snippet import (
     MODAL_QUOTE_CHAR_LIMIT,
     apply_snippet_to_quote_row,
     normalize_evidence_quotes_for_modal,
     snippet_for_modal_quote,
 )
+from recommendation.stats import _score_shop_by_user_reviews, build_evidence_keyword_detail
+from recommendation_coverage import merge_pill_coverage, supplemental_coverage_lines
+from recommendation_feedback_utils import preferences_key_from_pills
+from review_text_normalize import shop_match_corpus_text
+from review_utils import get_reviews_for_recommendation_batch
+from semantic_match import (
+    begin_encode_budget as begin_semantic_encode_budget,
+)
+from semantic_match import (
+    encode_budget_state as semantic_encode_budget_state,
+)
+from semantic_match import (
+    flush_cache as flush_semantic_cache,
+)
+from semantic_match import (
+    gate_config as semantic_gate_config,
+)
+from semantic_match import (
+    match_reviews as semantic_match_reviews,
+)
+from semantic_match import (
+    model_available as semantic_model_available,
+)
+from semantic_match import (
+    reset_encode_budget as reset_semantic_encode_budget,
+)
+from semantic_match import (
+    semantic_gate_enabled,
+    semantic_score_cap,
+)
+from slang_normalize import normalize_text_with_slang, tokenize_normalized
+from vote_utils import get_vote_summaries_batch
 
 LOG_RECOMMEND = get_logger('recommend')
 LOG_METRIC = get_logger('metric')

@@ -10,8 +10,8 @@ class RecommendationWiringTests(unittest.TestCase):
         from recommendation.wiring import ensure_recommendation_wiring
 
         ensure_recommendation_wiring()
-        import recommendation.helpers as h
         import recommendation.evidence as e
+        import recommendation.helpers as h
 
         self.assertTrue(callable(getattr(h, '_facilities_tab_display_for_intent', None)))
         self.assertTrue(callable(getattr(h, '_quote_is_caveat', None)))

@@ -31,7 +31,6 @@ from hybrid_retrieval import (  # noqa: E402
     shop_has_activity_signal,
 )
 
-
 MINI_PILL_LABELS = {
     'kerja': 'Kerja/WFC',
     'wifi_kencang': 'Wifi kencang',

@@ -36,6 +36,13 @@ if str(PLACES_DIR) not in sys.path:
 
 load_dotenv(ROOT / '.env')
 
+from discover_pontianak_coffee import build_staging_shop  # noqa: E402
+from pontianak_selection import (  # noqa: E402
+    address_in_pontianak,
+    in_pontianak_bbox,
+    is_operational,
+)
+
 from places_api_client import (  # noqa: E402
     GOOGLE_PLACE_ID_RE,
     LEGACY_DETAILS_FIELDS_FULL,
@@ -44,12 +51,6 @@ from places_api_client import (  # noqa: E402
     new_place_to_candidate,
     normalize_reviews_legacy,
     resolve_api_key,
-)
-from discover_pontianak_coffee import build_staging_shop  # noqa: E402
-from pontianak_selection import (  # noqa: E402
-    address_in_pontianak,
-    in_pontianak_bbox,
-    is_operational,
 )
 
 SUPPLEMENT_QUERIES = (

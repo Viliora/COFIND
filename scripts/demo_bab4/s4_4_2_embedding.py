@@ -20,6 +20,8 @@ def main() -> int:
         PGVECTOR_DIM,
         fetch_embedding_coverage_stats,
         fetch_embeddings,
+    )
+    from review_embedding_store import (
         model_name as store_model,
     )
     from semantic_match import embed_query_vector, model_name

@@ -32,13 +32,13 @@ from searchapi_reviews_bridge import (  # noqa: E402
     DEFAULT_MAX_REVIEWS_PER_SHOP,
     DEFAULT_OUTPUT_PATH,
     DEFAULT_REVIEW_SORT,
+    SORT_FETCH_ALL_WITH_TEXT,
     fetch_shop_reviews_via_searchapi,
-    plan_searchapi_fetch,
     is_small_shop_full_text_fetch,
+    plan_searchapi_fetch,
     resolve_max_pages_for_small_text_fetch,
     resolve_max_pages_for_target,
     resolve_shop_review_fetch_target,
-    SORT_FETCH_ALL_WITH_TEXT,
 )
 
 GOOGLE_SOURCE = 'google_places'

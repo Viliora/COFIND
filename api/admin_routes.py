@@ -8,8 +8,13 @@ from datetime import datetime
 
 from flask import Blueprint, jsonify, request
 
+from api.admin_coffee_shop import (
+    normalize_shop_write_payload,
+    shop_row_to_admin_list_item,
+)
 from auth_guards import require_admin
 from auth_utils import hash_password, update_user_profile
+from catalog_cache import invalidate_catalog_cache
 from db_backend import dict_from_row, get_connection, sql_user_flag_false, sql_user_flag_true
 from db_helpers import paginate_query
 from facilities_store import (
@@ -17,16 +22,11 @@ from facilities_store import (
     load_facility_entry,
     save_facilities_entry,
 )
-from api.admin_coffee_shop import (
-    normalize_shop_write_payload,
-    shop_row_to_admin_list_item,
-)
 from llm_backend import HF_MODEL, llm_is_available
 from logging_config import get_logger
-from recommendation_feedback_utils import ensure_recommendation_feedback_table
 from pipeline_telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
+from recommendation_feedback_utils import ensure_recommendation_feedback_table
 from redis_utils import ping_redis
-from catalog_cache import invalidate_catalog_cache
 from review_embedding_store import fetch_embedding_coverage_stats
 
 REVIEW_AUTHOR_COALESCE_SQL = """
@@ -47,8 +47,8 @@ def _review_author_display(row: dict) -> str:
     return 'Anonim'
 
 
-from semantic_match import semantic_embedding_cache_stats
 from pros_cons_utils import fetch_pros_cons_stats_batch, refresh_pros_cons
+from semantic_match import semantic_embedding_cache_stats
 
 bp = Blueprint('admin', __name__)
 LOG_API = get_logger('api')

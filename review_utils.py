@@ -4,6 +4,7 @@ CRUD operations for coffee shop reviews
 """
 
 from datetime import datetime, timezone
+
 from auth_utils import get_db_connection
 from db_backend import dict_from_row
 from review_embedding_store import (

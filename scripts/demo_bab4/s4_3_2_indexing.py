@@ -62,6 +62,8 @@ def show_sparse_index(profiles: list, place_id: str) -> None:
 
 
 def show_dense_index(profile: dict, limit: int) -> None:
+    import numpy as np
+
     from db_backend import get_connection
     from review_embedding_store import (
         PGVECTOR_DIM,
@@ -71,7 +73,6 @@ def show_dense_index(profile: dict, limit: int) -> None:
         fetch_embeddings,
         source_text_hash,
     )
-    import numpy as np
 
     section('C. Indeks dense (pgvector, model E5, kemiripan kosinus)')
     stats = fetch_embedding_coverage_stats()

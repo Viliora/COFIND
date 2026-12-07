@@ -106,6 +106,8 @@ def full_pipeline_config() -> Dict[str, object]:
     )
     from semantic_match import (
         gate_config as semantic_gate_config,
+    )
+    from semantic_match import (
         model_name as embedding_model_name,
     )
 

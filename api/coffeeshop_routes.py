@@ -8,7 +8,6 @@ import time
 from flask import Blueprint, Response, jsonify, request
 
 from catalog_cache import browser_ttl, get_catalog_payload
-
 from coffee_shop_serialize import enrich_coffee_shop_row, fetch_catalog_stats
 from db_backend import dict_from_row, get_connection
 from llm_backend import LLM_BACKEND, llm_is_available

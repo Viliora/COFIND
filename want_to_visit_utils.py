@@ -4,6 +4,7 @@ CRUD operations for want_to_visit coffee shops
 """
 
 from datetime import datetime
+
 from auth_utils import get_db_connection
 from favorites_utils import _resolve_shop_row
 

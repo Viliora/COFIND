@@ -17,8 +17,8 @@ from __future__ import annotations
 import os
 from typing import Dict, List, Optional, Sequence
 
-from slang_normalize import normalize_text_with_slang
 from recommendation_coverage import hours_indicate_24_7
+from slang_normalize import normalize_text_with_slang
 
 _PARKING_HARD = frozenset(
     {

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+
 import pytest
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')

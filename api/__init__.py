@@ -14,9 +14,9 @@ def register_blueprints(app: Flask) -> None:
     from api.auth_routes import bp as auth_bp
     from api.coffeeshop_routes import bp as coffeeshop_bp
     from api.favorite_routes import bp as favorite_bp
+    from api.recommendation_routes import bp as recommendation_bp
     from api.review_routes import bp as review_bp
     from api.vote_routes import bp as vote_bp
-    from api.recommendation_routes import bp as recommendation_bp
     from api.want_to_visit_routes import bp as want_to_visit_bp
 
     for blueprint in (

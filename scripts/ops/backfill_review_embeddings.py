@@ -30,11 +30,11 @@ load_dotenv(ROOT / '.env')
 from db_backend import get_connection  # noqa: E402
 from review_embedding_store import (  # noqa: E402
     canonical_embedding_text,
-    is_embeddable,
     chunk_embeddings_table,
     embeddings_table,
     ensure_review_embedding_vector_dim,
     fetch_embedding_coverage_stats,
+    is_embeddable,
     source_text_hash,
     upsert_review_chunk_embeddings,
     upsert_review_embedding,

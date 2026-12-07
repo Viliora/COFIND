@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from activity_lexicon import rejection_phrases
-
 from recommendation import helpers as _h
 from recommendation.helpers import *  # noqa: F403
 from recommendation.helpers import _split_preference_pills

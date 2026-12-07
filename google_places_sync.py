@@ -16,10 +16,12 @@ import requests
 from fetch_google_places_reviews import fetch_coffee_shops_from_db
 from places_api_client import (
     build_search_query,
-    legacy_text_search_first as legacy_text_search,
     normalize_reviews_legacy,
     pick_place_candidate,
     resolve_api_key,
+)
+from places_api_client import (
+    legacy_text_search_first as legacy_text_search,
 )
 
 LEGACY_METADATA_FIELDS = (

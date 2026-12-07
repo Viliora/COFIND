@@ -286,8 +286,9 @@ def run_llm(
 
 def check_decomposition(gold: dict) -> dict:
     """Kecocokan needs hasil intent LLM vs needs gold (kemiripan embedding query need)."""
-    from free_text_intent import extract_search_intent
     import numpy as np
+
+    from free_text_intent import extract_search_intent
     from pill_config import PILL_LABELS, PILL_MAPPING
     from recommendation.wiring import ensure_recommendation_wiring
     from semantic_match import embed_texts
@@ -364,8 +365,8 @@ def main() -> None:
     parser.add_argument('--verified-only', action='store_true')
     args = parser.parse_args()
 
-    from scripts.eval.build_need_gold_sheet import load_corpus, load_gold
     import need_evidence as ne
+    from scripts.eval.build_need_gold_sheet import load_corpus, load_gold
 
     gold = load_gold(args.gold)
     cells = gold_cells(gold)

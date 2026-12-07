@@ -30,15 +30,6 @@ if str(PLACES_DIR) not in sys.path:
 
 load_dotenv(ROOT / '.env')
 
-from places_api_client import (  # noqa: E402
-    GOOGLE_PLACE_ID_RE,
-    LEGACY_DETAILS_FIELDS_FULL,
-    LEGACY_DETAILS_FIELDS_SUMMARY,
-    legacy_place_details,
-    legacy_text_search_page,
-    normalize_reviews_legacy,
-    resolve_api_key,
-)
 from pontianak_selection import (  # noqa: E402
     DEFAULT_DISCOVERY_QUERIES,
     candidate_from_details,
@@ -47,6 +38,16 @@ from pontianak_selection import (  # noqa: E402
     passes_coffee_filter,
     passes_location_filter,
     select_candidates,
+)
+
+from places_api_client import (  # noqa: E402
+    GOOGLE_PLACE_ID_RE,
+    LEGACY_DETAILS_FIELDS_FULL,
+    LEGACY_DETAILS_FIELDS_SUMMARY,
+    legacy_place_details,
+    legacy_text_search_page,
+    normalize_reviews_legacy,
+    resolve_api_key,
 )
 
 DEFAULT_OUT = ROOT / 'data' / 'pontianak_coffee_new_staging.json'

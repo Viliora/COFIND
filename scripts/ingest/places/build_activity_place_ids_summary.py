@@ -9,9 +9,9 @@ from __future__ import annotations
 import json
 import sys
 import time
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from collections import defaultdict
 from typing import Any
 
 import requests
@@ -25,6 +25,7 @@ sys.path.insert(0, str(_SCRIPTS_PLACES))
 load_dotenv(ROOT / '.env')
 
 from activity_text_search_queries import ACTIVITY_TEXT_SEARCH_QUERIES  # noqa: E402
+
 from places_api_client import (  # noqa: E402
     PLACES_DETAILS_URL,
     headers,

@@ -8,7 +8,6 @@ from pill_aspect_sentiment import expand_pill_keywords
 from pill_config import PILL_MAPPING
 from review_weakness import text_matches_any_keyword
 
-
 CHEESECAKE_REVIEW = 'Beli cheesecake nya untuk di bungkus, enakkkk Suka banget ngga terlalu manis kejunya berasa banget'
 
 

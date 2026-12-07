@@ -39,10 +39,9 @@ def ensure_recommendation_wiring() -> None:
     if _WIRED:
         return
 
-    import recommendation.helpers as helpers_mod
-
     # evidence mem-bind helpers saat import; pastikan modul evidence sudah lengkap.
     import recommendation.evidence as evidence_mod  # noqa: F401
+    import recommendation.helpers as helpers_mod
 
     _copy_private_names(evidence_mod, helpers_mod)
     helpers_mod._evidence_private_api_merged = True  # type: ignore[attr-defined]

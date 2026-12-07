@@ -625,10 +625,12 @@ def score_reviews_by_id(query_text: str, items):
         canonical_embedding_text,
         fetch_embeddings,
         is_embeddable,
-        model_name as stored_model_name,
         source_text_hash,
         upsert_review_embedding,
         use_pgvector_store,
+    )
+    from review_embedding_store import (
+        model_name as stored_model_name,
     )
 
     telemetry = {

@@ -4,6 +4,7 @@ CRUD operations for favorite coffee shops
 """
 
 from datetime import datetime
+
 from auth_utils import get_db_connection
 
 

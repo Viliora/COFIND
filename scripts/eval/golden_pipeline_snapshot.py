@@ -146,6 +146,7 @@ def main() -> int:
     _install_stubs(counters)
 
     from eval_queries_io import DEFAULT_EVAL_QUERIES, load_eval_queries
+
     from recommendation.pipeline import recommendation_pipeline_events
 
     _install_pipeline_stubs(counters)

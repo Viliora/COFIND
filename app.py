@@ -3,45 +3,85 @@ from dotenv import load_dotenv
 # Wajib sebelum import llm_backend: variabel HF_* dibaca saat modul dimuat.
 load_dotenv()
 
-from flask import Flask, Response, jsonify, request, stream_with_context
-from flask_cors import CORS
-import os
-import json
-import re
 import contextvars
 import hashlib
 import importlib
+import json
+import os
+import re
 import time
+
+from flask import Flask, Response, jsonify, request, stream_with_context
+from flask_cors import CORS
 
 try:
     repair_json = importlib.import_module('json_repair').repair_json
 except Exception:
     repair_json = None
 
+from api import register_blueprints
+from auth_guards import require_authenticated_user
+from cache_paths import CACHE_DIR
+from db_backend import dict_from_row, get_connection
+from evidence_verifier import (
+    quote_key as clause_quote_key,
+)
+from evidence_verifier import (
+    verifier_config as evidence_verifier_config,
+)
+from facilities_store import load_facilities_index
+from free_text_intent import (
+    MAX_FREE_TEXT_CHARS as FREE_TEXT_MAX_CHARS,
+)
+from free_text_intent import (
+    extract_search_intent,
+)
+from free_text_query_handling import (
+    QUERY_CLASS_FALSE_PRESUP,
+    apply_false_presupposition_retrieval,
+    merge_query_classification,
+)
+from hybrid_retrieval import (
+    build_sparse_query_tokens,
+    compile_activity_matcher,
+    compute_pill_coverage,
+    extract_activity_support_text,
+    rank_reviews_for_query,
+    retrieval_top_k,
+    retrieve_top_k,
+    retrieve_top_k_by_text,
+    review_text,
+    shop_has_activity_signal,
+    text_has_activity_signal,
+    text_matches_tokens,
+    text_rejects_requested_activity,
+)
 from llm_backend import (
     GEMINI_MODEL,
     GEMINI_SUMMARY_MAX_TOKENS,
     HF_MODEL,
     LLM_BACKEND,
+    begin_llm_run_route,
     get_last_llm_finish_reason,
     get_last_llm_provider,
     get_llm_run_route,
-    begin_llm_run_route,
     llm_chat_completions_create,
     llm_chat_completions_create_with_usage,
     llm_is_available,
     probe_llm_for_recommendation_run,
     reset_llm_run_route,
 )
-from review_utils import get_reviews_for_recommendation_batch
-from vote_utils import get_vote_summaries_batch
-from recommendation_feedback_utils import (
-    ensure_recommendation_feedback_table,
-    upsert_recommendation_feedback,
-    get_user_feedback_map,
-    get_feedback_evaluation_summary,
-    preferences_key_from_pills,
+from llm_recommender import (
+    format_activity_context_block,
+    shop_corpus_text,
+    ungrounded_quotes,
 )
+from llm_recommender import (
+    grounding_check_enabled as llm_grounding_check_enabled,
+)
+from logging_config import configure_logging, get_logger
+from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
+from pill_aspect_sentiment import aggregate_reviews_sentiment
 from pipeline_telemetry import (
     begin_llm_usage_collection,
     build_degradation_snapshot,
@@ -53,64 +93,45 @@ from pipeline_telemetry import (
     reset_llm_usage_collection,
     summarize_llm_usage,
 )
-from slang_normalize import normalize_text_with_slang, tokenize_normalized
-from hybrid_retrieval import (
-    retrieve_top_k,
-    retrieve_top_k_by_text,
-    retrieval_top_k,
-    rank_reviews_for_query,
-    build_sparse_query_tokens,
-    text_matches_tokens,
-    text_has_activity_signal,
-    extract_activity_support_text,
-    text_rejects_requested_activity,
-    compile_activity_matcher,
-    compute_pill_coverage,
-    shop_has_activity_signal,
-    review_text,
-)
-from free_text_intent import (
-    MAX_FREE_TEXT_CHARS as FREE_TEXT_MAX_CHARS,
-    extract_search_intent,
-)
-from free_text_query_handling import (
-    QUERY_CLASS_FALSE_PRESUP,
-    apply_false_presupposition_retrieval,
-    merge_query_classification,
-)
 from recommendation_coverage import (
     merge_pill_coverage,
     supplemental_coverage_lines,
 )
-from pill_aspect_sentiment import aggregate_reviews_sentiment
-from llm_recommender import (
-    format_activity_context_block,
-    grounding_check_enabled as llm_grounding_check_enabled,
-    shop_corpus_text,
-    ungrounded_quotes,
+from recommendation_feedback_utils import (
+    ensure_recommendation_feedback_table,
+    get_feedback_evaluation_summary,
+    get_user_feedback_map,
+    preferences_key_from_pills,
+    upsert_recommendation_feedback,
 )
-from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
+from review_utils import get_reviews_for_recommendation_batch
 from semantic_match import (
     begin_encode_budget as begin_semantic_encode_budget,
+)
+from semantic_match import (
     encode_budget_state as semantic_encode_budget_state,
+)
+from semantic_match import (
     flush_cache as flush_semantic_cache,
+)
+from semantic_match import (
     gate_config as semantic_gate_config,
+)
+from semantic_match import (
     match_reviews as semantic_match_reviews,
+)
+from semantic_match import (
     model_available as semantic_model_available,
+)
+from semantic_match import (
     reset_encode_budget as reset_semantic_encode_budget,
+)
+from semantic_match import (
     semantic_gate_enabled,
     semantic_score_cap,
 )
-from evidence_verifier import (
-    quote_key as clause_quote_key,
-    verifier_config as evidence_verifier_config,
-)
-from db_backend import dict_from_row, get_connection
-from api import register_blueprints
-from auth_guards import require_authenticated_user
-from facilities_store import load_facilities_index
-from logging_config import configure_logging, get_logger
-from cache_paths import CACHE_DIR
+from slang_normalize import normalize_text_with_slang, tokenize_normalized
+from vote_utils import get_vote_summaries_batch
 
 configure_logging()
 LOG_STARTUP = get_logger('startup')
@@ -391,7 +412,7 @@ def add_cors_headers_to_response(response):
     return response
 
 
-from recommendation.pipeline import recommendation_pipeline_events
+from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 from recommendation.evidence import _quote_is_caveat
 from recommendation.helpers import (
     _attribute_quotes_from_reviews,
@@ -412,16 +433,14 @@ from recommendation.helpers import (
     _set_evidence_verdicts,
     _summary_sentence_count,
 )
-from pill_config import PILL_MAPPING, PILL_LABELS, FACILITY_ATTRIBUTE_PILLS
+from recommendation.pipeline import recommendation_pipeline_events
 
 # Backward compat untuk smoke/tests yang impor dari app
 _recommendation_pipeline_events = recommendation_pipeline_events
+from recommendation.helpers import RATING_VOTE_WEIGHTS  # noqa: F401 — compat smoke/tests
 from recommendation.request_prefs import (
     read_recommendation_preferences as _read_recommendation_preferences,
 )
-
-from recommendation.helpers import RATING_VOTE_WEIGHTS  # noqa: F401 — compat smoke/tests
-
 
 # Endpoint rekomendasi: api/recommendation_routes.py (blueprint)
 

@@ -37,6 +37,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from activity_lexicon import (
+    ACTIVITY_PILL_KEYS,
+    activity_stop_tokens_by_pill,
+    activity_terms,
+    hidden_gem_typo_re,
+    rejection_phrases,
+)
 from bm25_utils import (
     build_bm25_index,
     build_query_tokens,
@@ -45,17 +52,9 @@ from bm25_utils import (
     score_shops_bm25_review_level,
 )
 from logging_config import get_logger
-from semantic_match import score_documents, score_reviews_by_id
 from review_text_normalize import review_match_text, tokenize_review_for_match
+from semantic_match import score_documents, score_reviews_by_id
 from slang_normalize import NEGATOR_FORMS, normalize_text_with_slang, tokenize_normalized
-
-from activity_lexicon import (
-    ACTIVITY_PILL_KEYS,
-    activity_stop_tokens_by_pill,
-    activity_terms,
-    hidden_gem_typo_re,
-    rejection_phrases,
-)
 
 logger = get_logger('recommend')
 

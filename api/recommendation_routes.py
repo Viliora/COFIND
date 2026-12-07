@@ -8,13 +8,13 @@ from flask import Blueprint, Response, jsonify, request, stream_with_context
 
 from auth_guards import require_authenticated_user
 from logging_config import get_logger
+from recommendation.pipeline import recommendation_pipeline_events
 from recommendation.request_prefs import read_recommendation_preferences
 from recommendation_feedback_utils import (
     get_feedback_evaluation_summary,
     get_user_feedback_map,
     upsert_recommendation_feedback,
 )
-from recommendation.pipeline import recommendation_pipeline_events
 
 bp = Blueprint('recommendation', __name__)
 LOG_API = get_logger('api')

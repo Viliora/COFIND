@@ -37,13 +37,15 @@ from dotenv import load_dotenv
 from places_api_client import (
     build_search_query,
     legacy_place_details,
-    legacy_text_search_first as legacy_text_search,
     normalize_reviews_legacy,
     normalize_reviews_new,
     pick_place_candidate,
     places_get_details_new,
     places_text_search_new,
     resolve_api_key,
+)
+from places_api_client import (
+    legacy_text_search_first as legacy_text_search,
 )
 
 load_dotenv()

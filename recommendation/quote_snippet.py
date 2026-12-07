@@ -6,10 +6,10 @@ import re
 from typing import Dict, List, Optional, Sequence
 
 from hybrid_retrieval import (
+    _sentence_has_rejection_phrase,
     extract_activity_support_text,
     lexical_review_score,
     text_has_activity_signal,
-    _sentence_has_rejection_phrase,
 )
 from semantic_match import split_clauses
 

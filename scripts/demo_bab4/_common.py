@@ -253,7 +253,7 @@ def run_retrieval_for_bundle(
     profiles: Sequence[dict], bundle: QueryBundle, top_k: Optional[int] = None
 ) -> dict:
     """Fase 2 sungguhan (BM25 + dense -> RRF) untuk bundel kueri."""
-    from hybrid_retrieval import retrieve_top_k, retrieve_top_k_by_text, retrieval_top_k
+    from hybrid_retrieval import retrieval_top_k, retrieve_top_k, retrieve_top_k_by_text
     from pill_config import PILL_LABELS, PILL_MAPPING
 
     limit = top_k if top_k is not None else retrieval_top_k()

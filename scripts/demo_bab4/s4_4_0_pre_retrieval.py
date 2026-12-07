@@ -26,9 +26,9 @@ from _common import (
 def main() -> int:
     from hybrid_retrieval import (
         reciprocal_rank_fusion,
+        retrieval_top_k,
         rrf_k_constant,
         rrf_pool_size,
-        retrieval_top_k,
     )
 
     parser = argparse.ArgumentParser(description='Inspeksi sub bab 4.4 Pre-Retrieval.')

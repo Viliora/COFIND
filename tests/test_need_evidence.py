@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import semantic_match
 import need_evidence as ne
+import semantic_match
 
 REVIEWS = [
     {'id': 1, 'rating': 5, 'text': 'Tempatnya nyaman buat nugas, mushollanya bagus dan bersih.'},
