@@ -35,7 +35,7 @@ import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from core.log import get_logger
 from preprocessing.normalize import NEGATOR_FORMS, normalize_text_with_slang, tokenize_normalized
@@ -55,6 +55,13 @@ from retrieval.bm25 import (  # noqa: F401 build_bm25_index/score_shops_bm25: ma
     score_shops_bm25_review_level,
 )
 from retrieval.dense import score_reviews_by_id
+from retrieval.modes import (
+    MODE_DENSE,
+    MODE_HYBRID,
+    MODE_SPARSE,
+    intent_min_candidates,
+    normalize_mode,
+)
 
 logger = get_logger('recommend')
 
@@ -1095,6 +1102,264 @@ def _rrf_ranked_place_ids(
     return ranked[:pool_size]
 
 
+def _resolve_retrieval_mode(
+    retrieval_mode: Optional[str],
+    clean_tokens: Sequence[str],
+    dense_text: str,
+    telemetry: Dict[str, object],
+) -> str:
+    """Strategi yang diminta; lajur tanpa input tidak bisa dipakai sendirian → hybrid."""
+    mode = normalize_mode(retrieval_mode)
+    if mode == MODE_SPARSE and not clean_tokens:
+        mode = MODE_HYBRID
+        telemetry['strategy_override'] = 'sparse_without_tokens'
+    if mode == MODE_DENSE and not dense_text:
+        mode = MODE_HYBRID
+        telemetry['strategy_override'] = 'dense_without_query'
+    return mode
+
+
+def _run_bm25_lane(
+    profiles: Sequence[dict],
+    clean_tokens: Sequence[str],
+    expansion_tokens: Optional[Sequence[str]],
+    telemetry: Dict[str, object],
+) -> Dict[str, float]:
+    """Lajur sparse: skor BM25 per toko (expansion berbobot lebih rendah)."""
+    raw: Dict[str, float] = {}
+    started = time.perf_counter()
+    try:
+        expansion = list(expansion_tokens or [])
+        telemetry['bm25_query_expansion'] = expansion
+        if expansion:
+            raw, bm25_meta = score_bm25_for_hybrid_retrieval(
+                profiles,
+                clean_tokens,
+                expansion_tokens=expansion,
+            )
+        else:
+            raw, bm25_meta = score_bm25_for_hybrid_retrieval(profiles, clean_tokens)
+        telemetry.update(bm25_meta)
+    except Exception as err:
+        logger.warning(f'BM25 retrieval gagal: {err}')
+        telemetry['bm25_error'] = str(err)[:200]
+    telemetry['bm25_ms'] = round((time.perf_counter() - started) * 1000.0, 1)
+    return raw
+
+
+def _run_dense_lane(
+    profiles: Sequence[dict],
+    dense_text: str,
+    query_tokens: Sequence[str],
+    primary_tokens: Sequence[str],
+    activity_matcher: Optional[dict],
+    telemetry: Dict[str, object],
+) -> Dict[str, float]:
+    """Lajur dense: kemiripan embedding kueri dengan ulasan, diagregasi per toko."""
+    started = time.perf_counter()
+    raw, dense_telemetry = score_shops_dense(
+        profiles,
+        dense_text,
+        query_tokens=query_tokens,
+        primary_tokens=primary_tokens,
+        activity_matcher=activity_matcher,
+    )
+    telemetry['dense'] = dense_telemetry
+    telemetry['dense_ms'] = round((time.perf_counter() - started) * 1000.0, 1)
+    return raw
+
+
+def _run_lanes(
+    mode: str,
+    run_bm25: Callable[[], Dict[str, float]],
+    run_dense: Callable[[], Dict[str, float]],
+    telemetry: Dict[str, object],
+) -> Tuple[Dict[str, float], Dict[str, float], List[str]]:
+    """Jalankan lajur sesuai strategi; pada hybrid keduanya bisa paralel."""
+    bm25_raw: Dict[str, float] = {}
+    dense_raw: Dict[str, float] = {}
+    lanes_run: List[str] = []
+    lanes_started = time.perf_counter()
+    if mode == MODE_HYBRID and retrieval_parallel_enabled():
+        # Kedua lajur hampir seluruhnya menunggu jaringan (DB / API embedding) dan tidak
+        # saling bergantung, jadi dijalankan bersamaan. Konteks disalin per tugas supaya
+        # budget encode per request (contextvar) tetap berlaku di thread pekerja.
+        with ThreadPoolExecutor(max_workers=2, thread_name_prefix='retrieval-lane') as pool:
+            bm25_future = pool.submit(contextvars.copy_context().run, run_bm25)
+            dense_future = pool.submit(contextvars.copy_context().run, run_dense)
+            bm25_raw = bm25_future.result()
+            dense_raw = dense_future.result()
+        lanes_run.extend(('bm25', 'dense'))
+        telemetry['lanes_parallel'] = True
+    else:
+        if mode in (MODE_SPARSE, MODE_HYBRID):
+            bm25_raw = run_bm25()
+            lanes_run.append('bm25')
+        if mode in (MODE_DENSE, MODE_HYBRID):
+            dense_raw = run_dense()
+            lanes_run.append('dense')
+        telemetry['lanes_parallel'] = False
+    telemetry['lanes_wall_ms'] = round((time.perf_counter() - lanes_started) * 1000.0, 1)
+    return bm25_raw, dense_raw, lanes_run
+
+
+def _dense_rank_list(
+    raw: Dict[str, float],
+    profiles_by_pid: Dict[str, dict],
+    pool_size: int,
+    telemetry: Dict[str, object],
+) -> List[str]:
+    """Daftar peringkat dense setelah ambang kemiripan minimum (bila diaktifkan)."""
+    # Ambang hanya menyaring daftar peringkat dense; skor mentah tetap dilaporkan di
+    # score_detail, dan lajur BM25/aktivitas/atribut tidak tersentuh.
+    floor = dense_min_similarity()
+    if floor > 0:
+        kept = {pid: s for pid, s in raw.items() if float(s or 0.0) >= floor}
+        telemetry['dense_min_sim'] = floor
+        telemetry['dense_below_floor'] = sum(
+            1 for s in raw.values() if 1e-9 < float(s or 0.0) < floor
+        )
+        raw = kept
+    return _rrf_ranked_place_ids(raw, profiles_by_pid, pool_size)
+
+
+def _record_strategy(
+    mode: str,
+    fallback: bool,
+    lanes_run: List[str],
+    min_candidates: int,
+    telemetry: Dict[str, object],
+) -> str:
+    """Catat strategi efektif di telemetri; fallback berarti hybrid."""
+    effective_mode = MODE_HYBRID if fallback else mode
+    telemetry['retrieval_strategy'] = effective_mode
+    telemetry['strategy_fallback'] = fallback
+    telemetry['lanes_run'] = lanes_run
+    telemetry['strategy_min_candidates'] = min_candidates
+    if effective_mode == MODE_SPARSE:
+        telemetry['mode'] = 'sparse_only'
+    elif effective_mode == MODE_DENSE:
+        telemetry['mode'] = 'dense_only'
+    return effective_mode
+
+
+def _activity_rank_list(
+    profiles_by_pid: Dict[str, dict],
+    activity_tokens: Sequence[str],
+    activity_phrases: Sequence[str],
+    activity_matcher: dict,
+    pool_size: int,
+    telemetry: Dict[str, object],
+) -> List[str]:
+    """Lajur aktivitas: toko dengan bukti aktivitas di ulasan, diurutkan skor leksikal."""
+    lex_scores: Dict[str, float] = {}
+    for pid, profile in profiles_by_pid.items():
+        reviews = profile.get('reviews') or []
+        if not shop_has_activity_signal(
+            reviews,
+            activity_tokens,
+            activity_phrases,
+            activity_matcher=activity_matcher,
+            place_id=pid,
+        ):
+            continue
+        lex_scores[pid] = shop_activity_lexical_max(
+            reviews,
+            activity_tokens,
+            activity_matcher=activity_matcher,
+        )
+    lex_rank_list = sorted(lex_scores, key=lambda p: -lex_scores[p])[:pool_size]
+    telemetry['activity_lex_matched'] = len(lex_rank_list)
+    return lex_rank_list
+
+
+def _attribute_rank_list(
+    profiles_by_pid: Dict[str, dict],
+    attribute_pills: Sequence[str],
+    pill_mapping: Optional[Dict[str, dict]],
+    pool_size: int,
+    telemetry: Dict[str, object],
+) -> List[str]:
+    """Lajur atribut: toko dengan bukti fasilitas yang diminta, setara lajur aktivitas."""
+    # Bukti dari ulasan; untuk 24 jam juga dari jam buka profil.
+    attr_scores, attr_hits = attribute_evidence_scores(
+        profiles_by_pid,
+        attribute_pills,
+        pill_mapping or {},
+    )
+    attr_rank_list = sorted(
+        attr_scores,
+        key=lambda p: (-attr_scores[p], -attr_hits.get(p, 0)),
+    )[:pool_size]
+    telemetry['attribute_lane_matched'] = len(attr_rank_list)
+    return attr_rank_list
+
+
+def _build_scored_candidates(
+    rrf_scores: Dict[str, float],
+    profiles_by_pid: Dict[str, dict],
+    bm25_raw: Dict[str, float],
+    dense_raw: Dict[str, float],
+    quality_by_place: Dict[str, Optional[float]],
+    *,
+    pills: Optional[Sequence[str]],
+    activity_pills: Optional[Sequence[str]],
+    attribute_pills: Optional[Sequence[str]],
+) -> List[dict]:
+    """Kandidat berperingkat dari skor RRF, dengan rincian skor tiap lajur."""
+    pill_list = list(pills or [])
+    attr_list = list(attribute_pills or [])
+
+    # RRF mentah ~1/(k+rank) ≈ 0.016–0.033; dinormalisasi ke rrf_norm. Blend quality
+    # hanya jika COFIND_RETRIEVAL_QUALITY_WEIGHT > 0 (default: RRF murni).
+    max_rrf = max(rrf_scores.values(), default=0.0)
+
+    scored = []
+    for pid, rrf_score in rrf_scores.items():
+        profile = profiles_by_pid.get(pid)
+        if not profile:
+            continue
+        rrf_norm, total, quality_s = blend_rrf_norm_with_quality(
+            rrf_score,
+            max_rrf,
+            quality_by_place.get(pid),
+        )
+
+        scored.append(
+            {
+                'place_id': pid,
+                'name': profile.get('name') or '',
+                'score': round(total, 6),
+                'profile': profile,
+                'score_detail': {
+                    'bm25_raw': round(float(bm25_raw.get(pid) or 0.0), 4),
+                    'bm25_score': round(float(bm25_raw.get(pid) or 0.0), 4),
+                    'dense_raw': round(float(dense_raw.get(pid) or 0.0), 4),
+                    'dense_score': round(float(dense_raw.get(pid) or 0.0), 4),
+                    'rrf_score': round(rrf_score, 6),
+                    'rrf_norm': round(rrf_norm, 4),
+                    'activity_combo': round(rrf_norm, 4),
+                    'attribute_bm25': 0.0,
+                    'quality_score': None if quality_s is None else round(quality_s, 4),
+                    'retrieval_score': round(total, 4),
+                    'total_score': round(total, 4),
+                    'covered_pills': [],
+                    'uncovered_pills': list(pill_list),
+                    'activity_pills': list(activity_pills or []),
+                    'attribute_pills': list(attr_list),
+                },
+            }
+        )
+
+    scored.sort(
+        key=lambda item: (
+            -item['score'],
+            -float((item.get('score_detail') or {}).get('rrf_score') or 0.0),
+        )
+    )
+    return scored
+
+
 def _hybrid_retrieve_rrf_core(
     profiles: Sequence[dict],
     *,
@@ -1136,29 +1401,16 @@ def _hybrid_retrieve_rrf_core(
     daftar peringkat tambahan (leksikal) yang ikut digabung di RRF (sparse/hybrid).
     `bm25_expansion_tokens` = query expansion (bobot lebih rendah, BM25 saja).
     """
-    from retrieval.modes import (
-        MODE_DENSE,
-        MODE_HYBRID,
-        MODE_SPARSE,
-        intent_min_candidates,
-        normalize_mode,
-    )
-
     limit = top_k if top_k is not None else retrieval_top_k()
     quality_by_place = quality_by_place or {}
     clean_tokens = [str(t).strip() for t in (bm25_tokens or []) if str(t or '').strip()]
     dense_text = str(dense_query_text or '').strip()
     pool_size = rrf_pool_size()
-    activity_list = list(activity_pills or [])
-    use_activity_rrf = bool(activity_list) and bool(activity_matcher)
-    mode = normalize_mode(retrieval_mode)
-    # Lajur tanpa input tidak bisa dipakai sendirian.
-    if mode == MODE_SPARSE and not clean_tokens:
-        mode = MODE_HYBRID
-        telemetry['strategy_override'] = 'sparse_without_tokens'
-    if mode == MODE_DENSE and not dense_text:
-        mode = MODE_HYBRID
-        telemetry['strategy_override'] = 'dense_without_query'
+    use_activity_rrf = bool(list(activity_pills or [])) and bool(activity_matcher)
+    act_matcher = activity_matcher if use_activity_rrf else None
+
+    # 1. Strategi retrieval + telemetri dasar.
+    mode = _resolve_retrieval_mode(retrieval_mode, clean_tokens, dense_text, telemetry)
     telemetry.setdefault('mode', 'hybrid_rrf')
     telemetry.setdefault('rrf_k', rrf_k_constant())
     telemetry.setdefault('rrf_pool_size', pool_size)
@@ -1171,206 +1423,71 @@ def _hybrid_retrieve_rrf_core(
         if pid:
             profiles_by_pid[pid] = profile
 
-    def _run_bm25() -> Dict[str, float]:
-        raw: Dict[str, float] = {}
-        started = time.perf_counter()
-        try:
-            expansion = list(bm25_expansion_tokens or [])
-            telemetry['bm25_query_expansion'] = expansion
-            if expansion:
-                raw, bm25_meta = score_bm25_for_hybrid_retrieval(
-                    profiles,
-                    clean_tokens,
-                    expansion_tokens=expansion,
-                )
-            else:
-                raw, bm25_meta = score_bm25_for_hybrid_retrieval(profiles, clean_tokens)
-            telemetry.update(bm25_meta)
-        except Exception as err:
-            logger.warning(f'BM25 retrieval gagal: {err}')
-            telemetry['bm25_error'] = str(err)[:200]
-        telemetry['bm25_ms'] = round((time.perf_counter() - started) * 1000.0, 1)
-        return raw
+    # 2. Lajur BM25 (sparse) dan dense.
+    dense_q_tokens = list(dense_query_tokens or clean_tokens)
+    dense_primary = list(dense_primary_tokens or dense_q_tokens)
 
-    def _run_dense() -> Dict[str, float]:
-        started = time.perf_counter()
-        dense_q_tokens = list(dense_query_tokens or clean_tokens)
-        dense_primary = list(dense_primary_tokens or dense_q_tokens)
-        raw, dense_telemetry = score_shops_dense(
-            profiles,
-            dense_text,
-            query_tokens=dense_q_tokens,
-            primary_tokens=dense_primary,
-            activity_matcher=activity_matcher if use_activity_rrf else None,
+    def run_bm25() -> Dict[str, float]:
+        return _run_bm25_lane(profiles, clean_tokens, bm25_expansion_tokens, telemetry)
+
+    def run_dense() -> Dict[str, float]:
+        return _run_dense_lane(
+            profiles, dense_text, dense_q_tokens, dense_primary, act_matcher, telemetry
         )
-        telemetry['dense'] = dense_telemetry
-        telemetry['dense_ms'] = round((time.perf_counter() - started) * 1000.0, 1)
-        return raw
 
-    bm25_raw: Dict[str, float] = {}
-    dense_raw: Dict[str, float] = {}
-    lanes_run: List[str] = []
-    lanes_started = time.perf_counter()
-    if mode == MODE_HYBRID and retrieval_parallel_enabled():
-        # Kedua lajur hampir seluruhnya menunggu jaringan (DB / API embedding) dan tidak
-        # saling bergantung, jadi dijalankan bersamaan. Konteks disalin per tugas supaya
-        # budget encode per request (contextvar) tetap berlaku di thread pekerja.
-        with ThreadPoolExecutor(max_workers=2, thread_name_prefix='retrieval-lane') as pool:
-            bm25_future = pool.submit(contextvars.copy_context().run, _run_bm25)
-            dense_future = pool.submit(contextvars.copy_context().run, _run_dense)
-            bm25_raw = bm25_future.result()
-            dense_raw = dense_future.result()
-        lanes_run.extend(('bm25', 'dense'))
-        telemetry['lanes_parallel'] = True
-    else:
-        if mode in (MODE_SPARSE, MODE_HYBRID):
-            bm25_raw = _run_bm25()
-            lanes_run.append('bm25')
-        if mode in (MODE_DENSE, MODE_HYBRID):
-            dense_raw = _run_dense()
-            lanes_run.append('dense')
-        telemetry['lanes_parallel'] = False
-    telemetry['lanes_wall_ms'] = round((time.perf_counter() - lanes_started) * 1000.0, 1)
-
-    def _dense_ranked(raw: Dict[str, float]) -> List[str]:
-        # Ambang hanya menyaring daftar peringkat dense; skor mentah tetap dilaporkan di
-        # score_detail, dan lajur BM25/aktivitas/atribut tidak tersentuh.
-        floor = dense_min_similarity()
-        if floor > 0:
-            kept = {pid: s for pid, s in raw.items() if float(s or 0.0) >= floor}
-            telemetry['dense_min_sim'] = floor
-            telemetry['dense_below_floor'] = sum(
-                1 for s in raw.values() if 1e-9 < float(s or 0.0) < floor
-            )
-            raw = kept
-        return _rrf_ranked_place_ids(raw, profiles_by_pid, pool_size)
-
+    bm25_raw, dense_raw, lanes_run = _run_lanes(mode, run_bm25, run_dense, telemetry)
     bm25_rank_list = _rrf_ranked_place_ids(bm25_raw, profiles_by_pid, pool_size)
-    dense_rank_list = _dense_ranked(dense_raw)
+    dense_rank_list = _dense_rank_list(dense_raw, profiles_by_pid, pool_size, telemetry)
 
-    # Pengaman akurasi: lajur tunggal yang terlalu sedikit kandidat → lengkapi lajur lain.
+    # 3. Pengaman akurasi: lajur tunggal yang terlalu sedikit kandidat → lengkapi lajur lain.
     min_candidates = min(intent_min_candidates(limit), len(profiles_by_pid) or 0)
     fallback = False
     if mode == MODE_SPARSE and len(bm25_rank_list) < min_candidates:
-        dense_raw = _run_dense()
-        dense_rank_list = _dense_ranked(dense_raw)
+        dense_raw = run_dense()
+        dense_rank_list = _dense_rank_list(dense_raw, profiles_by_pid, pool_size, telemetry)
         lanes_run.append('dense')
         fallback = True
     elif mode == MODE_DENSE and len(dense_rank_list) < min_candidates:
-        bm25_raw = _run_bm25()
+        bm25_raw = run_bm25()
         bm25_rank_list = _rrf_ranked_place_ids(bm25_raw, profiles_by_pid, pool_size)
         lanes_run.append('bm25')
         fallback = True
-    effective_mode = MODE_HYBRID if fallback else mode
-    telemetry['retrieval_strategy'] = effective_mode
-    telemetry['strategy_fallback'] = fallback
-    telemetry['lanes_run'] = lanes_run
-    telemetry['strategy_min_candidates'] = min_candidates
-    if effective_mode == MODE_SPARSE:
-        telemetry['mode'] = 'sparse_only'
-    elif effective_mode == MODE_DENSE:
-        telemetry['mode'] = 'dense_only'
-
+    effective_mode = _record_strategy(mode, fallback, lanes_run, min_candidates, telemetry)
     telemetry['bm25_matched'] = len(bm25_rank_list)
     telemetry['dense_matched'] = len(dense_rank_list)
 
-    act_tokens_gate = list(activity_tokens_for_gate or [])
-    act_phrases = list(activity_phrase_list or [])
-    act_matcher = activity_matcher if use_activity_rrf else None
-
+    # 4. Lajur tambahan: aktivitas (leksikal) dan atribut (fasilitas).
     rank_lists: List[Sequence[str]] = [lst for lst in (bm25_rank_list, dense_rank_list) if lst]
     if use_activity_rrf and act_matcher and effective_mode != MODE_DENSE:
-        lex_scores: Dict[str, float] = {}
-        for pid, profile in profiles_by_pid.items():
-            reviews = profile.get('reviews') or []
-            if not shop_has_activity_signal(
-                reviews,
-                act_tokens_gate,
-                act_phrases,
-                activity_matcher=act_matcher,
-                place_id=pid,
-            ):
-                continue
-            lex_scores[pid] = shop_activity_lexical_max(
-                reviews,
-                act_tokens_gate,
-                activity_matcher=act_matcher,
-            )
-        lex_rank_list = sorted(lex_scores, key=lambda p: -lex_scores[p])[:pool_size]
-        telemetry['activity_lex_matched'] = len(lex_rank_list)
+        lex_rank_list = _activity_rank_list(
+            profiles_by_pid,
+            list(activity_tokens_for_gate or []),
+            list(activity_phrase_list or []),
+            act_matcher,
+            pool_size,
+            telemetry,
+        )
         if lex_rank_list:
             rank_lists.append(lex_rank_list)
-
-    # Lajur atribut: toko dengan bukti fasilitas yang diminta (ulasan; 24 jam juga dari
-    # jam buka profil) jadi daftar peringkat tersendiri, setara lajur aktivitas.
-    attr_rank_list: List[str] = []
     if attribute_pills:
-        attr_scores, attr_hits = attribute_evidence_scores(
-            profiles_by_pid,
-            attribute_pills,
-            pill_mapping or {},
+        attr_rank_list = _attribute_rank_list(
+            profiles_by_pid, attribute_pills, pill_mapping, pool_size, telemetry
         )
-        attr_rank_list = sorted(
-            attr_scores,
-            key=lambda p: (-attr_scores[p], -attr_hits.get(p, 0)),
-        )[:pool_size]
-        telemetry['attribute_lane_matched'] = len(attr_rank_list)
         if attr_rank_list:
             rank_lists.append(attr_rank_list)
 
+    # 5. Fusi RRF lalu rakit kandidat.
     rrf_scores = reciprocal_rank_fusion(rank_lists)
     telemetry['rrf_candidates'] = len(rrf_scores)
-
-    pill_list = list(pills or [])
-    attr_list = list(attribute_pills or [])
-
-    # RRF mentah ~1/(k+rank) ≈ 0.016–0.033; dinormalisasi ke rrf_norm. Blend quality
-    # hanya jika COFIND_RETRIEVAL_QUALITY_WEIGHT > 0 (default: RRF murni).
-    max_rrf = max(rrf_scores.values(), default=0.0)
-
-    scored = []
-    for pid, rrf_score in rrf_scores.items():
-        profile = profiles_by_pid.get(pid)
-        if not profile:
-            continue
-        reviews = profile.get('reviews') or []
-        rrf_norm, total, quality_s = blend_rrf_norm_with_quality(
-            rrf_score,
-            max_rrf,
-            quality_by_place.get(pid),
-        )
-
-        scored.append(
-            {
-                'place_id': pid,
-                'name': profile.get('name') or '',
-                'score': round(total, 6),
-                'profile': profile,
-                'score_detail': {
-                    'bm25_raw': round(float(bm25_raw.get(pid) or 0.0), 4),
-                    'bm25_score': round(float(bm25_raw.get(pid) or 0.0), 4),
-                    'dense_raw': round(float(dense_raw.get(pid) or 0.0), 4),
-                    'dense_score': round(float(dense_raw.get(pid) or 0.0), 4),
-                    'rrf_score': round(rrf_score, 6),
-                    'rrf_norm': round(rrf_norm, 4),
-                    'activity_combo': round(rrf_norm, 4),
-                    'attribute_bm25': 0.0,
-                    'quality_score': None if quality_s is None else round(quality_s, 4),
-                    'retrieval_score': round(total, 4),
-                    'total_score': round(total, 4),
-                    'covered_pills': [],
-                    'uncovered_pills': list(pill_list),
-                    'activity_pills': list(activity_pills or []),
-                    'attribute_pills': list(attr_list),
-                },
-            }
-        )
-
-    scored.sort(
-        key=lambda item: (
-            -item['score'],
-            -float((item.get('score_detail') or {}).get('rrf_score') or 0.0),
-        )
+    scored = _build_scored_candidates(
+        rrf_scores,
+        profiles_by_pid,
+        bm25_raw,
+        dense_raw,
+        quality_by_place,
+        pills=pills,
+        activity_pills=activity_pills,
+        attribute_pills=attribute_pills,
     )
     telemetry['kept_with_signal'] = len(scored)
 
