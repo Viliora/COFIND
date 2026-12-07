@@ -813,7 +813,7 @@ def need_coverage_for_api(
 
 
 def _join_labels(labels: Sequence[str]) -> str:
-    labels = [str(l) for l in labels if str(l or '').strip()]
+    labels = [str(label) for label in labels if str(label or '').strip()]
     if not labels:
         return ''
     if len(labels) == 1:

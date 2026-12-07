@@ -41,7 +41,10 @@ def test_span_dropped_when_clause_does_not_support_query():
             'review_id': 1,
         }
     ]
-    supports = lambda clause: 'wifi' in clause.lower()
+
+    def supports(clause):
+        return 'wifi' in clause.lower()
+
     spans = build_summary_evidence_spans(summary, quotes, supports_query=supports)
     assert spans
     assert all('parkiran' not in s['text'].lower() for s in spans)

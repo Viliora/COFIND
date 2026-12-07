@@ -1707,7 +1707,7 @@ def _build_review_based_evidence(profile, score_detail, pills, search_keywords=N
 
 def _join_indonesian_topics(labels):
     """Gabung label topik untuk satu frasa (sudah huruf kecil / siap pakai)."""
-    labels = [l for l in labels if l]
+    labels = [label for label in labels if label]
     if not labels:
         return ''
     if len(labels) == 1:
@@ -2108,8 +2108,6 @@ def _build_other_options_from_phase2(scored_candidates, recommended_place_ids, *
     Top-K kandidat hybrid retrieval (fase 2) yang tidak masuk rekomendasi utama (0–2).
     Bukan rekomendasi — hanya opsi eksplorasi tambahan untuk UI modal.
     """
-    from hybrid_retrieval import retrieval_top_k
-
     cap = int(limit if limit is not None else retrieval_top_k())
     rec_ids = {str(pid).strip() for pid in (recommended_place_ids or []) if str(pid or '').strip()}
     out = []
@@ -4284,7 +4282,6 @@ def _attribute_quote_rows(evidence, attribute_pills, *, limit=4):
                 continue
             pill = str(item.get('pill') or '').strip().lower()
             if pill not in attribute_pills:
-                terms = item.get('matched_terms') or []
                 if not any(
                     _matches_keyword_phrase(
                         str(item.get('quote') or ''),

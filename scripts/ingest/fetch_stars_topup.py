@@ -86,7 +86,6 @@ def list_shops_below_total(*, max_total: int) -> list[dict]:
             ORDER BY name
             """
         )
-        shops: list[dict] = []
         totals: list[tuple[int, dict]] = []
         for row in cur.fetchall():
             if isinstance(row, dict):

@@ -265,7 +265,7 @@ def get_user_by_id(user_id: int) -> dict:
                 return None
             return dict_from_row(cursor, row)
 
-    except Exception as e:
+    except Exception:
         return None
 
 

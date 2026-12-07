@@ -317,9 +317,9 @@ def check_decomposition(gold: dict) -> dict:
         matched = 0
         for g in gold_texts:
             best = 0.0
-            for l in llm_texts:
-                if g in vecs and l in vecs:
-                    best = max(best, float(np.dot(vecs[g], vecs[l])))
+            for llm_text in llm_texts:
+                if g in vecs and llm_text in vecs:
+                    best = max(best, float(np.dot(vecs[g], vecs[llm_text])))
             matched += 1 if best >= 0.85 else 0
         matched_total += matched
         gold_total += len(gold_texts)

@@ -9,7 +9,6 @@ from typing import Any, Callable, Iterator
 
 import requests
 
-
 SERPAPI_BASE_URL = 'https://serpapi.com/search.json'
 
 SERP_SORT_MAP = {
