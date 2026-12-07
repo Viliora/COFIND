@@ -1385,14 +1385,11 @@ def _hybrid_retrieve_rrf_core(
     retrieval_mode: Optional[str] = None,
 ) -> Dict[str, object]:
     """
-    Retrieval berbasis RRF dengan tiga strategi (dipilih Query Intent Classifier):
+    Retrieval berbasis RRF. Pipeline selalu memakai ``hybrid`` (BM25 + dense/ANN → RRF);
+    mode ``sparse`` dan ``dense`` hanya dipakai untuk ablation (lihat retrieval/modes.py).
 
-    - ``hybrid`` (default): BM25 + dense/ANN → dua daftar peringkat → RRF.
-    - ``sparse``: BM25 saja; embedding kueri + ANN tidak dipanggil.
-    - ``dense``: dense/ANN saja; BM25 tidak dipanggil.
-
-    Strategi satu lajur yang menghasilkan kandidat < ``intent_min_candidates()``
-    otomatis dilengkapi lajur lain (fallback ke hybrid) supaya akurasi tetap terjaga.
+    Mode satu lajur yang menghasilkan kandidat < ``intent_min_candidates()``
+    otomatis dilengkapi lajur lain (fallback ke hybrid).
 
     Bila query punya pill aktivitas: toko dengan bukti aktivitas di ulasan menjadi
     daftar peringkat tambahan (leksikal) yang ikut digabung di RRF (sparse/hybrid).
