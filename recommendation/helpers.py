@@ -318,10 +318,6 @@ _TEXT_OVERLAP_STOP = frozenset(
 _PROMPT_EVIDENCE_CHAR_LIMIT = 600
 
 
-def _unsuitability_phrases():
-    return rejection_phrases()
-
-
 _MIN_QUOTE_CHARS = 6
 # Kutipan bukti minimal sekian kata: potongan seperti "utk kerja" / "meeting room" tidak
 # cukup jadi bukti dan membuat ringkasan fallback tidak bermakna.
@@ -836,10 +832,6 @@ def _normalize_keyword_phrase(value):
     return normalize_text_with_slang(value)
 
 
-def _strip_match_token(token):
-    return re.sub(r'^[^\w]+|[^\w]+$', '', str(token or '').lower(), flags=re.UNICODE)
-
-
 def _token_matches_keyword_token(token, keyword):
     """True jika token adalah kata kunci utuh, plus imbuhan wajar — bukan potongan di tengah kata lain."""
     return _id_token_matches_keyword(token, keyword)
@@ -1209,12 +1201,6 @@ def _category_ratings_from_reviews(reviews):
             if val is not None:
                 buckets[key].append(float(val))
     return {key: _avg_or_none(vals) for key, vals in buckets.items()}
-
-
-def _community_score_from_signals(signals, pills):
-    """Vote komunitas tidak memengaruhi ranking; selalu None."""
-    _ = signals, pills
-    return None
 
 
 def _community_prompt_lines(signals, pills=None, indent='  - '):
@@ -2689,249 +2675,6 @@ def _coerce_step5_summary_parts(raw, shop):
     return '', _normalize_whitespace(summary)
 
 
-_ACTIVITY_SUITABILITY = {
-    'belajar': 'belajar, baca buku, atau mengerjakan tugas',
-    'kerja': 'kerja ringan, WFH, atau meeting santai',
-    'meeting': 'diskusi kelompok atau hangout produktif',
-    'photogenic': 'foto-foto atau konten estetik',
-    'hangout': 'nongkrong atau ngobrol santai',
-    'keluarga': 'ngopi bareng keluarga atau anak',
-    'ngopi_santai': 'ngopi santai tanpa agenda khusus',
-}
-
-
-def _activity_suitability_phrase(activity_pills):
-    phrases = []
-    seen = set()
-    for pill in activity_pills or []:
-        phrase = _ACTIVITY_SUITABILITY.get(str(pill).strip())
-        if phrase and phrase not in seen:
-            seen.add(phrase)
-            phrases.append(phrase)
-    if not phrases:
-        return 'ngopi atau nongkrong sambil memakai fasilitas yang Anda minta'
-    if len(phrases) == 1:
-        return phrases[0]
-    if len(phrases) == 2:
-        return f'{phrases[0]} maupun {phrases[1]}'
-    return ', '.join(phrases[:-1]) + f', maupun {phrases[-1]}'
-
-
-def _build_recommendation_opening_line(
-    pills,
-    search_keywords=None,
-    *,
-    user_intent_line=None,
-    query_text='',
-):
-    """2–3 kalimat universal: konteks user, metode, cocok untuk aktivitas apa."""
-    activities = [p for p in (pills or []) if p not in FACILITY_ATTRIBUTE_PILLS]
-    attributes = [p for p in (pills or []) if p in FACILITY_ATTRIBUTE_PILLS]
-    act_labels = [
-        _plain_pill_label(PILL_LABELS.get(p, p))
-        for p in activities[:4]
-        if _plain_pill_label(PILL_LABELS.get(p, p))
-    ]
-    attr_labels = [
-        _plain_pill_label(PILL_LABELS.get(p, p))
-        for p in attributes[:4]
-        if _plain_pill_label(PILL_LABELS.get(p, p))
-    ]
-    kw = _normalize_whitespace(str(query_text or '').strip())
-    intent = _normalize_whitespace(str(user_intent_line or '').strip())
-
-    need_bits = []
-    if act_labels:
-        need_bits.append('kegiatan seperti ' + ', '.join(act_labels))
-    if attr_labels:
-        need_bits.append('fasilitas ' + ', '.join(attr_labels))
-    if not need_bits and search_keywords:
-        kws = [_normalize_whitespace(str(k)) for k in (search_keywords or [])[:4] if str(k).strip()]
-        if kws:
-            need_bits.append('kata kunci ' + ', '.join(f'"{k}"' for k in kws))
-    if not need_bits and kw:
-        need_bits.append(f'permintaan Anda tentang "{kw[:120]}"')
-    if not need_bits:
-        need_bits.append('preferensi yang Anda pilih')
-
-    need_phrase = need_bits[0] if len(need_bits) == 1 else ' serta '.join(need_bits)
-    if intent and len(intent) > 8 and intent not in need_phrase:
-        need_phrase = f'{need_phrase} (maksud: {intent[:140]})'
-
-    sentence_one = f'Anda mencari coffee shop yang cocok untuk {need_phrase}.'
-    sentence_two = (
-        'Kami mengurutkan kandidat dari ulasan pengunjung yang paling sering '
-        'menyebut hal itu secara konsisten, bukan sekadar rating tinggi.'
-    )
-    suit = _activity_suitability_phrase(activities)
-    if activities:
-        sentence_three = (
-            f'Daftar di bawah paling masuk akal untuk {suit}, '
-            'dengan bukti kutipan yang mendukung kebutuhan Anda.'
-        )
-    elif attributes:
-        attr_join = ', '.join(attr_labels[:4]) if attr_labels else 'fasilitas yang Anda pilih'
-        sentence_three = f'Pilihan ini diutamakan untuk pengunjung yang mengutamakan {attr_join}.'
-    else:
-        sentence_three = f'Pilihan di bawah cocok untuk {suit}.'
-
-    return ' '.join((sentence_one, sentence_two, sentence_three))
-
-
-def _recommendation_opening_system_message(*, for_gemini=False):
-    base = (
-        'Anda menulis pembuka universal untuk modal rekomendasi coffee shop — '
-        'gaya santai seperti teman yang merangkum ulasan, bukan laporan formal/baku. '
-        'Sudut pandang orang ketiga; jangan pakai saya/aku/kami sebagai suara pembaca.\n'
-        'Buat satu kalimat pembuka yang langsung, kreatif, menjawab kebutuhan pengguna, '
-        'dan jelaskan alasan (the why) di balik rekomendasi. '
-        'Lanjutkan dengan 1–2 kalimat pendek (opsional) yang merangkum aktivitas yang cocok '
-        'dan mengapa daftar toko di bawah layak dipertimbangkan — total maksimal 3 kalimat. '
-        'Hanya menyimpulkan dari data preferensi & toko yang diberikan; tanpa mengarang fasilitas.'
-    )
-    if for_gemini:
-        base += ' Bahasa Indonesia. Tanpa markdown, tanpa code fence, tanpa teks di luar JSON.'
-    base += ' Jawab hanya JSON {"opening":"..."}.'
-    return base
-
-
-def _recommendation_opening_user_prompt(
-    pills,
-    recommendations,
-    search_keywords=None,
-    *,
-    user_intent_line=None,
-    query_text='',
-):
-    activity_pills, attribute_pills = _split_preference_pills(pills)
-    act_labels = [PILL_LABELS.get(p, p) for p in activity_pills]
-    attr_labels = [PILL_LABELS.get(p, p) for p in attribute_pills]
-    shops = [
-        str((row or {}).get('name') or '').strip()
-        for row in (recommendations or [])[:3]
-        if str((row or {}).get('name') or '').strip()
-    ]
-    kws = [_normalize_whitespace(str(k)) for k in (search_keywords or [])[:8] if str(k).strip()]
-    lines = [
-        '[Preferensi pengguna]',
-        f'Aktivitas: {", ".join(act_labels) if act_labels else "(tidak dipilih)"}',
-        f'Fasilitas/atribut: {", ".join(attr_labels) if attr_labels else "(tidak dipilih)"}',
-    ]
-    if kws:
-        lines.append(f'Kata kunci retrieval: {", ".join(kws)}')
-    qt = _normalize_whitespace(str(query_text or '').strip())
-    if qt:
-        lines.append(f'Teks bebas: {qt[:400]}')
-    if user_intent_line:
-        lines.append(f'Maksud: {str(user_intent_line).strip()[:400]}')
-    if shops:
-        lines.append(f'[Toko yang direkomendasikan] {", ".join(shops)}')
-    lines.append(
-        'Tulis opening universal untuk seluruh daftar (bukan per toko). '
-        'Jangan sebut semua nama toko satu per satu; fokus kebutuhan & alasan rekomendasi.'
-    )
-    return '\n'.join(lines)
-
-
-def _parse_recommendation_opening_raw(raw) -> str:
-    text = str(raw or '').strip()
-    if not text:
-        return ''
-    opening = _extract_opening_field_loose(text)
-    if opening:
-        return _strip_structured_summary_labels(opening)
-    parsed = _parse_summary_json_local(text, expected='object')
-    if isinstance(parsed, dict):
-        for key in ('opening', 'pembuka', 'hook', 'opening_line'):
-            val = parsed.get(key)
-            if isinstance(val, str) and val.strip():
-                return _strip_structured_summary_labels(val.strip())
-    return ''
-
-
-def _generate_recommendation_opening_line(
-    recommendations,
-    pills,
-    search_keywords=None,
-    *,
-    user_intent_line=None,
-    query_text='',
-):
-    """Pembuka modal via LLM; fallback template deterministik."""
-    fallback = _build_recommendation_opening_line(
-        pills,
-        search_keywords=search_keywords,
-        user_intent_line=user_intent_line,
-        query_text=query_text,
-    )
-    if not _llm_ready_for_recommend_run():
-        return fallback
-    prefer_gemini = _summary_use_gemini(get_llm_run_route().mode if get_llm_run_route() else None)
-    prompt = _recommendation_opening_user_prompt(
-        pills,
-        recommendations,
-        search_keywords,
-        user_intent_line=user_intent_line,
-        query_text=query_text,
-    )
-    try:
-        call_kw = _summary_llm_call_kwargs(
-            strict_json=prefer_gemini,
-            quality_boost=False,
-            prefer_gemini=prefer_gemini,
-        )
-        call_kw['usage_stage'] = 'recommendation_opening'
-        call_kw['max_tokens'] = min(320, int(call_kw.get('max_tokens') or 320))
-        call_kw['temperature'] = 0.35 if prefer_gemini else 0.45
-        raw, _usage = llm_chat_completions_create_with_usage(
-            messages=[
-                {
-                    'role': 'system',
-                    'content': _recommendation_opening_system_message(for_gemini=prefer_gemini),
-                },
-                {'role': 'user', 'content': prompt},
-            ],
-            **call_kw,
-        )
-        opening = _parse_recommendation_opening_raw(raw)
-        if len(opening) < 32:
-            LOG_RECOMMEND.info('Opening universal: LLM terlalu pendek, pakai fallback')
-            return fallback
-        if output_fails_moderation(opening):
-            LOG_RECOMMEND.info('Opening universal: moderasi gagal, pakai fallback')
-            return fallback
-        if opening[-1] not in '.!?':
-            opening += '.'
-        LOG_RECOMMEND.info(f'Opening universal: LLM ({len(opening)} chars)')
-        return opening
-    except Exception as err:
-        LOG_RECOMMEND.warning(f'Opening universal LLM gagal: {err}')
-        return fallback
-
-
-def _build_opening_line_deterministic(shop, pills, search_keywords=None, *, rank_index=0):
-    """Kalimat pembuka saat LLM tidak mengisi field opening."""
-    name = shop.get('name') or 'Coffee shop ini'
-    detail = shop.get('score_detail') or {}
-    covered = [
-        _plain_pill_label(PILL_LABELS.get(p, p)) for p in (detail.get('covered_pills') or [])[:3]
-    ]
-    pill_need = [_plain_pill_label(PILL_LABELS.get(p, p)) for p in (pills or [])[:3]]
-    if not pill_need and search_keywords:
-        pill_need = [_normalize_whitespace(str(k)) for k in (search_keywords or [])[:2]]
-    need_phrase = ', '.join(pill_need) if pill_need else 'yang Anda cari'
-    proof = ', '.join(covered) if covered else 'kebutuhan itu di ulasan pengunjung'
-    if rank_index <= 0:
-        return (
-            f'Kami menempatkan {name} di urutan teratas karena ulasan paling kuat '
-            f'mendukung {need_phrase} — terutama soal {proof}.'
-        )
-    return (
-        f'{name} tetap masuk alternatif: masih ada bukti ulasan untuk {proof}, '
-        f'jadi layak Anda pertimbangkan untuk {need_phrase}.'
-    )
-
-
 def _finalize_summary_parts(opening, summary, shop, pills, search_keywords, *, rank_index=0):
     _ = opening, shop, pills, search_keywords, rank_index
     summary = _strip_structured_summary_labels(summary or '')
@@ -3907,11 +3650,6 @@ def _build_recommendation_progress_map(stages):
     return out
 
 
-def _preference_line_for_sentiment(pills):
-    labels = [str(PILL_LABELS.get(p, p) or p).strip() for p in (pills or []) if p]
-    return ', '.join(label for label in labels if label) or 'preferensi umum'
-
-
 def _llm_ready_for_recommend_run():
     """True jika run rekomendasi boleh memanggil LLM (setelah probe route)."""
     route = get_llm_run_route()
@@ -4603,31 +4341,6 @@ def _activity_quotes_from_reviews(shop, activity_matcher=None, activity_tokens=N
 
 def _sse_pack(event, payload):
     return f'event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n'
-
-
-def _recommendation_summary_pill_key(pills):
-    return '+'.join(sorted(str(p).strip().lower() for p in (pills or []) if str(p).strip()))
-
-
-def _recommendation_summary_keyword_digest(search_keywords):
-    """Hash stabil dari keyword intent (token query retrieval)."""
-    terms = _light_keyword_phrase_list(search_keywords or [])
-    if not terms:
-        return ''
-    blob = '\n'.join(sorted(terms))
-    return hashlib.sha1(blob.encode('utf-8')).hexdigest()[:12]
-
-
-def _preference_definition_digest(pills):
-    """Hash pendek dari definition + negative_scope preferensi terpilih."""
-    parts = []
-    for pill in sorted({str(p).strip().lower() for p in (pills or []) if str(p).strip()}):
-        spec = PILL_MAPPING.get(pill) or {}
-        definition = ' '.join(str(spec.get('definition') or '').split())
-        negative_scope = ' '.join(str(spec.get('negative_scope') or '').split())
-        parts.append(f'{pill}|{definition}|{negative_scope}')
-    blob = '\n'.join(parts)
-    return hashlib.md5(blob.encode('utf-8')).hexdigest()[:12]
 
 
 _RECOMMENDATION_PROGRESS_STAGES = (

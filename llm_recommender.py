@@ -10,7 +10,6 @@ Env:
 
 from __future__ import annotations
 
-import json
 import os
 import re
 from typing import Dict, List, Optional, Sequence
@@ -155,32 +154,6 @@ def ungrounded_quotes(text: object, corpus_text: object) -> List[str]:
 # --------------------------------------------------------------------------
 # Parsing JSON output LLM
 # --------------------------------------------------------------------------
-
-
-def _extract_json_fragment(raw_text: object, *, expected: str) -> str:
-    text = str(raw_text or '').strip()
-    text = re.sub(r'^```(?:json)?\s*', '', text, flags=re.IGNORECASE)
-    text = re.sub(r'\s*```$', '', text).strip()
-    pattern = r'\[[\s\S]*\]' if expected == 'array' else r'\{[\s\S]*\}'
-    match = re.search(pattern, text)
-    return match.group(0).strip() if match else text
-
-
-def _loads_json(raw_text: object, *, expected: str):
-    """Parse JSON output LLM tanpa panggilan LLM tambahan."""
-    fragment = _extract_json_fragment(raw_text, expected=expected)
-    if not fragment:
-        return None
-    try:
-        return json.loads(fragment)
-    except Exception:
-        pass
-    if _repair_json is not None:
-        try:
-            return json.loads(str(_repair_json(fragment, skip_json_loads=True)))
-        except Exception:
-            return None
-    return None
 
 
 # --------------------------------------------------------------------------

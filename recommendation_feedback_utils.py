@@ -333,16 +333,6 @@ def get_user_feedback_map(user_id, preferences, place_ids=None):
                 pass
 
 
-def get_not_helpful_place_ids(user_id, preferences):
-    """Place ID yang user tandai tidak relevan untuk set preferensi ini."""
-    feedback_map = get_user_feedback_map(user_id, preferences)
-    return {
-        pid
-        for pid, item in feedback_map.items()
-        if item.get('vote') == 'not_helpful' and pid != SESSION_FEEDBACK_PLACE_ID
-    }
-
-
 def get_feedback_evaluation_summary(preferences=None, limit=200):
     """
     Ringkasan feedback untuk evaluasi sistem.

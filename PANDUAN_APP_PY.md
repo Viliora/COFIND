@@ -182,10 +182,9 @@ Fungsi: `_build_profiles_for_recommendation`, `_load_all_place_ids`.
 Yang terjadi:
 
 1. Ambil semua `place_id` dari tabel `coffee_shops`.
-2. Buang toko yang user tandai **Tidak relevan** untuk set pill yang sama (`get_not_helpful_place_ids`).
-3. Batch-load baris toko + ulasan Cofind (bukan scraping Google sebagai bukti peringkat).
-4. Toko tanpa minimal 1 review Cofind (`REVIEW_BASED_MIN_REVIEWS = 1`) tidak masuk ranking.
-5. Lampirkan sinyal komunitas (vote, top pros) dan ringkasan fasilitas dari `facilities.json` — untuk **tampilan/prompt**, bukan sebagai pengganti bukti ulasan.
+2. Batch-load baris toko + ulasan Cofind (bukan scraping Google sebagai bukti peringkat).
+3. Toko tanpa minimal 1 review Cofind (`REVIEW_BASED_MIN_REVIEWS = 1`) tidak masuk ranking.
+4. Lampirkan sinyal komunitas (vote, top pros) dan ringkasan fasilitas dari `facilities.json` — untuk **tampilan/prompt**, bukan sebagai pengganti bukti ulasan.
 
 **Bahasa mudah:** Kalau belum ada yang nulis ulasan di Cofind, toko itu tidak ikut lomba. Rating Google boleh tampil di kartu, tapi tidak jadi alasan utama “kenapa direkomendasikan”.
 

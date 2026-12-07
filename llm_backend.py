@@ -40,7 +40,6 @@ GEMINI_MODEL = (os.getenv('GEMINI_MODEL') or 'gemini-3.8-flash').strip()
 GEMINI_PROJECT_ID = (os.getenv('GEMINI_PROJECT_ID') or '').strip()
 _GEMINI_OPENAI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai/'
 
-_MAX_NEW_TOKENS_CAP = int(os.getenv('HF_LLM_MAX_NEW_TOKENS_CAP', '384'))
 _MAX_CHAT_TOKENS_CAP = int(os.getenv('HF_LLM_MAX_CHAT_TOKENS_CAP', '900'))
 _DEFAULT_TEMPERATURE = float(os.getenv('HF_LLM_DEFAULT_TEMPERATURE', '0.2'))
 _DEFAULT_TOP_P = float(os.getenv('HF_LLM_DEFAULT_TOP_P', '0.9'))
@@ -670,35 +669,6 @@ def _chat_with_fallback(
     if last_err is not None:
         raise last_err
     raise RuntimeError('Tidak ada backend LLM (set GEMINI_API_KEY dan/atau HF_API_TOKEN)')
-
-
-def llm_text_generation(
-    prompt: str,
-    *,
-    model: Optional[str] = None,
-    max_new_tokens: int = 256,
-    min_new_tokens: int = 0,
-    temperature: float = _DEFAULT_TEMPERATURE,
-    top_p: float = _DEFAULT_TOP_P,
-    repetition_penalty: float = _DEFAULT_REPETITION_PENALTY,
-    return_full_text: bool = False,
-) -> str:
-    max_new_tokens = _clamp_int(
-        max_new_tokens, min_value=16, max_value=max(32, _MAX_NEW_TOKENS_CAP)
-    )
-    _ = _clamp_int(min_new_tokens, min_value=0, max_value=max_new_tokens)
-    temperature = _normalize_temperature(temperature)
-    top_p = _normalize_top_p(top_p)
-    _ = _normalize_repetition_penalty(repetition_penalty)
-    content, _usage, _prov, _mid = _chat_with_fallback(
-        hf_model=model,
-        messages=[{'role': 'user', 'content': prompt}],
-        max_tokens=max_new_tokens,
-        temperature=temperature,
-        top_p=top_p,
-        usage_stage='text_generation',
-    )
-    return (prompt + content) if return_full_text else content
 
 
 def llm_chat_completions_create(

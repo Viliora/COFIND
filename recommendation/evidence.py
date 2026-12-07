@@ -362,18 +362,6 @@ def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
     return supporting, caveats
 
 
-def _collect_modal_display_quotes(evidence, pills, search_keywords=None, limit=3):
-    """Bukti kecocokan untuk modal: hanya kutipan relevan tanpa keluhan pada aspek itu."""
-    if limit <= 0:
-        return []
-    supporting, _ = _collect_modal_quote_groups(
-        evidence,
-        pills,
-        search_keywords=search_keywords,
-    )
-    return supporting[:limit]
-
-
 def _build_modal_quote_summary_deterministic(shop_name, quotes, intent_phrase, evidence=None):
     """Fallback ringkasan modal (tanpa LLM)."""
     name = str(shop_name or 'Coffee shop ini').strip() or 'Coffee shop ini'
@@ -471,38 +459,6 @@ def _relevant_quote_lines_for_prompt(evidence, *, limit=6, char_limit=260):
                 f'  - (rating {rating_text}) "{_truncate_evidence_text(text, char_limit)}"{suffix}'
             )
     return lines
-
-
-def _weakness_quote_lines_for_prompt(evidence, *, limit=2, char_limit=220):
-    """
-    Baris kutipan bernada kurang positif untuk bagian catatan.
-    `modal_caveat_quotes` diprioritaskan karena keluhannya sudah terbukti menempel
-    pada konteks preferensi user, bukan sekadar review berating rendah.
-    """
-    ev = evidence or {}
-    rows = ev.get('modal_caveat_quotes') or ev.get('negative_review_quotes') or []
-    lines = []
-    for row in rows[:limit]:
-        if not isinstance(row, dict):
-            continue
-        text = _normalize_whitespace(str(row.get('quote') or row.get('text') or ''))
-        if _quote_too_short(text):
-            continue
-        rating = row.get('rating')
-        rating_text = str(rating) if rating not in (None, '') else '?'
-        lines.append(f'  - (rating {rating_text}) "{_truncate_evidence_text(text, char_limit)}"')
-    return lines
-
-
-def _evidence_has_relevant_quotes(evidence, pills=None, search_keywords=None):
-    """True jika ada minimal 1 kutipan PENDUKUNG (bukan hanya keluhan) untuk preferensi."""
-    quotes = _collect_modal_display_quotes(
-        evidence or {},
-        pills,
-        search_keywords=search_keywords,
-        limit=1,
-    )
-    return len(quotes) > 0
 
 
 def _build_modal_quote_summary(
@@ -826,21 +782,3 @@ def _quote_texts_for_coverage(shop):
         if isinstance(review, dict):
             _add(review.get('text') or review.get('review_text') or review.get('body'))
     return texts
-
-
-def collect_supporting_quotes(
-    evidence: dict,
-    pills,
-    *,
-    search_keywords=None,
-    limit: int = 3,
-):
-    """
-    Satu entry point kutipan pendukung modal/UI (gabungan keyword + semantic filter).
-    """
-    return _collect_modal_display_quotes(
-        evidence or {},
-        pills,
-        search_keywords=search_keywords,
-        limit=limit,
-    )

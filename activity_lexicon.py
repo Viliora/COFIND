@@ -41,10 +41,6 @@ def load_activity_lexicon() -> dict[str, Any]:
     return data
 
 
-def reload_activity_lexicon_cache() -> None:
-    load_activity_lexicon.cache_clear()
-
-
 def _frozenset_from_list(items: Optional[Sequence[str]]) -> FrozenSet[str]:
     return frozenset(str(x).strip() for x in (items or []) if str(x or '').strip())
 
@@ -99,16 +95,6 @@ def activity_terms(pill: str) -> List[str]:
     if isinstance(raw, list) and raw:
         return _dedupe_terms(raw)
     return _legacy_terms_from_spec(spec)
-
-
-def activity_terms_by_pill() -> Dict[str, Tuple[str, ...]]:
-    out: Dict[str, Tuple[str, ...]] = {}
-    pills = load_activity_lexicon().get('pills') or {}
-    for pill in pills:
-        terms = activity_terms(str(pill))
-        if terms:
-            out[str(pill)] = tuple(terms)
-    return out
 
 
 def activity_stop_tokens_by_pill() -> Dict[str, FrozenSet[str]]:

@@ -144,30 +144,6 @@ def legacy_text_search_page(
     }
 
 
-def iter_legacy_text_search(
-    session: requests.Session,
-    api_key: str,
-    text_query: str,
-    *,
-    max_pages: int = 3,
-) -> Iterator[dict[str, Any]]:
-    token: str | None = None
-    for _ in range(max_pages):
-        page = legacy_text_search_page(
-            session,
-            api_key,
-            text_query,
-            page_token=token,
-        )
-        if page.get('_error'):
-            return
-        for hit in page.get('results') or []:
-            yield hit
-        token = page.get('next_page_token')
-        if not token:
-            break
-
-
 def legacy_place_details(
     session: requests.Session,
     api_key: str,
@@ -449,14 +425,3 @@ def normalize_reviews_legacy(place: dict[str, Any]) -> list[dict[str, Any]]:
             }
         )
     return out
-
-
-def geometry_lat_lng(details: dict[str, Any]) -> tuple[float | None, float | None]:
-    geom = details.get('geometry') or {}
-    loc = geom.get('location') or {}
-    lat = loc.get('lat')
-    lng = loc.get('lng')
-    try:
-        return float(lat), float(lng)
-    except (TypeError, ValueError):
-        return None, None

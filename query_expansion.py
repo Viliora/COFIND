@@ -88,10 +88,6 @@ def query_expansion_per_pill() -> int:
     return max(0, min(10, value))
 
 
-def expansion_group_limits() -> Dict[str, int]:
-    return dict(_EXPANSION_GROUP_LIMITS)
-
-
 def _phrases_from_expansion_groups(groups: object) -> List[str]:
     """Urutan: standard → typo → english → local (batas per grup di _EXPANSION_GROUP_LIMITS)."""
     if not isinstance(groups, dict):

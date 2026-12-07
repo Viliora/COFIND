@@ -212,19 +212,6 @@ def review_negates_pill(
     return False
 
 
-def review_supports_pill(
-    text: str,
-    pill: str,
-    pill_mapping: Dict[str, dict],
-    *,
-    preference_keywords: Optional[Iterable[str]] = None,
-) -> bool:
-    keywords = list(preference_keywords or expand_pill_keywords(pill, pill_mapping))
-    if not text_matches_any_keyword(text, keywords):
-        return False
-    return not review_negates_pill(text, pill, pill_mapping, preference_keywords=keywords)
-
-
 def review_sentiment_for_pill(
     text: str,
     pill: str,

@@ -53,12 +53,6 @@ def review_row_text(review: dict) -> str:
     ).strip()
 
 
-def review_row_tokens_for_match(review: dict) -> List[str]:
-    from review_text_normalize import tokenize_review_for_match
-
-    return tokenize_review_for_match(review)
-
-
 def bm25_tokens_for_review(review: dict) -> List[str]:
     from review_text_normalize import bm25_tokens_for_review as _tokens
 

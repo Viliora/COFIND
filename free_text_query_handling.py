@@ -14,7 +14,6 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Sequence
 
-from hybrid_retrieval import review_text
 
 QUERY_CLASS_STANDARD = 'standard'
 QUERY_CLASS_NEGATIVE = 'negative_sentiment'
@@ -369,12 +368,6 @@ def merge_query_classification(
     return result
 
 
-def off_domain_response_message() -> str:
-    return str(
-        merge_query_classification('', llm_query_class=QUERY_CLASS_OFF_DOMAIN)['response_message']
-    )
-
-
 def apply_false_presupposition_retrieval(
     *,
     raw_query: str,
@@ -390,36 +383,3 @@ def apply_false_presupposition_retrieval(
     kw = [str(k).strip() for k in (keywords or []) if str(k or '').strip()]
     dense = str(dense_query or '').strip() or raw_query
     return {'keywords': kw, 'dense_query': dense}
-
-
-def weakness_hit_count(profile: dict) -> int:
-    """Perkiraan jumlah review dengan nada keluhan umum.
-
-    Hanya dipakai jalur ``negative_sentiment`` (free text), bukan penalti pill/ranking.
-    """
-    from review_weakness import REVIEW_WEAKNESS_FRAGMENTS
-
-    hits = 0
-    for review in (profile or {}).get('reviews') or []:
-        text = review_text(review).lower()
-        if not text:
-            continue
-        if any(frag in text for frag in REVIEW_WEAKNESS_FRAGMENTS):
-            hits += 1
-    return hits
-
-
-def sort_profiles_for_negative_query(profiles: Sequence[dict]) -> List[dict]:
-    """Urutkan profil: rating rata-rata terendah dulu, lalu lebih banyak keluhan."""
-
-    def sort_key(profile: dict):
-        avg = (profile or {}).get('avg_user_rating')
-        try:
-            rating = float(avg) if avg is not None else 3.5
-        except (TypeError, ValueError):
-            rating = 3.5
-        weakness = weakness_hit_count(profile)
-        rc = int((profile or {}).get('review_count') or 0)
-        return (rating, -weakness, -rc)
-
-    return sorted(list(profiles or []), key=sort_key)

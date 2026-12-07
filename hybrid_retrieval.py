@@ -239,10 +239,6 @@ def tokenize_for_match(value: str) -> List[str]:
     return tokenize_simple(value)
 
 
-def minmax_normalize(raw_by_place: Dict[str, float]) -> Dict[str, float]:
-    return normalize_bm25_scores(raw_by_place)
-
-
 def review_row_id(review: object):
     if isinstance(review, dict):
         rid = review.get('id')
