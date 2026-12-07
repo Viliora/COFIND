@@ -117,9 +117,7 @@ def _phrases_for_pill_spec(spec: dict) -> List[str]:
     groups = spec.get('expansion_groups')
     if isinstance(groups, dict):
         return _phrases_from_expansion_groups(groups)
-    return [
-        str(t).strip() for t in (spec.get('expansions') or []) if str(t or '').strip()
-    ]
+    return [str(t).strip() for t in (spec.get('expansions') or []) if str(t or '').strip()]
 
 
 def _rebuild_pill_phrases_ram(data: Dict[str, Any]) -> None:
@@ -155,7 +153,7 @@ def _load_query_expansion_file(path_str: str) -> Dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
     except Exception as err:
-        logger.warning(f"query_expansion.json tidak valid ({path}): {str(err)[:160]}")
+        logger.warning(f'query_expansion.json tidak valid ({path}): {str(err)[:160]}')
         return {}
     data = data if isinstance(data, dict) else {}
     _rebuild_pill_phrases_ram(data)
@@ -200,7 +198,9 @@ def expansion_stop_terms() -> FrozenSet[str]:
     from activity_lexicon import generic_activity_stop
 
     g = load_query_expansion().get('global') or {}
-    own = frozenset(str(t).strip().lower() for t in (g.get('stop_terms') or []) if str(t or '').strip())
+    own = frozenset(
+        str(t).strip().lower() for t in (g.get('stop_terms') or []) if str(t or '').strip()
+    )
     try:
         generic = generic_activity_stop()
     except Exception:

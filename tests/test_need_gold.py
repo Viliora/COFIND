@@ -31,7 +31,11 @@ def test_gold_schema_is_complete_and_consistent():
         for need in query['needs']:
             assert need['label'] and need['query'] and isinstance(need['terms'], list)
         assert len(query['shops']) == 3
-        assert {s['selected_by'] for s in query['shops']} == {'semantic_top', 'lexical_top', 'random'}
+        assert {s['selected_by'] for s in query['shops']} == {
+            'semantic_top',
+            'lexical_top',
+            'random',
+        }
         for shop in query['shops']:
             assert sorted(j['need_id'] for j in shop['judgments']) == sorted(need_ids)
             for judgment in shop['judgments']:
@@ -46,8 +50,8 @@ def test_gold_schema_is_complete_and_consistent():
 def test_classification_report_metrics():
     pairs = [
         ('didukung', 'didukung'),
-        ('didukung', 'tidak_dibahas'),      # absence error
-        ('tidak_dibahas', 'didukung'),      # hallucinated support
+        ('didukung', 'tidak_dibahas'),  # absence error
+        ('tidak_dibahas', 'didukung'),  # hallucinated support
         ('tidak_dibahas', 'tidak_dibahas'),
         ('campuran', 'didukung'),
     ]
@@ -62,9 +66,27 @@ def test_classification_report_metrics():
 
 def test_verdict_and_entry_recomputed_per_threshold():
     hits = [
-        {'review_id': 1, 'clause': 'musholanya bersih', 'sim': 0.91, 'source': 'semantic', 'polarity': 'positive'},
-        {'review_id': 2, 'clause': 'tempatnya nyaman', 'sim': 0.86, 'source': 'semantic', 'polarity': 'positive'},
-        {'review_id': 3, 'clause': 'mushola sempit', 'sim': None, 'source': 'lexical', 'polarity': 'negative'},
+        {
+            'review_id': 1,
+            'clause': 'musholanya bersih',
+            'sim': 0.91,
+            'source': 'semantic',
+            'polarity': 'positive',
+        },
+        {
+            'review_id': 2,
+            'clause': 'tempatnya nyaman',
+            'sim': 0.86,
+            'source': 'semantic',
+            'polarity': 'positive',
+        },
+        {
+            'review_id': 3,
+            'clause': 'mushola sempit',
+            'sim': None,
+            'source': 'lexical',
+            'polarity': 'negative',
+        },
     ]
     assert verdict_from_hits(hits, threshold=0.95) == 'dikeluhkan'
     assert verdict_from_hits(hits, threshold=0.90) == 'campuran'

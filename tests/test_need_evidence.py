@@ -25,7 +25,9 @@ def _stub_semantic(monkeypatch):
 
     def fake_score(query, items):
         clause = SEMANTIC.get(query, ('', 0.0))[0].lower()
-        return [0.8 if clause and clause.split()[0] in (t or '').lower() else 0.1 for _, t in items], {}
+        return [
+            0.8 if clause and clause.split()[0] in (t or '').lower() else 0.1 for _, t in items
+        ], {}
 
     def fake_match(reviews, terms, threshold=None, max_clauses=None):
         clause, sim = SEMANTIC.get(terms[0], ('', 0.0))
@@ -40,12 +42,14 @@ def _stub_semantic(monkeypatch):
 
 
 def _needs():
-    return ne.needs_from_intent([
-        {'label': 'musala', 'query': 'tersedia musala atau tempat sholat'},
-        {'label': 'tidak terlalu ribut', 'query': 'suasana tenang, tidak berisik'},
-        {'label': 'colokan', 'query': 'banyak colokan untuk ngecas laptop'},
-        {'label': 'parkir luas', 'query': 'area parkir yang luas'},
-    ])
+    return ne.needs_from_intent(
+        [
+            {'label': 'musala', 'query': 'tersedia musala atau tempat sholat'},
+            {'label': 'tidak terlalu ribut', 'query': 'suasana tenang, tidak berisik'},
+            {'label': 'colokan', 'query': 'banyak colokan untuk ngecas laptop'},
+            {'label': 'parkir luas', 'query': 'area parkir yang luas'},
+        ]
+    )
 
 
 def test_semantic_match_finds_musala_without_spelling_match(monkeypatch):
@@ -71,15 +75,18 @@ def test_validator_rejects_absent_verdict_when_strong_evidence(monkeypatch):
     _stub_semantic(monkeypatch)
     evidence = ne.collect_need_evidence(REVIEWS, _needs())
     llm_needs = [
-        {'id': 'n1', 'verdict': 'tidak_dibahas', 'evidence': []},   # salah: ada bukti kuat
+        {'id': 'n1', 'verdict': 'tidak_dibahas', 'evidence': []},  # salah: ada bukti kuat
         {'id': 'n2', 'verdict': 'didukung', 'evidence': ['c999']},  # ID palsu dibuang
-        {'id': 'n4', 'verdict': 'didukung', 'evidence': []},        # tanpa kandidat sama sekali
+        {'id': 'n4', 'verdict': 'didukung', 'evidence': []},  # tanpa kandidat sama sekali
     ]
     verdicts, stats = ne.validate_need_verdicts(llm_needs, evidence)
     by_label = {v['label']: v for v in verdicts}
     assert by_label['musala']['verdict'] == ne.VERDICT_SUPPORTED
     assert by_label['musala']['source'] == 'override'
-    assert by_label['tidak terlalu ribut']['evidence'] and 'c999' not in by_label['tidak terlalu ribut']['evidence']
+    assert (
+        by_label['tidak terlalu ribut']['evidence']
+        and 'c999' not in by_label['tidak terlalu ribut']['evidence']
+    )
     assert by_label['parkir luas']['verdict'] == ne.VERDICT_ABSENT
     assert by_label['colokan']['source'] == 'data'  # LLM tidak mengisi -> diisi dari data
     assert stats['overridden'] == 2
@@ -163,16 +170,32 @@ def test_citation_check_drops_uncited_and_unsupported_claims(monkeypatch):
     evidence, verdicts = _evidence_and_verdicts(monkeypatch)
     cid = {e['label']: e['candidates'][0]['id'] for e in evidence if e['candidates']}
     sentences = [
-        {'text': 'Upz pas buat kerja karena mushollanya bagus dan bersih.', 'evidence': [cid['musala']], 'need': ['n1']},
-        {'text': 'Suasananya sunyi jadi enak fokus.', 'evidence': [cid['tidak terlalu ribut']], 'need': ['n2']},
+        {
+            'text': 'Upz pas buat kerja karena mushollanya bagus dan bersih.',
+            'evidence': [cid['musala']],
+            'need': ['n1'],
+        },
+        {
+            'text': 'Suasananya sunyi jadi enak fokus.',
+            'evidence': [cid['tidak terlalu ribut']],
+            'need': ['n2'],
+        },
         {'text': 'Belum ada ulasan yang membahas parkir luas.', 'evidence': [], 'need': ['n4']},
-        {'text': 'Sebaiknya datang sebelum sore agar dapat tempat.', 'evidence': [cid['musala']], 'need': ['n1']},
+        {
+            'text': 'Sebaiknya datang sebelum sore agar dapat tempat.',
+            'evidence': [cid['musala']],
+            'need': ['n1'],
+        },
         {'text': 'Parkirnya luas dan mudah.', 'evidence': [cid['musala']], 'need': ['n4']},
         {'text': 'Belum ada ulasan soal musala.', 'evidence': [], 'need': ['n1']},
         {'text': 'Pokoknya recommended banget.', 'evidence': [], 'need': []},
     ]
     kept, stats = ne.check_sentence_citations(
-        sentences, evidence, verdicts, shop_name='Upz', use_embedding=False,
+        sentences,
+        evidence,
+        verdicts,
+        shop_name='Upz',
+        use_embedding=False,
     )
     assert kept == [
         'Upz pas buat kerja karena mushollanya bagus dan bersih.',
@@ -181,7 +204,10 @@ def test_citation_check_drops_uncited_and_unsupported_claims(monkeypatch):
     ]
     assert stats['absence_sentences'] == 1
     assert stats['reasons'] == {
-        'unsupported_fact': 1, 'absent_need_claim': 1, 'contradicts_evidence': 1, 'uncited': 1,
+        'unsupported_fact': 1,
+        'absent_need_claim': 1,
+        'contradicts_evidence': 1,
+        'uncited': 1,
     }
 
 
@@ -207,7 +233,9 @@ def test_lexical_terms_match_as_phrase_not_bag_of_words():
         {'text': 'Sofanya nyaman'},
         {'text': 'tempat duduknya yang nyaman'},
     ]
-    assert ne._lexical_hits(reviews, ['tidak banyak anak kecil', 'sofa', 'tempat duduk nyaman']) == [1, 2]
+    assert ne._lexical_hits(
+        reviews, ['tidak banyak anak kecil', 'sofa', 'tempat duduk nyaman']
+    ) == [1, 2]
 
 
 def test_generic_semantic_noise_does_not_override_llm_absent(monkeypatch):
@@ -217,7 +245,8 @@ def test_generic_semantic_noise_does_not_override_llm_absent(monkeypatch):
     needs = ne.needs_from_intent([{'label': 'sofa empuk', 'query': 'tersedia sofa empuk'}])
     evidence = ne.collect_need_evidence(REVIEWS, needs)
     verdicts, stats = ne.validate_need_verdicts(
-        [{'id': 'n1', 'verdict': 'tidak_dibahas', 'evidence': []}], evidence,
+        [{'id': 'n1', 'verdict': 'tidak_dibahas', 'evidence': []}],
+        evidence,
     )
     assert verdicts[0]['verdict'] == ne.VERDICT_ABSENT and verdicts[0]['source'] == 'llm'
 
@@ -228,9 +257,15 @@ def test_negated_need_lexical_mentions_are_complaints_not_strong(monkeypatch):
         {'id': 1, 'rating': 3, 'text': 'Sore hari banyak anak kecil berlarian.'},
         {'id': 2, 'rating': 5, 'text': 'Enak, tidak ada anak kecil jadi tenang.'},
     ]
-    needs = ne.needs_from_intent([
-        {'label': 'tidak banyak anak kecil', 'query': 'bebas anak kecil', 'terms': ['anak kecil']},
-    ])
+    needs = ne.needs_from_intent(
+        [
+            {
+                'label': 'tidak banyak anak kecil',
+                'query': 'bebas anak kecil',
+                'terms': ['anak kecil'],
+            },
+        ]
+    )
     entry = ne.collect_need_evidence(reviews, needs)[0]
     polarity = {c['review_id']: c['polarity'] for c in entry['candidates']}
     assert polarity == {1: 'negative', 2: 'positive'}
@@ -251,7 +286,7 @@ def test_coverage_sentence_reports_number_of_supporting_reviews(monkeypatch):
     evidence, verdicts = _evidence_and_verdicts(monkeypatch)
     by_label = {e['label']: e for e in evidence}
     verdict_by_id = {v['need_id']: v for v in verdicts}
-    musala = by_label['musala']                       # 1 ulasan positif
+    musala = by_label['musala']  # 1 ulasan positif
     single = ne.coverage_sentence(musala, verdict_by_id[musala['need_id']])
     assert 'baru satu ulasan' in single
 
@@ -264,14 +299,24 @@ def test_citation_check_drops_overgeneralized_claim_on_thin_evidence(monkeypatch
     evidence, verdicts = _evidence_and_verdicts(monkeypatch)
     musala = next(e for e in evidence if e['label'] == 'musala')
     cid = musala['candidates'][0]['id']
-    sentence = [{'text': 'Pengunjung umumnya menyebut mushollanya bagus dan bersih.',
-                 'evidence': [cid], 'need': [musala['need_id']]}]
+    sentence = [
+        {
+            'text': 'Pengunjung umumnya menyebut mushollanya bagus dan bersih.',
+            'evidence': [cid],
+            'need': [musala['need_id']],
+        }
+    ]
 
     kept, stats = ne.check_sentence_citations(sentence, evidence, verdicts, use_embedding=False)
     assert kept == [] and stats['reasons'] == {'overgeneralized': 1}
 
-    honest = [{'text': 'Satu pengunjung menyebut mushollanya bagus dan bersih.',
-               'evidence': [cid], 'need': [musala['need_id']]}]
+    honest = [
+        {
+            'text': 'Satu pengunjung menyebut mushollanya bagus dan bersih.',
+            'evidence': [cid],
+            'need': [musala['need_id']],
+        }
+    ]
     kept, _ = ne.check_sentence_citations(honest, evidence, verdicts, use_embedding=False)
     assert len(kept) == 1
 
@@ -290,7 +335,11 @@ def test_vector_lookup_uses_unflattened_review_text(monkeypatch):
     """
     import hybrid_retrieval
 
-    review = {'id': 9, 'rating': 5, 'text': 'Kopinya enak\n\nTempatnya sunyi, enak buat fokus kerja.'}
+    review = {
+        'id': 9,
+        'rating': 5,
+        'text': 'Kopinya enak\n\nTempatnya sunyi, enak buat fokus kerja.',
+    }
     sent = []
 
     monkeypatch.setattr(semantic_match, 'model_available', lambda: True)
@@ -301,7 +350,9 @@ def test_vector_lookup_uses_unflattened_review_text(monkeypatch):
 
     monkeypatch.setattr(semantic_match, 'score_reviews_by_id', spy_score)
     monkeypatch.setattr(semantic_match, 'match_reviews', lambda *a, **k: ({}, {}))
-    ne.collect_need_evidence([review], ne.needs_from_intent([{'label': 'tenang', 'query': 'suasana tenang'}]))
+    ne.collect_need_evidence(
+        [review], ne.needs_from_intent([{'label': 'tenang', 'query': 'suasana tenang'}])
+    )
 
     assert sent == [(9, review['text'])]
     assert sent[0][1] == hybrid_retrieval.review_text(review)

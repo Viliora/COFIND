@@ -45,6 +45,8 @@ def test_cited_sentences_format_joins_text_and_keeps_citations():
         '{"text":"Belum ada ulasan soal parkir.","evidence":[],"need":["n2"]}]}'
     )
     paragraph, needs, sentences = h._coerce_step5_response(raw, {'name': 'Upz'})
-    assert paragraph == 'Upz cocok buat kerja karena mushollanya bersih. Belum ada ulasan soal parkir.'
+    assert (
+        paragraph == 'Upz cocok buat kerja karena mushollanya bersih. Belum ada ulasan soal parkir.'
+    )
     assert needs[0]['id'] == 'n1'
     assert [s['evidence'] for s in sentences] == [['c1'], []]

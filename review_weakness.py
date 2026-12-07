@@ -23,12 +23,36 @@ PREFERENCE_WEAKNESS_TOKEN_WINDOW = 6
 
 _REJECTION_AS_FRAGMENTS = frozenset(rejection_phrases())
 
-REVIEW_WEAKNESS_FRAGMENTS = BASE_NEGATIVE_KEYWORD_FRAGMENTS | _REJECTION_AS_FRAGMENTS | frozenset({
-    'kurang', 'ramai', 'penuh', 'sempit', 'panas', 'gelap', 'lama',
-    'antri', 'antre', 'noise', 'ribut', 'crowded', 'overpriced',
-    'wifi lelet', 'wifi lemot', 'colokan kurang', 'parkir susah',
-    'susah', 'sulit', 'ribet', 'minim', 'kekurangan',
-})
+REVIEW_WEAKNESS_FRAGMENTS = (
+    BASE_NEGATIVE_KEYWORD_FRAGMENTS
+    | _REJECTION_AS_FRAGMENTS
+    | frozenset(
+        {
+            'kurang',
+            'ramai',
+            'penuh',
+            'sempit',
+            'panas',
+            'gelap',
+            'lama',
+            'antri',
+            'antre',
+            'noise',
+            'ribut',
+            'crowded',
+            'overpriced',
+            'wifi lelet',
+            'wifi lemot',
+            'colokan kurang',
+            'parkir susah',
+            'susah',
+            'sulit',
+            'ribet',
+            'minim',
+            'kekurangan',
+        }
+    )
+)
 
 _REVIEW_WEAKNESS_FRAGMENTS_SORTED = tuple(
     sorted(REVIEW_WEAKNESS_FRAGMENTS, key=len, reverse=True),
@@ -148,5 +172,9 @@ def review_has_weakness_near_preference_keywords(
         return False
     tokens, spans = _split_tokens_with_spans(normalized_line)
     return line_has_weakness_near_anchors(
-        tokens, spans, normalized_line, preference_keywords, window,
+        tokens,
+        spans,
+        normalized_line,
+        preference_keywords,
+        window,
     )

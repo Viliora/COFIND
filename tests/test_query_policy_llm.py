@@ -21,13 +21,17 @@ class LlmPolicyViolationTest(unittest.TestCase):
 
     def test_policy_alias_from_llm_exits_early(self):
         merged = merge_query_classification(
-            'x', llm_query_class='toxic', llm_classification_trusted=True,
+            'x',
+            llm_query_class='toxic',
+            llm_classification_trusted=True,
         )
         self.assertTrue(merged['early_exit'])
 
     def test_standard_query_still_runs(self):
         merged = merge_query_classification(
-            'wifi kencang', llm_query_class='standard', llm_classification_trusted=True,
+            'wifi kencang',
+            llm_query_class='standard',
+            llm_classification_trusted=True,
         )
         self.assertFalse(merged['early_exit'])
         self.assertIsNone(merged['response_message'])

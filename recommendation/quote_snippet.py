@@ -1,4 +1,5 @@
 """Kutipan modal: klausa relevan + batas panjang seragam untuk API dan UI."""
+
 from __future__ import annotations
 
 import re

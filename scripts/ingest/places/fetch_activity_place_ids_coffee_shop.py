@@ -18,10 +18,10 @@ from fetch_activity_place_ids_common import run_fetch  # noqa: E402
 
 def main() -> int:
     return run_fetch(
-        "coffee_shop",
-        default_output="data/activity_place_ids_coffee_shop.json",
+        'coffee_shop',
+        default_output='data/activity_place_ids_coffee_shop.json',
     )
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

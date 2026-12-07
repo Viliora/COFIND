@@ -56,7 +56,7 @@ def load_corpus() -> Dict[str, dict]:
     from shop_search_store import list_coffee_shop_place_ids, load_coffee_shop_profile
 
     ids = list_coffee_shop_place_ids()
-    by_place = (h.get_reviews_for_recommendation_batch(ids).get('by_place') or {})
+    by_place = h.get_reviews_for_recommendation_batch(ids).get('by_place') or {}
     corpus = {}
     for pid in ids:
         reviews = [r for r in by_place.get(pid) or [] if review_display_text(r)]
@@ -70,7 +70,12 @@ def load_corpus() -> Dict[str, dict]:
 def _system_needs(query: dict) -> List[dict]:
     """Needs untuk sistem: id/label/query/terms saja (recall_terms tidak ikut)."""
     return [
-        {'id': n['id'], 'label': n['label'], 'query': n['query'], 'terms': [n['label'], *n.get('terms', [])]}
+        {
+            'id': n['id'],
+            'label': n['label'],
+            'query': n['query'],
+            'terms': [n['label'], *n.get('terms', [])],
+        }
         for n in query['needs']
     ]
 
@@ -104,18 +109,25 @@ def select_shops(gold: dict, corpus: Dict[str, dict]) -> int:
         rand_pid = rng.choice(rest)
         query['shops'] = []
         for pid, how in ((sem_top, 'semantic_top'), (lex_top, 'lexical_top'), (rand_pid, 'random')):
-            query['shops'].append({
-                'place_id': pid,
-                'name': corpus[pid]['name'],
-                'selected_by': how,
-                'judgments': [
-                    {'need_id': n['id'], 'gold_verdict': None, 'gold_review_ids': [], 'note': '',
-                     'status': 'todo'}
-                    for n in query['needs']
-                ],
-            })
+            query['shops'].append(
+                {
+                    'place_id': pid,
+                    'name': corpus[pid]['name'],
+                    'selected_by': how,
+                    'judgments': [
+                        {
+                            'need_id': n['id'],
+                            'gold_verdict': None,
+                            'gold_review_ids': [],
+                            'note': '',
+                            'status': 'todo',
+                        }
+                        for n in query['needs']
+                    ],
+                }
+            )
         changed += 1
-        print(f"{query['qid']}: {[s['name'] for s in query['shops']]}")
+        print(f'{query["qid"]}: {[s["name"] for s in query["shops"]]}')
     return changed
 
 
@@ -123,7 +135,7 @@ def _review_line(idx: int, review: dict) -> str:
     from review_text_normalize import review_display_text
 
     text = ' '.join(review_display_text(review).split())
-    return f"- **r{review.get('id')}** (#{idx}, rating {review.get('rating')}): {text}"
+    return f'- **r{review.get("id")}** (#{idx}, rating {review.get("rating")}): {text}'
 
 
 def write_sheet(gold: dict, corpus: Dict[str, dict], path: str = SHEET_PATH) -> None:
@@ -141,13 +153,17 @@ def write_sheet(gold: dict, corpus: Dict[str, dict], path: str = SHEET_PATH) -> 
         lines.append(f'- `{key}`: {desc}')
     used = []
     for query in gold['queries']:
-        lines += ['', f"## {query['qid']} — {query['query']}", '']
+        lines += ['', f'## {query["qid"]} — {query["query"]}', '']
         for need in query['needs']:
-            lines.append(f"- **{need['id']} {need['label']}**: {need['query']}")
+            lines.append(f'- **{need["id"]} {need["label"]}**: {need["query"]}')
         for shop in query.get('shops') or []:
             if shop['place_id'] not in used:
                 used.append(shop['place_id'])
-            lines += ['', f"### {shop['name']} ({shop['selected_by']}) — lihat [ulasan](#{_anchor(shop['place_id'])})", '']
+            lines += [
+                '',
+                f'### {shop["name"]} ({shop["selected_by"]}) — lihat [ulasan](#{_anchor(shop["place_id"])})',
+                '',
+            ]
             lines.append('| need | verdict | review_ids | catatan | status |')
             lines.append('|---|---|---|---|---|')
             by_need = {j['need_id']: j for j in shop['judgments']}
@@ -156,12 +172,17 @@ def write_sheet(gold: dict, corpus: Dict[str, dict], path: str = SHEET_PATH) -> 
                 ids = ', '.join(f'r{r}' for r in j.get('gold_review_ids') or [])
                 note = str(j.get('note') or '').replace('|', '/')
                 lines.append(
-                    f"| {need['id']} {need['label']} | {j.get('gold_verdict')} | {ids} | {note} | {j.get('status')} |"
+                    f'| {need["id"]} {need["label"]} | {j.get("gold_verdict")} | {ids} | {note} | {j.get("status")} |'
                 )
     lines += ['', '---', '', '# Ulasan lengkap per toko']
     for pid in used:
         shop = corpus[pid]
-        lines += ['', f'<a id="{_anchor(pid)}"></a>', f"## {shop['name']} ({len(shop['reviews'])} ulasan)", '']
+        lines += [
+            '',
+            f'<a id="{_anchor(pid)}"></a>',
+            f'## {shop["name"]} ({len(shop["reviews"])} ulasan)',
+            '',
+        ]
         lines += [_review_line(i + 1, r) for i, r in enumerate(shop['reviews'])]
     with open(path, 'w', encoding='utf-8') as handle:
         handle.write('\n'.join(lines) + '\n')
@@ -180,35 +201,40 @@ def write_candidates(gold: dict, corpus: Dict[str, dict], path: str) -> None:
 
     lines = []
     for query in gold['queries']:
-        lines.append(f"\n# {query['qid']} {query['query']}")
+        lines.append(f'\n# {query["qid"]} {query["query"]}')
         for shop in query.get('shops') or []:
             reviews = corpus[shop['place_id']]['reviews']
             texts = [review_display_text(r) for r in reviews]
-            lines.append(f"\n## {shop['name']}")
+            lines.append(f'\n## {shop["name"]}')
             for need in query['needs']:
-                lines.append(f"### {need['id']} {need['label']}")
+                lines.append(f'### {need["id"]} {need["label"]}')
                 found = {}
                 recall = [need['label'], *need.get('terms', []), *need.get('recall_terms', [])]
                 for idx in ne._lexical_hits(reviews, recall):
                     clause = ne._best_lexical_clause(texts[idx], recall) or texts[idx][:160]
-                    found[idx] = f"lex | {clause[:170]}"
+                    found[idx] = f'lex | {clause[:170]}'
                 items = [(r.get('id'), t) for r, t in zip(reviews, texts)]
                 scores, _ = score_reviews_by_id(need['query'], items)
                 ranked = sorted(range(len(reviews)), key=lambda i: -scores[i])[:8]
                 matches, _ = match_reviews(
-                    [{'text': texts[i]} for i in ranked], [need['query']], threshold=0.75, max_clauses=80,
+                    [{'text': texts[i]} for i in ranked],
+                    [need['query']],
+                    threshold=0.75,
+                    max_clauses=80,
                 )
                 for local, hit in matches.items():
                     owner = ranked[local]
-                    tag = f"{float(hit.get('score') or 0):.3f}"
+                    tag = f'{float(hit.get("score") or 0):.3f}'
                     if owner in found:
-                        found[owner] = f"lex+{tag} | {found[owner].split(' | ', 1)[1]}"
+                        found[owner] = f'lex+{tag} | {found[owner].split(" | ", 1)[1]}'
                     else:
-                        found[owner] = f"{tag} | {str(hit.get('clause') or '')[:170]}"
+                        found[owner] = f'{tag} | {str(hit.get("clause") or "")[:170]}'
                 if not found:
                     lines.append('- (tidak ada kandidat)')
                 for idx, desc in found.items():
-                    lines.append(f"- r{reviews[idx].get('id')} ({reviews[idx].get('rating')}) {desc}")
+                    lines.append(
+                        f'- r{reviews[idx].get("id")} ({reviews[idx].get("rating")}) {desc}'
+                    )
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as handle:
         handle.write('\n'.join(lines) + '\n')
@@ -216,7 +242,9 @@ def write_candidates(gold: dict, corpus: Dict[str, dict], path: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument('--gold', default=GOLD_PATH)
     parser.add_argument('--sheet', default=SHEET_PATH)
     parser.add_argument('--select-shops', action='store_true')

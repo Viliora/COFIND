@@ -27,6 +27,7 @@ except Exception:  # pragma: no cover
 # Konfigurasi
 # --------------------------------------------------------------------------
 
+
 def _env_flag(name: str, default: bool) -> bool:
     raw = (os.getenv(name) or '').strip().lower()
     if not raw:
@@ -101,7 +102,9 @@ def shop_corpus_text(reviews: Sequence[dict]) -> str:
     return ' '.join(parts)
 
 
-def text_is_grounded(candidate: object, corpus_text: object, *, min_overlap_ratio: float = 0.7) -> bool:
+def text_is_grounded(
+    candidate: object, corpus_text: object, *, min_overlap_ratio: float = 0.7
+) -> bool:
     """
     True bila `candidate` benar-benar berasal dari `corpus_text`.
     Kutipan yang dipotong ellipsis diperiksa per fragmen; fragmen terlalu pendek
@@ -153,6 +156,7 @@ def ungrounded_quotes(text: object, corpus_text: object) -> List[str]:
 # Parsing JSON output LLM
 # --------------------------------------------------------------------------
 
+
 def _extract_json_fragment(raw_text: object, *, expected: str) -> str:
     text = str(raw_text or '').strip()
     text = re.sub(r'^```(?:json)?\s*', '', text, flags=re.IGNORECASE)
@@ -183,6 +187,7 @@ def _loads_json(raw_text: object, *, expected: str):
 # Konteks aktivitas (prompt summary)
 # --------------------------------------------------------------------------
 
+
 def format_activity_context_block(
     activity_pills: Sequence[str],
     *,
@@ -210,5 +215,3 @@ def format_activity_context_block(
     if not added:
         return ''
     return '\n'.join(lines)
-
-

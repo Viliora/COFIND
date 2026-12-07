@@ -57,10 +57,10 @@ def add_favorite(user_id, place_id):
         canonical_place_id = shop[1] if len(shop) > 1 else trimmed_pid
 
         cursor.execute(
-            '''
+            """
             INSERT INTO favorites (user_id, shop_id, place_id, added_at)
             VALUES (?, ?, ?, ?)
-            ''',
+            """,
             (user_id, shop_id, canonical_place_id, datetime.utcnow().isoformat()),
         )
 
@@ -144,7 +144,8 @@ def get_user_favorites(user_id, limit=100):
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        favorites = cursor.execute('''
+        favorites = cursor.execute(
+            """
             SELECT f.id, f.place_id, f.added_at,
                    c.name, c.address, c.rating
             FROM favorites f
@@ -152,22 +153,24 @@ def get_user_favorites(user_id, limit=100):
             WHERE f.user_id = ?
             ORDER BY f.added_at DESC
             LIMIT ?
-        ''', (user_id, limit)).fetchall()
+        """,
+            (user_id, limit),
+        ).fetchall()
 
         conn.close()
 
         favorite_list = []
         for fav in favorites:
-            favorite_list.append({
-                'id': fav[0],
-                'place_id': fav[1],
-                'created_at': fav[2],
-                'shop': {
-                    'name': fav[3],
-                    'address': fav[4],
-                    'rating': fav[5]
-                } if fav[3] else None
-            })
+            favorite_list.append(
+                {
+                    'id': fav[0],
+                    'place_id': fav[1],
+                    'created_at': fav[2],
+                    'shop': {'name': fav[3], 'address': fav[4], 'rating': fav[5]}
+                    if fav[3]
+                    else None,
+                }
+            )
 
         return {'success': True, 'favorites': favorite_list}
     except Exception as e:
@@ -196,10 +199,7 @@ def is_favorite(user_id, place_id):
 
         conn.close()
 
-        return {
-            'success': True,
-            'is_favorite': favorite is not None
-        }
+        return {'success': True, 'is_favorite': favorite is not None}
     except Exception as e:
         return {'success': False, 'error': str(e)}
 
@@ -221,9 +221,6 @@ def get_favorite_count(place_id):
 
         conn.close()
 
-        return {
-            'success': True,
-            'count': count
-        }
+        return {'success': True, 'count': count}
     except Exception as e:
         return {'success': False, 'error': str(e)}

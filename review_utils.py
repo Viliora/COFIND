@@ -10,7 +10,11 @@ from review_embedding_store import (
     delete_review_embedding,
     schedule_review_embedding_after_write,
 )
-from review_text_normalize import compute_review_text_normalized, ensure_review_text_normalized_schema
+from review_text_normalize import (
+    compute_review_text_normalized,
+    ensure_review_text_normalized_schema,
+)
+
 
 def _validate_rating(r, allow_none=False):
     if allow_none and r is None:
@@ -50,10 +54,10 @@ def upsert_user_review(user_id, place_id, rating, text=None):
 
         now = datetime.now(timezone.utc).isoformat()
         existing = cursor.execute(
-            '''
+            """
             SELECT id, review_text FROM reviews
             WHERE user_id = ? AND place_id = ? AND review_source = 'cofind'
-            ''',
+            """,
             (user_id, canonical_pid),
         ).fetchone()
 
@@ -63,16 +67,36 @@ def upsert_user_review(user_id, place_id, rating, text=None):
             sets = ['rating = ?', 'review_text = ?', 'review_text_normalized = ?', 'updated_at = ?']
             params = [rating, new_text, compute_review_text_normalized(new_text), now]
             params.append(review_id)
-            cursor.execute(f"UPDATE reviews SET {', '.join(sets)} WHERE id = ?", params)
+            cursor.execute(f'UPDATE reviews SET {", ".join(sets)} WHERE id = ?', params)
             created = False
         else:
             new_text = text or ''
-            cols = ['user_id', 'shop_id', 'place_id', 'rating', 'review_text', 'review_text_normalized',
-                    'created_at', 'updated_at', 'review_source', 'ingested_at']
-            params = [user_id, shop_id, canonical_pid, rating, new_text,
-                      compute_review_text_normalized(new_text), now, now, 'cofind', now]
+            cols = [
+                'user_id',
+                'shop_id',
+                'place_id',
+                'rating',
+                'review_text',
+                'review_text_normalized',
+                'created_at',
+                'updated_at',
+                'review_source',
+                'ingested_at',
+            ]
+            params = [
+                user_id,
+                shop_id,
+                canonical_pid,
+                rating,
+                new_text,
+                compute_review_text_normalized(new_text),
+                now,
+                now,
+                'cofind',
+                now,
+            ]
             cursor.execute(
-                f"INSERT INTO reviews ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                f'INSERT INTO reviews ({", ".join(cols)}) VALUES ({", ".join("?" * len(cols))})',
                 params,
             )
             review_id = cursor.lastrowid
@@ -95,8 +119,14 @@ def upsert_user_review(user_id, place_id, rating, text=None):
             'success': True,
             'created': created,
             'review': {
-                'id': row[0], 'user_id': row[1], 'shop_id': row[2], 'place_id': row[3],
-                'rating': row[4], 'text': row[5], 'created_at': row[6], 'updated_at': row[7],
+                'id': row[0],
+                'user_id': row[1],
+                'shop_id': row[2],
+                'place_id': row[3],
+                'rating': row[4],
+                'text': row[5],
+                'created_at': row[6],
+                'updated_at': row[7],
             },
         }
     except Exception as e:
@@ -118,6 +148,7 @@ def create_review(user_id, place_id, rating, text=''):
     """Kirim rating (wajib) + ulasan (opsional); memperbarui entri lama bila sudah ada."""
     return upsert_user_review(user_id, place_id, rating, text=text if text is not None else '')
 
+
 def get_review(review_id):
     """Get a single review."""
     try:
@@ -125,7 +156,7 @@ def get_review(review_id):
         cursor = conn.cursor()
         review = cursor.execute(
             'SELECT id, user_id, shop_id, place_id, rating, review_text, created_at, updated_at FROM reviews WHERE id = ?',
-            (review_id,)
+            (review_id,),
         ).fetchone()
         if not review:
             conn.close()
@@ -142,17 +173,18 @@ def get_review(review_id):
                 'text': review[5],
                 'created_at': review[6],
                 'updated_at': review[7],
-            }
+            },
         }
     except Exception as e:
         return {'success': False, 'error': str(e)}
+
 
 REVIEW_SOURCE_COFIND = 'cofind'
 REVIEW_SOURCE_GOOGLE_PLACES = 'google_places'
 # Semua sumber ini ikut pipeline rekomendasi (keyword, semantic, LLM, pros/cons).
 PIPELINE_REVIEW_SOURCES = (REVIEW_SOURCE_COFIND, REVIEW_SOURCE_GOOGLE_PLACES)
 
-_REVIEW_SELECT_SQL = '''
+_REVIEW_SELECT_SQL = """
     SELECT r.id, r.user_id, r.shop_id, r.place_id, r.rating, r.review_text,
            r.review_text_normalized,
            r.created_at, r.updated_at, r.review_source, r.author_display_name,
@@ -160,16 +192,13 @@ _REVIEW_SELECT_SQL = '''
            COALESCE(u.username, r.author_display_name) AS display_name
     FROM reviews r
     LEFT JOIN users u ON r.user_id = u.id
-'''
+"""
 
 
 def _pipeline_review_source_sql(alias: str = 'r') -> str:
     """Predicate SQL: ulasan yang boleh masuk corpus pipeline rekomendasi."""
     allowed = "', '".join(PIPELINE_REVIEW_SOURCES)
-    return (
-        f"COALESCE({alias}.review_source, '{REVIEW_SOURCE_COFIND}') "
-        f"IN ('{allowed}')"
-    )
+    return f"COALESCE({alias}.review_source, '{REVIEW_SOURCE_COFIND}') IN ('{allowed}')"
 
 
 def _cofind_community_review_source_sql(alias: str = 'r') -> str:
@@ -191,7 +220,7 @@ def _has_review_text_sql(alias: str = 'r') -> str:
 
 def _review_input_timestamp_sql(alias: str = 'r') -> str:
     """Timestamp masuk DB (bukan publish Google) untuk urutan 'terbaru'."""
-    return f"COALESCE({alias}.ingested_at, {alias}.created_at)"
+    return f'COALESCE({alias}.ingested_at, {alias}.created_at)'
 
 
 def _numeric_rating_to_vote_key(rating):
@@ -219,13 +248,13 @@ def _author_display_review_counts(cursor, author_names):
         return {}
     placeholders = ','.join('?' * len(names))
     rows = cursor.execute(
-        f'''
+        f"""
         SELECT author_display_name, COUNT(*)
         FROM reviews
         WHERE review_source = 'google_places'
           AND author_display_name IN ({placeholders})
         GROUP BY author_display_name
-        ''',
+        """,
         names,
     ).fetchall()
     return {row[0]: int(row[1]) for row in rows}
@@ -241,9 +270,20 @@ def _review_row_to_api_dict(
 ):
     row = review if isinstance(review, dict) else {}
     if not row and review is not None and not isinstance(review, dict):
-        review_id, uid, shop_id, place_id, rating, text, created_at, updated_at, review_source, author_name, relative_time, name = (
-            list(review) + [None] * 12
-        )[:12]
+        (
+            review_id,
+            uid,
+            shop_id,
+            place_id,
+            rating,
+            text,
+            created_at,
+            updated_at,
+            review_source,
+            author_name,
+            relative_time,
+            name,
+        ) = (list(review) + [None] * 12)[:12]
         row = {
             'id': review_id,
             'user_id': uid,
@@ -329,7 +369,11 @@ def normalize_reviews_for_api(reviews):
 
         if source == 'google_places' or (uid is None and author):
             source = 'google_places'
-            name = author or str(item.get('username') or item.get('full_name') or '').strip() or 'Anonim'
+            name = (
+                author
+                or str(item.get('username') or item.get('full_name') or '').strip()
+                or 'Anonim'
+            )
             item['review_source'] = source
             item['author_display_name'] = author or name
             item['username'] = name
@@ -354,11 +398,14 @@ def get_reviews_for_shop(place_id, limit=50, current_user_id=None):
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        base_sql = _REVIEW_SELECT_SQL + f'''
+        base_sql = (
+            _REVIEW_SELECT_SQL
+            + f"""
             WHERE {_review_place_id_predicate('r')}
               AND {_has_review_text_sql('r')}
             ORDER BY r.created_at DESC
-        '''
+        """
+        )
         reviews = cursor.execute(base_sql, (trimmed_place, trimmed_place)).fetchall()
         review_columns = [d[0] for d in (cursor.description or [])]
         if limit is not None:
@@ -369,13 +416,13 @@ def get_reviews_for_shop(place_id, limit=50, current_user_id=None):
         if user_ids:
             placeholders = ','.join('?' * len(user_ids))
             counts = cursor.execute(
-                f'''
+                f"""
                 SELECT user_id, COUNT(*) FROM reviews
                 WHERE user_id IN ({placeholders}) AND COALESCE(review_source, 'cofind') = 'cofind'
                   AND COALESCE(TRIM(review_text), '') <> ''
                 GROUP BY user_id
-                ''',
-                user_ids
+                """,
+                user_ids,
             ).fetchall()
             user_total_reviews = {row[0]: row[1] for row in counts}
         review_ids = [r[0] for r in reviews]
@@ -385,13 +432,13 @@ def get_reviews_for_shop(place_id, limit=50, current_user_id=None):
             placeholders = ','.join('?' * len(review_ids))
             like_rows = cursor.execute(
                 f'SELECT id, COALESCE(cardinality(liked_by), 0) FROM reviews WHERE id IN ({placeholders})',
-                review_ids
+                review_ids,
             ).fetchall()
             like_counts = {row[0]: row[1] for row in like_rows}
             if current_user_id:
                 liked_rows = cursor.execute(
                     f'SELECT id FROM reviews WHERE ? = ANY(liked_by) AND id IN ({placeholders})',
-                    [current_user_id] + review_ids
+                    [current_user_id] + review_ids,
                 ).fetchall()
                 user_liked = {row[0]: True for row in liked_rows}
         review_list = []
@@ -399,12 +446,14 @@ def get_reviews_for_shop(place_id, limit=50, current_user_id=None):
             row_dict = _row_dict_from_columns(review_columns, review)
             review_id = review[0]
             uid = review[1]
-            review_list.append(_review_row_to_api_dict(
-                row_dict,
-                user_total_reviews=user_total_reviews.get(uid, 0) if uid else 0,
-                like_count=like_counts.get(review_id, 0),
-                user_has_liked=user_liked.get(review_id, False),
-            ))
+            review_list.append(
+                _review_row_to_api_dict(
+                    row_dict,
+                    user_total_reviews=user_total_reviews.get(uid, 0) if uid else 0,
+                    like_count=like_counts.get(review_id, 0),
+                    user_has_liked=user_liked.get(review_id, False),
+                )
+            )
         google_authors = [
             item.get('author_display_name')
             for item in review_list
@@ -438,13 +487,13 @@ def get_reviews_for_recommendation_batch(place_ids):
         placeholders = ','.join('?' * len(place_ids))
         source_filter = _pipeline_review_source_sql('r')
         rows = cursor.execute(
-            f'''
+            f"""
             {_REVIEW_SELECT_SQL}
             WHERE r.place_id IN ({placeholders})
               AND {source_filter}
               AND {_has_review_text_sql('r')}
             ORDER BY r.created_at DESC
-            ''',
+            """,
             place_ids,
         ).fetchall()
         review_columns = [d[0] for d in (cursor.description or [])]
@@ -482,7 +531,7 @@ def get_latest_reviews(limit=10):
         cofind_only = _cofind_community_review_source_sql('r')
         input_ts = _review_input_timestamp_sql('r')
         rows = cursor.execute(
-            f'''
+            f"""
             SELECT r.id, r.place_id,
                    {input_ts} AS input_at,
                    COALESCE(u.username, r.author_display_name) AS username,
@@ -495,22 +544,24 @@ def get_latest_reviews(limit=10):
               AND COALESCE(TRIM(r.review_text), '') <> ''
             ORDER BY {input_ts} DESC NULLS LAST, r.id DESC
             LIMIT ?
-            ''',
+            """,
             (limit,),
         ).fetchall()
         items = []
         for row in rows:
             rd = dict_from_row(cursor, row) or {}
             input_at = rd.get('input_at')
-            items.append({
-                'id': rd.get('id'),
-                'place_id': rd.get('place_id'),
-                'shop_name': rd.get('shop_name') or 'Coffee shop',
-                'address': rd.get('address') or '',
-                'username': (rd.get('username') or '').strip() or 'Anonim',
-                'created_at': input_at,
-                'ingested_at': input_at,
-            })
+            items.append(
+                {
+                    'id': rd.get('id'),
+                    'place_id': rd.get('place_id'),
+                    'shop_name': rd.get('shop_name') or 'Coffee shop',
+                    'address': rd.get('address') or '',
+                    'username': (rd.get('username') or '').strip() or 'Anonim',
+                    'created_at': input_at,
+                    'ingested_at': input_at,
+                }
+            )
         return {'success': True, 'items': items}
     except Exception as e:
         return {'success': False, 'error': str(e), 'items': []}
@@ -525,14 +576,14 @@ def get_user_review_stats(user_id):
         conn = get_db_connection()
         cursor = conn.cursor()
         row = cursor.execute(
-            '''
+            """
             SELECT COUNT(*) FILTER (WHERE COALESCE(TRIM(review_text), '') <> ''),
                    AVG(rating),
                    COUNT(*)
             FROM reviews
             WHERE user_id = ? AND COALESCE(review_source, 'cofind') = 'cofind'
-            ''',
-            (user_id,)
+            """,
+            (user_id,),
         ).fetchone()
         conn.close()
         return {
@@ -540,7 +591,7 @@ def get_user_review_stats(user_id):
             # review_count = entri bertulisan; rating_count = semua entri (termasuk hanya rating)
             'review_count': row[0] or 0,
             'rating_count': row[2] or 0,
-            'average_rating': round(row[1], 2) if row[1] is not None else 0
+            'average_rating': round(row[1], 2) if row[1] is not None else 0,
         }
     except Exception as e:
         return {'success': False, 'error': str(e)}
@@ -551,7 +602,8 @@ def get_user_reviews(user_id, limit=50):
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-        reviews = cursor.execute('''
+        reviews = cursor.execute(
+            """
             SELECT r.id, r.user_id, r.shop_id, r.place_id, r.rating, r.review_text,
                    r.created_at, r.updated_at, c.name AS shop_name
             FROM reviews r
@@ -560,29 +612,34 @@ def get_user_reviews(user_id, limit=50):
               AND COALESCE(TRIM(r.review_text), '') <> ''
             ORDER BY r.created_at DESC
             LIMIT ?
-        ''', (user_id, limit)).fetchall()
+        """,
+            (user_id, limit),
+        ).fetchall()
         review_list = []
         for review in reviews:
             review_id = review[0]
             like_count = cursor.execute(
                 'SELECT COALESCE(cardinality(liked_by), 0) FROM reviews WHERE id = ?', (review_id,)
             ).fetchone()[0]
-            review_list.append({
-                'id': review_id,
-                'user_id': review[1],
-                'shop_id': review[2],
-                'place_id': review[3],
-                'rating': review[4],
-                'text': review[5],
-                'created_at': review[6],
-                'updated_at': review[7],
-                'shop_name': review[8],
-                'like_count': like_count
-            })
+            review_list.append(
+                {
+                    'id': review_id,
+                    'user_id': review[1],
+                    'shop_id': review[2],
+                    'place_id': review[3],
+                    'rating': review[4],
+                    'text': review[5],
+                    'created_at': review[6],
+                    'updated_at': review[7],
+                    'shop_name': review[8],
+                    'like_count': like_count,
+                }
+            )
         conn.close()
         return {'success': True, 'reviews': review_list}
     except Exception as e:
         return {'success': False, 'error': str(e)}
+
 
 def update_review(review_id, user_id, rating=None, text=None):
     """Update a review (rating and text only)."""
@@ -591,7 +648,7 @@ def update_review(review_id, user_id, rating=None, text=None):
         cursor = conn.cursor()
         review = cursor.execute(
             'SELECT id, user_id, shop_id, place_id, rating, review_text, review_source FROM reviews WHERE id = ?',
-            (review_id,)
+            (review_id,),
         ).fetchone()
         if not review:
             conn.close()
@@ -609,17 +666,20 @@ def update_review(review_id, user_id, rating=None, text=None):
             return {'success': False, 'error': 'Rating must be between 1 and 5'}
         new_text = new_text or ''
         new_normalized = compute_review_text_normalized(new_text)
-        cursor.execute('''
+        cursor.execute(
+            """
             UPDATE reviews
             SET rating = ?, review_text = ?, review_text_normalized = ?, updated_at = ?
             WHERE id = ?
-        ''', (
-            new_rating,
-            new_text,
-            new_normalized,
-            datetime.now(timezone.utc).isoformat(),
-            review_id,
-        ))
+        """,
+            (
+                new_rating,
+                new_text,
+                new_normalized,
+                datetime.now(timezone.utc).isoformat(),
+                review_id,
+            ),
+        )
         conn.commit()
         conn.close()
 
@@ -633,35 +693,36 @@ def update_review(review_id, user_id, rating=None, text=None):
     except Exception as e:
         return {'success': False, 'error': str(e)}
 
+
 def delete_review(review_id, user_id):
     """Delete a review"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-        
+
         # Check review exists and user owns it
         review = cursor.execute(
-            'SELECT id, user_id, review_source FROM reviews WHERE id = ?',
-            (review_id,)
+            'SELECT id, user_id, review_source FROM reviews WHERE id = ?', (review_id,)
         ).fetchone()
-        
+
         if not review:
             return {'success': False, 'error': 'Review not found'}
-        
+
         if (review[2] if len(review) > 2 else 'cofind') != 'cofind' or review[1] is None:
             return {'success': False, 'error': 'Review cannot be deleted'}
         if review[1] != user_id:
             return {'success': False, 'error': 'Unauthorized'}
-        
+
         delete_review_embedding(review_id)
         # Delete review
         cursor.execute('DELETE FROM reviews WHERE id = ?', (review_id,))
         conn.commit()
         conn.close()
-        
+
         return {'success': True, 'message': 'Review deleted'}
     except Exception as e:
         return {'success': False, 'error': str(e)}
+
 
 def normalize_review_star_rating(value):
     """Normalisasi kolom reviews.rating ke bintang bulat 1–5."""
@@ -690,13 +751,13 @@ def get_review_star_counts(place_id):
         cursor = conn.cursor()
         source_filter = _pipeline_review_source_sql('reviews')
         rows = cursor.execute(
-            f'''
+            f"""
             SELECT rating
             FROM reviews
             WHERE {_review_place_id_predicate('reviews')}
               AND rating IS NOT NULL
               AND {source_filter}
-            ''',
+            """,
             (trimmed, trimmed),
         ).fetchall()
         conn.close()
@@ -704,7 +765,9 @@ def get_review_star_counts(place_id):
         star_counts = {str(star): 0 for star in range(1, 6)}
         rating_sum = 0.0
         for row in rows:
-            star = normalize_review_star_rating(row[0] if not isinstance(row, dict) else row.get('rating'))
+            star = normalize_review_star_rating(
+                row[0] if not isinstance(row, dict) else row.get('rating')
+            )
             if star is None:
                 continue
             star_counts[str(star)] += 1
@@ -787,15 +850,19 @@ def create_review_report(review_id, reported_by_user_id, report_reason=None, rep
         owner_id = review_row[1]
         if owner_id is not None and int(owner_id) == int(reported_by_user_id):
             conn.close()
-            return {'success': False, 'error': 'Anda tidak dapat melaporkan ulasan sendiri', 'code': 'OWN_REVIEW'}
+            return {
+                'success': False,
+                'error': 'Anda tidak dapat melaporkan ulasan sendiri',
+                'code': 'OWN_REVIEW',
+            }
 
         cursor.execute(
-            '''
+            """
             SELECT id FROM review_reports
             WHERE review_id = ? AND reported_by_user_id = ?
               AND LOWER(COALESCE(status, 'pending')) IN ('pending', 'reviewed')
             LIMIT 1
-            ''',
+            """,
             (review_id, reported_by_user_id),
         )
         if cursor.fetchone():
@@ -810,21 +877,21 @@ def create_review_report(review_id, reported_by_user_id, report_reason=None, rep
         detail = (report_text or '').strip() or None
 
         cursor.execute(
-            '''
+            """
             INSERT INTO review_reports (
                 review_id, reported_by_user_id, report_reason, report_text, status, created_at
             ) VALUES (?, ?, ?, ?, 'pending', CURRENT_TIMESTAMP)
-            ''',
+            """,
             (review_id, reported_by_user_id, reason, detail),
         )
         report_id = cursor.lastrowid
         if report_id is None:
             row = cursor.execute(
-                '''
+                """
                 SELECT id FROM review_reports
                 WHERE review_id = ? AND reported_by_user_id = ?
                 ORDER BY id DESC LIMIT 1
-                ''',
+                """,
                 (review_id, reported_by_user_id),
             ).fetchone()
             report_id = row[0] if row else None

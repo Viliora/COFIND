@@ -25,7 +25,9 @@ OFF = 'Pelayannya ramah dan harganya cukup terjangkau untuk mahasiswa.'
 class EvidenceVerifierTests(unittest.TestCase):
     @patch('semantic_match.score_documents', return_value=([], {'skipped': 'model_unavailable'}))
     def test_lexical_only_when_model_unavailable(self, _emb):
-        verdicts, tel = verify_quotes([POS, NEG, OFF], need_text='Wi-Fi cepat', pills=['wifi_kencang'])
+        verdicts, tel = verify_quotes(
+            [POS, NEG, OFF], need_text='Wi-Fi cepat', pills=['wifi_kencang']
+        )
         self.assertEqual(verdicts[quote_key(POS)]['label'], LABEL_SUPPORTING)
         self.assertEqual(verdicts[quote_key(NEG)]['label'], LABEL_CAVEAT)
         self.assertEqual(verdicts[quote_key(OFF)]['label'], LABEL_IRRELEVANT)
@@ -38,7 +40,10 @@ class EvidenceVerifierTests(unittest.TestCase):
         semantic = 'Tempatnya bikin betah buka laptop berjam-jam.'
         emb.return_value = ([0.91, 0.62], {'encoded': 2, 'skipped': None})
         verdicts, tel = verify_quotes(
-            [semantic, OFF], need_text='tempat kerja nyaman', pills=[], keywords=['wfc'],
+            [semantic, OFF],
+            need_text='tempat kerja nyaman',
+            pills=[],
+            keywords=['wfc'],
         )
         self.assertEqual(verdicts[quote_key(semantic)]['label'], LABEL_SUPPORTING)
         self.assertEqual(verdicts[quote_key(OFF)]['label'], LABEL_IRRELEVANT)
@@ -57,7 +62,10 @@ class EvidenceVerifierTests(unittest.TestCase):
     def test_lookup_matches_resnipped_fragment(self):
         verdicts = {quote_key(POS): {'label': LABEL_SUPPORTING}}
         self.assertEqual(lookup_verdict(verdicts, POS)['label'], LABEL_SUPPORTING)
-        self.assertEqual(lookup_verdict(verdicts, 'wifi di sini kencang banget, cocok buat kerja')['label'], LABEL_SUPPORTING)
+        self.assertEqual(
+            lookup_verdict(verdicts, 'wifi di sini kencang banget, cocok buat kerja')['label'],
+            LABEL_SUPPORTING,
+        )
         self.assertIsNone(lookup_verdict(verdicts, 'wifi'))
         self.assertIsNone(lookup_verdict({}, POS))
 

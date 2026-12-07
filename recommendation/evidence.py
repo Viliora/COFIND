@@ -1,4 +1,5 @@
 """Kutipan, modal, dan metadata gate untuk bukti rekomendasi."""
+
 from __future__ import annotations
 
 from activity_lexicon import rejection_phrases
@@ -21,6 +22,7 @@ def _bind_helpers_private_api() -> None:
 _bind_helpers_private_api()
 del _bind_helpers_private_api
 
+
 def _facilities_item_matches_intent(item_label, intent_blob_lower):
     if not item_label or not intent_blob_lower:
         return False
@@ -37,6 +39,8 @@ def _facilities_item_matches_intent(item_label, intent_blob_lower):
     if len(compact) >= 5 and compact in blob:
         return True
     return False
+
+
 def _facilities_tab_display_for_intent(facilities_tab, intent_blob_lower):
     """
     Jika ada label fasilitas yang overlap dengan intent user, kembalikan subset itu;
@@ -60,6 +64,8 @@ def _facilities_tab_display_for_intent(facilities_tab, intent_blob_lower):
     if any(rel.get(k) for k in ('popular_for', 'highlights', 'atmosphere')):
         return rel, True
     return full, False
+
+
 def _build_facilities_evidence_summary(display_tab, intent_aligned):
     """Kalimat bukti berbasis tab fasilitas (popular_for, atmosphere, highlights)."""
     pop = list(display_tab.get('popular_for') or [])
@@ -69,21 +75,23 @@ def _build_facilities_evidence_summary(display_tab, intent_aligned):
         return ''
     parts = []
     if pop:
-        parts.append(f"terkenal dengan {', '.join(pop[:6])}")
+        parts.append(f'terkenal dengan {", ".join(pop[:6])}')
     if atm:
-        parts.append(f"memiliki suasana {', '.join(atm[:6])}")
+        parts.append(f'memiliki suasana {", ".join(atm[:6])}')
     if hi:
-        parts.append(f"memiliki keunggulan {', '.join(hi[:6])}")
+        parts.append(f'memiliki keunggulan {", ".join(hi[:6])}')
     if len(parts) == 1:
         body = parts[0]
     elif len(parts) == 2:
-        body = f"{parts[0]} dan {parts[1]}"
+        body = f'{parts[0]} dan {parts[1]}'
     else:
-        body = f"{parts[0]}, {parts[1]}, dan {parts[2]}"
-    text = f"Berdasarkan tab fasilitas, coffee shop ini {body}."
+        body = f'{parts[0]}, {parts[1]}, dan {parts[2]}'
+    text = f'Berdasarkan tab fasilitas, coffee shop ini {body}.'
     if intent_aligned:
-        text += " Ini selaras dengan preferensi yang Anda masukkan."
+        text += ' Ini selaras dengan preferensi yang Anda masukkan.'
     return text
+
+
 def _quote_ui_extras(src):
     """Field opsional yang diwariskan ke JSON kutipan untuk UI."""
     if not isinstance(src, dict):
@@ -95,6 +103,8 @@ def _quote_ui_extras(src):
     if 'has_photos' in src:
         out['has_photos'] = bool(src['has_photos'])
     return out
+
+
 def _quote_completeness_score(q):
     """Jumlah sinyal rating/foto yang terisi pada satu kutipan (untuk urutan sekunder)."""
     n = 0
@@ -106,6 +116,8 @@ def _quote_completeness_score(q):
     if q.get('has_photos'):
         n += 1
     return n
+
+
 def _quote_llm_verdict(quote_text):
     """
     Verdict Evidence Verifier untuk satu kutipan bila sudah dinilai pada request ini
@@ -116,12 +128,16 @@ def _quote_llm_verdict(quote_text):
     if not verdicts:
         return None
     return lookup_evidence_verdict(verdicts, quote_text)
+
+
 def _quote_has_unsuitability_phrase(quote_text):
     """True jika kutipan secara eksplisit menolak kecocokan (kurang/tidak disarankan)."""
     normalized = _normalize_keyword_phrase(quote_text)
     if not normalized:
         return False
     return any(phrase in normalized for phrase in rejection_phrases())
+
+
 def _quote_llm_label(quote_text):
     """Label sentimen LLM: supporting | caveat | irrelevant, atau None bila belum dinilai."""
     verdict = _quote_llm_verdict(quote_text)
@@ -131,6 +147,8 @@ def _quote_llm_label(quote_text):
     if label in ('supporting', 'caveat', 'irrelevant'):
         return label
     return None
+
+
 def _quote_destination(quote_text, default):
     """
     Bucket kutipan: supporting | caveat | None (buang).
@@ -145,8 +163,12 @@ def _quote_destination(quote_text, default):
     if label == 'irrelevant':
         return None
     return label
+
+
 def _quote_marker_key(quote_text):
     return clause_quote_key(str(quote_text or '').strip())
+
+
 def _quote_is_caveat(quote_text, preference_keywords):
     """
     True bila kutipan tidak layak dipakai sebagai bukti kecocokan.
@@ -165,6 +187,8 @@ def _quote_is_caveat(quote_text, preference_keywords):
     if verifier_label is not None:
         return verifier_label in ('caveat', 'irrelevant')
     return False
+
+
 def _apply_llm_verdicts_to_quote_groups(supporting, caveats):
     """
     Re-bucket kutipan modal menurut verdict Evidence Verifier.
@@ -204,6 +228,8 @@ def _apply_llm_verdicts_to_quote_groups(supporting, caveats):
     for row in caveats or []:
         push(row, 'caveat')
     return out_supporting, out_caveats
+
+
 def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
     """
     Kumpulkan kutipan modal lalu pisahkan berdasarkan sentimen terhadap preferensi.
@@ -218,11 +244,13 @@ def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
         return [], []
     if evidence.get('llm_extracted') and (evidence.get('modal_display_quotes') or []):
         supporting = [
-            dict(row) for row in (evidence.get('modal_display_quotes') or [])
+            dict(row)
+            for row in (evidence.get('modal_display_quotes') or [])
             if isinstance(row, dict) and str(row.get('quote') or '').strip()
         ]
         caveats = [
-            dict(row) for row in (evidence.get('modal_caveat_quotes') or [])
+            dict(row)
+            for row in (evidence.get('modal_caveat_quotes') or [])
             if isinstance(row, dict) and str(row.get('quote') or '').strip()
         ]
         return _apply_llm_verdicts_to_quote_groups(supporting, caveats)
@@ -253,11 +281,7 @@ def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
     for item in review_quotes:
         pill = str(item.get('pill') or '').lower()
         if pill_set:
-            if not (
-                pill in pill_set
-                or pill == 'search_keywords'
-                or pill == 'semantic_match'
-            ):
+            if not (pill in pill_set or pill == 'search_keywords' or pill == 'semantic_match'):
                 continue
         reason = item.get('reason')
         if not _reason_ok(reason):
@@ -334,18 +358,23 @@ def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
         caveats = _merge_caveat_quote_rows(meta_caveats, caveats, limit=max(2, len(caveats) + 2))
         support_keys = {_quote_marker_key(row.get('quote')) for row in caveats}
         supporting = [
-            row for row in supporting
-            if _quote_marker_key(row.get('quote')) not in support_keys
+            row for row in supporting if _quote_marker_key(row.get('quote')) not in support_keys
         ]
     return supporting, caveats
+
+
 def _collect_modal_display_quotes(evidence, pills, search_keywords=None, limit=3):
     """Bukti kecocokan untuk modal: hanya kutipan relevan tanpa keluhan pada aspek itu."""
     if limit <= 0:
         return []
     supporting, _ = _collect_modal_quote_groups(
-        evidence, pills, search_keywords=search_keywords,
+        evidence,
+        pills,
+        search_keywords=search_keywords,
     )
     return supporting[:limit]
+
+
 def _build_modal_quote_summary_deterministic(shop_name, quotes, intent_phrase, evidence=None):
     """Fallback ringkasan modal (tanpa LLM)."""
     name = str(shop_name or 'Coffee shop ini').strip() or 'Coffee shop ini'
@@ -394,12 +423,13 @@ def _build_modal_quote_summary_deterministic(shop_name, quotes, intent_phrase, e
     ctx = str(intent_phrase or '').strip()
     if ctx:
         body = (
-            f'{name} menurut ulasan pengunjung relevan untuk {ctx}, '
-            f'terkait {themes}.{detail_line}'
+            f'{name} menurut ulasan pengunjung relevan untuk {ctx}, terkait {themes}.{detail_line}'
         )
         return _normalize_whitespace(body)
     body = f'Pengunjung menyoroti {themes} tentang {name}.{detail_line}'
     return _normalize_whitespace(body)
+
+
 def _relevant_quote_lines_for_prompt(evidence, *, limit=6, char_limit=260):
     """
     Baris kutipan review yang paling relevan dengan konteks preferensi user.
@@ -442,6 +472,8 @@ def _relevant_quote_lines_for_prompt(evidence, *, limit=6, char_limit=260):
                 f'  - (rating {rating_text}) "{_truncate_evidence_text(text, char_limit)}"{suffix}'
             )
     return lines
+
+
 def _weakness_quote_lines_for_prompt(evidence, *, limit=2, char_limit=220):
     """
     Baris kutipan bernada kurang positif untuk bagian catatan.
@@ -461,6 +493,8 @@ def _weakness_quote_lines_for_prompt(evidence, *, limit=2, char_limit=220):
         rating_text = str(rating) if rating not in (None, '') else '?'
         lines.append(f'  - (rating {rating_text}) "{_truncate_evidence_text(text, char_limit)}"')
     return lines
+
+
 def _evidence_has_relevant_quotes(evidence, pills=None, search_keywords=None):
     """True jika ada minimal 1 kutipan PENDUKUNG (bukan hanya keluhan) untuk preferensi."""
     quotes = _collect_modal_display_quotes(
@@ -470,17 +504,23 @@ def _evidence_has_relevant_quotes(evidence, pills=None, search_keywords=None):
         limit=1,
     )
     return len(quotes) > 0
-def _build_modal_quote_summary(shop_name, quotes, intent_phrase, evidence=None, pills=None, search_keywords=None):
+
+
+def _build_modal_quote_summary(
+    shop_name, quotes, intent_phrase, evidence=None, pills=None, search_keywords=None
+):
     """
     Ringkasan modal berbasis chat completion dari evidence review yang tersedia.
     Fallback ke ringkasan deterministik saat LLM tidak tersedia / gagal.
     """
     name = str(shop_name or 'Coffee shop ini').strip() or 'Coffee shop ini'
     ev = evidence or {}
-    fallback_summary = _build_modal_quote_summary_deterministic(name, quotes, intent_phrase, evidence=ev)
+    fallback_summary = _build_modal_quote_summary_deterministic(
+        name, quotes, intent_phrase, evidence=ev
+    )
 
     if not llm_is_available():
-        LOG_RECOMMEND.warning(f"Modal quote summary: LLM off, fallback ({name})")
+        LOG_RECOMMEND.warning(f'Modal quote summary: LLM off, fallback ({name})')
         return fallback_summary
 
     LOG_RECOMMEND.info(f"Modal quote summary: panggil LLM untuk '{name}'...")
@@ -490,8 +530,10 @@ def _build_modal_quote_summary(shop_name, quotes, intent_phrase, evidence=None, 
     facilities_tab = ev.get('facilities_tab_intent') or ev.get('facilities_tab') or {}
     facilities_intent_aligned = bool(ev.get('facilities_intent_aligned'))
     ctx = str(intent_phrase or '').strip() or 'preferensi umum'
-    keyword_line = ", ".join(_light_keyword_phrase_list(search_keywords or [])) or 'tidak ada'
-    profile_lines = _shop_profile_lines_for_prompt({}, ev, pills=pills) or ['  - (tidak ada data rating)']
+    keyword_line = ', '.join(_light_keyword_phrase_list(search_keywords or [])) or 'tidak ada'
+    profile_lines = _shop_profile_lines_for_prompt({}, ev, pills=pills) or [
+        '  - (tidak ada data rating)'
+    ]
 
     stats_lines = []
     for item in pill_stats[:6]:
@@ -501,18 +543,22 @@ def _build_modal_quote_summary(shop_name, quotes, intent_phrase, evidence=None, 
         hits = item.get('keyword_review_hits')
         cat_field = item.get('category_field')
         cat_avg = item.get('category_avg')
-        line = f"  - {label}: {hits} ulasan menyebut kata terkait"
+        line = f'  - {label}: {hits} ulasan menyebut kata terkait'
         if cat_field and cat_avg is not None:
-            line += f", rata-rata {cat_field} {cat_avg}/5"
+            line += f', rata-rata {cat_field} {cat_avg}/5'
         stats_lines.append(line)
     if not stats_lines:
         stats_lines = ['  - (tidak ada statistik pill)']
 
     facility_lines = []
-    for key, label in (('popular_for', 'Populer untuk'), ('highlights', 'Keunggulan'), ('atmosphere', 'Suasana')):
+    for key, label in (
+        ('popular_for', 'Populer untuk'),
+        ('highlights', 'Keunggulan'),
+        ('atmosphere', 'Suasana'),
+    ):
         values = facilities_tab.get(key) or []
         if values:
-            facility_lines.append(f"  - {label}: {', '.join(str(v) for v in values[:6])}")
+            facility_lines.append(f'  - {label}: {", ".join(str(v) for v in values[:6])}')
     if facility_lines and facilities_intent_aligned:
         facility_lines.append('  - (sinyal fasilitas di atas selaras dengan preferensi user)')
     if not facility_lines:
@@ -543,7 +589,7 @@ Syarat:
 Nama coffee shop: {name}
 Kebutuhan user: {ctx}
 Keyword intent: {keyword_line}
-Pill preferensi: {", ".join(pills or []) if pills else "tidak ada"}
+Pill preferensi: {', '.join(pills or []) if pills else 'tidak ada'}
 
 Profil dari database:
 {chr(10).join(profile_lines)}
@@ -560,7 +606,7 @@ Kutipan ulasan paling relevan dengan konteks:
 
     try:
         raw = llm_chat_completions_create(
-            model=(HF_MODEL or "meta-llama/Meta-Llama-3-8B").strip(),
+            model=(HF_MODEL or 'meta-llama/Meta-Llama-3-8B').strip(),
             messages=[
                 {
                     'role': 'system',
@@ -582,12 +628,15 @@ Kutipan ulasan paling relevan dengan konteks:
         if not summary:
             return fallback_summary
         lowered = summary.lower()
-        if lowered.startswith('{') or lowered.startswith('[') or '```' in summary or 'json' in lowered:
+        if (
+            lowered.startswith('{')
+            or lowered.startswith('[')
+            or '```' in summary
+            or 'json' in lowered
+        ):
             return fallback_summary
         sentence_parts = [
-            part.strip()
-            for part in re.split(r'(?<=[.!?])\s+', summary)
-            if part.strip()
+            part.strip() for part in re.split(r'(?<=[.!?])\s+', summary) if part.strip()
         ]
         if not sentence_parts:
             return fallback_summary
@@ -597,12 +646,14 @@ Kutipan ulasan paling relevan dengan konteks:
                 summary += '.'
         LOG_RECOMMEND.info(
             f"Modal quote summary: OK '{name}' "
-            f"({round((time.perf_counter() - modal_t0) * 1000, 1)} ms)")
+            f'({round((time.perf_counter() - modal_t0) * 1000, 1)} ms)'
+        )
         return summary
     except Exception as err:
-        LOG_RECOMMEND.warning(
-            f"Modal quote summary LLM fallback triggered ({name}): {err}")
+        LOG_RECOMMEND.warning(f'Modal quote summary LLM fallback triggered ({name}): {err}')
         return fallback_summary
+
+
 def _build_user_intent_opening_deterministic(pill_labels, raw_query, search_keywords):
     """Kalimat pembuka tanpa LLM dari pill/kueri/keyword yang sudah terdeteksi."""
     labels = [str(x).strip() for x in (pill_labels or []) if str(x).strip()]
@@ -642,7 +693,7 @@ Kueri bebas pengguna: {_normalize_whitespace(str(raw_query or ''))[:300] or 'tid
 Kata kunci terdeteksi: {keyword_line}"""
     try:
         raw = llm_chat_completions_create(
-            model=(HF_MODEL or "meta-llama/Meta-Llama-3-8B").strip(),
+            model=(HF_MODEL or 'meta-llama/Meta-Llama-3-8B').strip(),
             messages=[
                 {
                     'role': 'system',
@@ -668,6 +719,8 @@ Kata kunci terdeteksi: {keyword_line}"""
     except Exception as err:
         LOG_RECOMMEND.warning(f'User intent opening LLM fallback: {err}')
         return fallback
+
+
 def _attach_modal_evidence_to_supporting(
     evidence,
     shop_name,
@@ -730,6 +783,8 @@ def _attach_modal_evidence_to_supporting(
         activity_matcher=activity_matcher,
         activity_tokens=activity_tokens,
     )
+
+
 def _quote_has_activity_or_semantic_link(row, pills, search_keywords=None):
     """True jika kutipan terhubung ke aktivitas atau gerbang makna."""
     if not isinstance(row, dict):
@@ -748,6 +803,8 @@ def _quote_has_activity_or_semantic_link(row, pills, search_keywords=None):
     text = str(row.get('quote') or '')
     keywords = _preference_keywords_for_evidence(activity_pills or pills, search_keywords)
     return any(_matches_keyword_phrase(text, keyword) for keyword in keywords)
+
+
 def _quote_texts_for_coverage(shop):
     """Korpus teks untuk coverage: semua kutipan evidence + teks review profil."""
     seen = set()

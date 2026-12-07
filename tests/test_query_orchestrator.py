@@ -11,7 +11,7 @@ from query_orchestrator import (
 
 
 def test_vibe_maps_away_literal_distress_tokens():
-    interp = interpret_nonliteral_query("kafe cari inspirasi pas buntu")
+    interp = interpret_nonliteral_query('kafe cari inspirasi pas buntu')
     assert 'vibe_subjective' in interp.patterns
     assert 'buntu' in interp.suppress_literal_tokens
     merged = merge_intent_with_interpretation(

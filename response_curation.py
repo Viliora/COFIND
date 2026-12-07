@@ -27,14 +27,14 @@ import os
 import time
 from typing import Any, Callable, Dict, Generator, List, Optional, Sequence, Tuple
 
-REASON_CONTRADICTION = "contradiction"
-REASON_NO_SUMMARY = "no_summary"
-REASON_NO_QUOTES = "no_quotes"
-REASON_NO_NEED_EVIDENCE = "no_need_evidence"
+REASON_CONTRADICTION = 'contradiction'
+REASON_NO_SUMMARY = 'no_summary'
+REASON_NO_QUOTES = 'no_quotes'
+REASON_NO_NEED_EVIDENCE = 'no_need_evidence'
 
 
 def curation_pool_size(default: int = 5) -> int:
-    raw = (os.getenv("COFIND_CURATION_POOL") or "").strip()
+    raw = (os.getenv('COFIND_CURATION_POOL') or '').strip()
     try:
         value = int(raw) if raw else default
     except ValueError:
@@ -44,18 +44,18 @@ def curation_pool_size(default: int = 5) -> int:
 
 def _quote_text(row: Any) -> str:
     if isinstance(row, dict):
-        return str(row.get("quote") or row.get("text") or "").strip()
-    return str(row or "").strip()
+        return str(row.get('quote') or row.get('text') or '').strip()
+    return str(row or '').strip()
 
 
 def entry_evidence_texts(entry: Dict[str, Any]) -> List[str]:
     """Teks bukti satu rekomendasi: kutipan tampil + konteks yang dipakai Claim Verifier."""
     from claim_verifier import faithfulness_context_quotes
 
-    evidence = entry.get("supporting_evidence") or {}
+    evidence = entry.get('supporting_evidence') or {}
     texts: List[str] = []
     seen = set()
-    for row in evidence.get("modal_display_quotes") or []:
+    for row in evidence.get('modal_display_quotes') or []:
         text = _quote_text(row)
         if text and text not in seen:
             seen.add(text)
@@ -80,7 +80,7 @@ def attribute_supported(
     attribute_pills: Sequence[str],
     pill_mapping: Dict[str, dict],
     *,
-    opening_hours: str = "",
+    opening_hours: str = '',
 ) -> List[str]:
     """Pill fasilitas yang punya bukti di `texts` (atau jam buka untuk 24 jam)."""
     from hybrid_retrieval import _phrase_regex, attribute_phrases, review_supports_attribute
@@ -88,7 +88,7 @@ def attribute_supported(
 
     supported: List[str] = []
     for pill in attribute_pills or []:
-        if pill == "buka_24_jam" and hours_indicate_24_7(opening_hours):
+        if pill == 'buka_24_jam' and hours_indicate_24_7(opening_hours):
             supported.append(pill)
             continue
         pattern = _phrase_regex(attribute_phrases(pill, pill_mapping))
@@ -104,14 +104,14 @@ def curate_entry(
     attribute_pills: Sequence[str],
     activity_matcher: Optional[dict],
     pill_mapping: Dict[str, dict],
-    opening_hours: str = "",
+    opening_hours: str = '',
 ) -> Tuple[bool, Optional[str], Dict[str, Any]]:
     """Putuskan satu rekomendasi: (lolos, alasan_dibuang, rincian)."""
     detail: Dict[str, Any] = {}
-    if not str(entry.get("explanation") or "").strip():
+    if not str(entry.get('explanation') or '').strip():
         return False, REASON_NO_SUMMARY, detail
-    evidence = entry.get("supporting_evidence") or {}
-    if not (evidence.get("modal_display_quotes") or []):
+    evidence = entry.get('supporting_evidence') or {}
+    if not (evidence.get('modal_display_quotes') or []):
         return False, REASON_NO_QUOTES, detail
 
     texts = entry_evidence_texts(entry)
@@ -123,20 +123,22 @@ def curate_entry(
     # Verdict need (bukti semantik yang sudah divalidasi) setara bukti leksikal pill:
     # kutipan modal kini berupa klausa need yang belum tentu memuat kata kunci pill.
     supported_needs = [
-        n.get("label") for n in ((entry.get("need_coverage") or {}).get("needs") or [])
-        if n.get("verdict") in ("didukung", "campuran")
+        n.get('label')
+        for n in ((entry.get('need_coverage') or {}).get('needs') or [])
+        if n.get('verdict') in ('didukung', 'campuran')
     ]
     if supported_needs:
-        detail["need_supported"] = supported_needs
+        detail['need_supported'] = supported_needs
         return True, None, detail
 
     ok_activity = needs_activity and activity_supported(texts, activity_matcher)
     attr_hits = (
         attribute_supported(texts, attribute_pills, pill_mapping, opening_hours=opening_hours)
-        if needs_attribute else []
+        if needs_attribute
+        else []
     )
-    detail["activity_supported"] = bool(ok_activity)
-    detail["attribute_supported"] = attr_hits
+    detail['activity_supported'] = bool(ok_activity)
+    detail['attribute_supported'] = attr_hits
     if ok_activity or attr_hits:
         return True, None, detail
     return False, REASON_NO_NEED_EVIDENCE, detail
@@ -155,66 +157,99 @@ def curate_entries(
     kept: List[Dict[str, Any]] = []
     dropped: List[Dict[str, Any]] = []
     for entry in entries or []:
-        pid = str(entry.get("place_id") or "")
+        pid = str(entry.get('place_id') or '')
         ok, reason, detail = curate_entry(
             entry,
             activity_pills=activity_pills,
             attribute_pills=attribute_pills,
             activity_matcher=activity_matcher,
             pill_mapping=pill_mapping,
-            opening_hours=(hours_by_place or {}).get(pid, ""),
+            opening_hours=(hours_by_place or {}).get(pid, ''),
         )
         if ok:
             kept.append(entry)
         else:
-            dropped.append({"place_id": pid, "name": entry.get("name"), "reason": reason, **detail})
+            dropped.append({'place_id': pid, 'name': entry.get('name'), 'reason': reason, **detail})
     return kept, dropped
 
 
 def merge_summary_stats(parts: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     """Gabungkan statistik ringkasan dari beberapa batch."""
-    merged: Dict[str, Any] = {"summary_llm_count": 0, "summary_fallback_count": 0}
+    merged: Dict[str, Any] = {'summary_llm_count': 0, 'summary_fallback_count': 0}
     cv: Dict[str, Any] = {
-        "enabled": False, "shops": 0, "checked": 0, "dropped": 0, "trimmed": 0,
-        "fallback_lexical": 0, "fallback_quote_only": 0, "ms": 0.0, "per_shop": [],
+        'enabled': False,
+        'shops': 0,
+        'checked': 0,
+        'dropped': 0,
+        'trimmed': 0,
+        'fallback_lexical': 0,
+        'fallback_quote_only': 0,
+        'ms': 0.0,
+        'per_shop': [],
     }
     for stats in parts:
-        for key in ("summary_llm_count", "summary_fallback_count"):
+        for key in ('summary_llm_count', 'summary_fallback_count'):
             merged[key] += int((stats or {}).get(key) or 0)
-        part = (stats or {}).get("claim_verification") or {}
-        cv["enabled"] = cv["enabled"] or bool(part.get("enabled"))
-        for key in ("shops", "checked", "dropped", "trimmed", "fallback_lexical", "fallback_quote_only"):
+        part = (stats or {}).get('claim_verification') or {}
+        cv['enabled'] = cv['enabled'] or bool(part.get('enabled'))
+        for key in (
+            'shops',
+            'checked',
+            'dropped',
+            'trimmed',
+            'fallback_lexical',
+            'fallback_quote_only',
+        ):
             cv[key] += int(part.get(key) or 0)
-        cv["ms"] = round(cv["ms"] + float(part.get("ms") or 0.0), 1)
-        cv["per_shop"].extend(part.get("per_shop") or [])
-    merged["claim_verification"] = cv
+        cv['ms'] = round(cv['ms'] + float(part.get('ms') or 0.0), 1)
+        cv['per_shop'].extend(part.get('per_shop') or [])
+    merged['claim_verification'] = cv
     need: Dict[str, Any] = {}
     for stats in parts:
-        part = (stats or {}).get("need_coverage") or {}
-        if not part.get("enabled"):
+        part = (stats or {}).get('need_coverage') or {}
+        if not part.get('enabled'):
             continue
         if not need:
-            need = {k: v for k, v in part.items() if k not in ("ms", "guard_sentences", "verdict_overrides")}
+            need = {
+                k: v
+                for k, v in part.items()
+                if k not in ('ms', 'guard_sentences', 'verdict_overrides')
+            }
             need.update(ms=0.0, guard_sentences=0, verdict_overrides=0)
-        need["ms"] = round(need["ms"] + float(part.get("ms") or 0.0), 1)
-        need["guard_sentences"] += int(part.get("guard_sentences") or 0)
-        need["verdict_overrides"] += int(part.get("verdict_overrides") or 0)
-    merged["need_coverage"] = need or {"enabled": False}
+        need['ms'] = round(need['ms'] + float(part.get('ms') or 0.0), 1)
+        need['guard_sentences'] += int(part.get('guard_sentences') or 0)
+        need['verdict_overrides'] += int(part.get('verdict_overrides') or 0)
+    merged['need_coverage'] = need or {'enabled': False}
     cc: Dict[str, Any] = {
-        "enabled": False, "method": "citation", "shops": 0, "sentences": 0, "kept": 0,
-        "dropped": 0, "absence_sentences": 0, "embedding_checks": 0, "legacy_shops": 0,
-        "reasons": {}, "per_shop": [],
+        'enabled': False,
+        'method': 'citation',
+        'shops': 0,
+        'sentences': 0,
+        'kept': 0,
+        'dropped': 0,
+        'absence_sentences': 0,
+        'embedding_checks': 0,
+        'legacy_shops': 0,
+        'reasons': {},
+        'per_shop': [],
     }
     for stats in parts:
-        part = (stats or {}).get("citation_check") or {}
-        cc["enabled"] = cc["enabled"] or bool(part.get("enabled"))
-        for key in ("shops", "sentences", "kept", "dropped", "absence_sentences",
-                    "embedding_checks", "legacy_shops"):
+        part = (stats or {}).get('citation_check') or {}
+        cc['enabled'] = cc['enabled'] or bool(part.get('enabled'))
+        for key in (
+            'shops',
+            'sentences',
+            'kept',
+            'dropped',
+            'absence_sentences',
+            'embedding_checks',
+            'legacy_shops',
+        ):
             cc[key] += int(part.get(key) or 0)
-        for reason, count in (part.get("reasons") or {}).items():
-            cc["reasons"][reason] = cc["reasons"].get(reason, 0) + int(count or 0)
-        cc["per_shop"].extend(part.get("per_shop") or [])
-    merged["citation_check"] = cc
+        for reason, count in (part.get('reasons') or {}).items():
+            cc['reasons'][reason] = cc['reasons'].get(reason, 0) + int(count or 0)
+        cc['per_shop'].extend(part.get('per_shop') or [])
+    merged['citation_check'] = cc
     return merged
 
 
@@ -239,7 +274,7 @@ def run_batched_curation(
     {recommendations, summary_stats, telemetry}.
     """
     pool_size = pool_size or curation_pool_size()
-    remaining = sorted(candidates, key=lambda c: -float(c.get("score") or 0.0))[:pool_size]
+    remaining = sorted(candidates, key=lambda c: -float(c.get('score') or 0.0))[:pool_size]
     dropped: List[Dict[str, Any]] = []
     summary_parts: List[Dict[str, Any]] = []
     recommendations: List[Dict[str, Any]] = []
@@ -253,18 +288,22 @@ def run_batched_curation(
             shop = remaining.pop(0)
             reason = prepare(shop)
             if reason:
-                dropped.append({"place_id": shop.get("place_id"), "name": shop.get("name"), "reason": reason})
+                dropped.append(
+                    {'place_id': shop.get('place_id'), 'name': shop.get('name'), 'reason': reason}
+                )
                 continue
             batch.append(shop)
         prepare_ms += (time.perf_counter() - started) * 1000
         if not batch:
             break
         batches += 1
-        yield ("batch", len(batch))
+        yield ('batch', len(batch))
         entries, stats = summarize(batch)
         summary_parts.append(stats)
         hours_by_place = {
-            str(shop.get("place_id")): str((shop.get("profile") or {}).get("opening_hours_display") or "")
+            str(shop.get('place_id')): str(
+                (shop.get('profile') or {}).get('opening_hours_display') or ''
+            )
             for shop in batch
         }
         kept, batch_dropped = curate_entries(
@@ -275,23 +314,27 @@ def run_batched_curation(
             pill_mapping=pill_mapping,
             hours_by_place=hours_by_place,
         )
-        returned = {str(entry.get("place_id")) for entry in entries}
+        returned = {str(entry.get('place_id')) for entry in entries}
         for shop in batch:
-            if str(shop.get("place_id")) not in returned:
+            if str(shop.get('place_id')) not in returned:
                 batch_dropped.append(
-                    {"place_id": shop.get("place_id"), "name": shop.get("name"), "reason": REASON_NO_QUOTES}
+                    {
+                        'place_id': shop.get('place_id'),
+                        'name': shop.get('name'),
+                        'reason': REASON_NO_QUOTES,
+                    }
                 )
         dropped.extend(batch_dropped)
         recommendations.extend(kept)
     recommendations = recommendations[:max_rec]
     return {
-        "recommendations": recommendations,
-        "summary_stats": merge_summary_stats(summary_parts),
-        "telemetry": {
-            "pool": pool_size,
-            "batches": batches,
-            "kept": len(recommendations),
-            "dropped": dropped,
-            "prepare_ms": round(prepare_ms, 1),
+        'recommendations': recommendations,
+        'summary_stats': merge_summary_stats(summary_parts),
+        'telemetry': {
+            'pool': pool_size,
+            'batches': batches,
+            'kept': len(recommendations),
+            'dropped': dropped,
+            'prepare_ms': round(prepare_ms, 1),
         },
     }

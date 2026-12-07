@@ -1,4 +1,5 @@
 """Petakan potongan ringkasan modal ke kutipan ulasan (untuk tautan bukti di UI)."""
+
 from __future__ import annotations
 
 import re
@@ -13,12 +14,47 @@ _MIN_CONTENT_WORDS = 2
 _MAX_CHAIN_GAP = 1
 
 # Kata fungsi: jangan jadi awal/akhir frasa bergaris bawah, dan tidak dihitung sebagai isi.
-_FUNCTION_WORDS = frozenset({
-    'yang', 'dan', 'atau', 'di', 'ke', 'dari', 'untuk', 'dengan', 'pada', 'ini', 'itu',
-    'adalah', 'juga', 'karena', 'sehingga', 'serta', 'sangat', 'cukup', 'lebih', 'bisa',
-    'ada', 'dalam', 'saat', 'tapi', 'namun', 'the', 'and', 'a', 'of', 'to', 'is', 'in',
-    'menurut', 'ulasan', 'pengunjung', 'relevan', 'terkait',
-})
+_FUNCTION_WORDS = frozenset(
+    {
+        'yang',
+        'dan',
+        'atau',
+        'di',
+        'ke',
+        'dari',
+        'untuk',
+        'dengan',
+        'pada',
+        'ini',
+        'itu',
+        'adalah',
+        'juga',
+        'karena',
+        'sehingga',
+        'serta',
+        'sangat',
+        'cukup',
+        'lebih',
+        'bisa',
+        'ada',
+        'dalam',
+        'saat',
+        'tapi',
+        'namun',
+        'the',
+        'and',
+        'a',
+        'of',
+        'to',
+        'is',
+        'in',
+        'menurut',
+        'ulasan',
+        'pengunjung',
+        'relevan',
+        'terkait',
+    }
+)
 
 
 def _content_word_count(phrase: str) -> int:
@@ -180,7 +216,7 @@ def _word_chain_span_candidates(text: str, row: dict) -> List[Tuple[int, int]]:
             if not _span_is_meaningful(text, start, end):
                 continue
             spans.append((start, end))
-    spans.sort(key=lambda item: (item[1] - item[0]), reverse=True)
+    spans.sort(key=lambda item: item[1] - item[0], reverse=True)
     pruned: List[Tuple[int, int]] = []
     for start, end in spans:
         if any(a <= start and end <= b for a, b in pruned):
@@ -232,9 +268,7 @@ def build_summary_evidence_spans(
             return True
         phrase = text[start:end]
         try:
-            return bool(supports_query(phrase)) or bool(
-                supports_query(_source_clause(phrase, row))
-            )
+            return bool(supports_query(phrase)) or bool(supports_query(_source_clause(phrase, row)))
         except Exception:
             return False
 
@@ -269,12 +303,14 @@ def build_summary_evidence_spans(
             if not _query_supported(start, end, row):
                 continue
             occupied.append((start, end))
-            spans.append({
-                'start': start,
-                'end': end,
-                'text': text[start:end],
-                'evidence': _evidence_payload(row),
-            })
+            spans.append(
+                {
+                    'start': start,
+                    'end': end,
+                    'text': text[start:end],
+                    'evidence': _evidence_payload(row),
+                }
+            )
 
     for row in rows:
         for start, end in _word_chain_span_candidates(text, row):
@@ -283,12 +319,14 @@ def build_summary_evidence_spans(
             if not _query_supported(start, end, row):
                 continue
             occupied.append((start, end))
-            spans.append({
-                'start': start,
-                'end': end,
-                'text': text[start:end],
-                'evidence': _evidence_payload(row),
-            })
+            spans.append(
+                {
+                    'start': start,
+                    'end': end,
+                    'text': text[start:end],
+                    'evidence': _evidence_payload(row),
+                }
+            )
 
     spans.sort(key=lambda item: item['start'])
     return spans

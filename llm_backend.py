@@ -13,6 +13,7 @@ Lingkungan HF (fallback Llama via Router):
 Alur chat: coba Gemini dulu; jika gagal (quota, 429, dll.) dan fallback aktif + HF token ada,
 panggil HF Router (Llama). Jika keduanya gagal, exception ke pemanggil (fallback deterministik).
 """
+
 from __future__ import annotations
 
 import contextvars
@@ -29,44 +30,43 @@ from logging_config import get_logger
 
 logger = get_logger('llm')
 
-HF_API_TOKEN = (os.getenv("HF_API_TOKEN") or os.getenv("HF_TOKEN") or "").strip()
-HF_MODEL = os.getenv("HF_MODEL", "meta-llama/Llama-3.1-8B-Instruct:novita").strip()
+HF_API_TOKEN = (os.getenv('HF_API_TOKEN') or os.getenv('HF_TOKEN') or '').strip()
+HF_MODEL = os.getenv('HF_MODEL', 'meta-llama/Llama-3.1-8B-Instruct:novita').strip()
 
 GEMINI_API_KEY = (
-    os.getenv("GEMINI_API_KEY")
-    or os.getenv("GOOGLE_AI_STUDIO_API_KEY")
-    or ""
+    os.getenv('GEMINI_API_KEY') or os.getenv('GOOGLE_AI_STUDIO_API_KEY') or ''
 ).strip()
-GEMINI_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
-GEMINI_PROJECT_ID = (os.getenv("GEMINI_PROJECT_ID") or "").strip()
-_GEMINI_OPENAI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai/"
+GEMINI_MODEL = (os.getenv('GEMINI_MODEL') or 'gemini-3.8-flash').strip()
+GEMINI_PROJECT_ID = (os.getenv('GEMINI_PROJECT_ID') or '').strip()
+_GEMINI_OPENAI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai/'
 
-_MAX_NEW_TOKENS_CAP = int(os.getenv("HF_LLM_MAX_NEW_TOKENS_CAP", "384"))
-_MAX_CHAT_TOKENS_CAP = int(os.getenv("HF_LLM_MAX_CHAT_TOKENS_CAP", "900"))
-_DEFAULT_TEMPERATURE = float(os.getenv("HF_LLM_DEFAULT_TEMPERATURE", "0.2"))
-_DEFAULT_TOP_P = float(os.getenv("HF_LLM_DEFAULT_TOP_P", "0.9"))
-_DEFAULT_REPETITION_PENALTY = float(os.getenv("HF_LLM_DEFAULT_REPETITION_PENALTY", "1.1"))
-_MAX_RETRIES = max(0, int(os.getenv("HF_LLM_MAX_RETRIES", "1")))
-_BACKOFF_FACTOR = float(os.getenv("HF_LLM_BACKOFF_FACTOR", "0.8"))
+_MAX_NEW_TOKENS_CAP = int(os.getenv('HF_LLM_MAX_NEW_TOKENS_CAP', '384'))
+_MAX_CHAT_TOKENS_CAP = int(os.getenv('HF_LLM_MAX_CHAT_TOKENS_CAP', '900'))
+_DEFAULT_TEMPERATURE = float(os.getenv('HF_LLM_DEFAULT_TEMPERATURE', '0.2'))
+_DEFAULT_TOP_P = float(os.getenv('HF_LLM_DEFAULT_TOP_P', '0.9'))
+_DEFAULT_REPETITION_PENALTY = float(os.getenv('HF_LLM_DEFAULT_REPETITION_PENALTY', '1.1'))
+_MAX_RETRIES = max(0, int(os.getenv('HF_LLM_MAX_RETRIES', '1')))
+_BACKOFF_FACTOR = float(os.getenv('HF_LLM_BACKOFF_FACTOR', '0.8'))
 # Model Gemini "thinking" menghitung token penalaran ke max_tokens; 1024 sering habis
 # sebelum JSON summary selesai (finish_reason=length, completion ~35 token).
-GEMINI_SUMMARY_MAX_TOKENS = int(os.getenv("GEMINI_SUMMARY_MAX_TOKENS", "2048"))
+GEMINI_SUMMARY_MAX_TOKENS = int(os.getenv('GEMINI_SUMMARY_MAX_TOKENS', '2048'))
 # Berlaku untuk semua panggilan Gemini (intent, summary, Claim Verifier): tanpa ini
 # token penalaran menghabiskan max_tokens dan JSON terpotong. Kosongkan untuk mematikan.
-GEMINI_REASONING_EFFORT = (
-    os.getenv("GEMINI_REASONING_EFFORT", "low") or ""
-).strip().lower()
-_GEMINI_SUMMARY_STAGES = ("summary", "summary_retry", "summary_json_repair")
+GEMINI_REASONING_EFFORT = (os.getenv('GEMINI_REASONING_EFFORT', 'low') or '').strip().lower()
+_GEMINI_SUMMARY_STAGES = ('summary', 'summary_retry', 'summary_json_repair')
 _gemini_reasoning_effort_unsupported = False
 
 _last_llm_provider: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
-    "last_llm_provider", default=None,
+    'last_llm_provider',
+    default=None,
 )
 _last_llm_model: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
-    "last_llm_model", default=None,
+    'last_llm_model',
+    default=None,
 )
 _last_finish_reason: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
-    "last_finish_reason", default=None,
+    'last_finish_reason',
+    default=None,
 )
 
 
@@ -76,7 +76,7 @@ class LlmRunRouteOfflineError(RuntimeError):
 
 @dataclass(frozen=True)
 class LlmRunRoute:
-    mode: Literal["hf", "gemini", "off"]
+    mode: Literal['hf', 'gemini', 'off']
     reason: str
     probed_at: float
     hf_error_snippet: Optional[str] = None
@@ -86,24 +86,26 @@ class LlmRunRoute:
 
 
 _llm_run_route: contextvars.ContextVar[Optional[LlmRunRoute]] = contextvars.ContextVar(
-    "llm_run_route", default=None,
+    'llm_run_route',
+    default=None,
 )
 _llm_fallback_warned: contextvars.ContextVar[bool] = contextvars.ContextVar(
-    "llm_fallback_warned", default=False,
+    'llm_fallback_warned',
+    default=False,
 )
 
 
 def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or "").strip().lower()
+    raw = (os.getenv(name) or '').strip().lower()
     if not raw:
         return default
-    return raw in ("1", "true", "yes", "on")
+    return raw in ('1', 'true', 'yes', 'on')
 
 
-COFIND_LLM_GEMINI_FALLBACK = _env_flag("COFIND_LLM_GEMINI_FALLBACK", True)
-COFIND_LLM_PROBE_RECOMMEND = _env_flag("COFIND_LLM_PROBE_RECOMMEND", True)
+COFIND_LLM_GEMINI_FALLBACK = _env_flag('COFIND_LLM_GEMINI_FALLBACK', True)
+COFIND_LLM_PROBE_RECOMMEND = _env_flag('COFIND_LLM_PROBE_RECOMMEND', True)
 # Hasil probe yang sukses dipakai ulang selama N detik (0 = probe di setiap run).
-COFIND_LLM_PROBE_CACHE_SECONDS = float(os.getenv("COFIND_LLM_PROBE_CACHE_SECONDS", "120") or 0)
+COFIND_LLM_PROBE_CACHE_SECONDS = float(os.getenv('COFIND_LLM_PROBE_CACHE_SECONDS', '120') or 0)
 
 hf_client = None
 gemini_client = None
@@ -113,16 +115,16 @@ if HF_API_TOKEN:
         from openai import OpenAI
 
         hf_client = OpenAI(
-            base_url="https://router.huggingface.co/v1",
+            base_url='https://router.huggingface.co/v1',
             api_key=HF_API_TOKEN,
             timeout=None,
         )
-        logger.debug("LLM fallback HF Router (tanpa batas timeout klien)")
+        logger.debug('LLM fallback HF Router (tanpa batas timeout klien)')
     except Exception as e:
-        logger.warning(f"HF OpenAI client init gagal: {e}")
+        logger.warning(f'HF OpenAI client init gagal: {e}')
         hf_client = None
 else:
-    logger.warning("HF_API_TOKEN/HF_TOKEN kosong — HF Router tidak aktif.")
+    logger.warning('HF_API_TOKEN/HF_TOKEN kosong — HF Router tidak aktif.')
 
 if GEMINI_API_KEY:
     try:
@@ -134,23 +136,23 @@ if GEMINI_API_KEY:
             timeout=None,
         )
         logger.info(
-            f"LLM primary: Google AI Studio ({GEMINI_MODEL}"
-            f"{', project=' + GEMINI_PROJECT_ID if GEMINI_PROJECT_ID else ''})"
+            f'LLM primary: Google AI Studio ({GEMINI_MODEL}'
+            f'{", project=" + GEMINI_PROJECT_ID if GEMINI_PROJECT_ID else ""})'
         )
     except Exception as e:
-        logger.warning(f"Gemini OpenAI client init gagal: {e}")
+        logger.warning(f'Gemini OpenAI client init gagal: {e}')
         gemini_client = None
 elif COFIND_LLM_GEMINI_FALLBACK:
-    logger.info("GEMINI_API_KEY kosong — primary Gemini nonaktif.")
+    logger.info('GEMINI_API_KEY kosong — primary Gemini nonaktif.')
 
 if gemini_client and hf_client and COFIND_LLM_GEMINI_FALLBACK:
-    LLM_BACKEND = "gemini_openai+hf_fallback"
+    LLM_BACKEND = 'gemini_openai+hf_fallback'
 elif gemini_client:
-    LLM_BACKEND = "gemini_openai"
+    LLM_BACKEND = 'gemini_openai'
 elif hf_client:
-    LLM_BACKEND = "hf_router_openai"
+    LLM_BACKEND = 'hf_router_openai'
 else:
-    LLM_BACKEND = "none"
+    LLM_BACKEND = 'none'
 
 
 def _clamp_int(value: int, *, min_value: int, max_value: int) -> int:
@@ -178,19 +180,19 @@ def _call_with_retry(func, *args, **kwargs):
             last_err = err
             if attempt >= _MAX_RETRIES:
                 break
-            sleep_s = max(0.0, _BACKOFF_FACTOR * (2 ** attempt))
+            sleep_s = max(0.0, _BACKOFF_FACTOR * (2**attempt))
             time.sleep(sleep_s)
     raise last_err  # type: ignore[misc]
 
 
 def _error_code(err: Exception) -> Optional[int]:
-    code = getattr(err, "status_code", None)
+    code = getattr(err, 'status_code', None)
     if isinstance(code, int):
         return code
-    code = getattr(err, "code", None)
+    code = getattr(err, 'code', None)
     if isinstance(code, int):
         return code
-    match = re.search(r"Error code:\s*(\d{3})", str(err))
+    match = re.search(r'Error code:\s*(\d{3})', str(err))
     if match:
         return int(match.group(1))
     return None
@@ -202,14 +204,14 @@ def _retryable_provider_error(err: Exception) -> bool:
         return True
     text = str(err).lower()
     markers = (
-        "credit",
-        "quota",
-        "billing",
-        "rate limit",
-        "insufficient",
-        "exceeded",
-        "unauthorized",
-        "permission",
+        'credit',
+        'quota',
+        'billing',
+        'rate limit',
+        'insufficient',
+        'exceeded',
+        'unauthorized',
+        'permission',
     )
     return any(m in text for m in markers)
 
@@ -252,14 +254,13 @@ def _warn_llm_fallback_once(*, from_provider: str, to_provider: str, err: Except
         return
     _llm_fallback_warned.set(True)
     logger.warning(
-        f"LLM {from_provider} gagal ({str(err)[:160]}), "
-        f"mencoba fallback {to_provider}..."
+        f'LLM {from_provider} gagal ({str(err)[:160]}), mencoba fallback {to_provider}...'
     )
 
 
 def _probe_provider_once(provider: str, model_id: str) -> Tuple[bool, Optional[str]]:
     """Satu chat minimal untuk cek kredit/akses provider."""
-    messages = [{"role": "user", "content": "."}]
+    messages = [{'role': 'user', 'content': '.'}]
     try:
         _create_chat_completion(
             provider=provider,
@@ -268,7 +269,7 @@ def _probe_provider_once(provider: str, model_id: str) -> Tuple[bool, Optional[s
             max_tokens=1,
             temperature=0.0,
             top_p=0.9,
-            usage_stage="llm_probe",
+            usage_stage='llm_probe',
         )
         return True, None
     except Exception as err:
@@ -282,8 +283,8 @@ def _probe_llm_uncached() -> LlmRunRoute:
     now = monotonic_time()
     if not llm_is_available():
         route = LlmRunRoute(
-            mode="off",
-            reason="no_client_configured",
+            mode='off',
+            reason='no_client_configured',
             probed_at=now,
         )
         set_llm_run_route(route)
@@ -291,52 +292,52 @@ def _probe_llm_uncached() -> LlmRunRoute:
 
     if not COFIND_LLM_PROBE_RECOMMEND:
         if gemini_client is not None:
-            mode: Literal["hf", "gemini", "off"] = "gemini"
+            mode: Literal['hf', 'gemini', 'off'] = 'gemini'
         elif hf_client is not None:
-            mode = "hf"
+            mode = 'hf'
         else:
-            mode = "off"
+            mode = 'off'
         route = LlmRunRoute(
             mode=mode,
-            reason="probe_disabled_config_only",
+            reason='probe_disabled_config_only',
             probed_at=now,
         )
         set_llm_run_route(route)
         return route
 
     if gemini_client is not None:
-        ok, gem_err = _probe_provider_once("gemini", GEMINI_MODEL)
+        ok, gem_err = _probe_provider_once('gemini', GEMINI_MODEL)
         if ok:
-            route = LlmRunRoute(mode="gemini", reason="gemini_probe_ok", probed_at=now)
+            route = LlmRunRoute(mode='gemini', reason='gemini_probe_ok', probed_at=now)
             set_llm_run_route(route)
             return route
-        gem_snippet = gem_err or "gemini_probe_failed"
+        gem_snippet = gem_err or 'gemini_probe_failed'
         if (
             hf_client is not None
             and COFIND_LLM_GEMINI_FALLBACK
             and _should_try_hf_after_gemini_error(Exception(gem_snippet))
         ):
-            ok_h, hf_err = _probe_provider_once("hf", HF_MODEL)
+            ok_h, hf_err = _probe_provider_once('hf', HF_MODEL)
             if ok_h:
                 route = LlmRunRoute(
-                    mode="hf",
-                    reason="gemini_probe_failed_use_hf",
+                    mode='hf',
+                    reason='gemini_probe_failed_use_hf',
                     probed_at=now,
                     hf_error_snippet=gem_snippet,
                 )
                 set_llm_run_route(route)
                 return route
             route = LlmRunRoute(
-                mode="off",
-                reason="gemini_and_hf_probe_failed",
+                mode='off',
+                reason='gemini_and_hf_probe_failed',
                 probed_at=now,
                 hf_error_snippet=gem_snippet or hf_err,
             )
             set_llm_run_route(route)
             return route
         route = LlmRunRoute(
-            mode="off",
-            reason="gemini_probe_failed_no_fallback",
+            mode='off',
+            reason='gemini_probe_failed_no_fallback',
             probed_at=now,
             hf_error_snippet=gem_snippet,
         )
@@ -344,28 +345,28 @@ def _probe_llm_uncached() -> LlmRunRoute:
         return route
 
     if hf_client is not None:
-        ok, hf_err = _probe_provider_once("hf", HF_MODEL)
+        ok, hf_err = _probe_provider_once('hf', HF_MODEL)
         if ok:
-            route = LlmRunRoute(mode="hf", reason="hf_probe_ok", probed_at=now)
+            route = LlmRunRoute(mode='hf', reason='hf_probe_ok', probed_at=now)
             set_llm_run_route(route)
             return route
         route = LlmRunRoute(
-            mode="off",
-            reason="hf_probe_failed",
+            mode='off',
+            reason='hf_probe_failed',
             probed_at=now,
             hf_error_snippet=hf_err,
         )
         set_llm_run_route(route)
         return route
 
-    route = LlmRunRoute(mode="off", reason="no_client_configured", probed_at=now)
+    route = LlmRunRoute(mode='off', reason='no_client_configured', probed_at=now)
     set_llm_run_route(route)
     return route
 
 
 _probe_cache_lock = threading.Lock()
 _probe_cache: Optional[LlmRunRoute] = None
-_probe_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="llm-probe")
+_probe_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='llm-probe')
 
 
 def clear_llm_probe_cache() -> None:
@@ -399,27 +400,27 @@ def probe_llm_for_recommendation_run(*, use_cache: bool = False) -> LlmRunRoute:
         if cached is not None:
             route = LlmRunRoute(
                 mode=cached.mode,
-                reason=f"{cached.reason}_cached",
+                reason=f'{cached.reason}_cached',
                 probed_at=cached.probed_at,
                 hf_error_snippet=cached.hf_error_snippet,
             )
             set_llm_run_route(route)
             return route
     route = _probe_llm_uncached()
-    if use_cache and COFIND_LLM_PROBE_CACHE_SECONDS > 0 and route.mode in ("gemini", "hf"):
+    if use_cache and COFIND_LLM_PROBE_CACHE_SECONDS > 0 and route.mode in ('gemini', 'hf'):
         global _probe_cache
         with _probe_cache_lock:
             _probe_cache = route
     return route
 
 
-def start_llm_probe() -> "Future[LlmRunRoute]":
+def start_llm_probe() -> 'Future[LlmRunRoute]':
     """Mulai probe di thread latar (dengan cache) agar jalan paralel dengan pemuatan data."""
     ctx = contextvars.copy_context()
     return _probe_executor.submit(ctx.run, probe_llm_for_recommendation_run, use_cache=True)
 
 
-def finish_llm_probe(future: "Future[LlmRunRoute]") -> LlmRunRoute:
+def finish_llm_probe(future: 'Future[LlmRunRoute]') -> LlmRunRoute:
     """Tunggu probe selesai dan set route-nya di context pemanggil."""
     route = future.result()
     set_llm_run_route(route)
@@ -447,8 +448,8 @@ def _effective_max_tokens(
     provider: str,
     usage_stage: Optional[str],
 ) -> int:
-    stage = str(usage_stage or "").strip().lower()
-    if provider == "gemini" and stage in _GEMINI_SUMMARY_STAGES:
+    stage = str(usage_stage or '').strip().lower()
+    if provider == 'gemini' and stage in _GEMINI_SUMMARY_STAGES:
         return _clamp_int(
             GEMINI_SUMMARY_MAX_TOKENS,
             min_value=max_tokens,
@@ -459,28 +460,28 @@ def _effective_max_tokens(
 
 def llm_provider_summary() -> Dict[str, object]:
     return {
-        "backend": LLM_BACKEND,
-        "hf_configured": hf_client is not None,
-        "gemini_configured": gemini_client is not None,
-        "hf_fallback_enabled": COFIND_LLM_GEMINI_FALLBACK,
-        "primary_provider": "gemini" if gemini_client else ("hf" if hf_client else None),
-        "hf_model": HF_MODEL if hf_client else None,
-        "gemini_model": GEMINI_MODEL if gemini_client else None,
-        "gemini_project_id": GEMINI_PROJECT_ID or None,
-        "recommend_probe_enabled": COFIND_LLM_PROBE_RECOMMEND,
-        "recommend_probe_hint": (
-            "Run route (hf|gemini|off) hanya di-set selama pipeline rekomendasi "
-            "via probe_llm_for_recommendation_run(); GET status tidak mem-probe."
+        'backend': LLM_BACKEND,
+        'hf_configured': hf_client is not None,
+        'gemini_configured': gemini_client is not None,
+        'hf_fallback_enabled': COFIND_LLM_GEMINI_FALLBACK,
+        'primary_provider': 'gemini' if gemini_client else ('hf' if hf_client else None),
+        'hf_model': HF_MODEL if hf_client else None,
+        'gemini_model': GEMINI_MODEL if gemini_client else None,
+        'gemini_project_id': GEMINI_PROJECT_ID or None,
+        'recommend_probe_enabled': COFIND_LLM_PROBE_RECOMMEND,
+        'recommend_probe_hint': (
+            'Run route (hf|gemini|off) hanya di-set selama pipeline rekomendasi '
+            'via probe_llm_for_recommendation_run(); GET status tidak mem-probe.'
         ),
     }
 
 
 def finish_reason_from_chat_response(resp: object) -> Optional[str]:
-    choices = getattr(resp, "choices", None) or []
+    choices = getattr(resp, 'choices', None) or []
     if not choices:
         return None
     choice = choices[0]
-    reason = getattr(choice, "finish_reason", None) or getattr(choice, "finishReason", None)
+    reason = getattr(choice, 'finish_reason', None) or getattr(choice, 'finishReason', None)
     return str(reason).strip() if reason else None
 
 
@@ -513,24 +514,26 @@ def _create_chat_completion(
     usage_stage: Optional[str] = None,
     response_format: Optional[Dict[str, object]] = None,
 ):
-    client = hf_client if provider == "hf" else gemini_client
+    client = hf_client if provider == 'hf' else gemini_client
     if client is None:
-        raise RuntimeError(f"Client {provider} tidak terkonfigurasi")
+        raise RuntimeError(f'Client {provider} tidak terkonfigurasi')
     global _gemini_reasoning_effort_unsupported
     max_tokens = _effective_max_tokens(
-        max_tokens, provider=provider, usage_stage=usage_stage,
+        max_tokens,
+        provider=provider,
+        usage_stage=usage_stage,
     )
     call_kwargs = {
-        "model": model_id,
-        "messages": messages,
-        "max_tokens": max_tokens,
-        "temperature": temperature,
-        "top_p": top_p,
+        'model': model_id,
+        'messages': messages,
+        'max_tokens': max_tokens,
+        'temperature': temperature,
+        'top_p': top_p,
     }
     if response_format is not None:
-        call_kwargs["response_format"] = response_format
+        call_kwargs['response_format'] = response_format
     if (
-        provider == "gemini"
+        provider == 'gemini'
         and GEMINI_REASONING_EFFORT
         and not _gemini_reasoning_effort_unsupported
     ):
@@ -545,48 +548,48 @@ def _create_chat_completion(
                 raise
             _gemini_reasoning_effort_unsupported = True
             logger.warning(
-                f"Gemini menolak reasoning_effort={GEMINI_REASONING_EFFORT!r} "
-                f"({str(err)[:160]}); lanjut tanpa parameter itu."
+                f'Gemini menolak reasoning_effort={GEMINI_REASONING_EFFORT!r} '
+                f'({str(err)[:160]}); lanjut tanpa parameter itu.'
             )
     return _call_with_retry(client.chat.completions.create, **call_kwargs)
 
 
 def _ordered_chat_providers(
     *,
-    prefer_provider: Optional[Literal["hf", "gemini"]],
-) -> List[Literal["hf", "gemini"]]:
+    prefer_provider: Optional[Literal['hf', 'gemini']],
+) -> List[Literal['hf', 'gemini']]:
     route = get_llm_run_route()
-    if route is not None and route.mode == "off":
+    if route is not None and route.mode == 'off':
         return []
 
-    if prefer_provider == "gemini" and gemini_client is not None:
-        return ["gemini"]
-    if prefer_provider == "hf" and hf_client is not None:
-        return ["hf"]
+    if prefer_provider == 'gemini' and gemini_client is not None:
+        return ['gemini']
+    if prefer_provider == 'hf' and hf_client is not None:
+        return ['hf']
 
-    if route is not None and route.mode == "gemini" and gemini_client is not None:
-        order: List[Literal["hf", "gemini"]] = ["gemini"]
+    if route is not None and route.mode == 'gemini' and gemini_client is not None:
+        order: List[Literal['hf', 'gemini']] = ['gemini']
         if hf_client is not None and COFIND_LLM_GEMINI_FALLBACK:
-            order.append("hf")
+            order.append('hf')
         return order
-    if route is not None and route.mode == "hf" and hf_client is not None:
-        return ["hf"]
+    if route is not None and route.mode == 'hf' and hf_client is not None:
+        return ['hf']
 
     order = []
     if gemini_client is not None:
-        order.append("gemini")
+        order.append('gemini')
     if hf_client is not None and COFIND_LLM_GEMINI_FALLBACK:
-        order.append("hf")
+        order.append('hf')
     elif hf_client is not None and not gemini_client:
-        order = ["hf"]
+        order = ['hf']
     return order
 
 
 def _should_fallback_after_error(
-    failed_provider: Literal["hf", "gemini"],
+    failed_provider: Literal['hf', 'gemini'],
     err: Exception,
 ) -> bool:
-    if failed_provider == "gemini":
+    if failed_provider == 'gemini':
         return _should_try_hf_after_gemini_error(err)
     return _should_try_gemini_after_hf_error(err)
 
@@ -599,7 +602,7 @@ def _chat_with_fallback(
     temperature: float,
     top_p: float,
     usage_stage: Optional[str],
-    prefer_provider: Optional[Literal["hf", "gemini"]] = None,
+    prefer_provider: Optional[Literal['hf', 'gemini']] = None,
     response_format: Optional[Dict[str, object]] = None,
 ) -> Tuple[str, Optional[Dict[str, int]], str, str]:
     """
@@ -607,18 +610,16 @@ def _chat_with_fallback(
     provider_used: 'hf' | 'gemini' — Gemini utama, HF fallback.
     """
     route = get_llm_run_route()
-    if route is not None and route.mode == "off":
-        raise LlmRunRouteOfflineError(route.reason or "llm_off")
+    if route is not None and route.mode == 'off':
+        raise LlmRunRouteOfflineError(route.reason or 'llm_off')
 
     providers = _ordered_chat_providers(prefer_provider=prefer_provider)
     if not providers:
-        raise RuntimeError(
-            "Tidak ada backend LLM (set GEMINI_API_KEY dan/atau HF_API_TOKEN)"
-        )
+        raise RuntimeError('Tidak ada backend LLM (set GEMINI_API_KEY dan/atau HF_API_TOKEN)')
 
     last_err: Optional[Exception] = None
     for idx, provider in enumerate(providers):
-        model_id = GEMINI_MODEL if provider == "gemini" else (hf_model or HF_MODEL).strip()
+        model_id = GEMINI_MODEL if provider == 'gemini' else (hf_model or HF_MODEL).strip()
         try:
             resp = _create_chat_completion(
                 provider=provider,
@@ -631,14 +632,14 @@ def _chat_with_fallback(
                 response_format=response_format,
             )
             usage = usage_from_chat_response(resp)
-            stage = usage_stage or "llm_chat"
+            stage = usage_stage or 'llm_chat'
             if usage is not None:
                 try:
                     from pipeline_telemetry import push_llm_usage
 
                     if idx > 0:
-                        fallback_tag = "hf_fallback" if provider == "hf" else "gemini_fallback"
-                        telemetry_stage = f"{stage}:{fallback_tag}"
+                        fallback_tag = 'hf_fallback' if provider == 'hf' else 'gemini_fallback'
+                        telemetry_stage = f'{stage}:{fallback_tag}'
                     else:
                         telemetry_stage = stage
                     push_llm_usage(
@@ -648,7 +649,7 @@ def _chat_with_fallback(
                     )
                 except Exception:
                     pass
-            content = ((resp.choices or [{}])[0].message.content or "").strip()
+            content = ((resp.choices or [{}])[0].message.content or '').strip()
             _last_finish_reason.set(finish_reason_from_chat_response(resp))
             _record_last_llm_call(provider, model_id)
             return content, usage, provider, model_id
@@ -668,9 +669,7 @@ def _chat_with_fallback(
 
     if last_err is not None:
         raise last_err
-    raise RuntimeError(
-        "Tidak ada backend LLM (set GEMINI_API_KEY dan/atau HF_API_TOKEN)"
-    )
+    raise RuntimeError('Tidak ada backend LLM (set GEMINI_API_KEY dan/atau HF_API_TOKEN)')
 
 
 def llm_text_generation(
@@ -684,18 +683,20 @@ def llm_text_generation(
     repetition_penalty: float = _DEFAULT_REPETITION_PENALTY,
     return_full_text: bool = False,
 ) -> str:
-    max_new_tokens = _clamp_int(max_new_tokens, min_value=16, max_value=max(32, _MAX_NEW_TOKENS_CAP))
+    max_new_tokens = _clamp_int(
+        max_new_tokens, min_value=16, max_value=max(32, _MAX_NEW_TOKENS_CAP)
+    )
     _ = _clamp_int(min_new_tokens, min_value=0, max_value=max_new_tokens)
     temperature = _normalize_temperature(temperature)
     top_p = _normalize_top_p(top_p)
     _ = _normalize_repetition_penalty(repetition_penalty)
     content, _usage, _prov, _mid = _chat_with_fallback(
         hf_model=model,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[{'role': 'user', 'content': prompt}],
         max_tokens=max_new_tokens,
         temperature=temperature,
         top_p=top_p,
-        usage_stage="text_generation",
+        usage_stage='text_generation',
     )
     return (prompt + content) if return_full_text else content
 
@@ -710,7 +711,7 @@ def llm_chat_completions_create(
     top_p: float = _DEFAULT_TOP_P,
     repetition_penalty: float = _DEFAULT_REPETITION_PENALTY,
     usage_stage: Optional[str] = None,
-    prefer_provider: Optional[Literal["hf", "gemini"]] = None,
+    prefer_provider: Optional[Literal['hf', 'gemini']] = None,
     response_format: Optional[Dict[str, object]] = None,
 ) -> str:
     content, _usage = llm_chat_completions_create_with_usage(
@@ -738,7 +739,7 @@ def llm_chat_completions_create_with_usage(
     top_p: float = _DEFAULT_TOP_P,
     repetition_penalty: float = _DEFAULT_REPETITION_PENALTY,
     usage_stage: Optional[str] = None,
-    prefer_provider: Optional[Literal["hf", "gemini"]] = None,
+    prefer_provider: Optional[Literal['hf', 'gemini']] = None,
     response_format: Optional[Dict[str, object]] = None,
 ) -> Tuple[str, Optional[Dict[str, int]]]:
     max_tokens = _clamp_int(max_tokens, min_value=16, max_value=max(32, _MAX_CHAT_TOKENS_CAP))
@@ -756,6 +757,6 @@ def llm_chat_completions_create_with_usage(
         prefer_provider=prefer_provider,
         response_format=response_format,
     )
-    if provider == "hf" and usage_stage:
-        logger.debug(f"LLM via HF fallback stage={usage_stage} model={model_used}")
+    if provider == 'hf' and usage_stage:
+        logger.debug(f'LLM via HF fallback stage={usage_stage} model={model_used}')
     return content, usage

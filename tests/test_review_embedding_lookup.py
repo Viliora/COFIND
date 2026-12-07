@@ -23,10 +23,16 @@ def _setup(monkeypatch, stored: dict):
     query_vec = _unit(0)
     monkeypatch.setattr(semantic_match, 'model_available', lambda: True)
     monkeypatch.setattr(semantic_match, '_embed_query_vector', lambda text: (query_vec, text))
-    monkeypatch.setattr(semantic_match, 'embed_texts', lambda texts, **kw: {t: _unit(len(t)) for t in texts})
+    monkeypatch.setattr(
+        semantic_match, 'embed_texts', lambda texts, **kw: {t: _unit(len(t)) for t in texts}
+    )
     monkeypatch.setattr(store, 'use_pgvector_store', lambda: True)
-    monkeypatch.setattr(store, 'fetch_embeddings', lambda ids: {i: stored[i] for i in ids if i in stored})
-    monkeypatch.setattr(store, 'upsert_review_embedding', lambda rid, raw: upserts.append(rid) or True)
+    monkeypatch.setattr(
+        store, 'fetch_embeddings', lambda ids: {i: stored[i] for i in ids if i in stored}
+    )
+    monkeypatch.setattr(
+        store, 'upsert_review_embedding', lambda rid, raw: upserts.append(rid) or True
+    )
     return upserts, query_vec
 
 

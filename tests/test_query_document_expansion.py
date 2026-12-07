@@ -31,20 +31,25 @@ def _filler_profiles() -> list[dict]:
 @pytest.fixture
 def expansion_file(tmp_path, monkeypatch):
     path = tmp_path / 'query_expansion.json'
-    path.write_text(json.dumps({
-        'schema_version': 1,
-        'global': {'stop_terms': ['tempat', 'enak']},
-        'pills': {
-            'kerja': {
-                'expansion_groups': {
-                    'standard': ['work from cafe'],
-                    'typo': ['wfa'],
-                    'english': ['remote'],
-                    'local': ['nugas kantor'],
+    path.write_text(
+        json.dumps(
+            {
+                'schema_version': 1,
+                'global': {'stop_terms': ['tempat', 'enak']},
+                'pills': {
+                    'kerja': {
+                        'expansion_groups': {
+                            'standard': ['work from cafe'],
+                            'typo': ['wfa'],
+                            'english': ['remote'],
+                            'local': ['nugas kantor'],
+                        },
+                    },
                 },
-            },
-        },
-    }), encoding='utf-8')
+            }
+        ),
+        encoding='utf-8',
+    )
     monkeypatch.setenv('COFIND_QUERY_EXPANSION_PATH', str(path))
     monkeypatch.setenv('COFIND_QUERY_EXPANSION', 'true')
     from query_expansion import reload_query_expansion_cache
@@ -102,14 +107,19 @@ def test_intent_parses_keyword_expansions():
     from free_text_intent import extract_search_intent
 
     def fake_chat(**_kwargs):
-        return json.dumps({
-            'keywords': ['wfc'],
-            'dense_query': 'tempat kerja remote',
-            'keyword_expansions': ['remote', 'wfa', ''],
-        })
+        return json.dumps(
+            {
+                'keywords': ['wfc'],
+                'dense_query': 'tempat kerja remote',
+                'keyword_expansions': ['remote', 'wfa', ''],
+            }
+        )
 
     result = extract_search_intent(
-        'wfc', pill_labels={}, pill_mapping={}, chat_fn=fake_chat,
+        'wfc',
+        pill_labels={},
+        pill_mapping={},
+        chat_fn=fake_chat,
     )
     assert result['keyword_expansions'] == ['remote', 'wfa']
 
@@ -134,8 +144,11 @@ def test_bm25_expansion_rescues_shop_with_only_synonym():
     assert without['synonym'] == 0.0
 
     scores, meta = score_shops_bm25_review_level(
-        profiles, ['nugas'], tokenize_for_match,
-        expansion_tokens=['skripsi'], expansion_weight=0.5,
+        profiles,
+        ['nugas'],
+        tokenize_for_match,
+        expansion_tokens=['skripsi'],
+        expansion_weight=0.5,
     )
     assert scores['synonym'] > 0.0
     assert scores['exact'] > scores['synonym']
@@ -149,7 +162,9 @@ def test_bm25_expansion_rescues_shop_with_only_synonym():
 def test_review_index_appends_document_expansion_terms():
     profiles = [_profile('a', [(10, 'kopinya enak dan murah')])]
     _, _, corpus = build_bm25_review_index(
-        profiles, tokenize_for_match, expansion_by_review_id={10: 'wfc nugas'},
+        profiles,
+        tokenize_for_match,
+        expansion_by_review_id={10: 'wfc nugas'},
     )
     # Expansion ikut normalisasi slang yang sama dengan teks ulasan (wfc -> work from cafe).
     assert 'work' in corpus[0]
@@ -162,7 +177,9 @@ def test_bm25_doc_expansion_matches_predicted_query():
         _profile('plain', [(2, 'kopinya pahit sekali')]),
     ] + _filler_profiles()
     scores, meta = score_shops_bm25_review_level(
-        profiles, ['nugas'], tokenize_for_match,
+        profiles,
+        ['nugas'],
+        tokenize_for_match,
         expansion_by_review_id={1: 'nugas skripsi'},
     )
     assert scores['expanded'] > scores['plain']
@@ -177,6 +194,8 @@ def test_hybrid_bm25_passes_query_expansion(monkeypatch):
         _profile('plain', [(2, 'kopinya pahit sekali')]),
     ] + _filler_profiles()
     scores, _ = score_bm25_for_hybrid_retrieval(
-        profiles, ['nugas'], expansion_tokens=['remote'],
+        profiles,
+        ['nugas'],
+        expansion_tokens=['remote'],
     )
     assert scores['synonym'] > scores['plain']

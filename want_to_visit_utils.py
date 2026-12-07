@@ -2,6 +2,7 @@
 Want-to-visit Management Utilities
 CRUD operations for want_to_visit coffee shops
 """
+
 from datetime import datetime
 from auth_utils import get_db_connection
 from favorites_utils import _resolve_shop_row
@@ -39,10 +40,10 @@ def add_want_to_visit(user_id, place_id):
         canonical_place_id = shop[1] if len(shop) > 1 else trimmed_pid
 
         cursor.execute(
-            '''
+            """
             INSERT INTO want_to_visit (user_id, shop_id, place_id, added_at)
             VALUES (?, ?, ?, ?)
-            ''',
+            """,
             (user_id, shop_id, canonical_place_id, datetime.utcnow().isoformat()),
         )
 
@@ -127,7 +128,7 @@ def get_user_want_to_visit(user_id, limit=100):
         cursor = conn.cursor()
 
         rows = cursor.execute(
-            '''
+            """
             SELECT w.id, w.place_id, w.added_at,
                    c.name, c.address, c.rating, c.total_reviews AS user_ratings_total
             FROM want_to_visit w
@@ -135,25 +136,29 @@ def get_user_want_to_visit(user_id, limit=100):
             WHERE w.user_id = ?
             ORDER BY w.added_at DESC
             LIMIT ?
-            ''',
-            (user_id, limit)
+            """,
+            (user_id, limit),
         ).fetchall()
 
         conn.close()
 
         want_list = []
         for row in rows:
-            want_list.append({
-                'id': row[0],
-                'place_id': row[1],
-                'added_at': row[2],
-                'shop': {
-                    'name': row[3],
-                    'address': row[4],
-                    'rating': row[5],
-                    'user_ratings_total': row[6]
-                } if row[3] else None
-            })
+            want_list.append(
+                {
+                    'id': row[0],
+                    'place_id': row[1],
+                    'added_at': row[2],
+                    'shop': {
+                        'name': row[3],
+                        'address': row[4],
+                        'rating': row[5],
+                        'user_ratings_total': row[6],
+                    }
+                    if row[3]
+                    else None,
+                }
+            )
 
         return {'success': True, 'want_to_visit': want_list}
     except Exception as e:
@@ -182,9 +187,6 @@ def is_want_to_visit(user_id, place_id):
 
         conn.close()
 
-        return {
-            'success': True,
-            'is_want_to_visit': existing is not None
-        }
+        return {'success': True, 'is_want_to_visit': existing is not None}
     except Exception as e:
         return {'success': False, 'error': str(e)}

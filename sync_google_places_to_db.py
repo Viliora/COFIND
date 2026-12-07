@@ -49,9 +49,7 @@ def main() -> int:
 
         payload = json.loads(Path(args.from_staging).read_text(encoding='utf-8'))
         ids = [
-            str(s.get('place_id') or '')
-            for s in (payload.get('shops') or [])
-            if s.get('place_id')
+            str(s.get('place_id') or '') for s in (payload.get('shops') or []) if s.get('place_id')
         ]
         summary = sync_shops_by_place_ids(
             ids,

@@ -1,4 +1,5 @@
 """Cache profil toko (Fase 1) dan cache probe LLM."""
+
 import os
 import unittest
 from unittest.mock import MagicMock, patch
@@ -31,7 +32,9 @@ class ProfileCacheTests(unittest.TestCase):
             return [{'place_id': p, 'reviews': [{'text': 't'}]} for p in ids], ['c']
 
         return profile_cache.cached_profiles(
-            load_place_ids=load_ids, load_facilities=load_fac, build_profiles=build,
+            load_place_ids=load_ids,
+            load_facilities=load_fac,
+            build_profiles=build,
             fingerprint=fingerprint,
         )
 
@@ -67,13 +70,17 @@ class ProfileCacheTests(unittest.TestCase):
 
     def test_expires_after_max_age(self):
         self._run(lambda: 'v1')
-        with patch.dict(os.environ, {'COFIND_PROFILE_CACHE_MAX_AGE': '1'}), \
-                patch('profile_cache.time.time', return_value=profile_cache._entry['stored_at'] + 5):
+        with (
+            patch.dict(os.environ, {'COFIND_PROFILE_CACHE_MAX_AGE': '1'}),
+            patch('profile_cache.time.time', return_value=profile_cache._entry['stored_at'] + 5),
+        ):
             self.assertEqual(self._run(lambda: 'v1')['cache'], 'miss')
 
     def test_empty_corpus_not_cached(self):
         out = profile_cache.cached_profiles(
-            load_place_ids=lambda: [], load_facilities=lambda: {}, build_profiles=lambda *a, **k: ([], []),
+            load_place_ids=lambda: [],
+            load_facilities=lambda: {},
+            build_profiles=lambda *a, **k: ([], []),
             fingerprint=lambda: 'v1',
         )
         self.assertEqual(out['place_ids'], [])

@@ -4,6 +4,7 @@ hitung metrik per query, dan bandingkan varian secara berpasangan (menang/kalah 
 
 Dipakai threshold_tuning.py, build_manual_label_pool.py, dan compare_variants.py.
 """
+
 from __future__ import annotations
 
 import os
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
-for _p in (str(ROOT), str(ROOT / "scripts" / "eval")):
+for _p in (str(ROOT), str(ROOT / 'scripts' / 'eval')):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -50,7 +51,7 @@ def _clear_embedding_memo() -> None:
         pass
 
 
-EVAL_TOP_K = "7"
+EVAL_TOP_K = '7'
 
 
 def run_rankings(overrides: Optional[Mapping[str, str]] = None) -> Rankings:
@@ -59,7 +60,7 @@ def run_rankings(overrides: Optional[Mapping[str, str]] = None) -> Rankings:
     COFIND_RETRIEVAL_TOP_K dipatok 7 agar metrik @7 tidak bergantung pada .env produksi
     (yang boleh lebih kecil, mis. 3 = MAX_REC). Override eksplisit tetap menang.
     """
-    with env_overrides({"COFIND_RETRIEVAL_TOP_K": EVAL_TOP_K, **(overrides or {})}):
+    with env_overrides({'COFIND_RETRIEVAL_TOP_K': EVAL_TOP_K, **(overrides or {})}):
         return rm._rankings_from_retrieval()
 
 
@@ -67,7 +68,9 @@ def load_judgments(path: Path) -> Judgments:
     return rm._load_judgments(path)
 
 
-def per_query_metrics(rankings: Rankings, rel: Judgments, k: int = 7) -> Dict[str, Tuple[float, float, float]]:
+def per_query_metrics(
+    rankings: Rankings, rel: Judgments, k: int = 7
+) -> Dict[str, Tuple[float, float, float]]:
     out = {}
     for qid, rel_map in rel.items():
         ranked = rankings.get(qid, [])
@@ -87,8 +90,10 @@ def macro(per_query: Mapping[str, Tuple[float, float, float]]) -> Tuple[float, f
 def unjudged_at_k(rankings: Rankings, judged: Mapping[str, Sequence[str]], k: int = 7) -> int:
     """Jumlah (query, toko) di top-k yang belum punya label (dihitung 0 oleh metrik)."""
     return sum(
-        1 for qid, ranked in rankings.items()
-        for pid in ranked[:k] if pid not in set(judged.get(qid, ()))
+        1
+        for qid, ranked in rankings.items()
+        for pid in ranked[:k]
+        if pid not in set(judged.get(qid, ()))
     )
 
 
@@ -106,9 +111,7 @@ def paired_compare(
     if not diffs:
         return {'mean': 0.0, 'wins': 0, 'losses': 0, 'ties': 0, 'ci_low': 0.0, 'ci_high': 0.0}
     rng = random.Random(seed)
-    boots = sorted(
-        sum(rng.choice(diffs) for _ in diffs) / len(diffs) for _ in range(n_boot)
-    )
+    boots = sorted(sum(rng.choice(diffs) for _ in diffs) / len(diffs) for _ in range(n_boot))
     return {
         'mean': sum(diffs) / len(diffs),
         'wins': sum(d > 1e-9 for d in diffs),

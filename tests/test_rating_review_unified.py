@@ -31,15 +31,15 @@ def test_rating_only_is_allowed_and_text_is_optional():
         out = v.upsert_vote(1, 'ChIJx', rating='like')
         assert out['success'] is True
         args, kwargs = upsert.call_args
-        assert args[2] == 4                      # like -> 4 bintang
-        assert kwargs['text'] is None            # None = pertahankan ulasan lama
+        assert args[2] == 4  # like -> 4 bintang
+        assert kwargs['text'] is None  # None = pertahankan ulasan lama
 
         v.upsert_vote(1, 'ChIJx', rating='love', text='  Nyaman buat WFC  ')
         assert upsert.call_args.kwargs['text'] == 'Nyaman buat WFC'
         assert upsert.call_args.args[2] == 5
 
         v.upsert_vote(1, 'ChIJx', rating='ok', text='')
-        assert upsert.call_args.kwargs['text'] == ''   # '' = hanya rating
+        assert upsert.call_args.kwargs['text'] == ''  # '' = hanya rating
 
 
 def test_validate_rating_bounds():
@@ -55,9 +55,9 @@ def test_cofind_entry_counts_once_and_google_only_adds_stars():
 
     v._accumulate_review_row(acc, cofind, include_review_stars=True)
     v._accumulate_review_row(acc, google, include_review_stars=True)
-    assert acc['total_votes'] == 1                      # hanya entri Cofind
-    assert acc['rating_counts']['love'] == 1            # tidak ganda
-    assert acc['rating_counts']['like'] == 1            # bintang Google
+    assert acc['total_votes'] == 1  # hanya entri Cofind
+    assert acc['rating_counts']['love'] == 1  # tidak ganda
+    assert acc['rating_counts']['like'] == 1  # bintang Google
     assert acc['review_star_counts']['5'] == 1 and acc['review_star_counts']['4'] == 1
 
     # Mode rekomendasi: bintang Google tidak ikut, sinyal komunitas hanya dari entri Cofind.
@@ -77,5 +77,5 @@ def test_summary_has_no_removed_attribute_keys():
 
 def test_rating_only_entries_are_excluded_from_text_listings():
     sql = _has_review_text_sql('r')
-    assert "r.review_source" in sql and "TRIM(r.review_text)" in sql
-    assert "<> 'cofind'" in sql      # ulasan Google tidak terpengaruh
+    assert 'r.review_source' in sql and 'TRIM(r.review_text)' in sql
+    assert "<> 'cofind'" in sql  # ulasan Google tidak terpengaruh

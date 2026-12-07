@@ -41,6 +41,7 @@ MAX_FREE_TEXT_CHARS = 100
 FREE_TEXT_ALLOWED_RE = re.compile(r'^[A-Za-z0-9, ]*$')
 FREE_TEXT_STRIP_DISALLOWED_RE = re.compile(r'[^A-Za-z0-9, ]')
 
+
 def normalize_free_text_query(raw: object) -> str:
     """Potong ke MAX_FREE_TEXT_CHARS; buang karakter di luar alfanumerik/spasi/koma."""
     text = FREE_TEXT_STRIP_DISALLOWED_RE.sub('', str(raw or '')).strip()
@@ -103,11 +104,13 @@ def _parse_needs(raw: object) -> List[Dict[str, object]]:
         terms = item.get('terms') or []
         if isinstance(terms, str):
             terms = [terms]
-        out.append({
-            'label': label[:60],
-            'query': query[:200],
-            'terms': [str(t).strip()[:40] for t in terms if str(t or '').strip()][:5],
-        })
+        out.append(
+            {
+                'label': label[:60],
+                'query': query[:200],
+                'terms': [str(t).strip()[:40] for t in terms if str(t or '').strip()][:5],
+            }
+        )
         if len(out) >= 6:
             break
     return out
@@ -235,10 +238,13 @@ def extract_search_intent(
         )
         if parse_json_fn is not None:
             parsed = parse_json_fn(
-                raw_response, expected='object', usage_stage='free_text_intent_repair',
+                raw_response,
+                expected='object',
+                usage_stage='free_text_intent_repair',
             )
         else:
             import json as _json
+
             parsed = _json.loads(raw_response)
 
         if not isinstance(parsed, dict):
@@ -260,8 +266,7 @@ def extract_search_intent(
             keywords = _fallback_keywords(raw)
 
         keyword_expansions = [
-            str(k).strip() for k in (parsed.get('keyword_expansions') or [])
-            if str(k or '').strip()
+            str(k).strip() for k in (parsed.get('keyword_expansions') or []) if str(k or '').strip()
         ]
 
         dense_query = str(parsed.get('dense_query') or '').strip() or raw
@@ -270,7 +275,9 @@ def extract_search_intent(
         if impossible_detail is not None:
             impossible_detail = str(impossible_detail).strip() or None
         alternative_keywords = [
-            str(k).strip() for k in (parsed.get('alternative_keywords') or []) if str(k or '').strip()
+            str(k).strip()
+            for k in (parsed.get('alternative_keywords') or [])
+            if str(k or '').strip()
         ]
 
         return {
@@ -291,6 +298,6 @@ def extract_search_intent(
         }
     except Exception as err:
         logger.warning(
-            f"extract_search_intent LLM gagal, fallback keyword mentah: {str(err)[:200]}"
+            f'extract_search_intent LLM gagal, fallback keyword mentah: {str(err)[:200]}'
         )
         return _empty_result(raw, backend='fallback', error=str(err))

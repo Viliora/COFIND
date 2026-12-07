@@ -1,6 +1,7 @@
 """
 Authentication utilities — SQLite lokal atau PostgreSQL (Supabase) lewat db_backend.
 """
+
 import hashlib
 import secrets
 import string
@@ -17,6 +18,7 @@ _password_hasher = PasswordHasher()
 def get_db_connection():
     """Koneksi DB (SQLite atau Postgres sesuai .env)."""
     return get_connection()
+
 
 def _verify_legacy_sha256_password(password: str, password_hash: str) -> bool:
     """Verifikasi hash lama (SHA256 + salt per user) untuk migrasi bertahap."""
@@ -53,101 +55,119 @@ def password_hash_needs_upgrade(password_hash: str) -> bool:
         return True
     return _password_hasher.check_needs_rehash(password_hash)
 
+
 def generate_token(length: int = 64) -> str:
     """Generate secure session token"""
     characters = string.ascii_letters + string.digits
     return ''.join(secrets.choice(characters) for _ in range(length))
 
-def signup(email: str, username: str, password: str, full_name: str = "") -> dict:
+
+def signup(email: str, username: str, password: str, full_name: str = '') -> dict:
     """Register new user"""
     try:
         # Validate input
         if not email or not username or not password:
             return {'success': False, 'error': 'Missing required fields'}
-        
+
         if len(password) < 8:
             return {'success': False, 'error': 'Password minimal 8 karakter'}
-        
+
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            
+
             # Check if email already exists
             cursor.execute('SELECT id FROM users WHERE email = ?', (email,))
             if cursor.fetchone():
                 return {'success': False, 'error': 'Email already registered'}
-            
+
             # Check if username already exists
             cursor.execute('SELECT id FROM users WHERE username = ?', (username,))
             if cursor.fetchone():
                 return {'success': False, 'error': 'Username already taken'}
-            
+
             # Create user (is_active/is_admin eksplisit: hindari NULL/default yang beda SQLite vs Postgres)
             password_hash = hash_password(password)
-            cursor.execute('''
+            cursor.execute(
+                """
                 INSERT INTO users (email, username, password_hash, is_admin, is_active)
                 VALUES (?, ?, ?, ?, ?)
-            ''', (email, username, password_hash, False, True))
-            
+            """,
+                (email, username, password_hash, False, True),
+            )
+
             user_id = cursor.lastrowid
-            
+
             # Create user profile
-            cursor.execute('''
+            cursor.execute(
+                """
                 INSERT INTO user_profiles (user_id, full_name)
                 VALUES (?, ?)
-            ''', (user_id, full_name))
-            
+            """,
+                (user_id, full_name),
+            )
+
             # Create session token
             token = generate_token()
             expires_at = datetime.utcnow() + timedelta(days=30)
-            cursor.execute('''
+            cursor.execute(
+                """
                 INSERT INTO sessions (user_id, token, expires_at)
                 VALUES (?, ?, ?)
-            ''', (user_id, token, expires_at.strftime('%Y-%m-%d %H:%M:%S')))
-            
+            """,
+                (user_id, token, expires_at.strftime('%Y-%m-%d %H:%M:%S')),
+            )
+
             # Get user info
-            cursor.execute('''
+            cursor.execute(
+                """
                 SELECT u.id, u.username, u.email, p.full_name
                 FROM users u
                 LEFT JOIN user_profiles p ON u.id = p.user_id
                 WHERE u.id = ?
-            ''', (user_id,))
+            """,
+                (user_id,),
+            )
             row_u = cursor.fetchone()
             user = dict_from_row(cursor, row_u)
-        
+
         return {
             'success': True,
             'user': user,
             'token': token,
-            'expires_in': 30 * 24 * 60 * 60  # 30 days in seconds
+            'expires_in': 30 * 24 * 60 * 60,  # 30 days in seconds
         }
-    
+
     except Exception as e:
         return {'success': False, 'error': str(e)}
+
 
 def login(email: str, password: str) -> dict:
     """Login user"""
     try:
         if not email or not password:
             return {'success': False, 'error': 'Email and password required'}
-        
+
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            
+
             # Find user by email
-            cursor.execute('''
+            cursor.execute(
+                """
                 SELECT u.id, u.email, u.username, u.password_hash, u.is_admin, p.full_name
                 FROM users u
                 LEFT JOIN user_profiles p ON u.id = p.user_id
                 WHERE u.email = ? AND CAST(u.is_active AS INTEGER) = 1
-            ''', (email,))
-            
+            """,
+                (email,),
+            )
+
             row = cursor.fetchone()
             if not row:
                 return {'success': False, 'error': 'Username dan password salah'}
-            
+
             user = dict_from_row(cursor, row)
             password_hash = user.pop('password_hash')
-            
+
             # Verify password
             if not verify_password(password, password_hash):
                 return {'success': False, 'error': 'Username dan password salah'}
@@ -161,49 +181,57 @@ def login(email: str, password: str) -> dict:
             # Create session token
             token = generate_token()
             expires_at = datetime.utcnow() + timedelta(days=30)
-            cursor.execute('''
+            cursor.execute(
+                """
                 INSERT INTO sessions (user_id, token, expires_at)
                 VALUES (?, ?, ?)
-            ''', (user['id'], token, expires_at.strftime('%Y-%m-%d %H:%M:%S')))
-        
+            """,
+                (user['id'], token, expires_at.strftime('%Y-%m-%d %H:%M:%S')),
+            )
+
         return {
             'success': True,
             'user': user,
             'token': token,
-            'expires_in': 30 * 24 * 60 * 60  # 30 days in seconds
+            'expires_in': 30 * 24 * 60 * 60,  # 30 days in seconds
         }
-    
+
     except Exception as e:
         return {'success': False, 'error': str(e)}
+
 
 def verify_token(token: str) -> dict:
     """Verify session token and return user info"""
     try:
         if not token:
             return {'valid': False, 'user': None}
-        
+
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            
+
             # Find session by token
-            cursor.execute('''
+            cursor.execute(
+                """
                 SELECT u.id, u.username, u.email, u.is_admin, p.full_name, s.expires_at
                 FROM sessions s
                 JOIN users u ON s.user_id = u.id
                 LEFT JOIN user_profiles p ON u.id = p.user_id
                 WHERE s.token = ? AND s.expires_at > datetime('now')
                   AND CAST(u.is_active AS INTEGER) = 1
-            ''', (token,))
-            
+            """,
+                (token,),
+            )
+
             row = cursor.fetchone()
             if not row:
                 return {'valid': False, 'user': None}
             user = dict_from_row(cursor, row)
             user.pop('expires_at', None)
             return {'valid': True, 'user': user}
-    
+
     except Exception as e:
         return {'valid': False, 'error': str(e)}
+
 
 def logout(token: str) -> dict:
     """Delete session token"""
@@ -211,38 +239,44 @@ def logout(token: str) -> dict:
         with get_db_connection() as conn:
             cursor = conn.cursor()
             cursor.execute('DELETE FROM sessions WHERE token = ?', (token,))
-        
+
         return {'success': True}
     except Exception as e:
         return {'success': False, 'error': str(e)}
+
 
 def get_user_by_id(user_id: int) -> dict:
     """Get user info by ID"""
     try:
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute('''
+            cursor.execute(
+                """
                 SELECT u.id, u.username, u.email, u.is_admin, p.full_name, p.avatar_url, p.bio, p.phone
                 FROM users u
                 LEFT JOIN user_profiles p ON u.id = p.user_id
                 WHERE u.id = ? AND CAST(u.is_active AS INTEGER) = 1
-            ''', (user_id,))
-            
+            """,
+                (user_id,),
+            )
+
             row = cursor.fetchone()
             if not row:
                 return None
             return dict_from_row(cursor, row)
-    
+
     except Exception as e:
         return None
 
-def update_user_profile(user_id: int, full_name: str = None, bio: str = None, 
-                       avatar_url: str = None, phone: str = None) -> dict:
+
+def update_user_profile(
+    user_id: int, full_name: str = None, bio: str = None, avatar_url: str = None, phone: str = None
+) -> dict:
     """Update user profile"""
     try:
         updates = []
         values = []
-        
+
         if full_name is not None:
             updates.append('full_name = ?')
             values.append(full_name)
@@ -255,51 +289,52 @@ def update_user_profile(user_id: int, full_name: str = None, bio: str = None,
         if phone is not None:
             updates.append('phone = ?')
             values.append(phone)
-        
+
         if not updates:
             return {'success': True}
-        
+
         updates.append('updated_at = CURRENT_TIMESTAMP')
         values.append(user_id)
-        
+
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            query = f"UPDATE user_profiles SET {', '.join(updates)} WHERE user_id = ?"
+            query = f'UPDATE user_profiles SET {", ".join(updates)} WHERE user_id = ?'
             cursor.execute(query, values)
-        
+
         return {'success': True}
-    
+
     except Exception as e:
         return {'success': False, 'error': str(e)}
+
 
 def update_password(user_id: int, old_password: str, new_password: str) -> dict:
     """Update user password"""
     try:
         if not old_password or not new_password:
             return {'success': False, 'error': 'Both passwords required'}
-        
+
         if len(new_password) < 6:
             return {'success': False, 'error': 'New password must be at least 6 characters'}
-        
+
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            
+
             # Get current password hash
             cursor.execute('SELECT password_hash FROM users WHERE id = ?', (user_id,))
             row = cursor.fetchone()
-            
+
             if not row:
                 return {'success': False, 'error': 'User not found'}
-            
+
             # Verify old password
             if not verify_password(old_password, row[0]):
                 return {'success': False, 'error': 'Invalid current password'}
-            
+
             # Update to new password
             new_hash = hash_password(new_password)
             cursor.execute('UPDATE users SET password_hash = ? WHERE id = ?', (new_hash, user_id))
-        
+
         return {'success': True}
-    
+
     except Exception as e:
         return {'success': False, 'error': str(e)}

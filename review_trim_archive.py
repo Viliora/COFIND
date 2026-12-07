@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 ARCHIVE_VERSION = 1
-GOOGLE_SOURCE = "google_places"
+GOOGLE_SOURCE = 'google_places'
 
 
 def _json_default(value: Any) -> Any:
@@ -44,19 +44,19 @@ def write_trim_archive(
     dest = Path(path)
     dest.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "version": ARCHIVE_VERSION,
-        "review_source": GOOGLE_SOURCE,
-        "reviews": [serialize_review_row(r) for r in reviews],
+        'version': ARCHIVE_VERSION,
+        'review_source': GOOGLE_SOURCE,
+        'reviews': [serialize_review_row(r) for r in reviews],
         **metadata,
     }
-    with dest.open("w", encoding="utf-8") as handle:
+    with dest.open('w', encoding='utf-8') as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2, default=_json_default)
     return dest
 
 
 def load_trim_archive(path: str | Path) -> dict[str, Any]:
-    with Path(path).open("r", encoding="utf-8") as handle:
+    with Path(path).open('r', encoding='utf-8') as handle:
         data = json.load(handle)
     if not isinstance(data, dict):
-        raise ValueError("Format arsip tidak valid")
+        raise ValueError('Format arsip tidak valid')
     return data

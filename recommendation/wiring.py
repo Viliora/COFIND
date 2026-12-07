@@ -12,6 +12,7 @@ Urutan wiring (hindari import sirkular):
   3. helpers ← evidence (private evidence → namespace helpers)
   4. pipeline (helpers + evidence → namespace pipeline)
 """
+
 from __future__ import annotations
 
 from types import ModuleType

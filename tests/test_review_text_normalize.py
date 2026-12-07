@@ -23,6 +23,7 @@ def test_compute_matches_runtime_helper():
     assert 'work from cafe' in stored
     assert 'stopkontak' in tokenize_precomputed_match_text(stored)
 
+
 def test_stop_kontak_phrase_merged_into_single_token():
     from slang_normalize import tokenize_normalized
 

@@ -20,6 +20,7 @@ Usage:
   python scripts/eval/golden_pipeline_snapshot.py --out data/refactor/pipeline_now.json \
       --compare data/refactor/pipeline_base.json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -31,8 +32,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 # Kunci yang nilainya berubah tiap run (waktu, id) dan tidak mencerminkan perilaku.
-_VOLATILE_KEY_PARTS = ('_ms', 'ms_', 'latency', 'elapsed', 'duration', 'timestamp',
-                       'run_id', 'created_at', 'updated_at', 'generated_at', 'seconds')
+_VOLATILE_KEY_PARTS = (
+    '_ms',
+    'ms_',
+    'latency',
+    'elapsed',
+    'duration',
+    'timestamp',
+    'run_id',
+    'created_at',
+    'updated_at',
+    'generated_at',
+    'seconds',
+)
 
 
 def _is_volatile(key: str) -> bool:
@@ -98,8 +110,11 @@ def _compare(before_path: Path, after: dict) -> int:
     before = json.loads(before_path.read_text(encoding='utf-8'))
     by_before = {q['id']: q for q in before.get('queries') or []}
     by_after = {q['id']: q for q in after.get('queries') or []}
-    diffs = [qid for qid in sorted(set(by_before) | set(by_after))
-             if by_before.get(qid) != by_after.get(qid)]
+    diffs = [
+        qid
+        for qid in sorted(set(by_before) | set(by_after))
+        if by_before.get(qid) != by_after.get(qid)
+    ]
     if before.get('side_effects') != after.get('side_effects'):
         diffs.append('side_effects')
     if diffs:
@@ -112,8 +127,9 @@ def _compare(before_path: Path, after: dict) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--compare', type=Path, default=None,
-                        help='snapshot acuan; exit 1 bila berbeda')
+    parser.add_argument(
+        '--compare', type=Path, default=None, help='snapshot acuan; exit 1 bila berbeda'
+    )
     parser.add_argument('--queries', type=Path, default=None)
     args = parser.parse_args()
 
@@ -134,8 +150,10 @@ def main() -> int:
 
     _install_pipeline_stubs(counters)
 
-    rows = [_run_query(recommendation_pipeline_events, item)
-            for item in load_eval_queries(args.queries or DEFAULT_EVAL_QUERIES)]
+    rows = [
+        _run_query(recommendation_pipeline_events, item)
+        for item in load_eval_queries(args.queries or DEFAULT_EVAL_QUERIES)
+    ]
     snapshot = {
         'queries': rows,
         'side_effects': {
@@ -145,10 +163,13 @@ def main() -> int:
         'llm_calls_stubbed': counters['llm_calls'],
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2, sort_keys=True),
-                        encoding='utf-8')
-    print(f'Snapshot: {args.out} ({len(rows)} query, '
-          f'LLM di-stub {counters["llm_calls"]}x, upsert lazy {counters["embedding_upserts"]}x)')
+    args.out.write_text(
+        json.dumps(snapshot, ensure_ascii=False, indent=2, sort_keys=True), encoding='utf-8'
+    )
+    print(
+        f'Snapshot: {args.out} ({len(rows)} query, '
+        f'LLM di-stub {counters["llm_calls"]}x, upsert lazy {counters["embedding_upserts"]}x)'
+    )
     if args.compare:
         return _compare(args.compare, snapshot)
     return 0

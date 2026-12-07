@@ -111,7 +111,9 @@ def lookup_verdict(verdicts: Optional[Dict[str, dict]], quote_text: object) -> O
         return None
     probe = key.strip(' .,…')
     for other_key, verdict in verdicts.items():
-        if probe in other_key or (len(other_key) >= _MIN_FRAGMENT_CHARS and other_key.strip(' .,…') in key):
+        if probe in other_key or (
+            len(other_key) >= _MIN_FRAGMENT_CHARS and other_key.strip(' .,…') in key
+        ):
             return verdict
     return None
 
@@ -130,7 +132,10 @@ def _polarity(
     """(positive|negative|neutral, aspek yang memicu)."""
     from pill_aspect_sentiment import review_sentiment_for_pill
     from pill_config import PILL_MAPPING
-    from review_weakness import review_has_weakness_near_preference_keywords, text_matches_any_keyword
+    from review_weakness import (
+        review_has_weakness_near_preference_keywords,
+        text_matches_any_keyword,
+    )
 
     seen_positive: Optional[str] = None
     for pill in pills or ():
@@ -162,8 +167,13 @@ def verify_quotes(
     Verifikasi kutipan terhadap kebutuhan pengguna. Return (verdicts per quote_key, telemetry).
     """
     telemetry: Dict[str, object] = {
-        'quotes': 0, 'verdicts': 0, 'supporting': 0, 'caveat': 0, 'irrelevant': 0,
-        'relevance_source': 'lexical', 'relevance_ms': 0.0,
+        'quotes': 0,
+        'verdicts': 0,
+        'supporting': 0,
+        'caveat': 0,
+        'irrelevant': 0,
+        'relevance_source': 'lexical',
+        'relevance_ms': 0.0,
     }
     unique: List[str] = []
     seen = set()

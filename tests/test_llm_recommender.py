@@ -24,7 +24,9 @@ def test_format_activity_context_block():
             'negative_scope': 'Bukan untuk karaoke.',
         },
     }
-    block = lr.format_activity_context_block(['kerja'], pill_mapping=mapping, pill_labels=PILL_LABELS)
+    block = lr.format_activity_context_block(
+        ['kerja'], pill_mapping=mapping, pill_labels=PILL_LABELS
+    )
     assert 'Kebutuhan Aktivitas Pengguna' in block
     assert 'WFC' in block
     assert 'karaoke' in block.lower()

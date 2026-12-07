@@ -60,10 +60,25 @@ DOMAIN_CANONICAL_REPLACEMENTS: Dict[str, str] = {
 # Bentuk mentah penanda negasi (slang/dialek) -> satu bentuk kanonik. Daftar ini juga
 # dipakai modul lain (hybrid_retrieval, need_evidence) supaya definisi negasi hanya satu.
 CANONICAL_NEGATOR = 'tidak'
-NEGATOR_FORMS: FrozenSet[str] = frozenset({
-    'tidak', 'tdk', 'tak', 'ga', 'gak', 'gk', 'ngga', 'nggak', 'enggak', 'engga',
-    'ndak', 'nda', 'endak', 'kagak', 'kaga',
-})
+NEGATOR_FORMS: FrozenSet[str] = frozenset(
+    {
+        'tidak',
+        'tdk',
+        'tak',
+        'ga',
+        'gak',
+        'gk',
+        'ngga',
+        'nggak',
+        'enggak',
+        'engga',
+        'ndak',
+        'nda',
+        'endak',
+        'kagak',
+        'kaga',
+    }
+)
 # Penguat -> "sangat". Posisi kata tidak diubah: "berisik banget" -> "berisik sangat".
 INTENSIFIER_FORMS: FrozenSet[str] = frozenset({'banget', 'bgt', 'bngt', 'bgd', 'amat', 'nian'})
 # Konjungsi kontras -> "tapi" (selaras dengan pemecah klausa di semantic_match).
@@ -75,14 +90,16 @@ for _form in INTENSIFIER_FORMS:
     DOMAIN_CANONICAL_REPLACEMENTS[_form] = 'sangat'
 for _form in CONTRAST_FORMS:
     DOMAIN_CANONICAL_REPLACEMENTS[_form] = 'tapi'
-DOMAIN_CANONICAL_REPLACEMENTS.update({
-    'namun demikian': 'tapi',
-    'hanya saja': 'tapi',
-    'gada': 'tidak ada',
-    'gaada': 'tidak ada',
-    'gabisa': 'tidak bisa',
-    'gaenak': 'tidak enak',
-})
+DOMAIN_CANONICAL_REPLACEMENTS.update(
+    {
+        'namun demikian': 'tapi',
+        'hanya saja': 'tapi',
+        'gada': 'tidak ada',
+        'gaada': 'tidak ada',
+        'gabisa': 'tidak bisa',
+        'gaenak': 'tidak enak',
+    }
+)
 
 
 def _basic_clean(text: str) -> str:
@@ -248,9 +265,7 @@ _ZERO_WIDTH_RE = re.compile('[​-‏‪-‮⁠﻿­]')
 _URL_RE = re.compile(r'(?:https?://|www\.)\S+', re.IGNORECASE)
 _HTML_BR_RE = re.compile(r'<\s*br\s*/?\s*>', re.IGNORECASE)
 _HTML_TAG_RE = re.compile(r'</?[A-Za-z][^>]*>')
-_EMOJI_RE = re.compile(
-    '[\U0001F000-\U0001FAFF←-⇿⌀-⏿☀-➿⬀-⯿️‍]+'
-)
+_EMOJI_RE = re.compile('[\U0001f000-\U0001faff←-⇿⌀-⏿☀-➿⬀-⯿️‍]+')
 _DECOR_RE = re.compile('[•·※■-◿~^*_=+#|\\\\<>{}\\[\\]]')
 
 _NUM_SEP_RE = re.compile(r'(?<=\d)([.,])(?=\d)')
@@ -337,7 +352,7 @@ def _word_frequency() -> Dict[str, int]:
 def _fix_elongated_word(word: str) -> str:
     if not _ELONGATION_RE.search(word):
         return word
-    two = _ELONGATION_RE.sub(r'\1\1', word)       # batas maksimal 2 huruf berulang
+    two = _ELONGATION_RE.sub(r'\1\1', word)  # batas maksimal 2 huruf berulang
     one = _ELONGATION_RE.sub(r'\1', word)
     freq = _word_frequency()
     # Pilih bentuk yang lebih sering dikenal ("banyak" > "banyakk", "saat" > "sat");
@@ -368,6 +383,7 @@ def normalize_for_embedding(value: object) -> str:
 # --------------------------------------------------------------------------
 # Tahap 5-6: normalisasi penuh untuk lajur sparse
 # --------------------------------------------------------------------------
+
 
 @lru_cache(maxsize=20000)
 def _sparse_cached(value: str) -> str:

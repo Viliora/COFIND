@@ -1,4 +1,5 @@
 """Normalisasi teks ulasan untuk matching (offline); runtime hanya baca kolom DB."""
+
 from __future__ import annotations
 
 from typing import Any, List, Optional, Sequence
@@ -23,16 +24,15 @@ def tokenize_precomputed_match_text(normalized: object) -> List[str]:
     text = str(normalized or '').strip()
     if not text:
         return []
-    return [
-        t for t in text.split()
-        if t not in _BOUNDARY_TOKENS and (len(t) > 1 or t.isdigit())
-    ]
+    return [t for t in text.split() if t not in _BOUNDARY_TOKENS and (len(t) > 1 or t.isdigit())]
 
 
 def bm25_tokens_for_review(review: object) -> List[str]:
     """Token BM25 satu ulasan: token kata + token gabungan negasi (tidak_<kata>)."""
     if isinstance(review, dict):
-        stored = str(review.get('review_text_normalized') or review.get('text_normalized') or '').strip()
+        stored = str(
+            review.get('review_text_normalized') or review.get('text_normalized') or ''
+        ).strip()
         if stored:
             return add_negation_tokens(stored.split())
     raw = review_display_text(review)
@@ -44,11 +44,11 @@ def bm25_tokens_for_review(review: object) -> List[str]:
 def ensure_review_text_normalized_schema(conn) -> None:
     cur = conn.cursor()
     try:
-        cur.execute("ALTER TABLE reviews ADD COLUMN IF NOT EXISTS review_text_normalized TEXT")
+        cur.execute('ALTER TABLE reviews ADD COLUMN IF NOT EXISTS review_text_normalized TEXT')
         conn.commit()
     except Exception as err:
         conn.rollback()
-        if "duplicate column" not in str(err).lower():
+        if 'duplicate column' not in str(err).lower():
             raise
 
 
@@ -81,7 +81,9 @@ def review_match_text(review: object, *, allow_runtime_fallback: bool = True) ->
 
 def tokenize_review_for_match(review: object, *, allow_runtime_fallback: bool = True) -> List[str]:
     if isinstance(review, dict):
-        stored = str(review.get('review_text_normalized') or review.get('text_normalized') or '').strip()
+        stored = str(
+            review.get('review_text_normalized') or review.get('text_normalized') or ''
+        ).strip()
         if stored:
             return tokenize_precomputed_match_text(stored)
     if not allow_runtime_fallback:

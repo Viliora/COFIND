@@ -4,7 +4,9 @@ from semantic_match import split_clauses
 
 
 def test_thousand_separator_does_not_split_sentence():
-    out = split_clauses('Harga makanannya mulai dari Rp 15.000 sampai Rp 45.000, enak dan porsinya banyak.')
+    out = split_clauses(
+        'Harga makanannya mulai dari Rp 15.000 sampai Rp 45.000, enak dan porsinya banyak.'
+    )
     assert 'Harga makanannya mulai dari Rp 15.000 sampai Rp 45.000' in out
     assert 'enak dan porsinya banyak' in out
     assert not any(c.endswith('Rp 15') or c.startswith('000') for c in out)
@@ -45,4 +47,7 @@ def test_emoji_removed_and_wordless_fragments_dropped():
 def test_empty_and_limit():
     assert split_clauses('') == []
     assert split_clauses(None) == []
-    assert split_clauses('kopi enak. wifi cepat. parkir luas', limit=2) == ['kopi enak', 'wifi cepat']
+    assert split_clauses('kopi enak. wifi cepat. parkir luas', limit=2) == [
+        'kopi enak',
+        'wifi cepat',
+    ]

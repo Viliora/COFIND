@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / '.env')
 
 from db_backend import get_connection  # noqa: E402
 from google_reviews_snapshot_import import append_google_places_reviews  # noqa: E402
@@ -27,7 +27,7 @@ from serpapi_client import (  # noqa: E402
     serpapi_review_to_snapshot_row,
 )
 
-GOOGLE_SOURCE = "google_places"
+GOOGLE_SOURCE = 'google_places'
 
 
 def _star_counts(place_id: str) -> dict[int, int]:
@@ -80,11 +80,11 @@ def _load_shop(*, place_id: str | None, name: str | None) -> dict | None:
         if isinstance(row, dict):
             return row
         return {
-            "id": row[0],
-            "place_id": row[1],
-            "name": row[2],
-            "google_maps_url": row[3],
-            "total_reviews": row[4],
+            'id': row[0],
+            'place_id': row[1],
+            'name': row[2],
+            'google_maps_url': row[3],
+            'total_reviews': row[4],
         }
     finally:
         conn.close()
@@ -95,15 +95,15 @@ def _still_needs(counts: dict[int, int], target: int) -> bool:
 
 
 def run_topup(shop: dict, *, target: int, delay: float, max_pages: int) -> dict:
-    pid = str(shop["place_id"])
-    url = str(shop.get("google_maps_url") or "").strip()
+    pid = str(shop['place_id'])
+    url = str(shop.get('google_maps_url') or '').strip()
     did = extract_data_id_from_maps_uri(url)
 
     before = _star_counts(pid)
     if not _still_needs(before, target):
-        return {"place_id": pid, "skipped": True, "before": before, "after": before}
+        return {'place_id': pid, 'skipped': True, 'before': before, 'after': before}
 
-    sort_phases = ["lowest_rating", "highest_rating", "newest"]
+    sort_phases = ['lowest_rating', 'highest_rating', 'newest']
     inserted = 0
     dup = 0
     seen: set[str] = set()
@@ -118,7 +118,7 @@ def run_topup(shop: dict, *, target: int, delay: float, max_pages: int) -> dict:
             max_pages=max_pages,
             max_reviews=None,
             sort_by=sort_by,
-            hl="id",
+            hl='id',
             request_delay_seconds=delay,
         ):
             scanned += 1
@@ -126,7 +126,7 @@ def run_topup(shop: dict, *, target: int, delay: float, max_pages: int) -> dict:
             if not review_has_text(snap):
                 continue
             try:
-                star = int(round(float(snap.get("rating"))))
+                star = int(round(float(snap.get('rating'))))
             except (TypeError, ValueError):
                 continue
             if star < 1 or star > 5:
@@ -139,61 +139,61 @@ def run_topup(shop: dict, *, target: int, delay: float, max_pages: int) -> dict:
                 continue
             seen.add(key)
             one = append_google_places_reviews(pid, [snap], min_rating=1, max_rating=5)
-            inserted += int(one.get("inserted") or 0)
-            dup += int(one.get("skipped_duplicate") or 0)
+            inserted += int(one.get('inserted') or 0)
+            dup += int(one.get('skipped_duplicate') or 0)
             if not _still_needs(_star_counts(pid), target):
                 break
 
     after = _star_counts(pid)
     return {
-        "place_id": pid,
-        "name": shop.get("name"),
-        "before": before,
-        "after": after,
-        "inserted": inserted,
-        "dup": dup,
-        "scanned": scanned,
+        'place_id': pid,
+        'name': shop.get('name'),
+        'before': before,
+        'after': after,
+        'inserted': inserted,
+        'dup': dup,
+        'scanned': scanned,
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="SerpApi top-up ulasan per bintang")
-    parser.add_argument("--place-id", default=None)
-    parser.add_argument("--name", default=None)
-    parser.add_argument("--target", type=int, default=10)
-    parser.add_argument("--max-pages", type=int, default=15)
-    parser.add_argument("--delay", type=float, default=1.5)
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--run", action="store_true")
+    parser = argparse.ArgumentParser(description='SerpApi top-up ulasan per bintang')
+    parser.add_argument('--place-id', default=None)
+    parser.add_argument('--name', default=None)
+    parser.add_argument('--target', type=int, default=10)
+    parser.add_argument('--max-pages', type=int, default=15)
+    parser.add_argument('--delay', type=float, default=1.5)
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--run', action='store_true')
     args = parser.parse_args()
 
     shop = _load_shop(place_id=args.place_id, name=args.name)
     if not shop:
-        print("Toko tidak ditemukan.", file=sys.stderr)
+        print('Toko tidak ditemukan.', file=sys.stderr)
         return 1
 
-    pid = str(shop["place_id"])
+    pid = str(shop['place_id'])
     counts = _star_counts(pid)
-    print(f"{shop.get('name')} ({pid})", flush=True)
-    print("Sebelum: " + " ".join(f"★{s}={counts.get(s,0)}" for s in range(1, 6)), flush=True)
+    print(f'{shop.get("name")} ({pid})', flush=True)
+    print('Sebelum: ' + ' '.join(f'★{s}={counts.get(s, 0)}' for s in range(1, 6)), flush=True)
 
     if not _still_needs(counts, args.target):
-        print("Sudah memenuhi target per bintang.", flush=True)
+        print('Sudah memenuhi target per bintang.', flush=True)
         return 0
 
     if not args.run:
-        print("Dry-run. Tambahkan --run untuk memanggil SerpApi.", flush=True)
+        print('Dry-run. Tambahkan --run untuk memanggil SerpApi.', flush=True)
         return 0
 
     out = run_topup(shop, target=max(1, args.target), delay=args.delay, max_pages=args.max_pages)
     print(
-        f"scan={out.get('scanned')} insert={out.get('inserted')} dup={out.get('dup')}",
+        f'scan={out.get("scanned")} insert={out.get("inserted")} dup={out.get("dup")}',
         flush=True,
     )
-    after = out.get("after") or {}
-    print("Sesudah: " + " ".join(f"★{s}={after.get(s,0)}" for s in range(1, 6)), flush=True)
+    after = out.get('after') or {}
+    print('Sesudah: ' + ' '.join(f'★{s}={after.get(s, 0)}' for s in range(1, 6)), flush=True)
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

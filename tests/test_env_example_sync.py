@@ -6,40 +6,42 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENV_EXAMPLE = ROOT / ".env.example"
+ENV_EXAMPLE = ROOT / '.env.example'
 
 # Env dokumentasi saja / legacy coverage — tidak wajib ada pembaca *.py
-ALLOW_UNREFERENCED = frozenset({
-    "COFIND_COVERAGE_SEMANTIC_MIN",
-})
+ALLOW_UNREFERENCED = frozenset(
+    {
+        'COFIND_COVERAGE_SEMANTIC_MIN',
+    }
+)
 
-DEPRECATED_IN_COMMENTS = re.compile(r"Legacy|tidak dibaca", re.I)
+DEPRECATED_IN_COMMENTS = re.compile(r'Legacy|tidak dibaca', re.I)
 
 
 def _env_names_from_example() -> set[str]:
     names: set[str] = set()
-    for line in ENV_EXAMPLE.read_text(encoding="utf-8").splitlines():
+    for line in ENV_EXAMPLE.read_text(encoding='utf-8').splitlines():
         stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
+        if not stripped or stripped.startswith('#'):
             continue
-        if "=" not in stripped:
+        if '=' not in stripped:
             continue
-        key = stripped.split("=", 1)[0].strip()
-        if key.startswith("COFIND_"):
+        key = stripped.split('=', 1)[0].strip()
+        if key.startswith('COFIND_'):
             names.add(key)
     return names
 
 
 def _grep_repo(pattern: str) -> bool:
-    for path in ROOT.rglob("*"):
+    for path in ROOT.rglob('*'):
         if not path.is_file():
             continue
-        if path.suffix not in {".py", ".md", ".jsx", ".tsx", ".js", ".ts"}:
+        if path.suffix not in {'.py', '.md', '.jsx', '.tsx', '.js', '.ts'}:
             continue
-        if "node_modules" in path.parts or ".venv" in path.parts:
+        if 'node_modules' in path.parts or '.venv' in path.parts:
             continue
         try:
-            text = path.read_text(encoding="utf-8", errors="ignore")
+            text = path.read_text(encoding='utf-8', errors='ignore')
         except OSError:
             continue
         if pattern in text:
@@ -54,4 +56,4 @@ def test_cofind_env_example_has_readers():
             continue
         if not _grep_repo(name):
             missing.append(name)
-    assert not missing, f"COFIND_* di .env.example tanpa referensi kode: {missing}"
+    assert not missing, f'COFIND_* di .env.example tanpa referensi kode: {missing}'

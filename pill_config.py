@@ -23,6 +23,7 @@ Kebijakan `review_keywords` (ditegakkan tests/test_pill_keyword_curation.py):
     recommendation/helpers.py memakai 8 pertama sebagai frasa acuan semantic gate.
 - Tambahan baru hanya dari ulasan nyata, setelah dikurasi manual.
 """
+
 from __future__ import annotations
 
 PILL_MAPPING = {
@@ -126,7 +127,10 @@ PILL_MAPPING = {
         'review_keywords': [
             # "dingin" sengaja tidak masuk (juga lewat frasa "ac dingin"): BM25 meratakan
             # frasa jadi unigram, dan "kopi dingin" bukan bukti ruangan sejuk.
-            'sejuk', 'adem', 'ac', 'ruangan ac',
+            'sejuk',
+            'adem',
+            'ac',
+            'ruangan ac',
         ],
     },
     'suasana_tenang': {
@@ -138,7 +142,10 @@ PILL_MAPPING = {
         # Tidak memasukkan "tidak berisik"/"nggak ribut": unigram "berisik"/"ribut" akan
         # menarik toko yang ulasannya justru mengeluh berisik.
         'review_keywords': [
-            'tenang', 'ketenangan', 'sepi', 'kondusif',
+            'tenang',
+            'ketenangan',
+            'sepi',
+            'kondusif',
         ],
     },
     'area_outdoor': {
@@ -149,7 +156,9 @@ PILL_MAPPING = {
         # "teras"/"luar"/"taman"/"terbuka" sengaja tidak masuk: ulasan nyata memakai
         # "teras rumah" untuk parkir motor dan "luar biasa" untuk pelayanan.
         'review_keywords': [
-            'outdoor', 'semi outdoor', 'rooftop',
+            'outdoor',
+            'semi outdoor',
+            'rooftop',
         ],
     },
     'smoking_area': {
@@ -158,7 +167,10 @@ PILL_MAPPING = {
             'amenities': ['smoking_area'],
         },
         'review_keywords': [
-            'smoking area', 'smoking room', 'merokok', 'rokok',
+            'smoking area',
+            'smoking room',
+            'merokok',
+            'rokok',
         ],
     },
     'wifi_kencang': {
@@ -169,7 +181,8 @@ PILL_MAPPING = {
         # Kualitas ("kencang"/"lancar"/"stabil") sengaja tidak masuk sparse: sebagai unigram
         # ia cocok ke "pelayanan cepat" dsb. Kualitas dinilai dense + evidence.
         'review_keywords': [
-            'wifi', 'internet',
+            'wifi',
+            'internet',
         ],
     },
     'banyak_colokan_terminal': {
@@ -179,7 +192,9 @@ PILL_MAPPING = {
             'popular_for': ['good_for_working_on_laptop'],
         },
         'review_keywords': [
-            'colokan', 'ngecas', 'charger',  # "stop kontak" dinormalisasi jadi sama dengan colokan
+            'colokan',
+            'ngecas',
+            'charger',  # "stop kontak" dinormalisasi jadi sama dengan colokan
         ],
     },
     'buka_24_jam': {
@@ -191,7 +206,9 @@ PILL_MAPPING = {
         # Varian "buka 24 jam"/"open 24 hours"/"operasional 24 jam" melipat ke token yang sama.
         # "malam"/"buka" sengaja tidak masuk: terlalu umum ("malam minggu", "buka jam 9").
         'review_keywords': [
-            '24 jam', '24 hours', 'nonstop',
+            '24 jam',
+            '24 hours',
+            'nonstop',
         ],
     },
     'musholla': {
@@ -201,7 +218,9 @@ PILL_MAPPING = {
         },
         # Variasi ejaan (mushola/musola/musolla, sholat/solat) sudah dilipat slang normalizer.
         'review_keywords': [
-            'musholla', 'sholat', 'mukena',
+            'musholla',
+            'sholat',
+            'mukena',
         ],
     },
     'parkir_luas': {
@@ -222,7 +241,11 @@ PILL_MAPPING = {
             'amenities': ['toilet', 'gender_neutral_toilet'],
         },
         'review_keywords': [
-            'toilet', 'toiletnya', 'wc', 'kamar mandi', 'restroom',
+            'toilet',
+            'toiletnya',
+            'wc',
+            'kamar mandi',
+            'restroom',
         ],
     },
     'makanan_berat': {
@@ -238,7 +261,13 @@ PILL_MAPPING = {
         # Jangkar hidangan khas saja. "makan malam"/"kenyang"/"menu lengkap" tidak masuk
         # (unigram malam/menu terlalu umum; "kenyang" = sentimen, ranah dense).
         'review_keywords': [
-            'makanan berat', 'nasi', 'steak', 'pasta', 'mie ayam', 'rice bowl', 'sarapan',
+            'makanan berat',
+            'nasi',
+            'steak',
+            'pasta',
+            'mie ayam',
+            'rice bowl',
+            'sarapan',
         ],
     },
     'dessert': {
@@ -250,7 +279,13 @@ PILL_MAPPING = {
         },
         # "manis" sengaja tidak masuk: ulasan nyata "kopi susunya manis banget" bukan dessert.
         'review_keywords': [
-            'dessert', 'cheesecake', 'cake', 'brownies', 'croissant', 'pastry', 'kue',
+            'dessert',
+            'cheesecake',
+            'cake',
+            'brownies',
+            'croissant',
+            'pastry',
+            'kue',
         ],
     },
     'ramah_anak': {
@@ -261,7 +296,10 @@ PILL_MAPPING = {
             'popular_for': ['good_for_kids'],
         },
         'review_keywords': [
-            'kids', 'anak', 'playground', 'kid friendly',
+            'kids',
+            'anak',
+            'playground',
+            'kid friendly',
         ],
     },
     'ramah_hewan': {
@@ -271,7 +309,10 @@ PILL_MAPPING = {
             'pets': ['dogs_allowed', 'allows_dogs'],
         },
         'review_keywords': [
-            'pet', 'anjing', 'kucing', 'dog friendly',
+            'pet',
+            'anjing',
+            'kucing',
+            'dog friendly',
         ],
     },
     'live_music': {
@@ -281,7 +322,10 @@ PILL_MAPPING = {
             'highlights': ['live_music'],
         },
         'review_keywords': [
-            'live music', 'akustik', 'musisi', 'band',
+            'live music',
+            'akustik',
+            'musisi',
+            'band',
         ],
     },
     'akses_kursi_roda': {
@@ -294,7 +338,10 @@ PILL_MAPPING = {
             ],
         },
         'review_keywords': [
-            'kursi roda', 'wheelchair', 'disabilitas', 'stroller',
+            'kursi roda',
+            'wheelchair',
+            'disabilitas',
+            'stroller',
         ],
     },
 }
@@ -303,14 +350,26 @@ PILL_MAPPING = {
 # jumlah; sisanya diperlakukan sama oleh pipeline.
 # Nilainya harus sama dengan FACILITY_ATTRIBUTE_GROUPS di
 # frontend-cofind/src/constants/reviewPills.js.
-FACILITY_ATTRIBUTE_PILLS = frozenset({
-    'ruangan_dingin', 'suasana_tenang', 'area_outdoor', 'smoking_area',
-    'wifi_kencang', 'banyak_colokan_terminal',
-    'buka_24_jam', 'musholla', 'parkir_luas', 'toilet_bersih',
-    'makanan_berat', 'dessert',
-    'ramah_anak', 'ramah_hewan', 'live_music',
-    'akses_kursi_roda',
-})
+FACILITY_ATTRIBUTE_PILLS = frozenset(
+    {
+        'ruangan_dingin',
+        'suasana_tenang',
+        'area_outdoor',
+        'smoking_area',
+        'wifi_kencang',
+        'banyak_colokan_terminal',
+        'buka_24_jam',
+        'musholla',
+        'parkir_luas',
+        'toilet_bersih',
+        'makanan_berat',
+        'dessert',
+        'ramah_anak',
+        'ramah_hewan',
+        'live_music',
+        'akses_kursi_roda',
+    }
+)
 
 # Label lapis 2: fallback jika mapping fasilitas belum punya kunci `label`.
 _FACILITY_PILL_LABELS = {
@@ -336,9 +395,7 @@ PILL_LABELS = {}
 for _pill_key, _pill_spec in PILL_MAPPING.items():
     _spec = _pill_spec if isinstance(_pill_spec, dict) else {}
     PILL_LABELS[_pill_key] = (
-        str(_spec.get('label') or '').strip()
-        or _FACILITY_PILL_LABELS.get(_pill_key)
-        or _pill_key
+        str(_spec.get('label') or '').strip() or _FACILITY_PILL_LABELS.get(_pill_key) or _pill_key
     )
 for _pill_key, _pill_label in _FACILITY_PILL_LABELS.items():
     PILL_LABELS.setdefault(_pill_key, _pill_label)
@@ -346,4 +403,3 @@ for _pill_key, _pill_label in _FACILITY_PILL_LABELS.items():
 from activity_lexicon import apply_activity_lexicon_to_mapping
 
 apply_activity_lexicon_to_mapping(PILL_MAPPING)
-

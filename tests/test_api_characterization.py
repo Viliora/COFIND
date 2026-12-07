@@ -92,11 +92,17 @@ _USER = {'id': 7, 'is_admin': False}
 
 def _fake_pipeline(prefs, auth_user, query_text=''):
     yield ('progress', {'stage': 'start', 'percent': 0})
-    yield ('result', ({
-        'status': 'success',
-        'echo': {'prefs': prefs, 'query_text': query_text, 'user_id': auth_user.get('id')},
-        'recommendations': [],
-    }, 200))
+    yield (
+        'result',
+        (
+            {
+                'status': 'success',
+                'echo': {'prefs': prefs, 'query_text': query_text, 'user_id': auth_user.get('id')},
+                'recommendations': [],
+            },
+            200,
+        ),
+    )
 
 
 class RouteSurfaceTests(unittest.TestCase):
@@ -116,8 +122,12 @@ class RouteSurfaceTests(unittest.TestCase):
         )
         self.assertTrue(admin_routes)
         for rule, method in admin_routes:
-            url = rule.replace('<int:user_id>', '1').replace('<int:report_id>', '1') \
-                .replace('<int:review_id>', '1').replace('<place_id>', 'X')
+            url = (
+                rule.replace('<int:user_id>', '1')
+                .replace('<int:report_id>', '1')
+                .replace('<int:review_id>', '1')
+                .replace('<place_id>', 'X')
+            )
             with self.subTest(method=method, url=url):
                 resp = client.open(url, method=method, json={})
                 self.assertEqual(resp.status_code, 401)
@@ -141,15 +151,21 @@ class RecommendationRouteTests(unittest.TestCase):
         )
         self.assertEqual(resp.status_code, 200)
         body = resp.get_json()
-        self.assertEqual(body['echo'], {
-            'prefs': ['kerja', 'wifi_kencang'], 'query_text': '', 'user_id': 7,
-        })
+        self.assertEqual(
+            body['echo'],
+            {
+                'prefs': ['kerja', 'wifi_kencang'],
+                'query_text': '',
+                'user_id': 7,
+            },
+        )
 
     @patch('api.recommendation_routes.recommendation_pipeline_events', side_effect=_fake_pipeline)
     @patch('api.recommendation_routes.require_authenticated_user', return_value=(_USER, None))
     def test_stream_route_emits_progress_then_result(self, _auth, _pipeline):
         resp = self.client.post(
-            '/api/recommend-by-preferences/stream', json={'query_text': 'cafe buat wfc'},
+            '/api/recommend-by-preferences/stream',
+            json={'query_text': 'cafe buat wfc'},
         )
         self.assertEqual(resp.mimetype, 'text/event-stream')
         text = resp.get_data(as_text=True)
@@ -168,7 +184,8 @@ class RecommendationRouteTests(unittest.TestCase):
 
         with patch('api.recommendation_routes.recommendation_pipeline_events', side_effect=_boom):
             text = self.client.post(
-                '/api/recommend-by-preferences/stream', json={'preferences': ['kerja']},
+                '/api/recommend-by-preferences/stream',
+                json={'preferences': ['kerja']},
             ).get_data(as_text=True)
         result = json.loads(text.split('event: result\ndata: ', 1)[1].split('\n\n')[0])
         self.assertEqual(result['status_code'], 500)

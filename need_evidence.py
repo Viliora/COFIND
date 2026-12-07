@@ -73,10 +73,26 @@ _POSITIVE_IDIOM_RE = re.compile(
     r'|\b(?:jarang|minim|bebas)\s+(?:\w+\s+)?(?:ribut|berisik|bising|rame|ramai|penuh|antri|antre'
     r'|kotor|bau|asap|lemot|lambat|anak kecil|bocil)\b'
 )
-_GENERIC_NEED_WORDS = frozenset({
-    'coffee', 'shop', 'kafe', 'cafe', 'tempat', 'kedai', 'terbaik', 'bagus', 'enak',
-    'ada', 'yang', 'untuk', 'buat', 'dan', 'atau', 'dengan',
-})
+_GENERIC_NEED_WORDS = frozenset(
+    {
+        'coffee',
+        'shop',
+        'kafe',
+        'cafe',
+        'tempat',
+        'kedai',
+        'terbaik',
+        'bagus',
+        'enak',
+        'ada',
+        'yang',
+        'untuk',
+        'buat',
+        'dan',
+        'atau',
+        'dengan',
+    }
+)
 
 
 def _env_float(name: str, default: float) -> float:
@@ -121,6 +137,7 @@ def need_config() -> Dict[str, object]:
 # --------------------------------------------------------------------------
 # Membangun daftar need
 # --------------------------------------------------------------------------
+
 
 def _clean(value: object) -> str:
     return re.sub(r'\s+', ' ', str(value or '')).strip()
@@ -203,6 +220,7 @@ def needs_from_pills(
 # Polaritas klausa
 # --------------------------------------------------------------------------
 
+
 def clause_polarity(text: str) -> str:
     """'negative' bila klausa (yang sudah membahas need) berisi keluhan/ketiadaan."""
     from review_weakness import clause_has_weakness
@@ -225,6 +243,7 @@ def clause_polarity(text: str) -> str:
 # --------------------------------------------------------------------------
 # Bukti per need
 # --------------------------------------------------------------------------
+
 
 def _review_text(review: object) -> str:
     from review_text_normalize import review_display_text
@@ -318,7 +337,9 @@ def _best_lexical_clause(text: str, terms: Sequence[str]) -> str:
     return _term_window(text, terms)
 
 
-def _term_window(text: str, terms: Sequence[str], *, min_words: int = 4, max_words: int = 14) -> str:
+def _term_window(
+    text: str, terms: Sequence[str], *, min_words: int = 4, max_words: int = 14
+) -> str:
     """
     Potongan pendek di sekitar frasa yang cocok, untuk ulasan yang klausanya terlalu pendek
     untuk `split_clauses` (mis. "RAPI, ADEM, SOFANYA WANGI") atau terlalu panjang. Polaritas
@@ -337,10 +358,10 @@ def _term_window(text: str, terms: Sequence[str], *, min_words: int = 4, max_wor
 
             norm_words = [normalize_text_with_slang(w) for w in words]
             for w_idx in range(len(words)):
-                window = ' '.join(norm_words[w_idx:w_idx + 3])
+                window = ' '.join(norm_words[w_idx : w_idx + 3])
                 if any(p.search(window) for p in patterns):
                     lo = max(0, w_idx - 5)
-                    return ' '.join(words[lo:lo + max_words])
+                    return ' '.join(words[lo : lo + max_words])
             return ' '.join(words[:max_words])
         lo, hi = idx, idx + 1
         while len(' '.join(parts[lo:hi]).split()) < min_words and (lo > 0 or hi < len(parts)):
@@ -382,7 +403,7 @@ def collect_need_evidence(
         if semantic_ok:
             try:
                 scores, _tel = score_reviews_by_id(str(need['query']), embedding_items)
-                ranked = sorted(range(len(reviews)), key=lambda i: -scores[i])[:need_topk()]
+                ranked = sorted(range(len(reviews)), key=lambda i: -scores[i])[: need_topk()]
                 matches, _mtel = match_reviews(
                     [{'text': texts[i]} for i in ranked],
                     [str(need['query'])],
@@ -393,9 +414,15 @@ def collect_need_evidence(
                     owner = ranked[local_idx]
                     sim = float(hit.get('score') or 0.0)
                     best_sim = max(best_sim, sim)
-                    hits[owner] = {'clause': _clean(hit.get('clause')), 'sim': round(sim, 4), 'source': 'semantic'}
+                    hits[owner] = {
+                        'clause': _clean(hit.get('clause')),
+                        'sim': round(sim, 4),
+                        'source': 'semantic',
+                    }
             except Exception as err:  # embedding opsional; jangan gagalkan ringkasan
-                logger.warning('Need evidence semantik gagal (%s): %s', need.get('label'), str(err)[:160])
+                logger.warning(
+                    'Need evidence semantik gagal (%s): %s', need.get('label'), str(err)[:160]
+                )
         for idx in _lexical_hits(reviews, need.get('terms') or ()):
             if idx in hits:
                 hits[idx]['source'] = 'semantic+lexical'
@@ -416,16 +443,18 @@ def collect_need_evidence(
             else:
                 n_pos += 1
             review = reviews[idx]
-            candidates.append({
-                'review_id': review.get('id') if isinstance(review, dict) else None,
-                'clause': hit['clause'],
-                'quote_full': texts[idx][:1200],
-                'author_name': _review_author(review),
-                'rating': review.get('rating') if isinstance(review, dict) else None,
-                'sim': hit['sim'],
-                'source': hit['source'],
-                'polarity': polarity,
-            })
+            candidates.append(
+                {
+                    'review_id': review.get('id') if isinstance(review, dict) else None,
+                    'clause': hit['clause'],
+                    'quote_full': texts[idx][:1200],
+                    'author_name': _review_author(review),
+                    'rating': review.get('rating') if isinstance(review, dict) else None,
+                    'sim': hit['sim'],
+                    'source': hit['source'],
+                    'polarity': polarity,
+                }
+            )
         # Urutan: kemiripan tertinggi dulu; keluhan selalu ikut terlihat bila ada.
         candidates.sort(key=lambda c: -(c['sim'] if c['sim'] is not None else 0.86))
         shown = candidates[:MAX_CANDIDATES_PER_NEED]
@@ -487,10 +516,22 @@ _NEGATED_NEED_RE = re.compile(
 _NEGATION_WORD_RE = re.compile(
     r'\b(?:' + _NEGATOR_ALT + r'|bukan|tanpa|jarang|minim|bebas|no|not|without)\b'
 )
-_NEGATION_TOKENS = NEGATOR_FORMS | frozenset({
-    'bukan', 'tanpa', 'jangan', 'bebas',
-    'banyak', 'sedikit', 'kurang', 'terlalu', 'jarang', 'minim', 'not', 'without',
-})
+_NEGATION_TOKENS = NEGATOR_FORMS | frozenset(
+    {
+        'bukan',
+        'tanpa',
+        'jangan',
+        'bebas',
+        'banyak',
+        'sedikit',
+        'kurang',
+        'terlalu',
+        'jarang',
+        'minim',
+        'not',
+        'without',
+    }
+)
 
 
 def is_negated_need(entry: Dict[str, object]) -> bool:
@@ -514,23 +555,24 @@ def _negated_need_lexical_polarity(clause: str) -> str:
 # Prompt + validasi verdict LLM
 # --------------------------------------------------------------------------
 
+
 def need_prompt_block(need_evidence: Sequence[Dict[str, object]]) -> str:
     """Blok data per need untuk prompt ringkasan (klausa ber-ID, termasuk keluhan)."""
     lines = []
     for entry in need_evidence or ():
-        head = f"[{entry['need_id']}] {entry['label']} (maksud: {entry['query']})"
+        head = f'[{entry["need_id"]}] {entry["label"]} (maksud: {entry["query"]})'
         if not entry.get('candidates'):
             lines.append(f'{head}\n  - tidak ada ulasan yang membahas')
             continue
         lines.append(
-            f"{head} — setidaknya {entry['n_reviews']} ulasan membahas "
-            f"({entry['n_pos']} positif, {entry['n_neg']} keluhan)"
+            f'{head} — setidaknya {entry["n_reviews"]} ulasan membahas '
+            f'({entry["n_pos"]} positif, {entry["n_neg"]} keluhan)'
         )
         for cand in entry['candidates']:
             tone = 'KELUHAN' if cand['polarity'] == 'negative' else 'positif'
             rating = cand.get('rating')
             rating_txt = f'rating {rating}, ' if rating not in (None, '') else ''
-            lines.append(f"  - {cand['id']} ({rating_txt}{tone}): \"{cand['clause'][:220]}\"")
+            lines.append(f'  - {cand["id"]} ({rating_txt}{tone}): "{cand["clause"][:220]}"')
     return '\n'.join(lines)
 
 
@@ -556,7 +598,8 @@ def validate_need_verdicts(
         raw = by_id.get(entry['need_id'])
         verdict = str((raw or {}).get('verdict') or '').strip().lower().replace(' ', '_')
         evidence_ids = [
-            str(e).strip() for e in ((raw or {}).get('evidence') or [])
+            str(e).strip()
+            for e in ((raw or {}).get('evidence') or [])
             if str(e).strip() in cand_ids
         ]
         source = 'llm'
@@ -576,19 +619,22 @@ def validate_need_verdicts(
             evidence_ids = [
                 c['id'] for c in entry.get('candidates') or [] if c['polarity'] == wanted
             ][:1] or [c['id'] for c in entry.get('candidates') or []][:1]
-        final.append({
-            'need_id': entry['need_id'],
-            'label': entry['label'],
-            'verdict': verdict,
-            'evidence': evidence_ids,
-            'source': source,
-        })
+        final.append(
+            {
+                'need_id': entry['need_id'],
+                'label': entry['label'],
+                'verdict': verdict,
+                'evidence': evidence_ids,
+                'source': source,
+            }
+        )
     return final, stats
 
 
 # --------------------------------------------------------------------------
 # Guard: setiap need wajib dibahas di paragraf
 # --------------------------------------------------------------------------
+
 
 def _stem(token: str) -> str:
     """Samakan variasi ulasan: 'mushollanya' -> 'musholla', 'colokannya' -> 'colokan'."""
@@ -601,8 +647,7 @@ def _content_tokens(text: str) -> set:
     from slang_normalize import tokenize_normalized
 
     return {
-        _stem(t) for t in tokenize_normalized(text)
-        if len(t) > 2 and t not in _GENERIC_NEED_WORDS
+        _stem(t) for t in tokenize_normalized(text) if len(t) > 2 and t not in _GENERIC_NEED_WORDS
     }
 
 
@@ -641,9 +686,11 @@ def coverage_sentence(entry: Dict[str, object], verdict: Dict[str, object]) -> s
     cands = {c['id']: c for c in entry.get('candidates') or []}
     picked = [cands[e] for e in verdict.get('evidence') or [] if e in cands]
     pos = next((c for c in picked if c['polarity'] != 'negative'), None) or next(
-        (c for c in entry.get('candidates') or [] if c['polarity'] != 'negative'), None)
+        (c for c in entry.get('candidates') or [] if c['polarity'] != 'negative'), None
+    )
     neg = next((c for c in picked if c['polarity'] == 'negative'), None) or next(
-        (c for c in entry.get('candidates') or [] if c['polarity'] == 'negative'), None)
+        (c for c in entry.get('candidates') or [] if c['polarity'] == 'negative'), None
+    )
     v = verdict['verdict']
     n_pos = int(entry.get('n_pos') or 0)
     n_neg = int(entry.get('n_neg') or 0)
@@ -698,10 +745,13 @@ def ensure_need_coverage(
             added.append(sentence)
     if absent_labels:
         joined = (
-            absent_labels[0] if len(absent_labels) == 1
+            absent_labels[0]
+            if len(absent_labels) == 1
             else ', '.join(absent_labels[:-1]) + f' dan {absent_labels[-1]}'
         )
-        added.append(f'Belum ada ulasan yang membahas {joined}, jadi hal itu belum bisa dipastikan.')
+        added.append(
+            f'Belum ada ulasan yang membahas {joined}, jadi hal itu belum bisa dipastikan.'
+        )
     if not added:
         return text, []
     if text and text[-1] not in '.!?"”':
@@ -740,7 +790,18 @@ def need_coverage_for_api(
                 'n_neg': e['n_neg'],
                 'best_sim': e['best_sim'],
                 'evidence': [
-                    {k: c.get(k) for k in ('id', 'review_id', 'clause', 'rating', 'sim', 'polarity', 'source')}
+                    {
+                        k: c.get(k)
+                        for k in (
+                            'id',
+                            'review_id',
+                            'clause',
+                            'rating',
+                            'sim',
+                            'polarity',
+                            'source',
+                        )
+                    }
                     for c in e.get('candidates') or []
                     if c['id'] in set((by_id.get(e['need_id']) or {}).get('evidence') or [])
                 ],
@@ -763,6 +824,7 @@ def _join_labels(labels: Sequence[str]) -> str:
 # --------------------------------------------------------------------------
 # Presentasi: kutipan modal, penanda bukti, fallback tanpa LLM
 # --------------------------------------------------------------------------
+
 
 def need_snippet_keywords(need_evidence: Sequence[Dict[str, object]]) -> List[str]:
     """Kata kunci pemotongan snippet kutipan: label + terms need (bukan token retrieval)."""
@@ -787,7 +849,7 @@ def _quote_row(entry: Dict[str, object], cand: Dict[str, object]) -> Dict[str, o
         'evidence_id': cand.get('id'),
         'sim': cand.get('sim'),
         'match_source': 'need',
-        'reason': f"Membahas {entry.get('label')}",
+        'reason': f'Membahas {entry.get("label")}',
     }
 
 
@@ -894,7 +956,8 @@ def deterministic_need_paragraph(
     by_id = {v['need_id']: v for v in verdicts or ()}
     name = _clean(shop_name) or 'Coffee shop ini'
     supported = [
-        e['label'] for e in need_evidence or ()
+        e['label']
+        for e in need_evidence or ()
         if (by_id.get(e['need_id']) or {}).get('verdict') in (VERDICT_SUPPORTED, VERDICT_MIXED)
     ]
     if supported:
@@ -954,20 +1017,90 @@ def _need_support_count(entry: Dict[str, object], cited_cands: Sequence[Dict[str
     return int(entry.get('n_pos') or 0)
 
 
-_FACT_TOKENS = frozenset({
-    'harga', 'murah', 'mahal', 'terjangkau', 'pricey', 'budget', 'promo', 'diskon',
-    'jam', 'buka', 'tutup', 'pagi', 'siang', 'sore', 'malam', 'subuh', 'weekend',
-    'wifi', 'internet', 'sinyal', 'parkir', 'musholla', 'salat', 'stopkontak', 'charge',
-    'outdoor', 'indoor', 'smoking', 'rokok', 'merokok', 'toilet', 'lantai', 'reservasi',
-    'antri', 'antre', 'live', 'musik', 'music', 'lift', 'sofa', 'kipas', 'ac',
-})
+_FACT_TOKENS = frozenset(
+    {
+        'harga',
+        'murah',
+        'mahal',
+        'terjangkau',
+        'pricey',
+        'budget',
+        'promo',
+        'diskon',
+        'jam',
+        'buka',
+        'tutup',
+        'pagi',
+        'siang',
+        'sore',
+        'malam',
+        'subuh',
+        'weekend',
+        'wifi',
+        'internet',
+        'sinyal',
+        'parkir',
+        'musholla',
+        'salat',
+        'stopkontak',
+        'charge',
+        'outdoor',
+        'indoor',
+        'smoking',
+        'rokok',
+        'merokok',
+        'toilet',
+        'lantai',
+        'reservasi',
+        'antri',
+        'antre',
+        'live',
+        'musik',
+        'music',
+        'lift',
+        'sofa',
+        'kipas',
+        'ac',
+    }
+)
 # Kata penghubung gaya rekomendasi; tidak dihitung sebagai bukti tumpang tindih.
-_GLUE_TOKENS = frozenset({
-    'pengunjung', 'ulasan', 'review', 'menyebut', 'bilang', 'katanya', 'menurut', 'juga',
-    'banget', 'sangat', 'cukup', 'cocok', 'pas', 'karena', 'jadi', 'kalau', 'soal',
-    'terutama', 'apalagi', 'beberapa', 'ada', 'yang', 'ini', 'itu', 'nya', 'tempatnya',
-    'disebut', 'dibilang', 'cari', 'mencari', 'kamu', 'kalian', 'rekomendasi',
-})
+_GLUE_TOKENS = frozenset(
+    {
+        'pengunjung',
+        'ulasan',
+        'review',
+        'menyebut',
+        'bilang',
+        'katanya',
+        'menurut',
+        'juga',
+        'banget',
+        'sangat',
+        'cukup',
+        'cocok',
+        'pas',
+        'karena',
+        'jadi',
+        'kalau',
+        'soal',
+        'terutama',
+        'apalagi',
+        'beberapa',
+        'ada',
+        'yang',
+        'ini',
+        'itu',
+        'nya',
+        'tempatnya',
+        'disebut',
+        'dibilang',
+        'cari',
+        'mencari',
+        'kamu',
+        'kalian',
+        'rekomendasi',
+    }
+)
 
 
 def citation_min_sim() -> float:
@@ -1021,7 +1154,8 @@ def check_sentence_citations(
     verdict_by_need = {v['need_id']: v.get('verdict') for v in verdicts or ()}
     entry_by_need = {e['need_id']: e for e in need_evidence or ()}
     absent_entries = [
-        e for e in need_evidence or ()
+        e
+        for e in need_evidence or ()
         if verdict_by_need.get(e['need_id'], e.get('data_verdict')) == VERDICT_ABSENT
     ]
 
@@ -1052,7 +1186,10 @@ def check_sentence_citations(
         for phrase in [entry.get('label'), *(entry.get('terms') or ())]:
             tokens = (
                 _content_tokens(str(phrase or ''))
-                - evidence_tokens - _GLUE_TOKENS - _NEGATION_TOKENS - present_need_tokens
+                - evidence_tokens
+                - _GLUE_TOKENS
+                - _NEGATION_TOKENS
+                - present_need_tokens
             )
             if tokens:
                 absent_tokens.append((entry['need_id'], tokens))
@@ -1089,14 +1226,18 @@ def check_sentence_citations(
 
         if is_absence:
             absent_ids = {e['need_id'] for e in absent_entries}
-            about_absent = any(n in absent_ids for n in need_refs) or any(
-                tokens & toks for _nid, toks in absent_tokens
-            ) or any(_mentions_absence(text, e) for e in absent_entries)
+            about_absent = (
+                any(n in absent_ids for n in need_refs)
+                or any(tokens & toks for _nid, toks in absent_tokens)
+                or any(_mentions_absence(text, e) for e in absent_entries)
+            )
             if about_absent:
                 stats['absence_sentences'] = int(stats['absence_sentences']) + 1
                 continue
             about_supported = any(n not in absent_ids for n in need_refs) or any(
-                _mentions_absence(text, e) for e in need_evidence or () if e['need_id'] not in absent_ids
+                _mentions_absence(text, e)
+                for e in need_evidence or ()
+                if e['need_id'] not in absent_ids
             )
             if not cited:
                 # "Belum ada ulasan soal X" padahal X punya bukti = bertentangan dengan data;
@@ -1123,7 +1264,8 @@ def check_sentence_citations(
                 entry_c, cand_c = clauses[cid]
                 by_need.setdefault(entry_c['need_id'], []).append(cand_c)
             thin = [
-                nid for nid, cands in by_need.items()
+                nid
+                for nid, cands in by_need.items()
                 if nid in entry_by_need and _need_support_count(entry_by_need[nid], cands) < 2
             ]
             if thin:
@@ -1138,7 +1280,9 @@ def check_sentence_citations(
                 support |= _content_tokens(str(phrase or ''))
         if (tokens - _GLUE_TOKENS) & support:
             continue
-        pending_embedding.append((idx, text, [str(clauses[c][1].get('clause') or '') for c in cited]))
+        pending_embedding.append(
+            (idx, text, [str(clauses[c][1].get('clause') or '') for c in cited])
+        )
 
     if pending_embedding:
         ok_embed = False

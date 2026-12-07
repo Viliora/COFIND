@@ -59,7 +59,9 @@ def _flatten_facility_entries(payload: Any) -> Dict[str, dict]:
                 if isinstance(key, str) and key.startswith('ChIJ') and isinstance(value, dict):
                     nested_fac = value.get('facilities')
                     if isinstance(nested_fac, dict):
-                        _accept(str(value.get('place_id') or key), value.get('name') or '', nested_fac)
+                        _accept(
+                            str(value.get('place_id') or key), value.get('name') or '', nested_fac
+                        )
                 walk(value)
         elif isinstance(obj, list):
             for item in obj:
@@ -87,7 +89,7 @@ def load_facilities_index() -> Dict[str, dict]:
         rows = cur.fetchall()
         conn.close()
     except Exception as err:
-        logger.warning(f"Gagal memuat facilities dari DB: {err}")
+        logger.warning(f'Gagal memuat facilities dari DB: {err}')
         return {}
 
     index: Dict[str, dict] = {}
@@ -128,7 +130,7 @@ def load_facility_entry(place_id: str) -> dict | None:
         row = cur.fetchone()
         conn.close()
     except Exception as err:
-        logger.warning(f"Gagal memuat facility entry {pid}: {err}")
+        logger.warning(f'Gagal memuat facility entry {pid}: {err}')
         return None
     if not row:
         return None
@@ -188,6 +190,7 @@ def save_facilities_entry(place_id: str, entry: dict) -> None:
     conn.commit()
     conn.close()
 
+
 def default_facilities_entry(place_id: str, shop_name: str = '') -> dict:
     return {
         'place_id': place_id,
@@ -236,25 +239,25 @@ def format_facilities_to_text(shop_facilities) -> str:
     highlights = facilities.get('highlights', {})
     active_highlights = [k.replace('_', ' ') for k, v in highlights.items() if v]
     if active_highlights:
-        parts.append(f"Memiliki keunggulan: {', '.join(active_highlights)}.")
+        parts.append(f'Memiliki keunggulan: {", ".join(active_highlights)}.')
 
     popular = facilities.get('popular_for', {})
     active_popular = [k.replace('_', ' ') for k, v in popular.items() if v]
     if active_popular:
-        parts.append(f"Populer untuk: {', '.join(active_popular)}.")
+        parts.append(f'Populer untuk: {", ".join(active_popular)}.')
 
     atmosphere = facilities.get('atmosphere', [])
     if atmosphere:
-        parts.append(f"Suasana: {', '.join(atmosphere)}.")
+        parts.append(f'Suasana: {", ".join(atmosphere)}.')
 
     amenities = facilities.get('amenities', {})
     active_amenities = [k.replace('_', ' ') for k, v in amenities.items() if v]
     if active_amenities:
-        parts.append(f"Fasilitas tersedia: {', '.join(active_amenities)}.")
+        parts.append(f'Fasilitas tersedia: {", ".join(active_amenities)}.')
 
     service = facilities.get('service_options', {})
     active_service = [k.replace('_', ' ') for k, v in service.items() if v]
     if active_service:
-        parts.append(f"Opsi layanan: {', '.join(active_service)}.")
+        parts.append(f'Opsi layanan: {", ".join(active_service)}.')
 
     return ' '.join(parts)

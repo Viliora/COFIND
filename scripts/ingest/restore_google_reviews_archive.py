@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / '.env')
 
 from db_backend import get_connection  # noqa: E402
 from review_text_normalize import compute_review_text_normalized  # noqa: E402
@@ -30,17 +30,17 @@ from review_trim_archive import load_trim_archive  # noqa: E402
 from shop_search_store import refresh_shop_search_document  # noqa: E402
 
 REVIEW_COLS = (
-    "user_id",
-    "shop_id",
-    "place_id",
-    "rating",
-    "review_text",
-    "created_at",
-    "updated_at",
-    "review_source",
-    "author_display_name",
-    "relative_time",
-    "external_publish_time",
+    'user_id',
+    'shop_id',
+    'place_id',
+    'rating',
+    'review_text',
+    'created_at',
+    'updated_at',
+    'review_source',
+    'author_display_name',
+    'relative_time',
+    'external_publish_time',
 )
 
 
@@ -55,9 +55,9 @@ def _parse_int(value) -> int | None:
 
 def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
     payload = load_trim_archive(path)
-    rows = payload.get("reviews") or []
+    rows = payload.get('reviews') or []
     if not isinstance(rows, list):
-        raise ValueError("reviews bukan array")
+        raise ValueError('reviews bukan array')
 
     inserted = 0
     embedding_pending: list[tuple[int, str]] = []
@@ -72,11 +72,11 @@ def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
         for row in rows:
             if not isinstance(row, dict):
                 continue
-            place_id = str(row.get("place_id") or "").strip()
+            place_id = str(row.get('place_id') or '').strip()
             if not place_id:
                 continue
-            author = str(row.get("author_display_name") or "").strip() or "Google User"
-            pub_int = _parse_int(row.get("external_publish_time"))
+            author = str(row.get('author_display_name') or '').strip() or 'Google User'
+            pub_int = _parse_int(row.get('external_publish_time'))
 
             cur.execute(
                 """
@@ -90,23 +90,21 @@ def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
                 skipped_dup += 1
                 continue
 
-            cur.execute("SELECT id FROM coffee_shops WHERE place_id = ?", (place_id,))
+            cur.execute('SELECT id FROM coffee_shops WHERE place_id = ?', (place_id,))
             shop_row = cur.fetchone()
             if not shop_row:
                 skipped_missing_shop += 1
                 continue
             shop_id = (
-                shop_row[0]
-                if shop_row and not isinstance(shop_row, dict)
-                else shop_row.get("id")
+                shop_row[0] if shop_row and not isinstance(shop_row, dict) else shop_row.get('id')
             )
 
-            rating_int = _parse_int(row.get("rating"))
-            text = str(row.get("review_text") or "")
-            created = row.get("created_at")
+            rating_int = _parse_int(row.get('rating'))
+            text = str(row.get('review_text') or '')
+            created = row.get('created_at')
             if not created:
                 created = _publish_time_to_created_at(pub_int)
-            updated = row.get("updated_at") or created
+            updated = row.get('updated_at') or created
 
             if dry_run:
                 inserted += 1
@@ -132,9 +130,9 @@ def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
                     compute_review_text_normalized(text),
                     created,
                     updated,
-                    str(row.get("review_source") or GOOGLE_REVIEW_SOURCE),
+                    str(row.get('review_source') or GOOGLE_REVIEW_SOURCE),
                     author,
-                    row.get("relative_time"),
+                    row.get('relative_time'),
                     pub_int,
                 ),
             )
@@ -170,28 +168,28 @@ def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
                 pass
 
     return {
-        "archive": str(path),
-        "dry_run": dry_run,
-        "candidates": len(rows),
-        "inserted": inserted,
-        "skipped_duplicate": skipped_dup,
-        "skipped_missing_shop": skipped_missing_shop,
-        "shops_touched": len(place_ids),
+        'archive': str(path),
+        'dry_run': dry_run,
+        'candidates': len(rows),
+        'inserted': inserted,
+        'skipped_duplicate': skipped_dup,
+        'skipped_missing_shop': skipped_missing_shop,
+        'shops_touched': len(place_ids),
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Restore ulasan google_places dari arsip trim")
-    parser.add_argument("archive", type=Path, help="Path file JSON arsip")
-    parser.add_argument("--dry-run", action="store_true")
+    parser = argparse.ArgumentParser(description='Restore ulasan google_places dari arsip trim')
+    parser.add_argument('archive', type=Path, help='Path file JSON arsip')
+    parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     if not args.archive.is_file():
-        print(f"File tidak ada: {args.archive}", file=sys.stderr)
+        print(f'File tidak ada: {args.archive}', file=sys.stderr)
         return 1
     summary = restore_archive(args.archive, dry_run=bool(args.dry_run))
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

@@ -55,11 +55,15 @@ def lookup_pill_retrieval(
         attribute_list = list(attribute_pills or [])
 
     query_tokens = build_sparse_query_tokens(
-        pill_list, pill_labels=pill_labels, pill_mapping=pill_mapping,
+        pill_list,
+        pill_labels=pill_labels,
+        pill_mapping=pill_mapping,
     )
     activity_matcher = (
         compile_activity_matcher(
-            activity_list, pill_labels=pill_labels, pill_mapping=pill_mapping,
+            activity_list,
+            pill_labels=pill_labels,
+            pill_mapping=pill_mapping,
         )
         if activity_list
         else empty_activity_matcher()
@@ -68,28 +72,37 @@ def lookup_pill_retrieval(
     if not activity_tokens and activity_list:
         activity_tokens = activity_signal_tokens(
             build_sparse_query_tokens(
-                activity_list, pill_labels=pill_labels, pill_mapping=pill_mapping,
+                activity_list,
+                pill_labels=pill_labels,
+                pill_mapping=pill_mapping,
             ),
             activity_list,
         )
     activity_phrases = list(activity_matcher.get('phrases') or [])
     attribute_tokens = (
         build_sparse_query_tokens(
-            attribute_list, pill_labels=pill_labels, pill_mapping=pill_mapping,
+            attribute_list,
+            pill_labels=pill_labels,
+            pill_mapping=pill_mapping,
         )
         if attribute_list
         else []
     )
     dense_query_text = build_dense_query_text(
-        pill_list, pill_labels=pill_labels, pill_mapping=pill_mapping,
+        pill_list,
+        pill_labels=pill_labels,
+        pill_mapping=pill_mapping,
     )
     bm25_tokens = query_tokens or attribute_tokens or activity_tokens
 
     if expansion_tokens_override is not None:
-        expansion_tokens = [str(t).strip() for t in expansion_tokens_override if str(t or '').strip()]
+        expansion_tokens = [
+            str(t).strip() for t in expansion_tokens_override if str(t or '').strip()
+        ]
     else:
         expansion_tokens = pill_query_expansion_tokens(
-            pill_list, original_tokens=bm25_tokens,
+            pill_list,
+            original_tokens=bm25_tokens,
         )
 
     return PillRetrievalLexicon(

@@ -11,12 +11,12 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / '.env')
 
 from db_backend import get_connection  # noqa: E402
 from review_embedding_store import embeddings_table  # noqa: E402
 
-GOOGLE_SOURCE = "google_places"
+GOOGLE_SOURCE = 'google_places'
 
 
 def trim_star5(place_ids: list[str], cap: int = 10) -> dict:
@@ -38,30 +38,30 @@ def trim_star5(place_ids: list[str], cap: int = 10) -> dict:
                 """,
                 (pid, GOOGLE_SOURCE),
             )
-            rows = [r[0] if not isinstance(r, dict) else r["id"] for r in cur.fetchall()]
+            rows = [r[0] if not isinstance(r, dict) else r['id'] for r in cur.fetchall()]
             if len(rows) <= cap:
                 continue
             drop = rows[cap:]
-            ph = ",".join(["%s"] * len(drop))
-            cur.execute(f"DELETE FROM {embeddings_table()} WHERE review_id IN ({ph})", tuple(drop))
-            cur.execute(f"DELETE FROM review_reports WHERE review_id IN ({ph})", tuple(drop))
-            cur.execute(f"DELETE FROM reviews WHERE id IN ({ph})", tuple(drop))
+            ph = ','.join(['%s'] * len(drop))
+            cur.execute(f'DELETE FROM {embeddings_table()} WHERE review_id IN ({ph})', tuple(drop))
+            cur.execute(f'DELETE FROM review_reports WHERE review_id IN ({ph})', tuple(drop))
+            cur.execute(f'DELETE FROM reviews WHERE id IN ({ph})', tuple(drop))
             deleted += len(drop)
         conn.commit()
     finally:
         conn.close()
-    return {"deleted": deleted, "cap": cap}
+    return {'deleted': deleted, 'cap': cap}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cap", type=int, default=10)
-    parser.add_argument("--place-id", nargs="+", required=True)
+    parser.add_argument('--cap', type=int, default=10)
+    parser.add_argument('--place-id', nargs='+', required=True)
     args = parser.parse_args()
     summary = trim_star5(args.place_id, cap=max(1, args.cap))
     print(summary)
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

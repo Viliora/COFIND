@@ -22,29 +22,95 @@ QUERY_CLASS_FALSE_PRESUP = 'false_presupposition'
 QUERY_CLASS_OFF_DOMAIN = 'off_domain'
 QUERY_CLASS_POLICY = 'policy_violation'
 
-_VALID_QUERY_CLASSES = frozenset({
-    QUERY_CLASS_STANDARD,
-    QUERY_CLASS_NEGATIVE,
-    QUERY_CLASS_FALSE_PRESUP,
-    QUERY_CLASS_OFF_DOMAIN,
-    QUERY_CLASS_POLICY,
-})
+_VALID_QUERY_CLASSES = frozenset(
+    {
+        QUERY_CLASS_STANDARD,
+        QUERY_CLASS_NEGATIVE,
+        QUERY_CLASS_FALSE_PRESUP,
+        QUERY_CLASS_OFF_DOMAIN,
+        QUERY_CLASS_POLICY,
+    }
+)
 
 _TOKEN_RE = re.compile(r'[a-z0-9]+', re.IGNORECASE)
 
-_FILLER_TOKENS = frozenset({
-    'cari', 'coffee', 'shop', 'coffeeshop', 'kafe', 'cafe', 'tempat', 'yang', 'ada',
-    'di', 'untuk', 'dan', 'atau', 'dengan', 'paling', 'banget', 'sih', 'dong', 'deh',
-    'tolong', 'mau', 'pengen', 'pingin', 'butuh', 'cariin', 'carikan',
-})
+_FILLER_TOKENS = frozenset(
+    {
+        'cari',
+        'coffee',
+        'shop',
+        'coffeeshop',
+        'kafe',
+        'cafe',
+        'tempat',
+        'yang',
+        'ada',
+        'di',
+        'untuk',
+        'dan',
+        'atau',
+        'dengan',
+        'paling',
+        'banget',
+        'sih',
+        'dong',
+        'deh',
+        'tolong',
+        'mau',
+        'pengen',
+        'pingin',
+        'butuh',
+        'cariin',
+        'carikan',
+    }
+)
 
-_DOMAIN_HINTS = frozenset({
-    'kopi', 'coffee', 'cafe', 'kafe', 'espresso', 'latte', 'wifi', 'wfc', 'colokan',
-    'stopkontak', 'tenang', 'ramai', 'kerja', 'belajar', 'nugas', 'meeting', 'rapat',
-    'parkir', 'musholla', 'toilet', 'ac', 'instagram', 'estetik', 'suasana', 'rating',
-    'ulasan', 'review', 'jelek', 'buruk', 'bagus', 'enak', 'murah', 'mahal', 'hidden',
-    'gem', 'nongkrong', 'nongki', 'keluarga', 'anak', 'game', 'gaming', 'roasting',
-})
+_DOMAIN_HINTS = frozenset(
+    {
+        'kopi',
+        'coffee',
+        'cafe',
+        'kafe',
+        'espresso',
+        'latte',
+        'wifi',
+        'wfc',
+        'colokan',
+        'stopkontak',
+        'tenang',
+        'ramai',
+        'kerja',
+        'belajar',
+        'nugas',
+        'meeting',
+        'rapat',
+        'parkir',
+        'musholla',
+        'toilet',
+        'ac',
+        'instagram',
+        'estetik',
+        'suasana',
+        'rating',
+        'ulasan',
+        'review',
+        'jelek',
+        'buruk',
+        'bagus',
+        'enak',
+        'murah',
+        'mahal',
+        'hidden',
+        'gem',
+        'nongkrong',
+        'nongki',
+        'keluarga',
+        'anak',
+        'game',
+        'gaming',
+        'roasting',
+    }
+)
 
 _NEGATIVE_SUPERLATIVE_RE = re.compile(
     r'\b(?:paling|ter(?:buruk|jelek|parah|mengecewakan|jeleknya)|'
@@ -304,7 +370,9 @@ def merge_query_classification(
 
 
 def off_domain_response_message() -> str:
-    return str(merge_query_classification('', llm_query_class=QUERY_CLASS_OFF_DOMAIN)['response_message'])
+    return str(
+        merge_query_classification('', llm_query_class=QUERY_CLASS_OFF_DOMAIN)['response_message']
+    )
 
 
 def apply_false_presupposition_retrieval(

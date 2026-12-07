@@ -36,12 +36,17 @@ _entry: Optional[Dict[str, Any]] = None
 
 
 def profile_cache_enabled() -> bool:
-    return (os.getenv("COFIND_PROFILE_CACHE") or "true").strip().lower() in ("1", "true", "yes", "on")
+    return (os.getenv('COFIND_PROFILE_CACHE') or 'true').strip().lower() in (
+        '1',
+        'true',
+        'yes',
+        'on',
+    )
 
 
 def profile_cache_max_age() -> float:
     try:
-        return max(1.0, float(os.getenv("COFIND_PROFILE_CACHE_MAX_AGE") or 600))
+        return max(1.0, float(os.getenv('COFIND_PROFILE_CACHE_MAX_AGE') or 600))
     except ValueError:
         return 600.0
 
@@ -65,7 +70,7 @@ def data_fingerprint() -> Optional[str]:
         if row is None:
             return None
         values = list(row.values()) if isinstance(row, dict) else list(row)
-        return "|".join(str(v) for v in values)
+        return '|'.join(str(v) for v in values)
     except Exception:
         return None
 
@@ -92,15 +97,15 @@ def cached_profiles(
             entry = _entry
         if (
             entry is not None
-            and entry["fingerprint"] == fp
-            and (time.time() - entry["stored_at"]) <= profile_cache_max_age()
+            and entry['fingerprint'] == fp
+            and (time.time() - entry['stored_at']) <= profile_cache_max_age()
         ):
             return {
-                "place_ids": list(entry["place_ids"]),
-                "facilities_index": copy.deepcopy(entry["facilities_index"]),
-                "profiles": copy.deepcopy(entry["profiles"]),
-                "shops_without_reviews": list(entry["shops_without_reviews"]),
-                "cache": "hit",
+                'place_ids': list(entry['place_ids']),
+                'facilities_index': copy.deepcopy(entry['facilities_index']),
+                'profiles': copy.deepcopy(entry['profiles']),
+                'shops_without_reviews': list(entry['shops_without_reviews']),
+                'cache': 'hit',
             }
 
     place_ids = load_place_ids()
@@ -110,20 +115,20 @@ def cached_profiles(
     if place_ids:
         profiles, without = build_profiles(place_ids, facilities_index=facilities_index)
     result = {
-        "place_ids": place_ids,
-        "facilities_index": facilities_index,
-        "profiles": profiles,
-        "shops_without_reviews": without,
-        "cache": "miss" if fp is not None else "bypass",
+        'place_ids': place_ids,
+        'facilities_index': facilities_index,
+        'profiles': profiles,
+        'shops_without_reviews': without,
+        'cache': 'miss' if fp is not None else 'bypass',
     }
     if fp is not None and place_ids:
         with _lock:
             _entry = {
-                "fingerprint": fp,
-                "stored_at": time.time(),
-                "place_ids": list(place_ids),
-                "facilities_index": copy.deepcopy(facilities_index),
-                "profiles": copy.deepcopy(profiles),
-                "shops_without_reviews": list(without),
+                'fingerprint': fp,
+                'stored_at': time.time(),
+                'place_ids': list(place_ids),
+                'facilities_index': copy.deepcopy(facilities_index),
+                'profiles': copy.deepcopy(profiles),
+                'shops_without_reviews': list(without),
             }
     return result

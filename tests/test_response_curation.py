@@ -1,4 +1,5 @@
 """Response Curation: seleksi toko 1-3 berbasis bukti, tanpa reranker."""
+
 import os
 import unittest
 from unittest.mock import patch
@@ -64,7 +65,9 @@ class CurateEntryTests(unittest.TestCase):
 
     def test_attribute_from_context_and_negation(self):
         good = _entry('a', ['tempatnya luas dan nyaman'], contexts=['ada mushola yang bersih'])
-        bad = _entry('b', ['tempatnya luas dan nyaman'], contexts=['sayang tidak ada musholla di sini'])
+        bad = _entry(
+            'b', ['tempatnya luas dan nyaman'], contexts=['sayang tidak ada musholla di sini']
+        )
         self.assertTrue(self._run(good, attribute=['musholla'])[0])
         self.assertEqual(self._run(bad, attribute=['musholla'])[1], REASON_NO_NEED_EVIDENCE)
 
@@ -84,7 +87,9 @@ class CurateEntryTests(unittest.TestCase):
         self.assertTrue(self._run(_entry('a', ['kopinya enak banget']))[0])
 
     def test_missing_summary_or_quotes(self):
-        self.assertEqual(self._run(_entry('a', ['kopi enak banget'], summary=''))[1], REASON_NO_SUMMARY)
+        self.assertEqual(
+            self._run(_entry('a', ['kopi enak banget'], summary=''))[1], REASON_NO_SUMMARY
+        )
         self.assertEqual(self._run(_entry('a', []))[1], REASON_NO_QUOTES)
 
 
@@ -96,16 +101,24 @@ class CurateEntriesTests(unittest.TestCase):
             _entry('c', ['laptopan di sini nyaman']),
         ]
         kept, dropped = curate_entries(
-            entries, activity_pills=['kerja'], attribute_pills=[],
-            activity_matcher=_matcher(), pill_mapping=MAPPING,
+            entries,
+            activity_pills=['kerja'],
+            attribute_pills=[],
+            activity_matcher=_matcher(),
+            pill_mapping=MAPPING,
         )
         self.assertEqual([e['place_id'] for e in kept], ['b', 'c'])
-        self.assertEqual([(d['place_id'], d['reason']) for d in dropped], [('a', REASON_NO_NEED_EVIDENCE)])
+        self.assertEqual(
+            [(d['place_id'], d['reason']) for d in dropped], [('a', REASON_NO_NEED_EVIDENCE)]
+        )
 
     def test_all_dropped_gives_empty(self):
         kept, dropped = curate_entries(
-            [_entry('a', ['kopinya enak dan murah'])], activity_pills=['kerja'], attribute_pills=[],
-            activity_matcher=_matcher(), pill_mapping=MAPPING,
+            [_entry('a', ['kopinya enak dan murah'])],
+            activity_pills=['kerja'],
+            attribute_pills=[],
+            activity_matcher=_matcher(),
+            pill_mapping=MAPPING,
         )
         self.assertEqual(kept, [])
         self.assertEqual(len(dropped), 1)
@@ -121,14 +134,34 @@ class ConfigAndStatsTests(unittest.TestCase):
             self.assertEqual(curation_pool_size(), 20)
 
     def test_merge_summary_stats(self):
-        merged = merge_summary_stats([
-            {'summary_llm_count': 3, 'summary_fallback_count': 0,
-             'claim_verification': {'enabled': True, 'shops': 3, 'checked': 8, 'dropped': 2, 'ms': 10.0,
-                                    'per_shop': [{'place_id': 'a'}]}},
-            {'summary_llm_count': 1, 'summary_fallback_count': 1,
-             'claim_verification': {'enabled': True, 'shops': 1, 'checked': 2, 'dropped': 1, 'ms': 5.5,
-                                    'per_shop': [{'place_id': 'd'}]}},
-        ])
+        merged = merge_summary_stats(
+            [
+                {
+                    'summary_llm_count': 3,
+                    'summary_fallback_count': 0,
+                    'claim_verification': {
+                        'enabled': True,
+                        'shops': 3,
+                        'checked': 8,
+                        'dropped': 2,
+                        'ms': 10.0,
+                        'per_shop': [{'place_id': 'a'}],
+                    },
+                },
+                {
+                    'summary_llm_count': 1,
+                    'summary_fallback_count': 1,
+                    'claim_verification': {
+                        'enabled': True,
+                        'shops': 1,
+                        'checked': 2,
+                        'dropped': 1,
+                        'ms': 5.5,
+                        'per_shop': [{'place_id': 'd'}],
+                    },
+                },
+            ]
+        )
         self.assertEqual((merged['summary_llm_count'], merged['summary_fallback_count']), (4, 1))
         cv = merged['claim_verification']
         self.assertEqual((cv['shops'], cv['checked'], cv['dropped'], cv['ms']), (4, 10, 3, 15.5))
@@ -149,7 +182,10 @@ class BatchedCurationTests(unittest.TestCase):
         def summarize(batch):
             calls.append([s['place_id'] for s in batch])
             entries = [
-                _entry(s['place_id'], ['cocok buat wfc seharian' if s['place_id'] in good else 'kopi enak banget'])
+                _entry(
+                    s['place_id'],
+                    ['cocok buat wfc seharian' if s['place_id'] in good else 'kopi enak banget'],
+                )
                 for s in batch
             ]
             return entries, {'summary_llm_count': len(batch), 'summary_fallback_count': 0}
@@ -157,9 +193,14 @@ class BatchedCurationTests(unittest.TestCase):
         scores = {p: 0.9 - i * 0.1 for i, p in enumerate(order)}
         gen = run_batched_curation(
             [self._shop(p, scores[p]) for p in reversed(order)],  # urutan input sengaja acak
-            max_rec=max_rec, prepare=prepare, summarize=summarize,
-            activity_pills=['kerja'], attribute_pills=[],
-            activity_matcher=_matcher(), pill_mapping=MAPPING, pool_size=5,
+            max_rec=max_rec,
+            prepare=prepare,
+            summarize=summarize,
+            activity_pills=['kerja'],
+            attribute_pills=[],
+            activity_matcher=_matcher(),
+            pill_mapping=MAPPING,
+            pool_size=5,
         )
         events = []
         while True:

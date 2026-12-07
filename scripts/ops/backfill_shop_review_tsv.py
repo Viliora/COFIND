@@ -22,7 +22,7 @@ if str(ROOT) not in sys.path:
 
 from dotenv import load_dotenv
 
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / '.env')
 
 from shop_search_store import (  # noqa: E402
     backfill_shop_review_tsv,
@@ -31,21 +31,21 @@ from shop_search_store import (  # noqa: E402
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Backfill review_tsv per coffee shop")
-    parser.add_argument("--dry-run", action="store_true", help="Hitung tanpa UPDATE DB")
-    parser.add_argument("--limit", type=int, default=0, help="Maks place_id (0 = semua)")
-    parser.add_argument("--place-id", action="append", default=[], dest="place_ids")
+    parser = argparse.ArgumentParser(description='Backfill review_tsv per coffee shop')
+    parser.add_argument('--dry-run', action='store_true', help='Hitung tanpa UPDATE DB')
+    parser.add_argument('--limit', type=int, default=0, help='Maks place_id (0 = semua)')
+    parser.add_argument('--place-id', action='append', default=[], dest='place_ids')
     parser.add_argument(
-        "--failed-out",
+        '--failed-out',
         type=str,
-        default="",
-        help="Tulis place_id gagal ke file (satu baris per id)",
+        default='',
+        help='Tulis place_id gagal ke file (satu baris per id)',
     )
-    parser.add_argument("--json", action="store_true", help="Keluaran ringkasan JSON")
+    parser.add_argument('--json', action='store_true', help='Keluaran ringkasan JSON')
     args = parser.parse_args()
 
     if args.place_ids:
-        targets = [str(p).strip() for p in args.place_ids if str(p or "").strip()]
+        targets = [str(p).strip() for p in args.place_ids if str(p or '').strip()]
     else:
         targets = list_coffee_shop_place_ids()
     if args.limit and args.limit > 0:
@@ -53,30 +53,30 @@ def main() -> int:
 
     summary = backfill_shop_review_tsv(targets, dry_run=bool(args.dry_run))
 
-    if args.failed_out and summary.get("failed_place_ids"):
+    if args.failed_out and summary.get('failed_place_ids'):
         out_path = Path(args.failed_out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(
-            "\n".join(summary["failed_place_ids"]) + "\n",
-            encoding="utf-8",
+            '\n'.join(summary['failed_place_ids']) + '\n',
+            encoding='utf-8',
         )
 
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     else:
-        mode = "DRY-RUN" if summary.get("dry_run") else "BACKFILL"
+        mode = 'DRY-RUN' if summary.get('dry_run') else 'BACKFILL'
         print(
-            f"{mode} review_tsv: total={summary.get('total')} "
-            f"ok={summary.get('ok')} failed={summary.get('failed')} "
-            f"skipped_empty={summary.get('skipped_empty')}"
+            f'{mode} review_tsv: total={summary.get("total")} '
+            f'ok={summary.get("ok")} failed={summary.get("failed")} '
+            f'skipped_empty={summary.get("skipped_empty")}'
         )
-        if summary.get("error"):
-            print(f"error: {summary['error']}")
+        if summary.get('error'):
+            print(f'error: {summary["error"]}')
             return 1
-        if summary.get("failed"):
-            print(f"failed_place_ids: {len(summary.get('failed_place_ids') or [])}")
-    return 1 if summary.get("failed") else 0
+        if summary.get('failed'):
+            print(f'failed_place_ids: {len(summary.get("failed_place_ids") or [])}')
+    return 1 if summary.get('failed') else 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

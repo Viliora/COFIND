@@ -88,7 +88,6 @@ def supplemental_coverage_lines(shop: dict, pills: Sequence[str]) -> List[str]:
     labels = [str(x) for x in (gate.get('matched_attribute_labels') or []) if x]
     if labels:
         lines.append(
-            '  - Profil fasilitas resmi selaras pill user (klaim pendukung): '
-            + ', '.join(labels)
+            '  - Profil fasilitas resmi selaras pill user (klaim pendukung): ' + ', '.join(labels)
         )
     return lines

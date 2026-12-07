@@ -53,7 +53,10 @@ COLLECT_FLOOR = 0.75
 # Metrik (murni, diuji di tests/test_need_gold.py)
 # --------------------------------------------------------------------------
 
-def confusion(pairs: Iterable[Tuple[str, str]], labels: Sequence[str] = LABELS) -> Dict[str, Dict[str, int]]:
+
+def confusion(
+    pairs: Iterable[Tuple[str, str]], labels: Sequence[str] = LABELS
+) -> Dict[str, Dict[str, int]]:
     """confusion[gold][pred] = jumlah."""
     matrix = {g: {p: 0 for p in labels} for g in labels}
     for gold, pred in pairs:
@@ -61,7 +64,9 @@ def confusion(pairs: Iterable[Tuple[str, str]], labels: Sequence[str] = LABELS) 
     return matrix
 
 
-def classification_report(pairs: Sequence[Tuple[str, str]], labels: Sequence[str] = LABELS) -> Dict[str, object]:
+def classification_report(
+    pairs: Sequence[Tuple[str, str]], labels: Sequence[str] = LABELS
+) -> Dict[str, object]:
     pairs = list(pairs)
     matrix = confusion(pairs, labels)
     per_class = {}
@@ -74,7 +79,9 @@ def classification_report(pairs: Sequence[Tuple[str, str]], labels: Sequence[str
         recall = tp / gold_n if gold_n else 0.0
         f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
         per_class[label] = {
-            'precision': round(precision, 3), 'recall': round(recall, 3), 'f1': round(f1, 3),
+            'precision': round(precision, 3),
+            'recall': round(recall, 3),
+            'f1': round(f1, 3),
             'support': gold_n,
         }
         if gold_n:
@@ -98,8 +105,13 @@ def classification_report(pairs: Sequence[Tuple[str, str]], labels: Sequence[str
     }
 
 
-def verdict_from_hits(hits: Sequence[dict], *, threshold: Optional[float], use_lexical: bool = True,
-                      use_semantic: bool = True) -> str:
+def verdict_from_hits(
+    hits: Sequence[dict],
+    *,
+    threshold: Optional[float],
+    use_lexical: bool = True,
+    use_semantic: bool = True,
+) -> str:
     """Verdict data dari daftar hit (`all_hits`) pada ambang tertentu."""
     from need_evidence import data_verdict
 
@@ -108,8 +120,11 @@ def verdict_from_hits(hits: Sequence[dict], *, threshold: Optional[float], use_l
         source = str(hit.get('source') or '')
         lexical = 'lexical' in source
         semantic_ok = (
-            use_semantic and 'semantic' in source and hit.get('sim') is not None
-            and threshold is not None and float(hit['sim']) >= threshold
+            use_semantic
+            and 'semantic' in source
+            and hit.get('sim') is not None
+            and threshold is not None
+            and float(hit['sim']) >= threshold
         )
         if not ((use_lexical and lexical) or semantic_ok):
             continue
@@ -123,11 +138,15 @@ def verdict_from_hits(hits: Sequence[dict], *, threshold: Optional[float], use_l
 def entry_at_threshold(entry: dict, threshold: float) -> dict:
     """Salinan entri need evidence seolah dikumpulkan pada ambang klausa `threshold`."""
     hits = [
-        h for h in entry.get('all_hits') or []
-        if 'lexical' in str(h.get('source')) or (h.get('sim') is not None and float(h['sim']) >= threshold)
+        h
+        for h in entry.get('all_hits') or []
+        if 'lexical' in str(h.get('source'))
+        or (h.get('sim') is not None and float(h['sim']) >= threshold)
     ]
     keep = {(h.get('review_id'), h.get('clause')) for h in hits}
-    cands = [c for c in entry.get('candidates') or [] if (c.get('review_id'), c.get('clause')) in keep]
+    cands = [
+        c for c in entry.get('candidates') or [] if (c.get('review_id'), c.get('clause')) in keep
+    ]
     sims = [float(h['sim']) for h in hits if h.get('sim') is not None]
     out = dict(entry)
     out.update(
@@ -147,6 +166,7 @@ def entry_at_threshold(entry: dict, threshold: float) -> dict:
 # Pengumpulan bukti
 # --------------------------------------------------------------------------
 
+
 def gold_cells(gold: dict) -> List[dict]:
     cells = []
     for query in gold['queries']:
@@ -154,18 +174,26 @@ def gold_cells(gold: dict) -> List[dict]:
             for judgment in shop['judgments']:
                 if judgment.get('gold_verdict') not in LABELS:
                     continue
-                cells.append({
-                    'qid': query['qid'], 'place_id': shop['place_id'], 'shop': shop['name'],
-                    'need_id': judgment['need_id'], 'gold': judgment['gold_verdict'],
-                    'status': judgment.get('status'),
-                })
+                cells.append(
+                    {
+                        'qid': query['qid'],
+                        'place_id': shop['place_id'],
+                        'shop': shop['name'],
+                        'need_id': judgment['need_id'],
+                        'gold': judgment['gold_verdict'],
+                        'status': judgment.get('status'),
+                    }
+                )
     return cells
 
 
 def system_needs(query: dict) -> List[dict]:
     import need_evidence as ne
 
-    raw = [{'label': n['label'], 'query': n['query'], 'terms': n.get('terms') or []} for n in query['needs']]
+    raw = [
+        {'label': n['label'], 'query': n['query'], 'terms': n.get('terms') or []}
+        for n in query['needs']
+    ]
     needs = ne.needs_from_intent(raw)
     for need, src in zip(needs, query['needs']):
         need['id'] = src['id']
@@ -182,7 +210,10 @@ def collect(gold: dict, corpus: Dict[str, dict]) -> Dict[Tuple[str, str], List[d
         for shop in query.get('shops') or []:
             reviews = corpus[shop['place_id']]['reviews']
             out[(query['qid'], shop['place_id'])] = ne.collect_need_evidence(
-                reviews, needs, clause_threshold=COLLECT_FLOOR, keep_all=True,
+                reviews,
+                needs,
+                clause_threshold=COLLECT_FLOOR,
+                keep_all=True,
             )
     return out
 
@@ -196,7 +227,10 @@ def _evidence_for(collected, cell) -> dict:
 # LLM (opsional)
 # --------------------------------------------------------------------------
 
-def run_llm(gold: dict, corpus: Dict[str, dict], collected, *, clause_threshold: float, refresh: bool) -> dict:
+
+def run_llm(
+    gold: dict, corpus: Dict[str, dict], collected, *, clause_threshold: float, refresh: bool
+) -> dict:
     """Verdict LLM mentah per (qid, place_id) dari prompt Step 5 asli; di-cache ke file."""
     cache = {}
     if os.path.exists(LLM_CACHE_PATH) and not refresh:
@@ -210,26 +244,40 @@ def run_llm(gold: dict, corpus: Dict[str, dict], collected, *, clause_threshold:
     changed = False
     for query in gold['queries']:
         for shop in query.get('shops') or []:
-            key = f"{query['qid']}|{shop['place_id']}|{clause_threshold}"
+            key = f'{query["qid"]}|{shop["place_id"]}|{clause_threshold}'
             if key in cache:
                 continue
-            entries = [entry_at_threshold(e, clause_threshold) for e in collected[(query['qid'], shop['place_id'])]]
+            entries = [
+                entry_at_threshold(e, clause_threshold)
+                for e in collected[(query['qid'], shop['place_id'])]
+            ]
             shop_obj = {
-                'place_id': shop['place_id'], 'name': shop['name'],
+                'place_id': shop['place_id'],
+                'name': shop['name'],
                 'evidence': {'need_evidence': entries},
                 'profile': {'reviews': corpus[shop['place_id']]['reviews']},
                 'score_detail': {},
             }
-            pack = h._llm_summary_for_one_shop(
-                shop_obj, [], [], query['query'], [shop_obj], summary_route_mode='gemini',
-            ) or {}
+            pack = (
+                h._llm_summary_for_one_shop(
+                    shop_obj,
+                    [],
+                    [],
+                    query['query'],
+                    [shop_obj],
+                    summary_route_mode='gemini',
+                )
+                or {}
+            )
             cache[key] = {
                 'llm_needs': pack.get('llm_needs') or [],
                 'summary': pack.get('summary') or '',
                 'citation_check': pack.get('citation_check') or {},
             }
             changed = True
-            print(f"LLM {query['qid']} {shop['name']}: {[(n.get('id'), n.get('verdict')) for n in cache[key]['llm_needs']]}")
+            print(
+                f'LLM {query["qid"]} {shop["name"]}: {[(n.get("id"), n.get("verdict")) for n in cache[key]["llm_needs"]]}'
+            )
     if changed:
         with open(LLM_CACHE_PATH, 'w', encoding='utf-8') as handle:
             json.dump(cache, handle, ensure_ascii=False, indent=1)
@@ -250,17 +298,20 @@ def check_decomposition(gold: dict) -> dict:
     per_query = []
     matched_total = gold_total = llm_total = 0
     for query in gold['queries']:
-        result = extract_search_intent(
-            query['query'],
-            pill_labels=PILL_LABELS,
-            pill_mapping=PILL_MAPPING,
-            chat_fn=h._llm_chat_for_pipeline,
-            parse_json_fn=h._parse_llm_json_with_repair,
-            max_tokens=700,
-        ) or {}
+        result = (
+            extract_search_intent(
+                query['query'],
+                pill_labels=PILL_LABELS,
+                pill_mapping=PILL_MAPPING,
+                chat_fn=h._llm_chat_for_pipeline,
+                parse_json_fn=h._parse_llm_json_with_repair,
+                max_tokens=700,
+            )
+            or {}
+        )
         llm_needs = result.get('needs') or []
-        gold_texts = [f"{n['label']}: {n['query']}" for n in query['needs']]
-        llm_texts = [f"{n.get('label')}: {n.get('query')}" for n in llm_needs]
+        gold_texts = [f'{n["label"]}: {n["query"]}' for n in query['needs']]
+        llm_texts = [f'{n.get("label")}: {n.get("query")}' for n in llm_needs]
         vecs = embed_texts(gold_texts + llm_texts)
         matched = 0
         for g in gold_texts:
@@ -272,13 +323,19 @@ def check_decomposition(gold: dict) -> dict:
         matched_total += matched
         gold_total += len(gold_texts)
         llm_total += len(llm_texts)
-        per_query.append({
-            'qid': query['qid'], 'gold': [n['label'] for n in query['needs']],
-            'llm': [n.get('label') for n in llm_needs], 'gold_matched': matched,
-        })
+        per_query.append(
+            {
+                'qid': query['qid'],
+                'gold': [n['label'] for n in query['needs']],
+                'llm': [n.get('label') for n in llm_needs],
+                'gold_matched': matched,
+            }
+        )
     return {
         'need_recall': round(matched_total / gold_total, 3) if gold_total else 0.0,
-        'llm_needs': llm_total, 'gold_needs': gold_total, 'per_query': per_query,
+        'llm_needs': llm_total,
+        'gold_needs': gold_total,
+        'per_query': per_query,
         'match_rule': 'cosine(gold "label: query", LLM "label: query") >= 0.85',
     }
 
@@ -287,16 +344,19 @@ def check_decomposition(gold: dict) -> dict:
 # Main
 # --------------------------------------------------------------------------
 
+
 def _row(name: str, rep: dict) -> str:
     return (
-        f"| {name} | {rep['accuracy']:.3f} | {rep['macro_f1']:.3f} | "
-        f"{rep['absence_error']:.3f} ({rep['absence_error_n']}) | "
-        f"{rep['hallucinated_support']:.3f} ({rep['hallucinated_support_n']}) |"
+        f'| {name} | {rep["accuracy"]:.3f} | {rep["macro_f1"]:.3f} | '
+        f'{rep["absence_error"]:.3f} ({rep["absence_error_n"]}) | '
+        f'{rep["hallucinated_support"]:.3f} ({rep["hallucinated_support_n"]}) |'
     )
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument('--gold', default=GOLD_PATH)
     parser.add_argument('--with-llm', action='store_true')
     parser.add_argument('--refresh-llm', action='store_true')
@@ -323,16 +383,31 @@ def main() -> None:
         preds[name] = pred
         configs[name] = classification_report(list(zip([c['gold'] for c in cells], pred)))
 
-    add('L (leksikal)', lambda c: verdict_from_hits(
-        _evidence_for(collected, c).get('all_hits'), threshold=None, use_semantic=False))
+    add(
+        'L (leksikal)',
+        lambda c: verdict_from_hits(
+            _evidence_for(collected, c).get('all_hits'), threshold=None, use_semantic=False
+        ),
+    )
     for t in CLAUSE_SWEEP:
-        add(f'S@{t:.2f}', lambda c, t=t: verdict_from_hits(_evidence_for(collected, c).get('all_hits'), threshold=t))
-        add(f'Ssem@{t:.2f}', lambda c, t=t: verdict_from_hits(
-            _evidence_for(collected, c).get('all_hits'), threshold=t, use_lexical=False))
+        add(
+            f'S@{t:.2f}',
+            lambda c, t=t: verdict_from_hits(
+                _evidence_for(collected, c).get('all_hits'), threshold=t
+            ),
+        )
+        add(
+            f'Ssem@{t:.2f}',
+            lambda c, t=t: verdict_from_hits(
+                _evidence_for(collected, c).get('all_hits'), threshold=t, use_lexical=False
+            ),
+        )
 
     default_clause = ne.clause_min_sim()
     if args.with_llm:
-        cache = run_llm(gold, corpus, collected, clause_threshold=default_clause, refresh=args.refresh_llm)
+        cache = run_llm(
+            gold, corpus, collected, clause_threshold=default_clause, refresh=args.refresh_llm
+        )
         original_strong = ne.strong_sim
         try:
             for s in STRONG_SWEEP:
@@ -343,7 +418,7 @@ def main() -> None:
                         entry_at_threshold(e, default_clause)
                         for e in collected[(cell['qid'], cell['place_id'])]
                     ]
-                    raw = cache.get(f"{cell['qid']}|{cell['place_id']}|{default_clause}") or {}
+                    raw = cache.get(f'{cell["qid"]}|{cell["place_id"]}|{default_clause}') or {}
                     final, _ = ne.validate_need_verdicts(raw.get('llm_needs'), entries)
                     return next(v['verdict'] for v in final if v['need_id'] == cell['need_id'])
 
@@ -364,7 +439,8 @@ def main() -> None:
         'errors': {
             name: [
                 {**{k: c[k] for k in ('qid', 'shop', 'need_id', 'gold')}, 'pred': p}
-                for c, p in zip(cells, pred) if c['gold'] != p
+                for c, p in zip(cells, pred)
+                if c['gold'] != p
             ]
             for name, pred in preds.items()
             if name in ('L (leksikal)', best_s) or name.startswith('S+LLM strong@0.92')
@@ -378,8 +454,8 @@ def main() -> None:
     lines = [
         '# Need coverage vs set gold',
         '',
-        f"Sel gold: {len(cells)} (status: {dict(status)}); distribusi: {report['gold_distribution']}",
-        f"Konfigurasi aktif: {report['current_config']}",
+        f'Sel gold: {len(cells)} (status: {dict(status)}); distribusi: {report["gold_distribution"]}',
+        f'Konfigurasi aktif: {report["current_config"]}',
         '',
         '| konfigurasi | accuracy | macro-F1 | absence error | hallucinated support |',
         '|---|---|---|---|---|',
@@ -387,8 +463,11 @@ def main() -> None:
     lines += [_row(name, rep) for name, rep in configs.items()]
     if 'decomposition' in report:
         d = report['decomposition']
-        lines += ['', f"Dekomposisi intent LLM: recall need gold = {d['need_recall']} "
-                      f"({d['gold_needs']} need gold, {d['llm_needs']} need LLM)"]
+        lines += [
+            '',
+            f'Dekomposisi intent LLM: recall need gold = {d["need_recall"]} '
+            f'({d["gold_needs"]} need gold, {d["llm_needs"]} need LLM)',
+        ]
     with open(REPORT_MD_PATH, 'w', encoding='utf-8') as handle:
         handle.write('\n'.join(lines) + '\n')
     print('\n'.join(lines))

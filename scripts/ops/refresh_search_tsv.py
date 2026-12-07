@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 """Backfill coffee_shops.review_tsv untuk semua toko."""
+
 from __future__ import annotations
 
 import sys
@@ -16,7 +17,7 @@ def main() -> int:
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT place_id FROM coffee_shops WHERE place_id IS NOT NULL")
+        cur.execute('SELECT place_id FROM coffee_shops WHERE place_id IS NOT NULL')
         ids = [str(row[0]) for row in cur.fetchall()]
     finally:
         conn.close()
@@ -24,9 +25,9 @@ def main() -> int:
     for pid in ids:
         if refresh_shop_search_document(pid):
             ok += 1
-    print(f"refresh_search_tsv: {ok}/{len(ids)} toko")
+    print(f'refresh_search_tsv: {ok}/{len(ids)} toko')
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

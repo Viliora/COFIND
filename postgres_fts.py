@@ -20,7 +20,7 @@ def postgres_fts_enabled() -> bool:
 
 
 def _ts_lexeme(token: str) -> str:
-    safe = re.sub(r"[^\w]", "", str(token or ''), flags=re.UNICODE)
+    safe = re.sub(r'[^\w]', '', str(token or ''), flags=re.UNICODE)
     if not safe:
         return ''
     return safe.replace("'", "''")

@@ -35,9 +35,14 @@ def intent_min_candidates(limit: Optional[int] = None) -> int:
 def normalize_mode(value: Optional[str]) -> str:
     raw = str(value or '').strip().lower()
     aliases = {
-        'bm25': MODE_SPARSE, 'sparse_only': MODE_SPARSE, 'lexical': MODE_SPARSE,
-        'dense_only': MODE_DENSE, 'semantic': MODE_DENSE, 'vector': MODE_DENSE,
-        'hybrid_rrf': MODE_HYBRID, 'rrf': MODE_HYBRID,
+        'bm25': MODE_SPARSE,
+        'sparse_only': MODE_SPARSE,
+        'lexical': MODE_SPARSE,
+        'dense_only': MODE_DENSE,
+        'semantic': MODE_DENSE,
+        'vector': MODE_DENSE,
+        'hybrid_rrf': MODE_HYBRID,
+        'rrf': MODE_HYBRID,
     }
     raw = aliases.get(raw, raw)
     return raw if raw in VALID_MODES else MODE_HYBRID

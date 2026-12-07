@@ -9,24 +9,24 @@ from pathlib import Path
 from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_LEXICON_PATH = ROOT / "data" / "lexicon" / "activity_lexicon.json"
+DEFAULT_LEXICON_PATH = ROOT / 'data' / 'lexicon' / 'activity_lexicon.json'
 
 ACTIVITY_PILL_KEYS = (
-    "belajar",
-    "kerja",
-    "meeting",
-    "keluarga",
-    "photogenic",
-    "hangout",
+    'belajar',
+    'kerja',
+    'meeting',
+    'keluarga',
+    'photogenic',
+    'hangout',
 )
 
-_HIDDEN_GEM_TYPO_RE = re.compile(r"\bhidden\s+games?\b")
+_HIDDEN_GEM_TYPO_RE = re.compile(r'\bhidden\s+games?\b')
 
 
 def lexicon_path() -> Path:
     import os
 
-    raw = (os.getenv("COFIND_ACTIVITY_LEXICON_PATH") or "").strip()
+    raw = (os.getenv('COFIND_ACTIVITY_LEXICON_PATH') or '').strip()
     return Path(raw) if raw else DEFAULT_LEXICON_PATH
 
 
@@ -34,9 +34,9 @@ def lexicon_path() -> Path:
 def load_activity_lexicon() -> dict[str, Any]:
     path = lexicon_path()
     if not path.is_file():
-        raise FileNotFoundError(f"Leksikon aktivitas tidak ditemukan: {path}")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data.get("pills"), dict):
+        raise FileNotFoundError(f'Leksikon aktivitas tidak ditemukan: {path}')
+    data = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(data.get('pills'), dict):
         raise ValueError("activity_lexicon.json: field 'pills' wajib berupa objek")
     return data
 
@@ -46,7 +46,7 @@ def reload_activity_lexicon_cache() -> None:
 
 
 def _frozenset_from_list(items: Optional[Sequence[str]]) -> FrozenSet[str]:
-    return frozenset(str(x).strip() for x in (items or []) if str(x or "").strip())
+    return frozenset(str(x).strip() for x in (items or []) if str(x or '').strip())
 
 
 def _dedupe_terms(items: Optional[Sequence[str]]) -> List[str]:
@@ -67,23 +67,23 @@ def _dedupe_terms(items: Optional[Sequence[str]]) -> List[str]:
 def _legacy_terms_from_spec(spec: dict[str, Any]) -> List[str]:
     """Schema v1: gabung review_keywords, extra_phrases, whole_words."""
     merged: List[str] = []
-    for key in ("review_keywords", "extra_phrases", "whole_words"):
-        merged.extend(str(x).strip() for x in (spec.get(key) or []) if str(x or "").strip())
+    for key in ('review_keywords', 'extra_phrases', 'whole_words'):
+        merged.extend(str(x).strip() for x in (spec.get(key) or []) if str(x or '').strip())
     return _dedupe_terms(merged)
 
 
 def generic_activity_stop() -> FrozenSet[str]:
-    g = load_activity_lexicon().get("global") or {}
-    return _frozenset_from_list(g.get("generic_activity_stop"))
+    g = load_activity_lexicon().get('global') or {}
+    return _frozenset_from_list(g.get('generic_activity_stop'))
 
 
 def rejection_phrases() -> Tuple[str, ...]:
-    g = load_activity_lexicon().get("global") or {}
-    return tuple(str(x).strip() for x in (g.get("rejection_phrases") or []) if str(x).strip())
+    g = load_activity_lexicon().get('global') or {}
+    return tuple(str(x).strip() for x in (g.get('rejection_phrases') or []) if str(x).strip())
 
 
 def pill_lexicon(pill: str) -> dict[str, Any]:
-    pills = load_activity_lexicon().get("pills") or {}
+    pills = load_activity_lexicon().get('pills') or {}
     spec = pills.get(pill)
     if not isinstance(spec, dict):
         return {}
@@ -95,7 +95,7 @@ def activity_terms(pill: str) -> List[str]:
     spec = pill_lexicon(pill)
     if not spec:
         return []
-    raw = spec.get("terms")
+    raw = spec.get('terms')
     if isinstance(raw, list) and raw:
         return _dedupe_terms(raw)
     return _legacy_terms_from_spec(spec)
@@ -103,7 +103,7 @@ def activity_terms(pill: str) -> List[str]:
 
 def activity_terms_by_pill() -> Dict[str, Tuple[str, ...]]:
     out: Dict[str, Tuple[str, ...]] = {}
-    pills = load_activity_lexicon().get("pills") or {}
+    pills = load_activity_lexicon().get('pills') or {}
     for pill in pills:
         terms = activity_terms(str(pill))
         if terms:
@@ -114,11 +114,11 @@ def activity_terms_by_pill() -> Dict[str, Tuple[str, ...]]:
 def activity_stop_tokens_by_pill() -> Dict[str, FrozenSet[str]]:
     generic = generic_activity_stop()
     out: Dict[str, FrozenSet[str]] = {}
-    pills = load_activity_lexicon().get("pills") or {}
+    pills = load_activity_lexicon().get('pills') or {}
     for pill, spec in pills.items():
         if not isinstance(spec, dict):
             continue
-        extra = _frozenset_from_list(spec.get("stop_tokens"))
+        extra = _frozenset_from_list(spec.get('stop_tokens'))
         out[str(pill)] = generic | extra
     return out
 
@@ -136,7 +136,7 @@ def apply_activity_lexicon_to_mapping(pill_mapping: dict) -> None:
             continue
         terms = activity_terms(pill)
         if terms:
-            entry["review_keywords"] = terms
+            entry['review_keywords'] = terms
 
 
 def hidden_gem_typo_re() -> re.Pattern[str]:

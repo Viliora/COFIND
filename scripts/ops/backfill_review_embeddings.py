@@ -25,7 +25,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / '.env')
 
 from db_backend import get_connection  # noqa: E402
 from review_embedding_store import (  # noqa: E402
@@ -57,12 +57,12 @@ def _fetch_targets(
         params: list = []
         where = ["COALESCE(TRIM(r.review_text), '') <> ''"]
         if place_id:
-            where.append("r.place_id = %s")
+            where.append('r.place_id = %s')
             params.append(place_id.strip())
         sql = (
-            "SELECT r.id, r.review_text, e.source_text_hash, e.model_id FROM reviews r "
-            f"LEFT JOIN (SELECT DISTINCT review_id, source_text_hash, model_id FROM {table}) e "
-            "ON e.review_id = r.id WHERE " + " AND ".join(where) + " ORDER BY r.id ASC"
+            'SELECT r.id, r.review_text, e.source_text_hash, e.model_id FROM reviews r '
+            f'LEFT JOIN (SELECT DISTINCT review_id, source_text_hash, model_id FROM {table}) e '
+            'ON e.review_id = r.id WHERE ' + ' AND '.join(where) + ' ORDER BY r.id ASC'
         )
         cur.execute(sql, tuple(params))
         rows = cur.fetchall() or []
@@ -73,7 +73,7 @@ def _fetch_targets(
     out: list[tuple[int, str]] = []
     missing = stale = 0
     for rid, text, stored_hash, stored_model in rows:
-        text = str(text or "")
+        text = str(text or '')
         canon = canonical_embedding_text(text)
         if not is_embeddable(canon):
             continue
@@ -90,20 +90,24 @@ def _fetch_targets(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Backfill vektor ulasan pgvector")
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--refresh-stale", action="store_true",
-                        help="perbarui juga vektor yang hash teks / model-nya tidak cocok")
-    parser.add_argument("--chunks", action="store_true",
-                        help="isi tabel vektor per klausa, bukan tabel per ulasan")
-    parser.add_argument("--place-id", default=None)
-    parser.add_argument("--limit", type=int, default=None)
-    parser.add_argument("--batch-log", type=int, default=25)
+    parser = argparse.ArgumentParser(description='Backfill vektor ulasan pgvector')
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument(
+        '--refresh-stale',
+        action='store_true',
+        help='perbarui juga vektor yang hash teks / model-nya tidak cocok',
+    )
+    parser.add_argument(
+        '--chunks', action='store_true', help='isi tabel vektor per klausa, bukan tabel per ulasan'
+    )
+    parser.add_argument('--place-id', default=None)
+    parser.add_argument('--limit', type=int, default=None)
+    parser.add_argument('--batch-log', type=int, default=25)
     args = parser.parse_args()
 
     if not use_pgvector_store():
         print(
-            "COFIND_EMBEDDING_STORE bukan pgvector. Set COFIND_EMBEDDING_STORE=pgvector di .env",
+            'COFIND_EMBEDDING_STORE bukan pgvector. Set COFIND_EMBEDDING_STORE=pgvector di .env',
             file=sys.stderr,
         )
         return 1
@@ -113,15 +117,18 @@ def main() -> int:
         ensure_review_embedding_vector_dim()
         before = fetch_embedding_coverage_stats()
         print(
-            f"Embeddable coverage: {before.get('embedded_count')}/{before.get('embeddable_count')} "
-            f"({before.get('coverage_percent')}%), basi: {before.get('stale_count')}",
+            f'Embeddable coverage: {before.get("embedded_count")}/{before.get("embeddable_count")} '
+            f'({before.get("coverage_percent")}%), basi: {before.get("stale_count")}',
             flush=True,
         )
     targets, missing, stale = _fetch_targets(
-        table=table, place_id=args.place_id, limit=args.limit, refresh_stale=args.refresh_stale,
+        table=table,
+        place_id=args.place_id,
+        limit=args.limit,
+        refresh_stale=args.refresh_stale,
     )
-    print(f"Tabel {table}: tanpa vektor {missing}, basi {stale}", flush=True)
-    print(f"Akan diproses: {len(targets)} ulasan", flush=True)
+    print(f'Tabel {table}: tanpa vektor {missing}, basi {stale}', flush=True)
+    print(f'Akan diproses: {len(targets)} ulasan', flush=True)
 
     if args.dry_run:
         return 0
@@ -137,15 +144,18 @@ def main() -> int:
             fail += 1
         if index % max(1, int(args.batch_log)) == 0:
             elapsed = time.perf_counter() - t0
-            print(f"  {index}/{len(targets)} ok={ok} fail={fail} ({elapsed:.1f}s)", flush=True)
+            print(f'  {index}/{len(targets)} ok={ok} fail={fail} ({elapsed:.1f}s)', flush=True)
 
-    print(f"Selesai: ok={ok} gagal={fail} dalam {time.perf_counter() - t0:.1f}s", flush=True)
+    print(f'Selesai: ok={ok} gagal={fail} dalam {time.perf_counter() - t0:.1f}s', flush=True)
     _, missing_after, stale_after = _fetch_targets(
-        table=table, place_id=args.place_id, limit=None, refresh_stale=False,
+        table=table,
+        place_id=args.place_id,
+        limit=None,
+        refresh_stale=False,
     )
-    print(f"Sesudah: tanpa vektor {missing_after}, basi {stale_after}", flush=True)
+    print(f'Sesudah: tanpa vektor {missing_after}, basi {stale_after}', flush=True)
     return 0 if fail == 0 else 2
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

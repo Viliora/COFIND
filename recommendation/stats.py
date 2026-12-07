@@ -100,13 +100,15 @@ def build_evidence_keyword_detail(
                     lexical_matched_ids.add(review_idx)
 
             if matched_terms and text and len(text) >= 15 and len(sample_quotes) < 3:
-                sample_quotes.append({
-                    'quote': _truncate_evidence_text(text, _PROMPT_EVIDENCE_CHAR_LIMIT),
-                    'rating': review.get('rating'),
-                    'username': review.get('username') or review.get('full_name'),
-                    'matched_terms': matched_terms,
-                    **_review_quote_detail_fields(review),
-                })
+                sample_quotes.append(
+                    {
+                        'quote': _truncate_evidence_text(text, _PROMPT_EVIDENCE_CHAR_LIMIT),
+                        'rating': review.get('rating'),
+                        'username': review.get('username') or review.get('full_name'),
+                        'matched_terms': matched_terms,
+                        **_review_quote_detail_fields(review),
+                    }
+                )
 
         kw_norm = min(1.0, keyword_review_hits / max(1, min(review_count, 5)))
         per_pill_stats[pill] = {
@@ -120,14 +122,17 @@ def build_evidence_keyword_detail(
 
     _, category_detail = _review_rating_category_scores(reviews, pill_list)
     expanded_keyword_matches = _pick_keyword_matched_reviews(
-        reviews, search_keywords, limit=3,
+        reviews,
+        search_keywords,
+        limit=3,
     )
 
     semantic_matches: List[dict] = []
     semantic_telemetry: dict = {}
     if semantic_gate_enabled():
         unmatched = [
-            review for idx, review in enumerate(reviews)
+            review
+            for idx, review in enumerate(reviews)
             if idx not in lexical_matched_ids and (review.get('text') or '').strip()
         ]
         if unmatched:
@@ -187,5 +192,7 @@ def _score_shop_by_user_reviews(
     """Alias legacy: evidence stats saja (bm25_* diabaikan — ranking dari RRF)."""
     _ = bm25_norm, bm25_raw
     return build_evidence_keyword_detail(
-        profile, pills, search_keywords=search_keywords,
+        profile,
+        pills,
+        search_keywords=search_keywords,
     )

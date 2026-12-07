@@ -8,7 +8,7 @@ import numpy as np
 
 from hybrid_retrieval import aggregate_shop_similarities
 
-LUCKY = 'satu_ulasan_kebetulan'      # satu ulasan sangat cocok, sisanya tidak relevan
+LUCKY = 'satu_ulasan_kebetulan'  # satu ulasan sangat cocok, sisanya tidak relevan
 CONSISTENT = 'banyak_ulasan_pendukung'
 SIMS = {
     LUCKY: [0.88, 0.65, 0.64, 0.62],
@@ -36,9 +36,11 @@ def test_topk_decay_prefers_consistent_support():
 
 def test_topk_decay_single_strong_review_still_counts_but_thin_evidence_is_penalised():
     scores = aggregate_shop_similarities(
-        {'satu_ulasan_saja': [0.9], 'tanpa_ulasan': []}, mode='topk_decay', k=3,
+        {'satu_ulasan_saja': [0.9], 'tanpa_ulasan': []},
+        mode='topk_decay',
+        k=3,
     )
-    assert 0 < scores['satu_ulasan_saja'] < 0.9          # slot kosong = 0
+    assert 0 < scores['satu_ulasan_saja'] < 0.9  # slot kosong = 0
     assert scores['tanpa_ulasan'] == 0.0
 
 
@@ -55,8 +57,10 @@ def test_ann_per_place_k_uses_exact_per_shop_ranking():
     cursor.fetchall.return_value = [(11, 'A', 0.2), (12, 'A', 0.3), (21, 'B', 0.25)]
     conn = MagicMock()
     conn.cursor.return_value = cursor
-    with patch.object(store, 'use_pgvector_store', return_value=True), \
-            patch.object(store, 'get_connection', return_value=conn):
+    with (
+        patch.object(store, 'use_pgvector_store', return_value=True),
+        patch.object(store, 'get_connection', return_value=conn),
+    ):
         vec = np.zeros(store.PGVECTOR_DIM, dtype=np.float32)
         rows, tel = store.ann_search_reviews(vec, ['A', 'B'], limit=300, per_place_k=3)
 

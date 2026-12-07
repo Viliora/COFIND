@@ -39,10 +39,14 @@ def test_bm25_free_text_keyword_matches_normalized_corpus():
     ]
     raw_tokens = ['wfc']
     raw_scores, _ = score_shops_bm25_review_level(
-        profiles, raw_tokens, tokenize_for_match,
+        profiles,
+        raw_tokens,
+        tokenize_for_match,
     )
     norm_scores, _ = score_shops_bm25_review_level(
-        profiles, sparse_tokens_from_keywords(raw_tokens), tokenize_for_match,
+        profiles,
+        sparse_tokens_from_keywords(raw_tokens),
+        tokenize_for_match,
     )
     assert raw_scores['hit'] == 0.0
     assert norm_scores['hit'] > norm_scores['miss']

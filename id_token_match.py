@@ -9,11 +9,30 @@ from typing import FrozenSet, List, Tuple
 ID_AFFIX_SUFFIXES = ('nya', 'lah', 'kah', 'pun', 'ku', 'mu', 'kan', 'an', 'i')
 ID_AFFIX_PREFIXES = ('ber', 'me', 'di', 'ter', 'se', 'pe', 'per', 'ke', 'nge', 'ng')
 
-BASE_NEGATIVE_KEYWORD_FRAGMENTS = frozenset({
-    'buruk', 'jelek', 'kotor', 'jorok', 'berisik', 'bising', 'mahal',
-    'pelit', 'lambat', 'lemot', 'kecewa', 'zonk', 'parah', 'sampah',
-    'ga enak', 'nggak enak', 'tidak enak', 'gak enak', 'bau', 'sumpek',
-})
+BASE_NEGATIVE_KEYWORD_FRAGMENTS = frozenset(
+    {
+        'buruk',
+        'jelek',
+        'kotor',
+        'jorok',
+        'berisik',
+        'bising',
+        'mahal',
+        'pelit',
+        'lambat',
+        'lemot',
+        'kecewa',
+        'zonk',
+        'parah',
+        'sampah',
+        'ga enak',
+        'nggak enak',
+        'tidak enak',
+        'gak enak',
+        'bau',
+        'sumpek',
+    }
+)
 
 
 _STRIP_RE = re.compile(r'^[^\w]+|[^\w]+$', flags=re.UNICODE)

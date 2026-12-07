@@ -1,4 +1,5 @@
 """Generator event pipeline rekomendasi pill / free-text."""
+
 from __future__ import annotations
 
 from recommendation.wiring import ensure_recommendation_wiring, populate_pipeline_namespace
@@ -69,18 +70,30 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         has_query_text = bool(query_text)
 
         if not has_pills_input and not has_query_text:
-            yield ('result', ({
-                'status': 'error',
-                'message': 'Pilih pill preferensi atau isi kata kunci pencarian.',
-            }, 400))
+            yield (
+                'result',
+                (
+                    {
+                        'status': 'error',
+                        'message': 'Pilih pill preferensi atau isi kata kunci pencarian.',
+                    },
+                    400,
+                ),
+            )
             return
         if has_pills_input and has_query_text:
             # Frontend menjaga eksklusivitas pill vs free text; ini jaring kedua
             # defensif di backend bila klien lama/custom mengirim keduanya.
-            yield ('result', ({
-                'status': 'error',
-                'message': 'Kirim salah satu: pill preferensi atau kata kunci pencarian, tidak keduanya.',
-            }, 400))
+            yield (
+                'result',
+                (
+                    {
+                        'status': 'error',
+                        'message': 'Kirim salah satu: pill preferensi atau kata kunci pencarian, tidak keduanya.',
+                    },
+                    400,
+                ),
+            )
             return
 
         free_text_keywords = []
@@ -101,15 +114,23 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             prefs = normalize_pill_keys(prefs)
             valid_pills = [p for p in prefs if p in PILL_MAPPING]
             if not valid_pills:
-                yield ('result', ({
-                    'status': 'error',
-                    'message': f'Preferensi tidak dikenali: {", ".join(prefs)}',
-                }, 400))
+                yield (
+                    'result',
+                    (
+                        {
+                            'status': 'error',
+                            'message': f'Preferensi tidak dikenali: {", ".join(prefs)}',
+                        },
+                        400,
+                    ),
+                )
                 return
             from need_evidence import needs_from_pills
 
             user_needs = needs_from_pills(
-                valid_pills, pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
+                valid_pills,
+                pill_labels=PILL_LABELS,
+                pill_mapping=PILL_MAPPING,
             )
         else:
             # --- Jalur free text: deteksi intent via LLM sebelum Fase 2 ---
@@ -123,12 +144,18 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                     'query_class_source': 'guardrail',
                     'guardrail_risk': guard_decision.risk,
                 }
-                yield ('result', ({
-                    'status': 'success',
-                    'message': guard_decision.response_message,
-                    'recommendations': [],
-                    'query_handling': query_handling_for_api(free_text_query_handling),
-                }, 200))
+                yield (
+                    'result',
+                    (
+                        {
+                            'status': 'success',
+                            'message': guard_decision.response_message,
+                            'recommendations': [],
+                            'query_handling': query_handling_for_api(free_text_query_handling),
+                        },
+                        200,
+                    ),
+                )
                 return
 
             intent_t0 = time.perf_counter()
@@ -163,19 +190,25 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             free_text_response_message = free_text_query_handling.get('response_message')
             free_text_summary_framing = free_text_query_handling.get('summary_framing')
             LOG_RECOMMEND.info(
-                f"Free text intent: query={query_text!r} backend={free_text_telemetry.get('backend')} "
-                f"hint_pill={intent_result.get('matched_pill')} "
-                f"keywords={intent_result.get('keywords')} "
-                f"query_class={free_text_telemetry.get('query_class')}"
+                f'Free text intent: query={query_text!r} backend={free_text_telemetry.get("backend")} '
+                f'hint_pill={intent_result.get("matched_pill")} '
+                f'keywords={intent_result.get("keywords")} '
+                f'query_class={free_text_telemetry.get("query_class")}'
             )
 
             if free_text_query_handling.get('early_exit'):
-                yield ('result', ({
-                    'status': 'success',
-                    'message': free_text_response_message,
-                    'recommendations': [],
-                    'query_handling': query_handling_for_api(free_text_query_handling),
-                }, 200))
+                yield (
+                    'result',
+                    (
+                        {
+                            'status': 'success',
+                            'message': free_text_response_message,
+                            'recommendations': [],
+                            'query_handling': query_handling_for_api(free_text_query_handling),
+                        },
+                        200,
+                    ),
+                )
                 return
 
             from query_orchestrator import orchestrate_free_text_search
@@ -207,7 +240,8 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 free_text_dense_query = adjusted['dense_query']
 
             free_text_expansion = free_text_expansion_tokens(
-                intent_result, original_tokens=free_text_keywords,
+                intent_result,
+                original_tokens=free_text_keywords,
             )
             orch_exp = [
                 str(t).strip()
@@ -227,33 +261,46 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             from need_evidence import needs_from_intent
 
             user_needs = needs_from_intent(
-                intent_needs_raw, fallback_keywords=free_text_keywords,
+                intent_needs_raw,
+                fallback_keywords=free_text_keywords,
             )
             free_text_telemetry['needs'] = [
                 {'label': n['label'], 'query': n['query']} for n in user_needs
             ]
 
             if not free_text_keywords:
-                yield ('result', ({
-                    'status': 'success',
-                    'message': 'Kata kunci terlalu umum, coba kata kunci lain atau pilih pill preferensi.',
-                    'recommendations': [],
-                }, 200))
+                yield (
+                    'result',
+                    (
+                        {
+                            'status': 'success',
+                            'message': 'Kata kunci terlalu umum, coba kata kunci lain atau pilih pill preferensi.',
+                            'recommendations': [],
+                        },
+                        200,
+                    ),
+                )
                 return
 
         if COFIND_DEV_LLM_STRICT and not llm_is_available():
-            yield ('result', ({
-                'status': 'error',
-                'message': 'LLM strict mode aktif tetapi LLM tidak tersedia.',
-                'recommendations': [],
-            }, 503))
+            yield (
+                'result',
+                (
+                    {
+                        'status': 'error',
+                        'message': 'LLM strict mode aktif tetapi LLM tidak tersedia.',
+                        'recommendations': [],
+                    },
+                    503,
+                ),
+            )
             return
 
         # Probe LLM berjalan paralel dengan pemuatan data; hasilnya dipakai sebelum ringkasan.
         llm_probe_future = start_llm_probe()
 
         activity_pills, attribute_pills = _split_preference_pills(valid_pills)
-        LOG_RECOMMEND.info(f"Pills: {valid_pills}")
+        LOG_RECOMMEND.info(f'Pills: {valid_pills}')
         yield _recommendation_progress('start')
 
         # Umpan balik not_helpful (thumbs-down) dicatat ke DB lewat
@@ -315,18 +362,21 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             # fasilitas yang muncul di kueri / kata kunci (deteksi leksikal, sadar negasi).
             from hybrid_retrieval import attribute_pills_in_text
 
-            free_text_attribute_pills = list(dict.fromkeys(
-                p for p in (
-                    *((free_text_orchestration or {}).get('attribute_pill_hints') or ()),
-                    *(free_text_telemetry.get('intent_hint_attributes') or ()),
-                    *attribute_pills_in_text(
-                        [user_intent_line, *(free_text_keywords or [])],
-                        PILL_MAPPING,
-                        sorted(FACILITY_ATTRIBUTE_PILLS),
-                    ),
+            free_text_attribute_pills = list(
+                dict.fromkeys(
+                    p
+                    for p in (
+                        *((free_text_orchestration or {}).get('attribute_pill_hints') or ()),
+                        *(free_text_telemetry.get('intent_hint_attributes') or ()),
+                        *attribute_pills_in_text(
+                            [user_intent_line, *(free_text_keywords or [])],
+                            PILL_MAPPING,
+                            sorted(FACILITY_ATTRIBUTE_PILLS),
+                        ),
+                    )
+                    if p in PILL_MAPPING and p in FACILITY_ATTRIBUTE_PILLS
                 )
-                if p in PILL_MAPPING and p in FACILITY_ATTRIBUTE_PILLS
-            ))
+            )
             free_text_telemetry['attribute_pills'] = free_text_attribute_pills
             retrieval = retrieve_top_k_by_text(
                 profiles,
@@ -351,7 +401,9 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         attribute_tokens = retrieval.get('attribute_tokens') or []
         activity_query_text = retrieval.get('activity_query_text') or query_text
         activity_matcher = retrieval.get('activity_matcher') or compile_activity_matcher(
-            activity_pills, pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
+            activity_pills,
+            pill_labels=PILL_LABELS,
+            pill_mapping=PILL_MAPPING,
         )
         search_keywords = query_tokens
         # Satu query pgvector + satu mget Redis untuk semua kandidat (bukan per toko).
@@ -359,10 +411,12 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
 
         prefetch_t0 = time.perf_counter()
         try:
-            retrieval_telemetry['embedding_prefetch'] = prefetch_review_vectors([
-                (item.get('profile') or {}).get('reviews') or []
-                for item in retrieval.get('candidates') or []
-            ])
+            retrieval_telemetry['embedding_prefetch'] = prefetch_review_vectors(
+                [
+                    (item.get('profile') or {}).get('reviews') or []
+                    for item in retrieval.get('candidates') or []
+                ]
+            )
         except Exception as err:  # prefetch hanya optimasi; jangan gagalkan request
             retrieval_telemetry['embedding_prefetch'] = {'error': str(err)[:160]}
         stage_ms['embedding_prefetch_ms'] = round((time.perf_counter() - prefetch_t0) * 1000, 1)
@@ -371,22 +425,26 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             profile = item.get('profile') or {}
             score_detail = dict(item.get('score_detail') or {})
             keyword_detail = build_evidence_keyword_detail(
-                profile, valid_pills, search_keywords=query_tokens,
+                profile,
+                valid_pills,
+                search_keywords=query_tokens,
             )
-            score_detail.update({
-                k: keyword_detail.get(k)
-                for k in (
-                    'per_pill_stats',
-                    'expanded_keyword_matches',
-                    'search_keywords',
-                    'category_detail',
-                    'semantic_matches',
-                    'semantic_telemetry',
-                    'covered_pills',
-                    'uncovered_pills',
-                )
-                if keyword_detail.get(k) is not None
-            })
+            score_detail.update(
+                {
+                    k: keyword_detail.get(k)
+                    for k in (
+                        'per_pill_stats',
+                        'expanded_keyword_matches',
+                        'search_keywords',
+                        'category_detail',
+                        'semantic_matches',
+                        'semantic_telemetry',
+                        'covered_pills',
+                        'uncovered_pills',
+                    )
+                    if keyword_detail.get(k) is not None
+                }
+            )
             retrieval_ev = _build_retrieval_evidence(
                 profile,
                 valid_pills,
@@ -400,7 +458,10 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 attribute_pills=attribute_pills,
             )
             review_ev = _build_review_based_evidence(
-                profile, score_detail, valid_pills, search_keywords=query_tokens,
+                profile,
+                score_detail,
+                valid_pills,
+                search_keywords=query_tokens,
             )
             retrieval_ev['pill_stats'] = review_ev.get('pill_stats') or []
             if review_ev.get('positive_review_quotes'):
@@ -435,29 +496,38 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         stage_ms['hybrid_retrieval_ms'] = round((time.perf_counter() - stage_t0) * 1000, 1)
         stage_t0 = time.perf_counter()
         LOG_RECOMMEND.info(
-            f"Fase 2 selesai: {len(scored_candidates)}/{retrieval_telemetry.get('kept_with_signal', 0)} "
-            f"kandidat (activity_lex={retrieval_telemetry.get('activity_lex_matched', 0)}, "
-            f"bm25_shops={retrieval_telemetry.get('bm25_shops')}, "
-            f"dense={retrieval_telemetry.get('dense')})")
+            f'Fase 2 selesai: {len(scored_candidates)}/{retrieval_telemetry.get("kept_with_signal", 0)} '
+            f'kandidat (activity_lex={retrieval_telemetry.get("activity_lex_matched", 0)}, '
+            f'bm25_shops={retrieval_telemetry.get("bm25_shops")}, '
+            f'dense={retrieval_telemetry.get("dense")})'
+        )
         if evidence_verification_telemetry.get('skipped'):
             LOG_RECOMMEND.info(
-                f"Evidence verifier dilewati: {evidence_verification_telemetry.get('skipped')}")
+                f'Evidence verifier dilewati: {evidence_verification_telemetry.get("skipped")}'
+            )
         else:
             LOG_RECOMMEND.info(
-                f"Evidence verifier: quotes={evidence_verification_telemetry.get('quotes', 0)} "
-                f"supporting={evidence_verification_telemetry.get('supporting', 0)} "
-                f"caveat={evidence_verification_telemetry.get('caveat', 0)} "
-                f"irrelevant={evidence_verification_telemetry.get('irrelevant', 0)} "
-                f"relevance={evidence_verification_telemetry.get('relevance_source')}")
+                f'Evidence verifier: quotes={evidence_verification_telemetry.get("quotes", 0)} '
+                f'supporting={evidence_verification_telemetry.get("supporting", 0)} '
+                f'caveat={evidence_verification_telemetry.get("caveat", 0)} '
+                f'irrelevant={evidence_verification_telemetry.get("irrelevant", 0)} '
+                f'relevance={evidence_verification_telemetry.get("relevance_source")}'
+            )
         yield _recommendation_progress('scoring', candidates=len(scored_candidates))
 
         if not scored_candidates:
             yield _recommendation_progress('done', shortlisted=0)
-            yield ('result', ({
-                'status': 'success',
-                'message': _MANUAL_UNCLEAR_MESSAGE,
-                'recommendations': [],
-            }, 200))
+            yield (
+                'result',
+                (
+                    {
+                        'status': 'success',
+                        'message': _MANUAL_UNCLEAR_MESSAGE,
+                        'recommendations': [],
+                    },
+                    200,
+                ),
+            )
             return
 
         # --- Fase 3: urutan RRF + Response Curation + ringkasan terverifikasi ---
@@ -470,16 +540,14 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         stage_ms['llm_probe_reason'] = llm_run_route.reason
         if llm_run_route.hf_error_snippet:
             stage_ms['llm_probe_hf_error'] = llm_run_route.hf_error_snippet[:120]
-        route_log = (
-            f"LLM route run: {llm_run_route.mode} (reason={llm_run_route.reason})"
-        )
+        route_log = f'LLM route run: {llm_run_route.mode} (reason={llm_run_route.reason})'
         if llm_run_route.hf_error_snippet and llm_run_route.mode == 'gemini':
-            route_log += f" hf_err={llm_run_route.hf_error_snippet[:100]}"
+            route_log += f' hf_err={llm_run_route.hf_error_snippet[:100]}'
         LOG_RECOMMEND.info(route_log)
         if llm_run_route.mode == 'off':
             LOG_RECOMMEND.info(
-                "LLM probe: fase LLM (intent/summary) memakai fallback "
-                "hybrid/deterministik untuk run ini."
+                'LLM probe: fase LLM (intent/summary) memakai fallback '
+                'hybrid/deterministik untuk run ini.'
             )
 
         from response_curation import run_batched_curation
@@ -491,7 +559,10 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             scored_candidates,
             max_rec=MAX_REC,
             prepare=lambda shop: _prepare_curation_candidate(
-                shop, valid_pills, activity_pills, attribute_pills,
+                shop,
+                valid_pills,
+                activity_pills,
+                attribute_pills,
                 activity_tokens=activity_tokens,
                 activity_matcher=activity_matcher,
             ),
@@ -518,36 +589,44 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             if not progress_sent:
                 yield _recommendation_progress('rerank', shortlisted=batch_size)
                 progress_sent = True
-            LOG_RECOMMEND.info(f"Step 5: generate summary untuk {batch_size} shop...")
+            LOG_RECOMMEND.info(f'Step 5: generate summary untuk {batch_size} shop...')
             yield _recommendation_progress('summary', shortlisted=batch_size)
         recommendations = outcome['recommendations']
         summary_stats = outcome['summary_stats']
         curation_telemetry = outcome['telemetry']
         for item in curation_telemetry['dropped']:
-            LOG_RECOMMEND.info(f"Curation: drop {item.get('name')} ({item.get('reason')})")
+            LOG_RECOMMEND.info(f'Curation: drop {item.get("name")} ({item.get("reason")})')
         prepare_ms = curation_telemetry['prepare_ms']
         stage_ms['rerank_ms'] = prepare_ms
         stage_ms['rerank_backend'] = rerank_backend
         stage_ms['curation_batches'] = curation_telemetry['batches']
         LOG_RECOMMEND.info(
-            f"Fase 3: {len(recommendations)}/{MAX_REC} toko lolos curation "
-            f"(pool={curation_telemetry['pool']}, batch={curation_telemetry['batches']}, "
-            f"dibuang={len(curation_telemetry['dropped'])})")
+            f'Fase 3: {len(recommendations)}/{MAX_REC} toko lolos curation '
+            f'(pool={curation_telemetry["pool"]}, batch={curation_telemetry["batches"]}, '
+            f'dibuang={len(curation_telemetry["dropped"])})'
+        )
         if not progress_sent:
             yield _recommendation_progress('rerank', shortlisted=0)
 
         if not recommendations:
             yield _recommendation_progress('done', shortlisted=0)
-            yield ('result', ({
-                'status': 'success',
-                'message': _MANUAL_UNCLEAR_MESSAGE,
-                'recommendations': [],
-                'llm_pipeline': {'curation': curation_telemetry},
-            }, 200))
+            yield (
+                'result',
+                (
+                    {
+                        'status': 'success',
+                        'message': _MANUAL_UNCLEAR_MESSAGE,
+                        'recommendations': [],
+                        'llm_pipeline': {'curation': curation_telemetry},
+                    },
+                    200,
+                ),
+            )
             return
 
         stage_ms['llm_summary_ms'] = round(
-            (time.perf_counter() - curation_t0) * 1000 - prepare_ms, 1)
+            (time.perf_counter() - curation_t0) * 1000 - prepare_ms, 1
+        )
         stage_ms['summary_llm_count'] = summary_stats.get('summary_llm_count')
         stage_ms['summary_fallback_count'] = summary_stats.get('summary_fallback_count')
         claim_verification = summary_stats.get('claim_verification') or {}
@@ -563,9 +642,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             rerank_backend=rerank_backend,
             rerank_telemetry=rerank_telemetry,
             delivered_count=len(recommendations),
-            summary_fallback_count=int(
-                summary_stats.get('summary_fallback_count') or 0
-            ),
+            summary_fallback_count=int(summary_stats.get('summary_fallback_count') or 0),
         )
         dense_tel = retrieval_telemetry.get('dense') or {}
         pipeline_snapshot = dict(degradation)
@@ -597,10 +674,11 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             snapshot=pipeline_snapshot,
             token_usage=token_usage,
         )
-        LOG_METRIC.info(f"recommend_by_preferences {stage_ms}")
+        LOG_METRIC.info(f'recommend_by_preferences {stage_ms}')
         LOG_RECOMMEND.info(
-            f"Selesai: {len(recommendations)} rekomendasi dikirim ke client "
-            f"(run_id={pipeline_run_id}, llm_tokens={token_usage.get('total_tokens')})")
+            f'Selesai: {len(recommendations)} rekomendasi dikirim ke client '
+            f'(run_id={pipeline_run_id}, llm_tokens={token_usage.get("total_tokens")})'
+        )
 
         other_options = _build_other_options_from_phase2(
             scored_candidates,
@@ -657,7 +735,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         yield ('result', (result_body, 200))
 
     except Exception as e:
-        LOG_RECOMMEND.exception("Pipeline rekomendasi gagal")
+        LOG_RECOMMEND.exception('Pipeline rekomendasi gagal')
         yield ('result', ({'status': 'error', 'message': str(e), 'recommendations': []}, 500))
     finally:
         _reset_evidence_verdicts(evidence_verdicts_token)
@@ -672,12 +750,12 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             try:
                 flush_fn()
             except Exception as flush_err:
-                LOG_RECOMMEND.warning(f"Gagal flush cache: {str(flush_err)[:120]}")
+                LOG_RECOMMEND.warning(f'Gagal flush cache: {str(flush_err)[:120]}')
         try:
             if 'total_ms' not in stage_ms:
                 stage_ms['total_ms'] = round((time.perf_counter() - request_t0) * 1000, 1)
             stage_ms.setdefault('rerank_backend', 'none')
-            LOG_METRIC.info(f"recommend_by_preferences_final {stage_ms}")
+            LOG_METRIC.info(f'recommend_by_preferences_final {stage_ms}')
         except Exception as metric_err:
             # Telemetry tidak boleh menggagalkan request yang sudah selesai.
-            LOG_METRIC.debug(f"Gagal menulis metrik akhir: {metric_err}")
+            LOG_METRIC.debug(f'Gagal menulis metrik akhir: {metric_err}')

@@ -65,9 +65,7 @@ _RUPIAH_DOT_RE = re.compile(r'\b(rp|idr)\.\s*(?=\d)', re.IGNORECASE)
 _DOT_PLACEHOLDER = '․'
 _COMMA_PLACEHOLDER = '‚'
 # Emoji/simbol gambar tidak membawa makna untuk model teks dan hanya mengotori klausa.
-_EMOJI_RE = re.compile(
-    '[\U0001F000-\U0001FAFF←-⇿⌀-⏿☀-➿⬀-⯿️‍]+'
-)
+_EMOJI_RE = re.compile('[\U0001f000-\U0001faff←-⇿⌀-⏿☀-➿⬀-⯿️‍]+')
 # Kata sambung di awal klausa ("Tapi parkirnya sempit") bukan bagian isi klausa.
 _LEADING_CONJ_RE = re.compile(
     r'^(?:tapi|tetapi|namun(?: demikian)?|walaupun|walau|meskipun|meski|sedangkan|'
@@ -88,6 +86,7 @@ _reference_lock = threading.Lock()
 # --------------------------------------------------------------------------
 # Konfigurasi
 # --------------------------------------------------------------------------
+
 
 def _env_flag(name: str, default: bool) -> bool:
     raw = (os.getenv(name) or '').strip().lower()
@@ -131,7 +130,9 @@ def model_name() -> str:
     if embedding_provider() == 'gemini':
         from gemini_embedding import DEFAULT_GEMINI_EMBEDDING_MODEL
 
-        return (os.getenv('COFIND_EMBEDDING_MODEL') or DEFAULT_GEMINI_EMBEDDING_MODEL).strip() or DEFAULT_GEMINI_EMBEDDING_MODEL
+        return (
+            os.getenv('COFIND_EMBEDDING_MODEL') or DEFAULT_GEMINI_EMBEDDING_MODEL
+        ).strip() or DEFAULT_GEMINI_EMBEDDING_MODEL
     return (os.getenv('COFIND_EMBEDDING_MODEL') or DEFAULT_MODEL).strip() or DEFAULT_MODEL
 
 
@@ -169,7 +170,9 @@ _encode_budget_var = contextvars.ContextVar('cofind_semantic_encode_budget', def
 def begin_encode_budget(limit: Optional[int] = None):
     """Mulai budget encode untuk satu request; return token untuk reset."""
     value = encode_budget_per_request() if limit is None else int(limit)
-    return _encode_budget_var.set({'remaining': value if value > 0 else None, 'encoded': 0, 'throttled': 0})
+    return _encode_budget_var.set(
+        {'remaining': value if value > 0 else None, 'encoded': 0, 'throttled': 0}
+    )
 
 
 def reset_encode_budget(token) -> None:
@@ -219,6 +222,7 @@ def gate_config() -> Dict[str, object]:
 # Model
 # --------------------------------------------------------------------------
 
+
 def load_model():
     """
     Muat SentenceTransformer sekali per proses. Return None (tanpa raise) bila
@@ -237,11 +241,11 @@ def load_model():
 
                 dim = int(os.getenv('COFIND_PGVECTOR_DIM', '768') or '768')
                 _model = GeminiEmbedder(model_name(), dim)
-                logger.info(f"Model siap: {model_name()} (gemini, dim={dim})")
+                logger.info(f'Model siap: {model_name()} (gemini, dim={dim})')
             except Exception as err:
                 _model_error = str(err)[:200]
                 _model = None
-                logger.warning(f"Model tidak tersedia: {_model_error}")
+                logger.warning(f'Model tidak tersedia: {_model_error}')
             return _model
         try:
             from sentence_transformers import SentenceTransformer
@@ -253,7 +257,10 @@ def load_model():
             _model = SentenceTransformer(model_name(), **kwargs)
             expected_dim = int(os.getenv('COFIND_PGVECTOR_DIM', '384') or '384')
             try:
-                dim_fn = getattr(_model, 'get_embedding_dimension', None) or _model.get_sentence_embedding_dimension
+                dim_fn = (
+                    getattr(_model, 'get_embedding_dimension', None)
+                    or _model.get_sentence_embedding_dimension
+                )
                 actual_dim = int(dim_fn())
                 if actual_dim != expected_dim:
                     raise ValueError(
@@ -265,13 +272,12 @@ def load_model():
                 logger.warning(_model_error)
                 return _model
             logger.info(
-                f"Model siap: {model_name()} "
-                f"({round((time.perf_counter() - started) * 1000)}ms)"
+                f'Model siap: {model_name()} ({round((time.perf_counter() - started) * 1000)}ms)'
             )
         except Exception as err:
             _model_error = str(err)[:200]
             _model = None
-            logger.warning(f"Model tidak tersedia: {_model_error}")
+            logger.warning(f'Model tidak tersedia: {_model_error}')
         return _model
 
 
@@ -283,13 +289,16 @@ def model_available() -> bool:
 # Pemecahan klausa
 # --------------------------------------------------------------------------
 
+
 def review_embed_max_chars() -> int:
     """
     Batas karakter teks yang di-encode (vektor per ulasan dan kueri). Terpisah dari batas
     klausa (_MAX_CLAUSE_CHARS) karena klausa sudah dipecah per kalimat/koma sebelum dipotong.
     Default = batas klausa, jadi perilaku tidak berubah kecuali env diisi.
     """
-    return _env_int('COFIND_REVIEW_EMBED_MAX_CHARS', _MAX_CLAUSE_CHARS, min_value=100, max_value=4000)
+    return _env_int(
+        'COFIND_REVIEW_EMBED_MAX_CHARS', _MAX_CLAUSE_CHARS, min_value=100, max_value=4000
+    )
 
 
 def clean_clause_for_embedding(value: str) -> str:
@@ -389,6 +398,7 @@ def review_embedding_chunks(text: object) -> List[str]:
 # Embedding + cache
 # --------------------------------------------------------------------------
 
+
 def _uses_e5_prefix() -> bool:
     name = model_name().lower()
     return 'e5' in name or 'multilingual-e5' in name
@@ -405,7 +415,7 @@ def _embedding_encode_text(text: str, *, role: str = 'passage') -> str:
 def _cache_model_tag() -> str:
     # Gemini bisa dipotong ke dimensi berbeda; vektor cache harus dipisah per dimensi.
     if embedding_provider() == 'gemini':
-        return f"{model_name()}@{os.getenv('COFIND_PGVECTOR_DIM', '768')}"
+        return f'{model_name()}@{os.getenv("COFIND_PGVECTOR_DIM", "768")}'
     return model_name()
 
 
@@ -514,7 +524,9 @@ def prefetch_review_vectors(review_lists: Sequence[Sequence[object]]) -> Dict[st
     keys = []
     seen = set()
     for review in reviews:
-        text = review.get('text') or review.get('review_text') if isinstance(review, dict) else review
+        text = (
+            review.get('text') or review.get('review_text') if isinstance(review, dict) else review
+        )
         for clause in split_clauses(text):
             cleaned = _clean_clause(clause)
             if not cleaned or cleaned.lower() in seen:
@@ -581,8 +593,11 @@ def similarity_matrix(clause_matrix, reference_matrix):
             scores = model.similarity(clause_matrix, reference_matrix)
             return np.asarray(getattr(scores, 'cpu', lambda: scores)(), dtype=np.float32)
         except Exception as err:
-            logger.debug(f"model.similarity gagal, pakai dot product numpy: {str(err)[:120]}")
-    return np.asarray(clause_matrix, dtype=np.float32) @ np.asarray(reference_matrix, dtype=np.float32).T
+            logger.debug(f'model.similarity gagal, pakai dot product numpy: {str(err)[:120]}')
+    return (
+        np.asarray(clause_matrix, dtype=np.float32)
+        @ np.asarray(reference_matrix, dtype=np.float32).T
+    )
 
 
 def _embed_query_vector(query_text: str):
@@ -617,21 +632,21 @@ def score_reviews_by_id(query_text: str, items):
     )
 
     telemetry = {
-        "documents": len(items or []),
-        "encoded": 0,
-        "skipped": None,
-        "store": "pgvector" if use_pgvector_store() else "cache",
+        'documents': len(items or []),
+        'encoded': 0,
+        'skipped': None,
+        'store': 'pgvector' if use_pgvector_store() else 'cache',
     }
     if not query_text or not items:
-        telemetry["skipped"] = "no_input"
+        telemetry['skipped'] = 'no_input'
         return [0.0] * len(items or []), telemetry
     if not model_available():
-        telemetry["skipped"] = "model_unavailable"
+        telemetry['skipped'] = 'model_unavailable'
         return [0.0] * len(items), telemetry
 
     prepared = []
     for rid, raw in items:
-        prepared.append((rid, raw or "", canonical_embedding_text(raw or "")))
+        prepared.append((rid, raw or '', canonical_embedding_text(raw or '')))
 
     if not use_pgvector_store():
         return score_documents(query_text, [c for _, _, c in prepared])
@@ -640,7 +655,7 @@ def score_reviews_by_id(query_text: str, items):
 
     q, _ = _embed_query_vector(query_text)
     if q is None:
-        telemetry["skipped"] = "query_encode_failed"
+        telemetry['skipped'] = 'query_encode_failed'
         return [0.0] * len(items), telemetry
 
     ids = [int(r) for r, _, c in prepared if r is not None and c]
@@ -673,11 +688,13 @@ def score_reviews_by_id(query_text: str, items):
             continue
         encoded += 1
         scores.append(float(np.dot(q, np.asarray(vec, dtype=np.float32))))
-    telemetry["encoded"] = encoded
+    telemetry['encoded'] = encoded
     return scores, telemetry
 
 
-def score_documents(query_text: str, documents: Sequence[str]) -> Tuple[List[float], Dict[str, object]]:
+def score_documents(
+    query_text: str, documents: Sequence[str]
+) -> Tuple[List[float], Dict[str, object]]:
     """
     Cosine similarity query vs tiap dokumen (vektor ter-normalisasi).
     Dipakai Hybrid Retrieval: satu vektor per ulasan, lalu max-pool per toko.
@@ -723,6 +740,7 @@ def score_documents(query_text: str, documents: Sequence[str]) -> Tuple[List[flo
 # --------------------------------------------------------------------------
 # Gerbang makna per review
 # --------------------------------------------------------------------------
+
 
 def match_reviews(
     reviews: Sequence[dict],
@@ -778,14 +796,18 @@ def match_reviews(
         return {}, telemetry
 
     clause_vectors = embed_texts(clause_texts)
-    usable = [(owner, text) for owner, text in zip(clause_owner, clause_texts) if text in clause_vectors]
+    usable = [
+        (owner, text) for owner, text in zip(clause_owner, clause_texts) if text in clause_vectors
+    ]
     if not usable:
         telemetry['skipped'] = 'encode_failed'
         return {}, telemetry
 
     import numpy as np
 
-    clause_matrix = np.vstack([np.asarray(clause_vectors[text], dtype=np.float32) for _, text in usable])
+    clause_matrix = np.vstack(
+        [np.asarray(clause_vectors[text], dtype=np.float32) for _, text in usable]
+    )
     scores = similarity_matrix(clause_matrix, reference_matrix)
     if scores.ndim == 1:
         scores = scores.reshape(len(usable), -1)

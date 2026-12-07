@@ -17,6 +17,7 @@ from logging_config import get_logger
 bp = Blueprint('favorites', __name__)
 LOG_API = get_logger('api')
 
+
 @bp.route('/api/favorites', methods=['POST'])
 def api_add_favorite():
     """Add a coffee shop to favorites"""
@@ -37,21 +38,21 @@ def api_add_favorite():
             return jsonify({'status': 'error', 'message': 'Missing required fields'}), 400
 
         result = add_favorite(user_id, place_id)
-        
+
         if result['success']:
-            return jsonify({
-                'status': 'success',
-                'favorite_id': result['favorite_id'],
-                'message': result['message']
-            }), 201
+            return jsonify(
+                {
+                    'status': 'success',
+                    'favorite_id': result['favorite_id'],
+                    'message': result['message'],
+                }
+            ), 201
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
+            return jsonify({'status': 'error', 'message': result['error']}), 400
     except Exception as e:
-        LOG_API.exception("api_add_favorite gagal")
+        LOG_API.exception('api_add_favorite gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/favorites/<place_id>', methods=['DELETE'])
 def api_remove_favorite(place_id):
@@ -67,20 +68,15 @@ def api_remove_favorite(place_id):
             return spoof_error
 
         result = remove_favorite(auth_user['id'], place_id)
-        
+
         if result['success']:
-            return jsonify({
-                'status': 'success',
-                'message': result['message']
-            }), 200
+            return jsonify({'status': 'success', 'message': result['message']}), 200
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
+            return jsonify({'status': 'error', 'message': result['error']}), 400
     except Exception as e:
-        LOG_API.exception("api_remove_favorite gagal")
+        LOG_API.exception('api_remove_favorite gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/users/<int:user_id>/favorites', methods=['GET'])
 def api_get_user_favorites(user_id):
@@ -90,27 +86,24 @@ def api_get_user_favorites(user_id):
         if auth_error:
             return auth_error
         if int(auth_user['id']) != int(user_id):
-            return jsonify({
-                'status': 'error',
-                'message': 'Akses ditolak.',
-            }), 403
+            return jsonify(
+                {
+                    'status': 'error',
+                    'message': 'Akses ditolak.',
+                }
+            ), 403
 
         limit = request.args.get('limit', 100, type=int)
         result = get_user_favorites(user_id, limit)
-        
+
         if result['success']:
-            return jsonify({
-                'status': 'success',
-                'favorites': result['favorites']
-            }), 200
+            return jsonify({'status': 'success', 'favorites': result['favorites']}), 200
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
+            return jsonify({'status': 'error', 'message': result['error']}), 400
     except Exception as e:
-        LOG_API.exception("api_get_user_favorites gagal")
+        LOG_API.exception('api_get_user_favorites gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/coffeeshops/<place_id>/favorite-status', methods=['GET'])
 def api_check_favorite(place_id):
@@ -125,37 +118,26 @@ def api_check_favorite(place_id):
             return spoof_error
 
         result = is_favorite(auth_user['id'], place_id)
-        
+
         if result['success']:
-            return jsonify({
-                'status': 'success',
-                'is_favorite': result['is_favorite']
-            }), 200
+            return jsonify({'status': 'success', 'is_favorite': result['is_favorite']}), 200
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
+            return jsonify({'status': 'error', 'message': result['error']}), 400
     except Exception as e:
-        LOG_API.exception("api_check_favorite gagal")
+        LOG_API.exception('api_check_favorite gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/coffeeshops/<place_id>/favorite-count', methods=['GET'])
 def api_get_favorite_count(place_id):
     """Get number of times a coffee shop is favorited"""
     try:
         result = get_favorite_count(place_id)
-        
+
         if result['success']:
-            return jsonify({
-                'status': 'success',
-                'count': result['count']
-            }), 200
+            return jsonify({'status': 'success', 'count': result['count']}), 200
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
+            return jsonify({'status': 'error', 'message': result['error']}), 400
     except Exception as e:
-        LOG_API.exception("api_get_favorite_count gagal")
+        LOG_API.exception('api_get_favorite_count gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500

@@ -18,5 +18,5 @@ class TestRatingAggregate(unittest.TestCase):
         self.assertEqual(wilson_lower_bound(0, 0), 0.0)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

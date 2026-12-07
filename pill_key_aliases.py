@@ -4,13 +4,14 @@ from __future__ import annotations
 
 # Pill rekomendasi (API + PILL_MAPPING)
 PILL_KEY_ALIASES: dict[str, str] = {
-    "instagrammable": "photogenic",
-    "meeting_sosialisasi": "meeting",
-    "nongkrong_hangout": "hangout",
+    'instagrammable': 'photogenic',
+    'meeting_sosialisasi': 'meeting',
+    'nongkrong_hangout': 'hangout',
 }
 
+
 def normalize_pill_key(raw: str) -> str:
-    key = str(raw or "").strip().lower()
+    key = str(raw or '').strip().lower()
     if not key:
         return key
     return PILL_KEY_ALIASES.get(key, key)

@@ -119,7 +119,7 @@ def coffee_shop_search_document_text(
 ) -> str:
     """
     Satu dokumen FTS per café: metadata profil + seluruh ulasan.
-    
+
     Dipakai Postgres review_tsv dan BM25 shop-level (memory).
     """
     parts: List[str] = []
@@ -183,7 +183,8 @@ def build_bm25_index(
         if not pid:
             continue
         doc_text = coffee_shop_search_document_text(
-            profile, profile.get('reviews') or [],
+            profile,
+            profile.get('reviews') or [],
         )
         tokens = tokenize_fn(doc_text)
         if not tokens:
@@ -228,9 +229,8 @@ def build_bm25_review_index(
         if not pid:
             continue
         for review in profile.get('reviews') or []:
-            tokens = (
-                bm25_tokens_for_review(review)
-                or add_negation_tokens(tokenize_fn(review_row_text(review)))
+            tokens = bm25_tokens_for_review(review) or add_negation_tokens(
+                tokenize_fn(review_row_text(review))
             )
             if not tokens:
                 continue
@@ -306,7 +306,9 @@ def score_shops_bm25_review_level(
         if str(p.get('place_id') or '').strip()
     ]
     doc_pids, model, _ = build_bm25_review_index(
-        profiles, tokenize_fn, expansion_by_review_id=expansion_by_review_id,
+        profiles,
+        tokenize_fn,
+        expansion_by_review_id=expansion_by_review_id,
     )
     q = add_negation_tokens([t for t in (query_tokens or []) if t])
     q_set = set(q)
@@ -331,7 +333,10 @@ def score_shops_bm25_review_level(
         exp_list = _scores_as_list(model.get_scores(exp))
         raw_list = [base + weight * extra for base, extra in zip(raw_list, exp_list)]
     agg = aggregate_review_bm25_scores(
-        doc_pids, raw_list, mode=aggregate, top_n=top_n,
+        doc_pids,
+        raw_list,
+        mode=aggregate,
+        top_n=top_n,
     )
     for pid in all_pids:
         agg.setdefault(pid, 0.0)
@@ -374,7 +379,4 @@ def normalize_bm25_scores(raw_by_place: Dict[str, float]) -> Dict[str, float]:
         # Semua skor sama & positif → 1.0 bila > 0
         return {pid: (1.0 if v > 0 else 0.0) for pid, v in raw_by_place.items()}
     span = max_v - min_v
-    return {
-        pid: max(0.0, min(1.0, (v - min_v) / span))
-        for pid, v in raw_by_place.items()
-    }
+    return {pid: max(0.0, min(1.0, (v - min_v) / span)) for pid, v in raw_by_place.items()}

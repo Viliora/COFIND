@@ -25,8 +25,14 @@ def _dense(n):
 
 class RetrievalStrategyModeTests(unittest.TestCase):
     def _run(self, mode, *, bm25_n=10, dense_n=10):
-        with patch.object(hybrid_retrieval, 'score_bm25_for_hybrid_retrieval', return_value=_bm25(bm25_n)) as bm25, \
-                patch.object(hybrid_retrieval, 'score_shops_dense', return_value=_dense(dense_n)) as dense:
+        with (
+            patch.object(
+                hybrid_retrieval, 'score_bm25_for_hybrid_retrieval', return_value=_bm25(bm25_n)
+            ) as bm25,
+            patch.object(
+                hybrid_retrieval, 'score_shops_dense', return_value=_dense(dense_n)
+            ) as dense,
+        ):
             result = hybrid_retrieval.retrieve_top_k_by_text(
                 PROFILES,
                 query_tokens=['musholla'],

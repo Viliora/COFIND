@@ -26,18 +26,20 @@ from google_reviews_snapshot_import import (
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Impor ulasan Google dari snapshot JSON ke database")
+    parser = argparse.ArgumentParser(
+        description='Impor ulasan Google dari snapshot JSON ke database'
+    )
     parser.add_argument(
-        "--path",
+        '--path',
         default=DEFAULT_SNAPSHOT_PATH,
-        help="Path ke google_reviews_snapshot.json",
+        help='Path ke google_reviews_snapshot.json',
     )
     args = parser.parse_args()
 
     summary = import_google_reviews_snapshot(args.path)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 1 if summary.get("errors") else 0
+    return 1 if summary.get('errors') else 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

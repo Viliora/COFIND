@@ -132,12 +132,12 @@ class PersistentCache:
             client.ping()
             self._redis = client
         except Exception as err:
-            logger.warning(f"Redis tidak dipakai: {str(err)[:120]}")
+            logger.warning(f'Redis tidak dipakai: {str(err)[:120]}')
             self._redis = None
         return self._redis
 
     def _redis_key(self, key: str) -> str:
-        return f"cofind:vcache:{self.namespace}:{key}"
+        return f'cofind:vcache:{self.namespace}:{key}'
 
     # ----------------------------------------------------------------- File
 
@@ -156,7 +156,7 @@ class PersistentCache:
                 if isinstance(loaded, dict):
                     entries = {k: v for k, v in loaded.items() if isinstance(v, dict)}
             except Exception as err:
-                logger.warning(f"Gagal load {self._file_path}: {str(err)[:120]}")
+                logger.warning(f'Gagal load {self._file_path}: {str(err)[:120]}')
         self._file_entries = entries
         return entries
 
@@ -250,7 +250,7 @@ class PersistentCache:
                 pipe.execute()
                 return
             except Exception as err:
-                logger.debug(f"Tulis Redis gagal, jatuh ke lapis file: {str(err)[:120]}")
+                logger.debug(f'Tulis Redis gagal, jatuh ke lapis file: {str(err)[:120]}')
 
         with self._lock:
             entries = self._load_file_entries()
@@ -270,7 +270,9 @@ class PersistentCache:
             entries = dict(self._load_file_entries())
             limit = cache_max_entries()
             if len(entries) > limit:
-                ordered = sorted(entries.items(), key=lambda item: float(item[1].get('t') or 0), reverse=True)
+                ordered = sorted(
+                    entries.items(), key=lambda item: float(item[1].get('t') or 0), reverse=True
+                )
                 entries = dict(ordered[:limit])
                 self._file_entries = entries
         try:
@@ -281,7 +283,7 @@ class PersistentCache:
             os.replace(tmp_path, self._file_path)
             self._file_dirty = False
         except Exception as err:
-            logger.warning(f"Gagal simpan {self._file_path}: {str(err)[:120]}")
+            logger.warning(f'Gagal simpan {self._file_path}: {str(err)[:120]}')
 
     def stats(self) -> Dict[str, int]:
         return {

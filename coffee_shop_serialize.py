@@ -35,9 +35,7 @@ def fetch_catalog_stats(cursor) -> dict[str, Any]:
         ).fetchone()[0]
         or 0
     )
-    total_cofind_reviews = int(
-        cursor.execute('SELECT COUNT(*) FROM reviews').fetchone()[0] or 0
-    )
+    total_cofind_reviews = int(cursor.execute('SELECT COUNT(*) FROM reviews').fetchone()[0] or 0)
     google_reviews_row = cursor.execute(
         'SELECT COALESCE(SUM(COALESCE(total_reviews, 0)), 0) FROM coffee_shops',
     ).fetchone()
@@ -54,7 +52,7 @@ def fetch_catalog_stats(cursor) -> dict[str, Any]:
 def _slim_snapshot_for_catalog(snapshot: dict[str, Any]) -> dict[str, Any]:
     """Hilangkan reviews di snapshot untuk daftar toko (hemat bandwidth)."""
     slim = dict(snapshot)
-    slim.pop("reviews", None)
+    slim.pop('reviews', None)
     return slim
 
 

@@ -17,21 +17,26 @@ from logging_config import get_logger
 bp = Blueprint('coffeeshops', __name__)
 LOG_API = get_logger('api')
 
+
 # Root endpoint
 @bp.route('/')
 def home():
-    return jsonify({"message": "Welcome to COFIND API"})
+    return jsonify({'message': 'Welcome to COFIND API'})
+
 
 # Test endpoint untuk debug
 @bp.route('/api/test', methods=['GET'])
 def test_api():
-    return jsonify({
-        "status": "ok",
-        "message": "Flask server is running",
-        "timestamp": time.time(),
-        "hf_client_ready": llm_is_available(),
-        "llm_backend": LLM_BACKEND,
-    })
+    return jsonify(
+        {
+            'status': 'ok',
+            'message': 'Flask server is running',
+            'timestamp': time.time(),
+            'hf_client_ready': llm_is_available(),
+            'llm_backend': LLM_BACKEND,
+        }
+    )
+
 
 # Kolom indeks pencarian (FTS) ~95% dari ukuran payload dan tidak dipakai frontend.
 _CATALOG_EXCLUDED_COLUMNS = frozenset({'review_tsv', 'review_document_text'})
@@ -60,18 +65,21 @@ def _build_catalog_body() -> bytes:
         """)
         rows = cursor.fetchall()
         shops = [
-            enrich_coffee_shop_row(dict_from_row(cursor, row), for_catalog=True)
-            for row in rows
+            enrich_coffee_shop_row(dict_from_row(cursor, row), for_catalog=True) for row in rows
         ]
         catalog_stats = fetch_catalog_stats(cursor)
     finally:
         conn.close()
-    return json.dumps({
-        'status': 'success',
-        'data': shops,
-        'total': len(shops),
-        'catalog_stats': catalog_stats,
-    }, ensure_ascii=False, default=str).encode('utf-8')
+    return json.dumps(
+        {
+            'status': 'success',
+            'data': shops,
+            'total': len(shops),
+            'catalog_stats': catalog_stats,
+        },
+        ensure_ascii=False,
+        default=str,
+    ).encode('utf-8')
 
 
 @bp.route('/api/coffeeshops', methods=['GET'])
@@ -81,8 +89,7 @@ def get_coffeeshops():
         body, etag = get_catalog_payload(_build_catalog_body)
         max_age = browser_ttl()
         cache_control = (
-            f'public, max-age={max_age}, stale-while-revalidate=300'
-            if max_age else 'no-cache'
+            f'public, max-age={max_age}, stale-while-revalidate=300' if max_age else 'no-cache'
         )
         if etag in (request.headers.get('If-None-Match') or ''):
             resp = Response(status=304)
@@ -93,11 +100,9 @@ def get_coffeeshops():
         resp.headers['Vary'] = 'Origin, Accept-Encoding'
         return resp
     except Exception as e:
-        LOG_API.error(f"Failed to fetch coffeeshops: {str(e)}")
-        return jsonify({
-            'status': 'error',
-            'message': str(e)
-        }), 500
+        LOG_API.error(f'Failed to fetch coffeeshops: {str(e)}')
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/coffeeshops/<int:shop_id>', methods=['GET'])
 def get_coffeeshop(shop_id):
@@ -105,31 +110,26 @@ def get_coffeeshop(shop_id):
     try:
         conn = get_connection()
         cursor = conn.cursor()
-        
-        cursor.execute("""
+
+        cursor.execute(
+            """
             SELECT *
             FROM coffee_shops
             WHERE id = ?
-        """, (shop_id,))
+        """,
+            (shop_id,),
+        )
         row = cursor.fetchone()
         if not row:
             conn.close()
-            return jsonify({
-                'status': 'error',
-                'message': f'Coffee shop {shop_id} not found'
-            }), 404
+            return jsonify({'status': 'error', 'message': f'Coffee shop {shop_id} not found'}), 404
         data = enrich_coffee_shop_row(dict_from_row(cursor, row))
         conn.close()
-        return jsonify({
-            'status': 'success',
-            'data': data
-        })
+        return jsonify({'status': 'success', 'data': data})
     except Exception as e:
-        LOG_API.exception("get_coffeeshop gagal")
-        return jsonify({
-            'status': 'error',
-            'message': str(e)
-        }), 500
+        LOG_API.exception('get_coffeeshop gagal')
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/coffeeshops/place/<place_id>', methods=['GET'])
 def get_coffeeshop_by_place_id(place_id):
@@ -138,34 +138,29 @@ def get_coffeeshop_by_place_id(place_id):
         conn = get_connection()
         cursor = conn.cursor()
 
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT *
             FROM coffee_shops
             WHERE place_id = ?
-        """, (place_id,))
+        """,
+            (place_id,),
+        )
         row = cursor.fetchone()
         if not row:
             conn.close()
-            return jsonify({
-                'status': 'error',
-                'message': f'Coffee shop {place_id} not found'
-            }), 404
+            return jsonify({'status': 'error', 'message': f'Coffee shop {place_id} not found'}), 404
 
         data = enrich_coffee_shop_row(
             dict_from_row(cursor, row),
             include_review_rating_summary=True,
         )
         conn.close()
-        return jsonify({
-            'status': 'success',
-            'data': data
-        })
+        return jsonify({'status': 'success', 'data': data})
     except Exception as e:
-        LOG_API.exception("get_coffeeshop_by_place_id gagal")
-        return jsonify({
-            'status': 'error',
-            'message': str(e)
-        }), 500
+        LOG_API.exception('get_coffeeshop_by_place_id gagal')
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/coffeeshops/catalog-stats', methods=['GET'])
 def get_coffeeshops_catalog_stats():
@@ -185,41 +180,33 @@ def get_coffeeshops_catalog_stats():
 def search_coffeeshops():
     """Search coffee shops by name"""
     query = request.args.get('q', '').strip()
-    
+
     if not query or len(query) < 2:
-        return jsonify({
-            'status': 'error',
-            'message': 'Search query must be at least 2 characters'
-        }), 400
-    
+        return jsonify(
+            {'status': 'error', 'message': 'Search query must be at least 2 characters'}
+        ), 400
+
     try:
         conn = get_connection()
         cursor = conn.cursor()
-        
-        search_term = f"%{query}%"
-        cursor.execute('''
+
+        search_term = f'%{query}%'
+        cursor.execute(
+            """
             SELECT * FROM coffee_shops 
             WHERE name LIKE ? OR address LIKE ? 
             ORDER BY rating DESC
-        ''', (search_term, search_term))
-        
+        """,
+            (search_term, search_term),
+        )
+
         rows = cursor.fetchall()
         shops = [
-            enrich_coffee_shop_row(dict_from_row(cursor, row), for_catalog=True)
-            for row in rows
+            enrich_coffee_shop_row(dict_from_row(cursor, row), for_catalog=True) for row in rows
         ]
         conn.close()
-        
-        return jsonify({
-            'status': 'success',
-            'data': shops,
-            'total': len(shops),
-            'query': query
-        })
-    except Exception as e:
-        LOG_API.exception("search_coffeeshops gagal")
-        return jsonify({
-            'status': 'error',
-            'message': str(e)
-        }), 500
 
+        return jsonify({'status': 'success', 'data': shops, 'total': len(shops), 'query': query})
+    except Exception as e:
+        LOG_API.exception('search_coffeeshops gagal')
+        return jsonify({'status': 'error', 'message': str(e)}), 500

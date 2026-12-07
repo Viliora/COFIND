@@ -1,4 +1,5 @@
 """Kutipan modal: klausa snippet + batas panjang."""
+
 from __future__ import annotations
 
 import sys

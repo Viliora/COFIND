@@ -27,15 +27,15 @@ logger = get_logger(__name__)
 # Estimasi ulasan per halaman SearchApi (untuk hitung max_pages otomatis).
 _REVIEWS_PER_PAGE_ESTIMATE = max(
     1,
-    int(os.getenv("COFIND_SEARCHAPI_REVIEWS_PER_PAGE_ESTIMATE", "10")),
+    int(os.getenv('COFIND_SEARCHAPI_REVIEWS_PER_PAGE_ESTIMATE', '10')),
 )
 _MAX_PAGES_CEILING = max(
     5,
-    int(os.getenv("COFIND_SEARCHAPI_MAX_PAGES", "500")),
+    int(os.getenv('COFIND_SEARCHAPI_MAX_PAGES', '500')),
 )
-SORT_LOWEST_THEN_HIGHEST = "lowest_then_highest"
-SORT_STRATIFIED_STAR_SAMPLE = "stratified_star_sample"
-SORT_FETCH_ALL_WITH_TEXT = "fetch_all_with_text"
+SORT_LOWEST_THEN_HIGHEST = 'lowest_then_highest'
+SORT_STRATIFIED_STAR_SAMPLE = 'stratified_star_sample'
+SORT_FETCH_ALL_WITH_TEXT = 'fetch_all_with_text'
 DEFAULT_REVIEW_SORT = SORT_STRATIFIED_STAR_SAMPLE
 
 
@@ -49,7 +49,7 @@ def is_small_shop_full_text_fetch(shop: dict[str, Any]) -> bool:
 
 def shop_total_reviews_from_row(shop: dict[str, Any]) -> int | None:
     """Angka total ulasan Google dari baris coffee_shops (bukan jumlah di DB)."""
-    raw = shop.get("total_reviews")
+    raw = shop.get('total_reviews')
     if raw is None:
         return None
     try:
@@ -69,7 +69,11 @@ def resolve_shop_review_fetch_target(
 
     Tidak melebihi total_reviews metadata Google bila diketahui.
     """
-    cap = DEFAULT_MAX_REVIEWS_PER_SHOP if max_reviews_override is None else max(1, int(max_reviews_override))
+    cap = (
+        DEFAULT_MAX_REVIEWS_PER_SHOP
+        if max_reviews_override is None
+        else max(1, int(max_reviews_override))
+    )
     db_total = shop_total_reviews_from_row(shop)
     if db_total is not None:
         return min(db_total, cap)
@@ -107,7 +111,7 @@ def resolve_max_pages_for_small_text_fetch(
         return max(1, min(int(max_pages_override), _MAX_PAGES_CEILING))
     if review_target is None or review_target <= 0:
         return min(30, _MAX_PAGES_CEILING)
-    mult = max(2, int(os.getenv("COFIND_SMALL_SHOP_TEXT_PAGE_MULT", "3")))
+    mult = max(2, int(os.getenv('COFIND_SMALL_SHOP_TEXT_PAGE_MULT', '3')))
     raw_need = int(review_target) * mult
     needed = (raw_need + _REVIEWS_PER_PAGE_ESTIMATE - 1) // _REVIEWS_PER_PAGE_ESTIMATE
     return max(1, min(needed + 2, _MAX_PAGES_CEILING))
@@ -129,8 +133,8 @@ def resolve_max_pages_for_target(
 
 DEFAULT_OUTPUT_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
-    "data",
-    "searchapi_reviews_snapshot.json",
+    'data',
+    'searchapi_reviews_snapshot.json',
 )
 
 
@@ -143,29 +147,29 @@ def _load_shops(
 ) -> list[dict[str, Any]]:
     where_parts: list[str] = []
     params: list[Any] = []
-    order = "name ASC"
+    order = 'name ASC'
 
     if shop_ids:
-        placeholders = ",".join("?" * len(shop_ids))
-        where_parts.append(f"id IN ({placeholders})")
+        placeholders = ','.join('?' * len(shop_ids))
+        where_parts.append(f'id IN ({placeholders})')
         params.extend(int(i) for i in shop_ids)
-        order = "id ASC"
+        order = 'id ASC'
     elif place_id:
-        where_parts.append("place_id = ?")
+        where_parts.append('place_id = ?')
         params.append(place_id.strip())
 
     if max_total_reviews is not None:
-        where_parts.append("COALESCE(total_reviews, 0) < ?")
+        where_parts.append('COALESCE(total_reviews, 0) < ?')
         params.append(int(max_total_reviews))
 
-    where_sql = f" WHERE {' AND '.join(where_parts)}" if where_parts else ""
+    where_sql = f' WHERE {" AND ".join(where_parts)}' if where_parts else ''
     sql = f"""
         SELECT id, place_id, name, address, google_maps_url, total_reviews
         FROM coffee_shops{where_sql}
         ORDER BY {order}
     """
     if limit is not None and not shop_ids and not place_id:
-        sql += " LIMIT ?"
+        sql += ' LIMIT ?'
         params.append(int(limit))
 
     conn = get_connection()
@@ -186,26 +190,26 @@ def plan_searchapi_fetch(
     """Rencana per toko: data_id dari URL atau fallback place_id."""
     plans: list[dict[str, Any]] = []
     for shop in shops:
-        pid = str(shop.get("place_id") or "").strip()
-        url = str(shop.get("google_maps_url") or "").strip()
+        pid = str(shop.get('place_id') or '').strip()
+        url = str(shop.get('google_maps_url') or '').strip()
         data_id = extract_data_id_from_maps_uri(url)
         target = resolve_shop_review_fetch_target(shop, max_reviews_override=max_reviews_override)
         plans.append(
             {
-                "shop_id": shop.get("id"),
-                "place_id": pid,
-                "name": shop.get("name"),
-                "google_maps_url": url or None,
-                "data_id": data_id,
-                "query_via": "data_id" if data_id else ("place_id" if pid else "none"),
-                "can_fetch": bool(data_id or pid),
-                "db_total_reviews": shop.get("total_reviews"),
-                "fetch_review_target": target,
-                "fetch_max_pages": resolve_max_pages_for_target(
+                'shop_id': shop.get('id'),
+                'place_id': pid,
+                'name': shop.get('name'),
+                'google_maps_url': url or None,
+                'data_id': data_id,
+                'query_via': 'data_id' if data_id else ('place_id' if pid else 'none'),
+                'can_fetch': bool(data_id or pid),
+                'db_total_reviews': shop.get('total_reviews'),
+                'fetch_review_target': target,
+                'fetch_max_pages': resolve_max_pages_for_target(
                     target,
                     max_pages_override=max_pages_override,
                 ),
-                "sort_by_default": DEFAULT_REVIEW_SORT,
+                'sort_by_default': DEFAULT_REVIEW_SORT,
             }
         )
     return plans
@@ -232,7 +236,7 @@ def _append_reviews_from_sort(
     def _on_first(body: dict[str, Any]) -> None:
         if not capture_place:
             return
-        pr = body.get("place_result")
+        pr = body.get('place_result')
         if isinstance(pr, dict):
             place_result.update(pr)
 
@@ -266,11 +270,11 @@ def fetch_shop_reviews_via_searchapi(
     sort_by: str,
     request_delay_seconds: float,
 ) -> dict[str, Any]:
-    pid = str(shop.get("place_id") or "").strip()
-    url = str(shop.get("google_maps_url") or "").strip()
-    did = (data_id or extract_data_id_from_maps_uri(url) or "").strip() or None
+    pid = str(shop.get('place_id') or '').strip()
+    url = str(shop.get('google_maps_url') or '').strip()
+    did = (data_id or extract_data_id_from_maps_uri(url) or '').strip() or None
     # ChIJ place_id lebih andal bila google_maps_url salah cabang/lokasi lain.
-    use_place_id = pid.startswith("ChIJ")
+    use_place_id = pid.startswith('ChIJ')
 
     cap = max(1, int(max_reviews))
     reviews: list[dict[str, Any]] = []
@@ -280,14 +284,14 @@ def fetch_shop_reviews_via_searchapi(
     small_text_fetch = sort_by == SORT_FETCH_ALL_WITH_TEXT or is_small_shop_full_text_fetch(shop)
     stratified = sort_by == SORT_STRATIFIED_STAR_SAMPLE and not small_text_fetch
     if small_text_fetch:
-        sort_phases = ["newest"]
+        sort_phases = ['newest']
         raw_cap = cap
     elif stratified:
         # Fase ganda highest_rating untuk mengisi pool bintang 4–5.
-        sort_phases = ["lowest_rating", "highest_rating", "newest", "highest_rating"]
+        sort_phases = ['lowest_rating', 'highest_rating', 'newest', 'highest_rating']
         raw_cap = resolve_raw_pool_cap(cap)
     elif sort_by == SORT_LOWEST_THEN_HIGHEST:
-        sort_phases = ["lowest_rating", "highest_rating"]
+        sort_phases = ['lowest_rating', 'highest_rating']
         raw_cap = cap
     else:
         sort_phases = [sort_by]
@@ -323,43 +327,45 @@ def fetch_shop_reviews_via_searchapi(
             reviews = reviews[:cap]
     except Exception as err:
         error = str(err)[:400]
-        logger.warning("SearchApi gagal place=%s: %s", pid or did, error.split(" for url:")[0][:120])
+        logger.warning(
+            'SearchApi gagal place=%s: %s', pid or did, error.split(' for url:')[0][:120]
+        )
 
-    expected = place_result.get("reviews")
+    expected = place_result.get('reviews')
     try:
         expected_int = int(expected) if expected is not None else None
     except (TypeError, ValueError):
         expected_int = None
 
     return {
-        "db_place_id": pid,
-        "db_name": shop.get("name"),
-        "google_place_id": place_result.get("place_id") or pid,
-        "google_data_id": place_result.get("data_id") or did,
-        "google_rating": place_result.get("rating"),
-        "google_user_rating_count": expected_int,
-        "google_maps_uri": url or None,
-        "matched_display_name": place_result.get("title") or shop.get("name"),
-        "matched_formatted_address": place_result.get("address") or shop.get("address"),
-        "reviews_count_returned": len(reviews),
-        "reviews": reviews,
-        "review_collection": {
-            "status": "partial" if expected_int and len(reviews) < expected_int else "full",
-            "method": "searchapi_google_maps_reviews",
-            "collected": len(reviews),
-            "expected": expected_int,
-            "reason": None if not error else "api_error",
+        'db_place_id': pid,
+        'db_name': shop.get('name'),
+        'google_place_id': place_result.get('place_id') or pid,
+        'google_data_id': place_result.get('data_id') or did,
+        'google_rating': place_result.get('rating'),
+        'google_user_rating_count': expected_int,
+        'google_maps_uri': url or None,
+        'matched_display_name': place_result.get('title') or shop.get('name'),
+        'matched_formatted_address': place_result.get('address') or shop.get('address'),
+        'reviews_count_returned': len(reviews),
+        'reviews': reviews,
+        'review_collection': {
+            'status': 'partial' if expected_int and len(reviews) < expected_int else 'full',
+            'method': 'searchapi_google_maps_reviews',
+            'collected': len(reviews),
+            'expected': expected_int,
+            'reason': None if not error else 'api_error',
         },
-        "error": error,
-        "searchapi": {
-            "sort_by": sort_by,
-            "sort_phases": sort_phases,
-            "max_pages": max_pages,
-            "max_reviews_cap": cap,
-            "raw_pool_cap": raw_cap if stratified else cap,
-            "star_stratified_sample": star_sample_telemetry,
-            "small_shop_text_only_fetch": small_text_fetch,
-            "db_total_reviews": shop.get("total_reviews"),
+        'error': error,
+        'searchapi': {
+            'sort_by': sort_by,
+            'sort_phases': sort_phases,
+            'max_pages': max_pages,
+            'max_reviews_cap': cap,
+            'raw_pool_cap': raw_cap if stratified else cap,
+            'star_stratified_sample': star_sample_telemetry,
+            'small_shop_text_only_fetch': small_text_fetch,
+            'db_total_reviews': shop.get('total_reviews'),
         },
     }
 
@@ -372,7 +378,7 @@ def build_searchapi_snapshot(
     sort_by: str = DEFAULT_REVIEW_SORT,
     request_delay_seconds: float = 1.0,
 ) -> dict[str, Any]:
-    shop_delay = max(0.0, float(os.getenv("COFIND_SEARCHAPI_SHOP_DELAY", "8")))
+    shop_delay = max(0.0, float(os.getenv('COFIND_SEARCHAPI_SHOP_DELAY', '8')))
     shop_blocks: list[dict[str, Any]] = []
     errors = 0
     for index, shop in enumerate(shops):
@@ -407,27 +413,27 @@ def build_searchapi_snapshot(
             sort_by=effective_sort,
             request_delay_seconds=request_delay_seconds,
         )
-        if block.get("error"):
+        if block.get('error'):
             errors += 1
         shop_blocks.append(block)
         logger.info(
-            "SearchApi %s/%s %s: %s ulasan%s",
+            'SearchApi %s/%s %s: %s ulasan%s',
             index + 1,
             len(shops),
-            shop.get("name"),
-            block.get("reviews_count_returned"),
-            " ERROR" if block.get("error") else "",
+            shop.get('name'),
+            block.get('reviews_count_returned'),
+            ' ERROR' if block.get('error') else '',
         )
 
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "source": "searchapi.io/google_maps_reviews",
-        "reviews_sort": sort_by,
-        "note": (
-            "Ulasan via SearchApi; default cap "
-            f"{DEFAULT_MAX_REVIEWS_PER_SHOP}/toko, sampling per bintang ({SORT_STRATIFIED_STAR_SAMPLE})."
+        'generated_at': datetime.now(timezone.utc).isoformat(),
+        'source': 'searchapi.io/google_maps_reviews',
+        'reviews_sort': sort_by,
+        'note': (
+            'Ulasan via SearchApi; default cap '
+            f'{DEFAULT_MAX_REVIEWS_PER_SHOP}/toko, sampling per bintang ({SORT_STRATIFIED_STAR_SAMPLE}).'
         ),
-        "shop_count": len(shop_blocks),
-        "error_count": errors,
-        "shops": shop_blocks,
+        'shop_count': len(shop_blocks),
+        'error_count': errors,
+        'shops': shop_blocks,
     }

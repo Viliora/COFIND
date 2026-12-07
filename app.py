@@ -130,23 +130,36 @@ register_blueprints(app)
 # Database: lihat db_backend.py (Supabase Postgres via DATABASE_URL / SUPABASE_DB_URL)
 # Urutan akhir = skor RRF + Response Curation (lihat response_curation.py); tanpa reranker.
 COFIND_RERANK_BACKEND = 'rrf'
-COFIND_DEV_LLM_STRICT = os.getenv('COFIND_DEV_LLM_STRICT', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+COFIND_DEV_LLM_STRICT = os.getenv('COFIND_DEV_LLM_STRICT', 'false').strip().lower() in (
+    '1',
+    'true',
+    'yes',
+    'on',
+)
 # Modal quote summary: default deterministik (tanpa LLM per toko). Set true untuk LLM.
-COFIND_MODAL_QUOTE_LLM = os.getenv('COFIND_MODAL_QUOTE_LLM', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+COFIND_MODAL_QUOTE_LLM = os.getenv('COFIND_MODAL_QUOTE_LLM', 'false').strip().lower() in (
+    '1',
+    'true',
+    'yes',
+    'on',
+)
 COFIND_SUMMARY_MIN_CHARS = max(
     40,
     int(os.getenv('COFIND_SUMMARY_MIN_CHARS', '120') or '120'),
 )
 COFIND_SUMMARY_MIN_SENTENCES = 2
 COFIND_SUMMARY_GEMINI_RETRY = os.getenv(
-    'COFIND_SUMMARY_GEMINI_RETRY', 'true',
+    'COFIND_SUMMARY_GEMINI_RETRY',
+    'true',
 ).strip().lower() in ('1', 'true', 'yes', 'on')
 # Gemini: single_shot=true = tanpa retry; default false + COFIND_SUMMARY_GEMINI_RETRY = hingga 2 retry
 COFIND_SUMMARY_GEMINI_SINGLE_SHOT = os.getenv(
-    'COFIND_SUMMARY_GEMINI_SINGLE_SHOT', 'false',
+    'COFIND_SUMMARY_GEMINI_SINGLE_SHOT',
+    'false',
 ).strip().lower() in ('1', 'true', 'yes', 'on')
 COFIND_SUMMARY_DEBUG_LOG = os.getenv(
-    'COFIND_SUMMARY_DEBUG_LOG', 'true',
+    'COFIND_SUMMARY_DEBUG_LOG',
+    'true',
 ).strip().lower() in ('1', 'true', 'yes', 'on')
 COFIND_SUMMARY_MAX_TOKENS = max(
     256,
@@ -157,12 +170,25 @@ COFIND_SUMMARY_MAX_TOKENS = max(
 )
 COFIND_SUMMARY_GEMINI_MAX_TOKENS = max(
     COFIND_SUMMARY_MAX_TOKENS,
-    int(os.getenv('GEMINI_SUMMARY_MAX_TOKENS', str(GEMINI_SUMMARY_MAX_TOKENS)) or GEMINI_SUMMARY_MAX_TOKENS),
+    int(
+        os.getenv('GEMINI_SUMMARY_MAX_TOKENS', str(GEMINI_SUMMARY_MAX_TOKENS))
+        or GEMINI_SUMMARY_MAX_TOKENS
+    ),
 )
-COFIND_RECOMMEND_VERBOSE = os.getenv('COFIND_RECOMMEND_VERBOSE', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+COFIND_RECOMMEND_VERBOSE = os.getenv('COFIND_RECOMMEND_VERBOSE', 'false').strip().lower() in (
+    '1',
+    'true',
+    'yes',
+    'on',
+)
 # Muat model embedding saat startup (thread terpisah) supaya request rekomendasi
 # pertama tidak menanggung waktu load model. Default off untuk dev lokal.
-COFIND_SEMANTIC_PRELOAD = os.getenv('COFIND_SEMANTIC_PRELOAD', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+COFIND_SEMANTIC_PRELOAD = os.getenv('COFIND_SEMANTIC_PRELOAD', 'false').strip().lower() in (
+    '1',
+    'true',
+    'yes',
+    'on',
+)
 
 if COFIND_SEMANTIC_PRELOAD and semantic_gate_enabled():
     import threading
@@ -210,12 +236,12 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
             try:
                 fb_ok = bool(ensure_recommendation_feedback_table())
             except Exception as err:
-                LOG_STARTUP.warning(f"Inisialisasi recommendation_feedback gagal: {err}")
+                LOG_STARTUP.warning(f'Inisialisasi recommendation_feedback gagal: {err}')
         if not fts_ok:
             try:
                 fts_ok = bool(ensure_coffee_shop_search_columns())
             except Exception as err:
-                LOG_STARTUP.warning(f"Inisialisasi FTS coffee_shops gagal: {err}")
+                LOG_STARTUP.warning(f'Inisialisasi FTS coffee_shops gagal: {err}')
         if not places_ok:
             try:
                 _places_conn = get_connection()
@@ -226,75 +252,75 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
                 finally:
                     _places_conn.close()
             except Exception as err:
-                LOG_STARTUP.warning(f"Inisialisasi kolom Google Places gagal: {err}")
+                LOG_STARTUP.warning(f'Inisialisasi kolom Google Places gagal: {err}')
         try:
             ensure_review_embedding_vector_dim()
         except Exception as err:
             if attempt == 0:
-                LOG_STARTUP.warning(f"Selarasan dimensi pgvector: {err}")
+                LOG_STARTUP.warning(f'Selarasan dimensi pgvector: {err}')
 
         if fb_ok and fts_ok and places_ok:
             break
         if attempt < rounds - 1:
             delay = 2.5 * (attempt + 1)
             LOG_STARTUP.info(
-                "Koneksi Supabase belum stabil (DNS/jaringan); migrasi startup diulang dalam %.1fs…",
+                'Koneksi Supabase belum stabil (DNS/jaringan); migrasi startup diulang dalam %.1fs…',
                 delay,
             )
             time.sleep(delay)
 
     if not fb_ok:
         LOG_STARTUP.warning(
-            "Table recommendation_feedback belum siap — periksa internet/VPN dan "
-            "DATABASE_URL (hostname pooler Supabase) di .env."
+            'Table recommendation_feedback belum siap — periksa internet/VPN dan '
+            'DATABASE_URL (hostname pooler Supabase) di .env.'
         )
     elif not fts_ok:
-        LOG_STARTUP.warning("Kolom coffee_shops review_tsv belum siap.")
+        LOG_STARTUP.warning('Kolom coffee_shops review_tsv belum siap.')
 
 
 try:
     _startup_db_migrations_with_retry()
 except Exception as _startup_db_err:
-    LOG_STARTUP.warning(f"Startup migrasi DB: {_startup_db_err}")
+    LOG_STARTUP.warning(f'Startup migrasi DB: {_startup_db_err}')
 
 # Konfigurasi LLM: lihat llm_backend.py (GEMINI_*, HF_MODEL, HF_API_TOKEN, dll.)
-LOG_STARTUP.info(
-    f"LLM backend aktif: {LLM_BACKEND} | gemini={GEMINI_MODEL} hf={HF_MODEL}"
-)
-LOG_STARTUP.info("Database backend: postgresql (Supabase)")
+LOG_STARTUP.info(f'LLM backend aktif: {LLM_BACKEND} | gemini={GEMINI_MODEL} hf={HF_MODEL}')
+LOG_STARTUP.info('Database backend: postgresql (Supabase)')
 
 # CORS: frontend Vercel + local Vite. Override lewat CORS_ORIGINS (comma-separated).
 _CORS_DEFAULT_ORIGINS = (
-    "https://cofind-pi.vercel.app,"
-    "http://localhost:5173,"
-    "http://127.0.0.1:5173,"
-    "http://localhost:3000,"
-    "http://127.0.0.1:3000"
+    'https://cofind-pi.vercel.app,'
+    'http://localhost:5173,'
+    'http://127.0.0.1:5173,'
+    'http://localhost:3000,'
+    'http://127.0.0.1:3000'
 )
-_cors_origins_raw = (os.getenv("CORS_ORIGINS") or "".join(_CORS_DEFAULT_ORIGINS)).strip()
-_CORS_ORIGINS = [o.strip() for o in _cors_origins_raw.split(",") if o.strip()] or ["*"]
+_cors_origins_raw = (os.getenv('CORS_ORIGINS') or ''.join(_CORS_DEFAULT_ORIGINS)).strip()
+_CORS_ORIGINS = [o.strip() for o in _cors_origins_raw.split(',') if o.strip()] or ['*']
 _CORS_ALLOW_HEADERS = [
-    "Content-Type",
-    "Authorization",
-    "Cache-Control",
-    "Pragma",
-    "Expires",
-    "If-Modified-Since",
-    "If-None-Match",
-    "Accept",
-    "X-Requested-With",
+    'Content-Type',
+    'Authorization',
+    'Cache-Control',
+    'Pragma',
+    'Expires',
+    'If-Modified-Since',
+    'If-None-Match',
+    'Accept',
+    'X-Requested-With',
 ]
-_CORS_ALLOW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+_CORS_ALLOW_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
 
 CORS(
     app,
-    resources={r"/api/*": {
-        "origins": _CORS_ORIGINS,
-        "methods": _CORS_ALLOW_METHODS,
-        "allow_headers": _CORS_ALLOW_HEADERS,
-        "expose_headers": ["Content-Type", "ETag"],
-        "max_age": 86400,
-    }},
+    resources={
+        r'/api/*': {
+            'origins': _CORS_ORIGINS,
+            'methods': _CORS_ALLOW_METHODS,
+            'allow_headers': _CORS_ALLOW_HEADERS,
+            'expose_headers': ['Content-Type', 'ETag'],
+            'max_age': 86400,
+        }
+    },
     supports_credentials=False,
 )
 
@@ -339,29 +365,29 @@ def gzip_json_response(response):
 @app.after_request
 def add_cors_headers_to_response(response):
     """Pastikan semua response /api/* (termasuk 4xx/5xx & preflight) punya CORS headers."""
-    if not request.path.startswith("/api/"):
+    if not request.path.startswith('/api/'):
         return response
 
-    origin = request.headers.get("Origin")
-    if origin and ("*" in _CORS_ORIGINS or origin in _CORS_ORIGINS):
-        response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Vary"] = "Origin"
-    elif "*" in _CORS_ORIGINS:
-        response.headers["Access-Control-Allow-Origin"] = "*"
+    origin = request.headers.get('Origin')
+    if origin and ('*' in _CORS_ORIGINS or origin in _CORS_ORIGINS):
+        response.headers['Access-Control-Allow-Origin'] = origin
+        response.headers['Vary'] = 'Origin'
+    elif '*' in _CORS_ORIGINS:
+        response.headers['Access-Control-Allow-Origin'] = '*'
     elif _CORS_ORIGINS:
-        response.headers["Access-Control-Allow-Origin"] = _CORS_ORIGINS[0]
+        response.headers['Access-Control-Allow-Origin'] = _CORS_ORIGINS[0]
 
-    response.headers["Access-Control-Allow-Methods"] = ", ".join(_CORS_ALLOW_METHODS)
-    requested = request.headers.get("Access-Control-Request-Headers")
+    response.headers['Access-Control-Allow-Methods'] = ', '.join(_CORS_ALLOW_METHODS)
+    requested = request.headers.get('Access-Control-Request-Headers')
     if requested:
         allowed = {h.strip().lower() for h in _CORS_ALLOW_HEADERS}
-        extra = [h.strip() for h in requested.split(",") if h.strip().lower() in allowed]
-        response.headers["Access-Control-Allow-Headers"] = ", ".join(
+        extra = [h.strip() for h in requested.split(',') if h.strip().lower() in allowed]
+        response.headers['Access-Control-Allow-Headers'] = ', '.join(
             dict.fromkeys(_CORS_ALLOW_HEADERS + extra)
         )
     else:
-        response.headers["Access-Control-Allow-Headers"] = ", ".join(_CORS_ALLOW_HEADERS)
-    response.headers["Access-Control-Max-Age"] = "86400"
+        response.headers['Access-Control-Allow-Headers'] = ', '.join(_CORS_ALLOW_HEADERS)
+    response.headers['Access-Control-Max-Age'] = '86400'
     return response
 
 
@@ -390,7 +416,9 @@ from pill_config import PILL_MAPPING, PILL_LABELS, FACILITY_ATTRIBUTE_PILLS
 
 # Backward compat untuk smoke/tests yang impor dari app
 _recommendation_pipeline_events = recommendation_pipeline_events
-from recommendation.request_prefs import read_recommendation_preferences as _read_recommendation_preferences
+from recommendation.request_prefs import (
+    read_recommendation_preferences as _read_recommendation_preferences,
+)
 
 from recommendation.helpers import RATING_VOTE_WEIGHTS  # noqa: F401 — compat smoke/tests
 
@@ -409,15 +437,17 @@ def llm_status():
         msg = f'LLM siap ({LLM_BACKEND})'
     else:
         msg = 'LLM nonaktif: set HF_API_TOKEN dan/atau GEMINI_API_KEY'
-    return jsonify({
-        'available': llm_is_available(),
-        'backend': LLM_BACKEND,
-        'providers': providers,
-        'pipeline': full_pipeline_config(),
-        'semantic_gate': semantic_gate_config(),
-        'evidence_verification': evidence_verifier_config(),
-        'message': msg,
-    })
+    return jsonify(
+        {
+            'available': llm_is_available(),
+            'backend': LLM_BACKEND,
+            'providers': providers,
+            'pipeline': full_pipeline_config(),
+            'semantic_gate': semantic_gate_config(),
+            'evidence_verification': evidence_verifier_config(),
+            'message': msg,
+        }
+    )
 
 
 @app.route('/health', methods=['GET'])
@@ -440,6 +470,7 @@ def health_check():
     }
     try:
         from redis_utils import get_redis_url, ping_redis
+
         health['redis_ok'] = ping_redis(timeout=2.0)
         health['redis_url_scheme'] = get_redis_url().split('://', 1)[0]
     except Exception as redis_err:
@@ -447,6 +478,7 @@ def health_check():
         health['redis_error'] = str(redis_err)[:160]
     try:
         from celery_app import celery_app
+
         insp = celery_app.control.inspect(timeout=1.0)
         ping_resp = insp.ping() if insp else None
         health['celery_worker_ok'] = bool(ping_resp)

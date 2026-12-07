@@ -124,7 +124,7 @@ def ensure_recommendation_feedback_table():
         _TABLE_READY = True
         return True
     except Exception as e:
-        logger.warning(f"ensure_recommendation_feedback_table: {e}")
+        logger.warning(f'ensure_recommendation_feedback_table: {e}')
         try:
             if conn:
                 conn.rollback()
@@ -192,36 +192,44 @@ def upsert_recommendation_feedback(
         cursor = conn.cursor()
 
         existing = cursor.execute(
-            '''
+            """
             SELECT id FROM recommendation_feedback
             WHERE user_id = ? AND place_id = ? AND preferences_key = ?
-            ''',
+            """,
             (user_id, place_id, prefs_key),
         ).fetchone()
 
         if existing:
             existing_id = existing[0] if not isinstance(existing, dict) else existing.get('id')
             cursor.execute(
-                '''
+                """
                 UPDATE recommendation_feedback
                 SET vote = ?, reason = ?, rank_position = ?, score = ?,
                     preferences_json = ?, updated_at = ?
                 WHERE id = ?
-                ''',
+                """,
                 (vote, reason_text, rank_val, score_val, prefs_json, now, existing_id),
             )
             feedback_id = existing_id
         else:
             cursor.execute(
-                '''
+                """
                 INSERT INTO recommendation_feedback (
                     user_id, place_id, preferences_key, preferences_json,
                     vote, reason, rank_position, score, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ''',
+                """,
                 (
-                    user_id, place_id, prefs_key, prefs_json,
-                    vote, reason_text, rank_val, score_val, now, now,
+                    user_id,
+                    place_id,
+                    prefs_key,
+                    prefs_json,
+                    vote,
+                    reason_text,
+                    rank_val,
+                    score_val,
+                    now,
+                    now,
                 ),
             )
             feedback_id = getattr(cursor, 'lastrowid', None)
@@ -276,12 +284,12 @@ def get_user_feedback_map(user_id, preferences, place_ids=None):
         conn = get_db_connection()
         cursor = conn.cursor()
         rows = cursor.execute(
-            '''
+            """
             SELECT id, user_id, place_id, preferences_key, preferences_json,
                    vote, reason, rank_position, score, created_at, updated_at
             FROM recommendation_feedback
             WHERE user_id = ? AND preferences_key = ?
-            ''',
+            """,
             (user_id, prefs_key),
         ).fetchall()
 
@@ -315,7 +323,7 @@ def get_user_feedback_map(user_id, preferences, place_ids=None):
             }
         return out
     except Exception as e:
-        logger.warning(f"get_user_feedback_map: {e}")
+        logger.warning(f'get_user_feedback_map: {e}')
         return {}
     finally:
         if conn:
@@ -329,9 +337,9 @@ def get_not_helpful_place_ids(user_id, preferences):
     """Place ID yang user tandai tidak relevan untuk set preferensi ini."""
     feedback_map = get_user_feedback_map(user_id, preferences)
     return {
-        pid for pid, item in feedback_map.items()
-        if item.get('vote') == 'not_helpful'
-        and pid != SESSION_FEEDBACK_PLACE_ID
+        pid
+        for pid, item in feedback_map.items()
+        if item.get('vote') == 'not_helpful' and pid != SESSION_FEEDBACK_PLACE_ID
     }
 
 
@@ -349,21 +357,21 @@ def get_feedback_evaluation_summary(preferences=None, limit=200):
 
         if prefs_key:
             rows = cursor.execute(
-                '''
+                """
                 SELECT vote, COUNT(*) AS cnt
                 FROM recommendation_feedback
                 WHERE preferences_key = ?
                 GROUP BY vote
-                ''',
+                """,
                 (prefs_key,),
             ).fetchall()
         else:
             rows = cursor.execute(
-                '''
+                """
                 SELECT vote, COUNT(*) AS cnt
                 FROM recommendation_feedback
                 GROUP BY vote
-                '''
+                """
             ).fetchall()
 
         counts = {'helpful': 0, 'not_helpful': 0, 'total': 0}
@@ -377,26 +385,26 @@ def get_feedback_evaluation_summary(preferences=None, limit=200):
 
         if prefs_key:
             recent = cursor.execute(
-                '''
+                """
                 SELECT id, user_id, place_id, preferences_key, preferences_json,
                        vote, reason, rank_position, score, created_at, updated_at
                 FROM recommendation_feedback
                 WHERE preferences_key = ? AND vote = 'not_helpful'
                 ORDER BY updated_at DESC
                 LIMIT ?
-                ''',
+                """,
                 (prefs_key, int(limit)),
             ).fetchall()
         else:
             recent = cursor.execute(
-                '''
+                """
                 SELECT id, user_id, place_id, preferences_key, preferences_json,
                        vote, reason, rank_position, score, created_at, updated_at
                 FROM recommendation_feedback
                 WHERE vote = 'not_helpful'
                 ORDER BY updated_at DESC
                 LIMIT ?
-                ''',
+                """,
                 (int(limit),),
             ).fetchall()
 
@@ -407,17 +415,19 @@ def get_feedback_evaluation_summary(preferences=None, limit=200):
                 prefs = json.loads(rd.get('preferences_json') or '[]')
             except Exception:
                 prefs = []
-            not_helpful_items.append({
-                'id': rd.get('id'),
-                'user_id': rd.get('user_id'),
-                'place_id': rd.get('place_id'),
-                'preferences': prefs if isinstance(prefs, list) else [],
-                'preferences_key': rd.get('preferences_key'),
-                'reason': rd.get('reason'),
-                'rank_position': rd.get('rank_position'),
-                'score': rd.get('score'),
-                'updated_at': rd.get('updated_at'),
-            })
+            not_helpful_items.append(
+                {
+                    'id': rd.get('id'),
+                    'user_id': rd.get('user_id'),
+                    'place_id': rd.get('place_id'),
+                    'preferences': prefs if isinstance(prefs, list) else [],
+                    'preferences_key': rd.get('preferences_key'),
+                    'reason': rd.get('reason'),
+                    'rank_position': rd.get('rank_position'),
+                    'score': rd.get('score'),
+                    'updated_at': rd.get('updated_at'),
+                }
+            )
 
         return {
             'success': True,

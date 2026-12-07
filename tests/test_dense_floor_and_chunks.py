@@ -10,17 +10,24 @@ import review_embedding_store as store
 
 
 def _profiles():
-    return [{'place_id': p, 'name': p, 'reviews': [{'id': i, 'text': 'tempat kopi enak'}]}
-            for i, p in enumerate(('A', 'B', 'C'), start=1)]
+    return [
+        {'place_id': p, 'name': p, 'reviews': [{'id': i, 'text': 'tempat kopi enak'}]}
+        for i, p in enumerate(('A', 'B', 'C'), start=1)
+    ]
 
 
 def _run(env):
     dense = {'A': 0.9, 'B': 0.5, 'C': 0.7}
-    with patch.dict(os.environ, env, clear=False), \
-            patch.object(hr, 'score_shops_dense', return_value=(dict(dense), {})), \
-            patch.object(hr, 'score_bm25_for_hybrid_retrieval', return_value=({}, {})):
+    with (
+        patch.dict(os.environ, env, clear=False),
+        patch.object(hr, 'score_shops_dense', return_value=(dict(dense), {})),
+        patch.object(hr, 'score_bm25_for_hybrid_retrieval', return_value=({}, {})),
+    ):
         return hr.retrieve_top_k_by_text(
-            _profiles(), query_tokens=['kopi'], dense_query_text='kopi enak', top_k=3,
+            _profiles(),
+            query_tokens=['kopi'],
+            dense_query_text='kopi enak',
+            top_k=3,
         )
 
 
@@ -41,11 +48,15 @@ def test_chunk_mode_uses_best_chunk_per_review_sql():
     cursor.fetchall.return_value = [(11, 'A', 0.1)]
     conn = MagicMock()
     conn.cursor.return_value = cursor
-    with patch.dict(os.environ, {'COFIND_DENSE_CHUNKS': 'true'}), \
-            patch.object(store, 'use_pgvector_store', return_value=True), \
-            patch.object(store, 'get_connection', return_value=conn):
+    with (
+        patch.dict(os.environ, {'COFIND_DENSE_CHUNKS': 'true'}),
+        patch.object(store, 'use_pgvector_store', return_value=True),
+        patch.object(store, 'get_connection', return_value=conn),
+    ):
         rows, tel = store.ann_search_reviews(
-            np.zeros(store.PGVECTOR_DIM, dtype=np.float32), ['A'], per_place_k=5,
+            np.zeros(store.PGVECTOR_DIM, dtype=np.float32),
+            ['A'],
+            per_place_k=5,
         )
     sql, params = cursor.execute.call_args[0]
     assert 'MIN(c.embedding <=> %s::vector)' in sql and store.chunk_embeddings_table() in sql
@@ -58,9 +69,13 @@ def test_review_mode_filters_active_model():
     cursor.fetchall.return_value = []
     conn = MagicMock()
     conn.cursor.return_value = cursor
-    with patch.dict(os.environ, {'COFIND_DENSE_CHUNKS': 'false'}), \
-            patch.object(store, 'use_pgvector_store', return_value=True), \
-            patch.object(store, 'get_connection', return_value=conn):
-        store.ann_search_reviews(np.zeros(store.PGVECTOR_DIM, dtype=np.float32), ['A'], per_place_k=5)
+    with (
+        patch.dict(os.environ, {'COFIND_DENSE_CHUNKS': 'false'}),
+        patch.object(store, 'use_pgvector_store', return_value=True),
+        patch.object(store, 'get_connection', return_value=conn),
+    ):
+        store.ann_search_reviews(
+            np.zeros(store.PGVECTOR_DIM, dtype=np.float32), ['A'], per_place_k=5
+        )
     sql, params = cursor.execute.call_args[0]
     assert 're.model_id = %s' in sql and store.model_name() in params

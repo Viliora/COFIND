@@ -12,6 +12,7 @@ Env:
   COFIND_GEMINI_EMBED_BATCH     teks per request API (default 100, maks 100)
   COFIND_GEMINI_EMBED_RETRIES   percobaan ulang saat 429/5xx (default 5)
 """
+
 from __future__ import annotations
 
 import os
@@ -20,22 +21,22 @@ from typing import List, Sequence
 
 import numpy as np
 
-DEFAULT_GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
-_TASK_BY_ROLE = {"query": "RETRIEVAL_QUERY", "passage": "RETRIEVAL_DOCUMENT"}
+DEFAULT_GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001'
+_TASK_BY_ROLE = {'query': 'RETRIEVAL_QUERY', 'passage': 'RETRIEVAL_DOCUMENT'}
 
 
 def gemini_api_key() -> str:
     return (
-        os.getenv("GEMINI_API_KEY")
-        or os.getenv("GOOGLE_AI_STUDIO_API_KEY")
-        or os.getenv("GOOGLE_API_KEY")
-        or ""
+        os.getenv('GEMINI_API_KEY')
+        or os.getenv('GOOGLE_AI_STUDIO_API_KEY')
+        or os.getenv('GOOGLE_API_KEY')
+        or ''
     ).strip()
 
 
 def _env_int(name: str, default: int, lo: int, hi: int) -> int:
     try:
-        value = int((os.getenv(name) or "").strip() or default)
+        value = int((os.getenv(name) or '').strip() or default)
     except ValueError:
         return default
     return max(lo, min(hi, value))
@@ -49,7 +50,7 @@ class GeminiEmbedder:
     def __init__(self, model: str, dim: int) -> None:
         key = gemini_api_key()
         if not key:
-            raise RuntimeError("GEMINI_API_KEY wajib untuk COFIND_EMBEDDING_PROVIDER=gemini")
+            raise RuntimeError('GEMINI_API_KEY wajib untuk COFIND_EMBEDDING_PROVIDER=gemini')
         from google import genai
 
         self._client = genai.Client(api_key=key)
@@ -62,7 +63,7 @@ class GeminiEmbedder:
     def _embed_batch(self, texts: Sequence[str], task_type: str) -> List[List[float]]:
         from google.genai import types
 
-        retries = _env_int("COFIND_GEMINI_EMBED_RETRIES", 5, 0, 12)
+        retries = _env_int('COFIND_GEMINI_EMBED_RETRIES', 5, 0, 12)
         delay = 2.0
         for attempt in range(retries + 1):
             try:
@@ -87,14 +88,20 @@ class GeminiEmbedder:
         self,
         texts: Sequence[str],
         *,
-        role: str = "passage",
+        role: str = 'passage',
         batch_size: int = 32,
         normalize_embeddings: bool = True,
         convert_to_numpy: bool = True,
         show_progress_bar: bool = False,
     ):
-        task_type = _TASK_BY_ROLE.get(role, "RETRIEVAL_DOCUMENT")
-        step = max(1, min(_env_int("COFIND_GEMINI_EMBED_BATCH", 100, 1, 100), int(batch_size) if batch_size else 100))
+        task_type = _TASK_BY_ROLE.get(role, 'RETRIEVAL_DOCUMENT')
+        step = max(
+            1,
+            min(
+                _env_int('COFIND_GEMINI_EMBED_BATCH', 100, 1, 100),
+                int(batch_size) if batch_size else 100,
+            ),
+        )
         step = max(step, 1)
         out: List[List[float]] = []
         items = list(texts)

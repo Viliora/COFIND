@@ -21,15 +21,11 @@ def ensure_coffee_shop_search_columns() -> bool:
     conn = get_connection()
     try:
         cur = conn.cursor()
+        cur.execute('ALTER TABLE coffee_shops ADD COLUMN IF NOT EXISTS review_document_text TEXT')
+        cur.execute('ALTER TABLE coffee_shops ADD COLUMN IF NOT EXISTS review_tsv tsvector')
         cur.execute(
-            "ALTER TABLE coffee_shops ADD COLUMN IF NOT EXISTS review_document_text TEXT"
-        )
-        cur.execute(
-            "ALTER TABLE coffee_shops ADD COLUMN IF NOT EXISTS review_tsv tsvector"
-        )
-        cur.execute(
-            "CREATE INDEX IF NOT EXISTS idx_coffee_shops_review_tsv "
-            "ON coffee_shops USING GIN (review_tsv)"
+            'CREATE INDEX IF NOT EXISTS idx_coffee_shops_review_tsv '
+            'ON coffee_shops USING GIN (review_tsv)'
         )
         conn.commit()
         _TABLE_READY = True
@@ -125,17 +121,17 @@ def list_coffee_shop_place_ids() -> List[str]:
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT place_id FROM coffee_shops ORDER BY place_id")
+        cur.execute('SELECT place_id FROM coffee_shops ORDER BY place_id')
         rows = cur.fetchall()
         out: List[str] = []
         for row in rows or []:
-            pid = row[0] if not isinstance(row, dict) else row.get("place_id")
-            text = str(pid or "").strip()
+            pid = row[0] if not isinstance(row, dict) else row.get('place_id')
+            text = str(pid or '').strip()
             if text:
                 out.append(text)
         return out
     except Exception as err:
-        logger.warning("list_coffee_shop_place_ids gagal: %s", err)
+        logger.warning('list_coffee_shop_place_ids gagal: %s', err)
         return []
     finally:
         conn.close()
@@ -151,47 +147,49 @@ def backfill_shop_review_tsv(
     Idempotent; aman dijalankan ulang setelah impor ulasan.
     """
     summary: Dict[str, Any] = {
-        "dry_run": dry_run,
-        "total": 0,
-        "ok": 0,
-        "failed": 0,
-        "skipped_empty": 0,
-        "failed_place_ids": [],
+        'dry_run': dry_run,
+        'total': 0,
+        'ok': 0,
+        'failed': 0,
+        'skipped_empty': 0,
+        'failed_place_ids': [],
     }
     if not dry_run and not ensure_coffee_shop_search_columns():
-        summary["error"] = "ensure_coffee_shop_search_columns failed"
+        summary['error'] = 'ensure_coffee_shop_search_columns failed'
         return summary
 
-    ids = [str(p).strip() for p in (place_ids or list_coffee_shop_place_ids()) if str(p or "").strip()]
-    summary["total"] = len(ids)
+    ids = [
+        str(p).strip() for p in (place_ids or list_coffee_shop_place_ids()) if str(p or '').strip()
+    ]
+    summary['total'] = len(ids)
     for pid in ids:
         if dry_run:
             shop = load_coffee_shop_profile(pid) or {}
             result = get_reviews_for_shop(pid, limit=None)
-            reviews = (result.get("reviews") or []) if isinstance(result, dict) else []
+            reviews = (result.get('reviews') or []) if isinstance(result, dict) else []
             from bm25_utils import coffee_shop_search_document_text
 
             doc = coffee_shop_search_document_text(shop, reviews or [])
-            if not str(doc or "").strip():
-                summary["skipped_empty"] += 1
+            if not str(doc or '').strip():
+                summary['skipped_empty'] += 1
             else:
-                summary["ok"] += 1
+                summary['ok'] += 1
             continue
         try:
             shop = load_coffee_shop_profile(pid) or {}
             result = get_reviews_for_shop(pid, limit=None)
-            reviews = (result.get("reviews") or []) if isinstance(result, dict) else []
+            reviews = (result.get('reviews') or []) if isinstance(result, dict) else []
             from bm25_utils import coffee_shop_search_document_text
 
             if not str(coffee_shop_search_document_text(shop, reviews or [])).strip():
-                summary["skipped_empty"] += 1
+                summary['skipped_empty'] += 1
             if refresh_shop_search_document(pid):
-                summary["ok"] += 1
+                summary['ok'] += 1
             else:
-                summary["failed"] += 1
-                summary["failed_place_ids"].append(pid)
+                summary['failed'] += 1
+                summary['failed_place_ids'].append(pid)
         except Exception as err:
-            logger.warning("backfill_shop_review_tsv(%s): %s", pid, err)
-            summary["failed"] += 1
-            summary["failed_place_ids"].append(pid)
+            logger.warning('backfill_shop_review_tsv(%s): %s', pid, err)
+            summary['failed'] += 1
+            summary['failed_place_ids'].append(pid)
     return summary

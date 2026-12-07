@@ -20,16 +20,45 @@ from typing import Dict, List, Optional, Sequence
 from slang_normalize import normalize_text_with_slang
 from recommendation_coverage import hours_indicate_24_7
 
-_PARKING_HARD = frozenset({
-    'sulit', 'agak_sulit', 'sangat_sulit', 'sempit', 'sulit parkir',
-})
-_PARKING_EASY = frozenset({
-    'mudah', 'lega', 'luas', 'banyak', 'mudah parkir',
-})
-_NEGATION_PREFIXES = frozenset({
-    'tidak', 'bukan', 'jangan', 'belum', 'tanpa', 'ga', 'gak', 'nggak', 'enggak',
-    'tak', 'ngga', 'engga', 'gk', 'tdk', 'ndak', 'nda', 'kagak',
-})
+_PARKING_HARD = frozenset(
+    {
+        'sulit',
+        'agak_sulit',
+        'sangat_sulit',
+        'sempit',
+        'sulit parkir',
+    }
+)
+_PARKING_EASY = frozenset(
+    {
+        'mudah',
+        'lega',
+        'luas',
+        'banyak',
+        'mudah parkir',
+    }
+)
+_NEGATION_PREFIXES = frozenset(
+    {
+        'tidak',
+        'bukan',
+        'jangan',
+        'belum',
+        'tanpa',
+        'ga',
+        'gak',
+        'nggak',
+        'enggak',
+        'tak',
+        'ngga',
+        'engga',
+        'gk',
+        'tdk',
+        'ndak',
+        'nda',
+        'kagak',
+    }
+)
 
 from config_env import env_flag as _env_flag
 
@@ -75,11 +104,13 @@ def pill_metadata_claimed(facilities: dict, pill: str, mapping: dict) -> List[di
     if pill == 'parkir_luas':
         difficulty = _parking_difficulty(facilities)
         if difficulty in _PARKING_EASY:
-            hits.append({
-                'pill': pill,
-                'group': 'parking',
-                'key': f'parking_difficulty:{difficulty}',
-            })
+            hits.append(
+                {
+                    'pill': pill,
+                    'group': 'parking',
+                    'key': f'parking_difficulty:{difficulty}',
+                }
+            )
         elif difficulty in _PARKING_HARD:
             # Klaim "parkir luas" dari flag lain dibatalkan oleh kesulitan parkir resmi.
             hits = [row for row in hits if row.get('group') != 'parking']
@@ -119,7 +150,10 @@ def collect_contradiction_quotes(
     pill_mapping: Optional[Dict[str, dict]] = None,
     limit_per_pill: int = 2,
 ) -> List[dict]:
-    from pill_aspect_sentiment import _explicit_contradiction_hits, review_contradicts_metadata_claim
+    from pill_aspect_sentiment import (
+        _explicit_contradiction_hits,
+        review_contradicts_metadata_claim,
+    )
 
     pill_labels = pill_labels or {}
     pill_mapping = pill_mapping or {}
@@ -141,20 +175,23 @@ def collect_contradiction_quotes(
             if marker in seen:
                 continue
             seen.add(marker)
-            quotes.append({
-                'pill': pill,
-                'pill_label': pill_labels.get(pill, pill),
-                'quote': text,
-                'reason': f'ulasan menentang klaim profil ({", ".join(hits[:2])})',
-                'sentiment': 'caveat',
-                'source': 'metadata_contradiction',
-                'matched_terms': hits[:4],
-                'rating': review.get('rating') if isinstance(review, dict) else None,
-                'username': (
-                    (review.get('username') or review.get('full_name'))
-                    if isinstance(review, dict) else None
-                ),
-            })
+            quotes.append(
+                {
+                    'pill': pill,
+                    'pill_label': pill_labels.get(pill, pill),
+                    'quote': text,
+                    'reason': f'ulasan menentang klaim profil ({", ".join(hits[:2])})',
+                    'sentiment': 'caveat',
+                    'source': 'metadata_contradiction',
+                    'matched_terms': hits[:4],
+                    'rating': review.get('rating') if isinstance(review, dict) else None,
+                    'username': (
+                        (review.get('username') or review.get('full_name'))
+                        if isinstance(review, dict)
+                        else None
+                    ),
+                }
+            )
             kept += 1
             if kept >= limit_per_pill:
                 break
@@ -184,11 +221,7 @@ def evaluate_metadata_gate(
     if not metadata_gate_enabled():
         return empty
 
-    facilities = (
-        (profile or {}).get('facilities_raw')
-        or (profile or {}).get('facilities')
-        or {}
-    )
+    facilities = (profile or {}).get('facilities_raw') or (profile or {}).get('facilities') or {}
     if not isinstance(facilities, dict):
         facilities = {}
 
@@ -219,11 +252,13 @@ def evaluate_metadata_gate(
         and 'buka_24_jam' not in claimed_pills
     ):
         claimed_pills.append('buka_24_jam')
-        claimed_fields.append({
-            'pill': 'buka_24_jam',
-            'group': 'opening_hours',
-            'key': 'hours_display_24_7',
-        })
+        claimed_fields.append(
+            {
+                'pill': 'buka_24_jam',
+                'group': 'opening_hours',
+                'key': 'hours_display_24_7',
+            }
+        )
 
     prior = (len(claimed_pills) / eligible) if eligible else 0.0
     quotes = collect_contradiction_quotes(
@@ -258,4 +293,3 @@ def evaluate_metadata_gate(
         'contradiction': round(contradiction, 4),
         'quotes': quotes,
     }
-

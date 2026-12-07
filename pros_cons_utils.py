@@ -47,13 +47,13 @@ def _get_review_stats(cursor, place_id):
 
     source_filter = _pipeline_review_source_sql('reviews')
     rows = cursor.execute(
-        f'''
+        f"""
         SELECT review_text FROM reviews
         WHERE place_id = ?
           AND review_text IS NOT NULL AND TRIM(review_text) != ''
           AND {source_filter}
         ORDER BY created_at DESC
-        ''',
+        """,
         (place_id,),
     ).fetchall()
     texts = [str(r[0]).strip() for r in rows if str(r[0] or '').strip()]
@@ -70,7 +70,7 @@ def _extract_json_block(raw):
     end = raw.rfind('}')
     if start == -1 or end == -1 or end < start:
         raise ValueError('No JSON object found in LLM output')
-    return json.loads(raw[start:end + 1])
+    return json.loads(raw[start : end + 1])
 
 
 def _generate_pros_cons_via_llm(shop_name, review_texts):
@@ -78,7 +78,7 @@ def _generate_pros_cons_via_llm(shop_name, review_texts):
     if not llm_is_available() or not review_texts:
         return [], []
 
-    corpus = "\n".join(f"- {t[:300]}" for t in review_texts[:60])
+    corpus = '\n'.join(f'- {t[:300]}' for t in review_texts[:60])
     prompt = f'''Analisis ulasan pengunjung coffee shop "{shop_name}" berikut ini.
 
 Tugas:
@@ -112,7 +112,7 @@ Jawab HANYA JSON valid dengan format:
         cons = [str(c).strip() for c in (parsed.get('cons') or []) if str(c).strip()]
         return pros[:PROS_CONS_MAX_POINTS_PER_TYPE], cons[:PROS_CONS_MAX_POINTS_PER_TYPE]
     except Exception as e:
-        logger.warning(f"Ekstraksi LLM gagal: {e}")
+        logger.warning(f'Ekstraksi LLM gagal: {e}')
         return [], []
 
 
@@ -172,7 +172,11 @@ def _replace_points(cursor, place_id, point_type, new_texts):
         )
         kept_ids.append(cursor.lastrowid if hasattr(cursor, 'lastrowid') else None)
 
-    stale_ids = [rid for norm, rid in existing_by_norm.items() if norm not in {_normalize_text(t) for t in new_texts}]
+    stale_ids = [
+        rid
+        for norm, rid in existing_by_norm.items()
+        if norm not in {_normalize_text(t) for t in new_texts}
+    ]
     if stale_ids:
         placeholders = ','.join('?' * len(stale_ids))
         cursor.execute(f'DELETE FROM shop_pros_cons WHERE id IN ({placeholders})', stale_ids)
@@ -218,12 +222,12 @@ def fetch_pros_cons_stats_batch(cursor, place_ids):
         for pid in ids
     }
     count_rows = cursor.execute(
-        f'''
+        f"""
         SELECT place_id, point_type, COUNT(*) AS cnt
         FROM shop_pros_cons
         WHERE place_id IN ({placeholders})
         GROUP BY place_id, point_type
-        ''',
+        """,
         ids,
     ).fetchall()
     for row in count_rows:
@@ -237,11 +241,11 @@ def fetch_pros_cons_stats_batch(cursor, place_ids):
         elif ptype == 'con':
             stats[pid]['pros_cons_con_count'] = cnt
     meta_rows = cursor.execute(
-        f'''
+        f"""
         SELECT place_id, last_generated_at
         FROM shop_pros_cons_meta
         WHERE place_id IN ({placeholders})
-        ''',
+        """,
         ids,
     ).fetchall()
     for row in meta_rows:
@@ -269,44 +273,52 @@ def refresh_pros_cons(place_id, shop_name, *, force=False):
         meta = _get_meta(cursor, place_id)
 
         if total_count <= 0:
-            result.update({
-                'skipped': True,
-                'reason': 'no_reviews',
-                'message': 'Toko belum punya ulasan Cofind untuk diekstrak.',
-            })
+            result.update(
+                {
+                    'skipped': True,
+                    'reason': 'no_reviews',
+                    'message': 'Toko belum punya ulasan Cofind untuk diekstrak.',
+                }
+            )
             return result
 
         if not force and not _should_refresh(meta, total_count):
             pro_count, con_count = _count_points(cursor, place_id)
-            result.update({
-                'skipped': True,
-                'reason': 'not_due',
-                'pro_count': pro_count,
-                'con_count': con_count,
-                'last_generated_at': meta.get('last_generated_at') if meta else None,
-                'message': 'Belum waktunya refresh otomatis.',
-            })
+            result.update(
+                {
+                    'skipped': True,
+                    'reason': 'not_due',
+                    'pro_count': pro_count,
+                    'con_count': con_count,
+                    'last_generated_at': meta.get('last_generated_at') if meta else None,
+                    'message': 'Belum waktunya refresh otomatis.',
+                }
+            )
             return result
 
         if not llm_is_available():
-            result.update({
-                'skipped': True,
-                'reason': 'llm_unavailable',
-                'message': 'LLM tidak tersedia (HF/Gemini).',
-            })
+            result.update(
+                {
+                    'skipped': True,
+                    'reason': 'llm_unavailable',
+                    'message': 'LLM tidak tersedia (HF/Gemini).',
+                }
+            )
             return result
 
         pros, cons = _generate_pros_cons_via_llm(shop_name or place_id, review_texts)
         if not pros and not cons:
             pro_count, con_count = _count_points(cursor, place_id)
-            result.update({
-                'skipped': True,
-                'reason': 'empty_extraction',
-                'pro_count': pro_count,
-                'con_count': con_count,
-                'last_generated_at': meta.get('last_generated_at') if meta else None,
-                'message': 'LLM tidak mengembalikan poin pros/cons.',
-            })
+            result.update(
+                {
+                    'skipped': True,
+                    'reason': 'empty_extraction',
+                    'pro_count': pro_count,
+                    'con_count': con_count,
+                    'last_generated_at': meta.get('last_generated_at') if meta else None,
+                    'message': 'LLM tidak mengembalikan poin pros/cons.',
+                }
+            )
             return result
 
         _replace_points(cursor, place_id, 'pro', pros)
@@ -326,23 +338,27 @@ def refresh_pros_cons(place_id, shop_name, *, force=False):
         conn.commit()
 
         pro_count, con_count = _count_points(cursor, place_id)
-        result.update({
-            'ok': True,
-            'skipped': False,
-            'reason': None,
-            'pro_count': pro_count,
-            'con_count': con_count,
-            'last_generated_at': now,
-            'message': 'Pros & cons berhasil diperbarui.',
-        })
+        result.update(
+            {
+                'ok': True,
+                'skipped': False,
+                'reason': None,
+                'pro_count': pro_count,
+                'con_count': con_count,
+                'last_generated_at': now,
+                'message': 'Pros & cons berhasil diperbarui.',
+            }
+        )
         return result
     except Exception as e:
         conn.rollback()
-        logger.warning(f"refresh_pros_cons gagal untuk {place_id}: {e}")
-        result.update({
-            'reason': 'error',
-            'message': str(e),
-        })
+        logger.warning(f'refresh_pros_cons gagal untuk {place_id}: {e}')
+        result.update(
+            {
+                'reason': 'error',
+                'message': str(e),
+            }
+        )
         return result
     finally:
         conn.close()
@@ -426,12 +442,12 @@ def get_top_voted_pros_batch(place_ids, limit=3):
         cursor = conn.cursor()
         placeholders = ','.join('?' * len(unique_ids))
         rows = cursor.execute(
-            f'''
+            f"""
             SELECT id, place_id, text
             FROM shop_pros_cons
             WHERE place_id IN ({placeholders}) AND point_type = 'pro'
             ORDER BY id ASC
-            ''',
+            """,
             unique_ids,
         ).fetchall()
         if not rows:
@@ -441,12 +457,12 @@ def get_top_voted_pros_batch(place_ids, limit=3):
         upvotes, downvotes = {}, {}
         vote_placeholders = ','.join('?' * len(point_ids))
         vote_rows = cursor.execute(
-            f'''
+            f"""
             SELECT point_id, vote_type, COUNT(*)
             FROM shop_pros_cons_votes
             WHERE point_id IN ({vote_placeholders})
             GROUP BY point_id, vote_type
-            ''',
+            """,
             point_ids,
         ).fetchall()
         for pid, vtype, count in vote_rows:
@@ -468,12 +484,14 @@ def get_top_voted_pros_batch(place_ids, limit=3):
                 continue
             if pid not in by_place:
                 by_place[pid] = []
-            by_place[pid].append({
-                'text': cleaned,
-                'upvotes': up,
-                'downvotes': down,
-                'net': net,
-            })
+            by_place[pid].append(
+                {
+                    'text': cleaned,
+                    'upvotes': up,
+                    'downvotes': down,
+                    'net': net,
+                }
+            )
         for pid, items in by_place.items():
             items.sort(key=lambda x: (-int(x.get('net') or 0), -int(x.get('upvotes') or 0)))
             by_place[pid] = items[: max(1, int(limit))]
@@ -494,7 +512,9 @@ def toggle_pros_cons_vote(user_id, point_id, vote_type):
     conn = get_db_connection()
     try:
         cursor = conn.cursor()
-        point = cursor.execute('SELECT id, place_id FROM shop_pros_cons WHERE id = ?', (point_id,)).fetchone()
+        point = cursor.execute(
+            'SELECT id, place_id FROM shop_pros_cons WHERE id = ?', (point_id,)
+        ).fetchone()
         if not point:
             return {'success': False, 'error': 'Point not found'}
 

@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from dotenv import load_dotenv
 
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / '.env')
 
 from db_backend import get_connection  # noqa: E402
 from review_text_normalize import (  # noqa: E402
@@ -30,9 +30,9 @@ def backfill(*, limit: int = 0, dry_run: bool = False, recompute_all: bool = Fal
     ensure_review_text_normalized_schema(conn)
     cur = conn.cursor()
     only_empty = (
-        ""
+        ''
         if recompute_all
-        else "AND (review_text_normalized IS NULL OR length(trim(review_text_normalized)) = 0)"
+        else 'AND (review_text_normalized IS NULL OR length(trim(review_text_normalized)) = 0)'
     )
     sql = f"""
         SELECT id, review_text
@@ -43,35 +43,36 @@ def backfill(*, limit: int = 0, dry_run: bool = False, recompute_all: bool = Fal
         ORDER BY id
     """
     if limit > 0:
-        sql += f" LIMIT {int(limit)}"
+        sql += f' LIMIT {int(limit)}'
     cur.execute(sql)
     rows = cur.fetchall() or []
     updated = 0
     for row in rows:
-        rid = row[0] if not isinstance(row, dict) else row.get("id")
-        raw = row[1] if not isinstance(row, dict) else row.get("review_text")
-        norm = compute_review_text_normalized(raw or "")
+        rid = row[0] if not isinstance(row, dict) else row.get('id')
+        raw = row[1] if not isinstance(row, dict) else row.get('review_text')
+        norm = compute_review_text_normalized(raw or '')
         if dry_run:
             updated += 1
             continue
         cur.execute(
-            "UPDATE reviews SET review_text_normalized = ? WHERE id = ?",
+            'UPDATE reviews SET review_text_normalized = ? WHERE id = ?',
             (norm, rid),
         )
         updated += 1
     if not dry_run:
         conn.commit()
     conn.close()
-    return {"rows_seen": len(rows), "updated": updated, "dry_run": dry_run}
+    return {'rows_seen': len(rows), 'updated': updated, 'dry_run': dry_run}
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Backfill review_text_normalized")
-    parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--dry-run", action="store_true")
+    parser = argparse.ArgumentParser(description='Backfill review_text_normalized')
+    parser.add_argument('--limit', type=int, default=0)
+    parser.add_argument('--dry-run', action='store_true')
     parser.add_argument(
-        "--all", action="store_true",
-        help="Hitung ulang semua baris (wajib setelah aturan normalisasi berubah)",
+        '--all',
+        action='store_true',
+        help='Hitung ulang semua baris (wajib setelah aturan normalisasi berubah)',
     )
     args = parser.parse_args()
     summary = backfill(limit=args.limit, dry_run=bool(args.dry_run), recompute_all=bool(args.all))
@@ -79,5 +80,5 @@ def main() -> int:
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

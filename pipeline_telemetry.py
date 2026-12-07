@@ -51,13 +51,15 @@ def push_llm_usage(
         return
     if total_tokens <= 0:
         total_tokens = int(prompt_tokens or 0) + int(completion_tokens or 0)
-    bucket.append({
-        'stage': str(stage or 'llm'),
-        'prompt_tokens': int(prompt_tokens or 0),
-        'completion_tokens': int(completion_tokens or 0),
-        'total_tokens': int(total_tokens or 0),
-        'model': (model or '').strip() or None,
-    })
+    bucket.append(
+        {
+            'stage': str(stage or 'llm'),
+            'prompt_tokens': int(prompt_tokens or 0),
+            'completion_tokens': int(completion_tokens or 0),
+            'total_tokens': int(total_tokens or 0),
+            'model': (model or '').strip() or None,
+        }
+    )
 
 
 def summarize_llm_usage(entries: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
@@ -70,7 +72,9 @@ def summarize_llm_usage(entries: Optional[List[Dict[str, Any]]] = None) -> Dict[
     by_stage: Dict[str, Dict[str, int]] = {}
     for row in rows:
         stage = str(row.get('stage') or 'llm')
-        slot = by_stage.setdefault(stage, {'calls': 0, 'prompt_tokens': 0, 'completion_tokens': 0, 'total_tokens': 0})
+        slot = by_stage.setdefault(
+            stage, {'calls': 0, 'prompt_tokens': 0, 'completion_tokens': 0, 'total_tokens': 0}
+        )
         slot['calls'] += 1
         slot['prompt_tokens'] += int(row.get('prompt_tokens') or 0)
         slot['completion_tokens'] += int(row.get('completion_tokens') or 0)
@@ -100,7 +104,10 @@ def full_pipeline_config() -> Dict[str, object]:
         embedding_store_mode,
         use_pgvector_store,
     )
-    from semantic_match import gate_config as semantic_gate_config, model_name as embedding_model_name
+    from semantic_match import (
+        gate_config as semantic_gate_config,
+        model_name as embedding_model_name,
+    )
 
     def _flag(name: str, default: bool = False) -> bool:
         raw = (os.getenv(name) or '').strip().lower()
@@ -169,9 +176,11 @@ def build_degradation_snapshot(
 def log_recommendation_run_json(payload: Dict[str, Any]) -> None:
     """Satu baris JSON untuk agregasi log (grep / Loki / skripsi)."""
     try:
-        logger.info(json.dumps({'event': 'recommendation_pipeline_run', **payload}, ensure_ascii=False))
+        logger.info(
+            json.dumps({'event': 'recommendation_pipeline_run', **payload}, ensure_ascii=False)
+        )
     except Exception as err:
-        logger.debug(f"log_recommendation_run_json gagal: {err}")
+        logger.debug(f'log_recommendation_run_json gagal: {err}')
 
 
 def ensure_pipeline_runs_table() -> bool:
@@ -181,6 +190,7 @@ def ensure_pipeline_runs_table() -> bool:
     conn = None
     try:
         from auth_utils import get_db_connection
+
         conn = get_db_connection()
         cursor = conn.cursor()
         cursor.execute("""
@@ -208,7 +218,7 @@ def ensure_pipeline_runs_table() -> bool:
         _TABLE_READY = True
         return True
     except Exception as err:
-        logger.warning(f"ensure_pipeline_runs_table: {err}")
+        logger.warning(f'ensure_pipeline_runs_table: {err}')
         return False
     finally:
         if conn is not None:
@@ -242,7 +252,7 @@ def record_pipeline_run(
         conn = get_db_connection()
         cursor = conn.cursor()
         cursor.execute(
-            '''
+            """
             INSERT INTO recommendation_pipeline_runs (
                 run_id, user_id, preferences_key, status, delivered_count, total_ms,
                 clause_sentiment_ms, rerank_backend, clause_sentiment_mode,
@@ -250,7 +260,7 @@ def record_pipeline_run(
                 llm_prompt_tokens, llm_completion_tokens, llm_total_tokens,
                 snapshot_json
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''',
+            """,
             (
                 run_id,
                 user_id,
@@ -271,7 +281,7 @@ def record_pipeline_run(
         )
         conn.commit()
     except Exception as err:
-        logger.warning(f"record_pipeline_run gagal: {err}")
+        logger.warning(f'record_pipeline_run gagal: {err}')
     finally:
         if conn is not None:
             try:
@@ -308,7 +318,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
         cursor = conn.cursor()
         if use_postgres():
             agg = cursor.execute(
-                '''
+                """
                 SELECT COUNT(*) AS runs_total,
                        SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS runs_success,
                        AVG(total_ms) AS avg_total_ms,
@@ -320,12 +330,12 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                        AVG(metadata_prior_applied) AS avg_metadata_prior_applied
                 FROM recommendation_pipeline_runs
                 WHERE created_at >= NOW() - (%s * INTERVAL '1 day')
-                ''',
+                """,
                 (days,),
             ).fetchone()
         else:
             agg = cursor.execute(
-                '''
+                """
                 SELECT COUNT(*) AS runs_total,
                        SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS runs_success,
                        AVG(total_ms) AS avg_total_ms,
@@ -337,7 +347,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                        AVG(metadata_prior_applied) AS avg_metadata_prior_applied
                 FROM recommendation_pipeline_runs
                 WHERE datetime(created_at) >= datetime('now', ?)
-                ''',
+                """,
                 (f'-{days} days',),
             ).fetchone()
         rd = dict_from_row(cursor, agg) or {}
@@ -365,53 +375,55 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
 
         if use_postgres():
             daily_rows = cursor.execute(
-                '''
+                """
                 SELECT TO_CHAR(DATE(created_at), 'YYYY-MM-DD') AS day_key, COUNT(*) AS cnt
                 FROM recommendation_pipeline_runs
                 WHERE created_at >= NOW() - (%s * INTERVAL '1 day')
                 GROUP BY DATE(created_at)
                 ORDER BY DATE(created_at)
-                ''',
+                """,
                 (days,),
             ).fetchall()
         else:
             daily_rows = cursor.execute(
-                '''
+                """
                 SELECT date(created_at) AS day_key, COUNT(*) AS cnt
                 FROM recommendation_pipeline_runs
                 WHERE datetime(created_at) >= datetime('now', ?)
                 GROUP BY date(created_at)
                 ORDER BY date(created_at)
-                ''',
+                """,
                 (f'-{days} days',),
             ).fetchall()
         trend = []
         for row in daily_rows or []:
             drow = dict_from_row(cursor, row) or {}
-            trend.append({
-                'date': str(drow.get('day_key') or '')[:10],
-                'count': int(drow.get('cnt') or 0),
-            })
+            trend.append(
+                {
+                    'date': str(drow.get('day_key') or '')[:10],
+                    'count': int(drow.get('cnt') or 0),
+                }
+            )
         out['daily_runs'] = trend
 
         if use_postgres():
             snap_rows = cursor.execute(
-                '''
+                """
                 SELECT snapshot_json, total_ms
                 FROM recommendation_pipeline_runs
                 WHERE created_at >= NOW() - (%s * INTERVAL '1 day')
                   AND snapshot_json IS NOT NULL AND snapshot_json != ''
-                ''',
+                """,
                 (days,),
             ).fetchall()
         else:
             snap_rows = cursor.execute(
-                '''
+                """
                 SELECT snapshot_json, total_ms
                 FROM recommendation_pipeline_runs
                 WHERE datetime(created_at) >= datetime('now', ?)
                   AND snapshot_json IS NOT NULL AND snapshot_json != ''
-                ''',
+                """,
                 (f'-{days} days',),
             ).fetchall()
         hybrid_ms_vals = []
@@ -439,12 +451,13 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                 ann_hits += 1
         if hybrid_ms_vals:
             out['avg_hybrid_retrieval_ms'] = round(
-                sum(hybrid_ms_vals) / len(hybrid_ms_vals), 1,
+                sum(hybrid_ms_vals) / len(hybrid_ms_vals),
+                1,
             )
         if snap_total > 0:
             out['ann_usage_rate'] = round(100.0 * ann_hits / snap_total, 1)
     except Exception as err:
-        logger.warning(f"fetch_pipeline_dashboard_stats: {err}")
+        logger.warning(f'fetch_pipeline_dashboard_stats: {err}')
     finally:
         if conn is not None:
             try:

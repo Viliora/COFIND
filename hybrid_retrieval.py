@@ -246,7 +246,7 @@ def minmax_normalize(raw_by_place: Dict[str, float]) -> Dict[str, float]:
 
 def review_row_id(review: object):
     if isinstance(review, dict):
-        rid = review.get("id")
+        rid = review.get('id')
         return int(rid) if rid is not None else None
     return None
 
@@ -481,7 +481,9 @@ def empty_activity_matcher() -> Dict[str, object]:
     return compile_activity_matcher([])
 
 
-def _usable_reviews(reviews: Sequence[object], *, min_chars: int = _MIN_REVIEW_CHARS) -> List[object]:
+def _usable_reviews(
+    reviews: Sequence[object], *, min_chars: int = _MIN_REVIEW_CHARS
+) -> List[object]:
     out = []
     seen = set()
     for review in reviews or []:
@@ -545,9 +547,12 @@ def rank_reviews_for_query(
     scan = scan_limit if scan_limit is not None else prompt_review_scan()
     matcher = activity_matcher or empty_activity_matcher()
     activity_hits = [
-        row for row in (reviews or [])
+        row
+        for row in (reviews or [])
         if extract_activity_support_text(
-            review_text(row), matcher, activity_tokens,
+            review_text(row),
+            matcher,
+            activity_tokens,
         )
         and len(review_text(row)) >= _MIN_ACTIVITY_QUOTE_CHARS
     ]
@@ -573,7 +578,7 @@ def rank_reviews_for_query(
     review_items = [(review_row_id(row), review_text(row)) for row in pool]
     full_cosines, telemetry = score_reviews_by_id(query_text, review_items)
     if telemetry.get('skipped'):
-        logger.debug(f"rank_reviews_for_query dense dilewati: {telemetry.get('skipped')}")
+        logger.debug(f'rank_reviews_for_query dense dilewati: {telemetry.get("skipped")}')
         full_cosines = [0.0] * len(pool)
     act_cosines = full_cosines
     if activity_query_text and activity_query_text != query_text:
@@ -585,20 +590,17 @@ def rank_reviews_for_query(
     for idx, row in enumerate(pool):
         text = texts[idx]
         act_hit = activity_text_score(text, matcher) if matcher.get('pills') else 0.0
-        act_lex = act_hit if act_hit else (
-            lexical_review_score(text, act_tokens, review=row) if act_tokens else 0.0
+        act_lex = (
+            act_hit
+            if act_hit
+            else (lexical_review_score(text, act_tokens, review=row) if act_tokens else 0.0)
         )
         attr_lex = lexical_review_score(text, attr_tokens, review=row) if attr_tokens else 0.0
         full_lex = lexical_review_score(text, query_tokens, review=row)
         act_dense = max(0.0, float(act_cosines[idx]) if idx < len(act_cosines) else 0.0)
         full_dense = max(0.0, float(full_cosines[idx]) if idx < len(full_cosines) else 0.0)
         if matcher.get('pills'):
-            combined = (
-                0.45 * act_dense
-                + 0.30 * act_lex
-                + 0.15 * full_dense
-                + 0.10 * attr_lex
-            )
+            combined = 0.45 * act_dense + 0.30 * act_lex + 0.15 * full_dense + 0.10 * attr_lex
             if act_hit > 0:
                 combined += 0.45
         else:
@@ -623,7 +625,10 @@ def sparse_tokens_from_keywords(keywords: Sequence[str]) -> List[str]:
     if not phrases:
         return []
     return build_query_tokens(
-        [], lambda _pill: [], search_keywords=phrases, tokenize_fn=tokenize_for_match,
+        [],
+        lambda _pill: [],
+        search_keywords=phrases,
+        tokenize_fn=tokenize_for_match,
     )
 
 
@@ -645,7 +650,10 @@ def build_sparse_query_tokens(
         keywords = list((pill_mapping.get(pill) or {}).get('review_keywords') or [])
         phrases.extend(keywords or [pill_labels.get(pill, pill)])
     return build_query_tokens(
-        [], lambda _pill: [], search_keywords=phrases, tokenize_fn=tokenize_for_match,
+        [],
+        lambda _pill: [],
+        search_keywords=phrases,
+        tokenize_fn=tokenize_for_match,
     )
 
 
@@ -758,9 +766,7 @@ def _score_shops_dense_maxpool(
         telemetry['skipped'] = 'no_reviews'
         return {pid: 0.0 for pid in reviews_per_shop}, telemetry
 
-    review_items = [
-        (owner_review_ids[i], documents[i]) for i in range(len(documents))
-    ]
+    review_items = [(owner_review_ids[i], documents[i]) for i in range(len(documents))]
     raw_list, doc_telemetry = score_reviews_by_id(query_text, review_items)
     telemetry.update(doc_telemetry)
 
@@ -810,7 +816,10 @@ def _score_shops_dense_ann(
     # Peringkat eksak per toko untuk kedua mode (max = k 1): ANN HNSW + filter place_id bisa
     # melewatkan toko yang ulasannya tidak masuk ~ef_search tetangga global.
     rows, ann_tel = ann_search_reviews(
-        q, place_ids, limit=ann_top_k(), per_place_k=1 if agg_mode == 'max' else agg_k,
+        q,
+        place_ids,
+        limit=ann_top_k(),
+        per_place_k=1 if agg_mode == 'max' else agg_k,
     )
     telemetry['ann_ms'] = ann_tel.get('ann_ms')
     if ann_tel.get('error'):
@@ -845,7 +854,7 @@ def score_shops_dense(
             return ann_best, ann_telemetry
         ann_telemetry['fallback'] = 'maxpool'
         logger.debug(
-            "ANN dense fallback ke max-pool: error=%s ann_reviews=%s",
+            'ANN dense fallback ke max-pool: error=%s ann_reviews=%s',
             ann_error,
             ann_reviews,
         )
@@ -953,12 +962,16 @@ def compute_pill_coverage(
     for pill in pills or []:
         if pill in activity_set:
             matcher = compile_activity_matcher(
-                [pill], pill_labels=pill_labels, pill_mapping=pill_mapping,
+                [pill],
+                pill_labels=pill_labels,
+                pill_mapping=pill_mapping,
             )
             hit = any(text_has_activity_signal(str(text or ''), matcher) for text in texts)
         else:
             tokens = build_sparse_query_tokens(
-                [pill], pill_labels=pill_labels, pill_mapping=pill_mapping,
+                [pill],
+                pill_labels=pill_labels,
+                pill_mapping=pill_mapping,
             )
             hit = any(text_matches_tokens(str(text or ''), tokens) for text in texts)
         if hit:
@@ -1030,9 +1043,7 @@ def score_bm25_for_hybrid_retrieval(
 
     if unit == 'review' or not postgres_fts_enabled():
         if unit == 'review' and postgres_fts_enabled():
-            meta['bm25_postgres_skipped'] = (
-                'postgres FTS shop-level; pakai memory per-ulasan'
-            )
+            meta['bm25_postgres_skipped'] = 'postgres FTS shop-level; pakai memory per-ulasan'
         from query_expansion import query_expansion_weight
 
         bm25_raw, bm25_meta = score_shops_bm25_review_level(
@@ -1051,7 +1062,9 @@ def score_bm25_for_hybrid_retrieval(
     meta['bm25_backend'] = 'postgres'
     meta['bm25_query_expansion_terms'] = len(clean_expansion)
     return score_shops_fts(
-        place_ids, clean_tokens, expansion_tokens=clean_expansion,
+        place_ids,
+        clean_tokens,
+        expansion_tokens=clean_expansion,
     ), meta
 
 
@@ -1171,13 +1184,15 @@ def _hybrid_retrieve_rrf_core(
             telemetry['bm25_query_expansion'] = expansion
             if expansion:
                 raw, bm25_meta = score_bm25_for_hybrid_retrieval(
-                    profiles, clean_tokens, expansion_tokens=expansion,
+                    profiles,
+                    clean_tokens,
+                    expansion_tokens=expansion,
                 )
             else:
                 raw, bm25_meta = score_bm25_for_hybrid_retrieval(profiles, clean_tokens)
             telemetry.update(bm25_meta)
         except Exception as err:
-            logger.warning(f"BM25 retrieval gagal: {err}")
+            logger.warning(f'BM25 retrieval gagal: {err}')
             telemetry['bm25_error'] = str(err)[:200]
         telemetry['bm25_ms'] = round((time.perf_counter() - started) * 1000.0, 1)
         return raw
@@ -1268,9 +1283,7 @@ def _hybrid_retrieve_rrf_core(
     act_phrases = list(activity_phrase_list or [])
     act_matcher = activity_matcher if use_activity_rrf else None
 
-    rank_lists: List[Sequence[str]] = [
-        lst for lst in (bm25_rank_list, dense_rank_list) if lst
-    ]
+    rank_lists: List[Sequence[str]] = [lst for lst in (bm25_rank_list, dense_rank_list) if lst]
     if use_activity_rrf and act_matcher and effective_mode != MODE_DENSE:
         lex_scores: Dict[str, float] = {}
         for pid, profile in profiles_by_pid.items():
@@ -1284,7 +1297,9 @@ def _hybrid_retrieve_rrf_core(
             ):
                 continue
             lex_scores[pid] = shop_activity_lexical_max(
-                reviews, act_tokens_gate, activity_matcher=act_matcher,
+                reviews,
+                act_tokens_gate,
+                activity_matcher=act_matcher,
             )
         lex_rank_list = sorted(lex_scores, key=lambda p: -lex_scores[p])[:pool_size]
         telemetry['activity_lex_matched'] = len(lex_rank_list)
@@ -1296,10 +1311,13 @@ def _hybrid_retrieve_rrf_core(
     attr_rank_list: List[str] = []
     if attribute_pills:
         attr_scores, attr_hits = attribute_evidence_scores(
-            profiles_by_pid, attribute_pills, pill_mapping or {},
+            profiles_by_pid,
+            attribute_pills,
+            pill_mapping or {},
         )
         attr_rank_list = sorted(
-            attr_scores, key=lambda p: (-attr_scores[p], -attr_hits.get(p, 0)),
+            attr_scores,
+            key=lambda p: (-attr_scores[p], -attr_hits.get(p, 0)),
         )[:pool_size]
         telemetry['attribute_lane_matched'] = len(attr_rank_list)
         if attr_rank_list:
@@ -1327,34 +1345,38 @@ def _hybrid_retrieve_rrf_core(
             quality_by_place.get(pid),
         )
 
-        scored.append({
-            'place_id': pid,
-            'name': profile.get('name') or '',
-            'score': round(total, 6),
-            'profile': profile,
-            'score_detail': {
-                'bm25_raw': round(float(bm25_raw.get(pid) or 0.0), 4),
-                'bm25_score': round(float(bm25_raw.get(pid) or 0.0), 4),
-                'dense_raw': round(float(dense_raw.get(pid) or 0.0), 4),
-                'dense_score': round(float(dense_raw.get(pid) or 0.0), 4),
-                'rrf_score': round(rrf_score, 6),
-                'rrf_norm': round(rrf_norm, 4),
-                'activity_combo': round(rrf_norm, 4),
-                'attribute_bm25': 0.0,
-                'quality_score': None if quality_s is None else round(quality_s, 4),
-                'retrieval_score': round(total, 4),
-                'total_score': round(total, 4),
-                'covered_pills': [],
-                'uncovered_pills': list(pill_list),
-                'activity_pills': list(activity_pills or []),
-                'attribute_pills': list(attr_list),
-            },
-        })
+        scored.append(
+            {
+                'place_id': pid,
+                'name': profile.get('name') or '',
+                'score': round(total, 6),
+                'profile': profile,
+                'score_detail': {
+                    'bm25_raw': round(float(bm25_raw.get(pid) or 0.0), 4),
+                    'bm25_score': round(float(bm25_raw.get(pid) or 0.0), 4),
+                    'dense_raw': round(float(dense_raw.get(pid) or 0.0), 4),
+                    'dense_score': round(float(dense_raw.get(pid) or 0.0), 4),
+                    'rrf_score': round(rrf_score, 6),
+                    'rrf_norm': round(rrf_norm, 4),
+                    'activity_combo': round(rrf_norm, 4),
+                    'attribute_bm25': 0.0,
+                    'quality_score': None if quality_s is None else round(quality_s, 4),
+                    'retrieval_score': round(total, 4),
+                    'total_score': round(total, 4),
+                    'covered_pills': [],
+                    'uncovered_pills': list(pill_list),
+                    'activity_pills': list(activity_pills or []),
+                    'attribute_pills': list(attr_list),
+                },
+            }
+        )
 
-    scored.sort(key=lambda item: (
-        -item['score'],
-        -float((item.get('score_detail') or {}).get('rrf_score') or 0.0),
-    ))
+    scored.sort(
+        key=lambda item: (
+            -item['score'],
+            -float((item.get('score_detail') or {}).get('rrf_score') or 0.0),
+        )
+    )
     telemetry['kept_with_signal'] = len(scored)
 
     return {
@@ -1408,7 +1430,7 @@ def review_supports_attribute(text: str, pattern: 're.Pattern[str]') -> bool:
     for match in pattern.finditer(lowered):
         # Negasi hanya dihitung di klausa yang sama ("tidak ramai, musholla bersih" tetap bukti).
         clause_start = max(lowered.rfind(ch, 0, match.start()) for ch in ',.;!?\n') + 1
-        before = re.findall(r'[0-9a-z]+', lowered[clause_start: match.start()])[-_ATTR_NEG_WINDOW:]
+        before = re.findall(r'[0-9a-z]+', lowered[clause_start : match.start()])[-_ATTR_NEG_WINDOW:]
         if not any(tok in _ATTR_NEGATORS for tok in before):
             return True
     return False
@@ -1451,8 +1473,7 @@ def attribute_evidence_scores(
     from recommendation_coverage import hours_indicate_24_7
 
     patterns = {
-        pill: _phrase_regex(attribute_phrases(pill, pill_mapping))
-        for pill in attribute_pills or []
+        pill: _phrase_regex(attribute_phrases(pill, pill_mapping)) for pill in attribute_pills or []
     }
     scores: Dict[str, float] = {}
     hits_total: Dict[str, int] = {}
@@ -1461,9 +1482,13 @@ def attribute_evidence_scores(
         score = 0.0
         total = 0
         for pill, pattern in patterns.items():
-            hits = sum(1 for t in texts if pattern is not None and review_supports_attribute(t, pattern))
+            hits = sum(
+                1 for t in texts if pattern is not None and review_supports_attribute(t, pattern)
+            )
             coverage = min(hits, ATTRIBUTE_HIT_CAP) / ATTRIBUTE_HIT_CAP
-            if pill == 'buka_24_jam' and hours_indicate_24_7(profile.get('opening_hours_display') or ''):
+            if pill == 'buka_24_jam' and hours_indicate_24_7(
+                profile.get('opening_hours_display') or ''
+            ):
                 coverage = 1.0
             score += coverage
             total += hits
@@ -1636,4 +1661,3 @@ def retrieve_top_k_by_text(
         bm25_expansion_tokens=expansion_tokens,
         retrieval_mode=retrieval_mode,
     )
-
