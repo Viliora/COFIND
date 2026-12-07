@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from claim_verifier import (
+from generation.claim_verifier import (
     faithfulness_context_quotes,
     lexically_supported,
     quote_only_summary,
@@ -248,7 +248,7 @@ class HelpersIntegrationTests(unittest.TestCase):
 
         summaries = {'a': SUMMARY, 'b': 'Kopi B punya live music tiap malam.'}
         shops = self._shops()
-        with patch('claim_verifier._default_llm_call', side_effect=fake):
+        with patch('generation.claim_verifier._default_llm_call', side_effect=fake):
             out, stats = _verify_summary_claims(shops, summaries)
         # Konteks yang diperiksa dibekukan untuk export RAGAS.
         self.assertEqual(shops[0]['evidence']['faithfulness_contexts'], QUOTES)

@@ -7,7 +7,7 @@ data/eval/eval_queries.json lalu menyimpan body hasil akhirnya. Supaya hasil
 deterministik dan aman dijalankan berulang:
 
 - Semua panggilan LLM chat diganti stub yang selalu gagal
-  (``llm_backend._chat_with_fallback``), sehingga pipeline memakai jalur
+  (``llm._chat_with_fallback``), sehingga pipeline memakai jalur
   fallback deterministik. Prompt/parsing LLM tetap diuji oleh unit test.
 - ``record_pipeline_run`` (INSERT telemetri) dan ``upsert_review_embedding``
   (isi vektor lazy) diganti no-op; jumlah pemanggilannya dicatat.
@@ -68,7 +68,7 @@ def _scrub(value):
 
 
 def _install_stubs(counters: dict) -> None:
-    import llm_backend
+    from generation import llm
     from retrieval import embedding_store
 
     def _llm_unavailable(*_args, **_kwargs):
@@ -79,7 +79,14 @@ def _install_stubs(counters: dict) -> None:
         counters['embedding_upserts'] += 1
         return False
 
-    llm_backend._chat_with_fallback = _llm_unavailable
+    def _probe_ok(*_args, **_kwargs):
+        # Probe asli memanggil Gemini 1 token; hasilnya bergantung jaringan/kuota.
+        # Baseline dibuat saat probe sukses, jadi di sini selalu dianggap tersedia.
+        counters['llm_probes'] += 1
+        return True, None
+
+    llm._chat_with_fallback = _llm_unavailable
+    llm._probe_provider_once = _probe_ok
     embedding_store.upsert_review_embedding = _no_upsert
 
 
@@ -146,7 +153,7 @@ def main() -> int:
 
     load_dotenv(ROOT / '.env')
 
-    counters = {'llm_calls': 0, 'embedding_upserts': 0, 'telemetry_writes': 0}
+    counters = {'llm_calls': 0, 'llm_probes': 0, 'embedding_upserts': 0, 'telemetry_writes': 0}
     _install_stubs(counters)
 
     from eval_queries_io import DEFAULT_EVAL_QUERIES, load_eval_queries

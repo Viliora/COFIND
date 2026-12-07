@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
 
-from response_curation import (
+from generation.curation import (
     REASON_NO_NEED_EVIDENCE,
     REASON_NO_QUOTES,
     REASON_NO_SUMMARY,
@@ -175,7 +175,7 @@ class BatchedCurationTests(unittest.TestCase):
         return {'place_id': pid, 'name': pid, 'score': score, 'profile': {}, 'evidence': {}}
 
     def _run(self, good, prepare=lambda shop: None, order=('a', 'b', 'c', 'd', 'e'), max_rec=3):
-        from response_curation import run_batched_curation
+        from generation.curation import run_batched_curation
 
         calls = []
 

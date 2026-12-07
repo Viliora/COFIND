@@ -9,7 +9,7 @@ dengan pill "wifi kencang".
 Modul ini menambahkan jaring kedua: kalimat/klausa yang GAGAL pencocokan kata
 dibandingkan maknanya dengan frasa acuan pill memakai sentence embedding
 (cosine similarity). Perannya hanya penyaring murah — keputusan sentimen kutipan
-ditentukan evidence_verifier.py (relevansi embedding + polaritas leksikal).
+ditentukan generation/evidence_verifier.py (relevansi embedding + polaritas leksikal).
 
 Vektor yang sudah dihitung disimpan di vector_cache (memori → Redis → file),
 jadi review yang sama tidak pernah di-encode dua kali.

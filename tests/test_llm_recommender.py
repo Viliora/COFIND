@@ -1,6 +1,6 @@
 """Uji guardrail llm_recommender dengan LLM palsu (tanpa panggilan API)."""
 
-import llm_recommender as lr
+from generation import grounding as lr
 
 PILL_LABELS = {'kerja': 'Kerja', 'bersantai': 'Bersantai'}
 

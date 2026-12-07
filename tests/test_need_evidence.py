@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import need_evidence as ne
+from generation import need_evidence as ne
 from retrieval import dense as semantic_match
 
 REVIEWS = [

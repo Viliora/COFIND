@@ -81,7 +81,7 @@ def _system_needs(query: dict) -> List[dict]:
 
 
 def select_shops(gold: dict, corpus: Dict[str, dict]) -> int:
-    import need_evidence as ne
+    from generation import need_evidence as ne
     from preprocessing.review_text import review_display_text
     from retrieval.dense import score_reviews_by_id
 
@@ -195,7 +195,7 @@ def _anchor(pid: str) -> str:
 
 def write_candidates(gold: dict, corpus: Dict[str, dict], path: str) -> None:
     """Kandidat recall luas per sel untuk drafting verdict."""
-    import need_evidence as ne
+    from generation import need_evidence as ne
     from preprocessing.review_text import review_display_text
     from retrieval.dense import match_reviews, score_reviews_by_id
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from pill_aspect_sentiment import expand_pill_keywords
+from generation.aspect_sentiment import expand_pill_keywords
+from generation.weakness import text_matches_any_keyword
 from query.pills import PILL_MAPPING
-from review_weakness import text_matches_any_keyword
 
 CHEESECAKE_REVIEW = 'Beli cheesecake nya untuk di bungkus, enakkkk Suka banget ngga terlalu manis kejunya berasa banget'
 

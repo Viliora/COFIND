@@ -92,7 +92,7 @@ Set query: [`data/eval/eval_queries.json`](../../data/eval/eval_queries.json) (d
 
 ## vs grounding deterministik Cofind
 
-Tahap D di [`llm_recommender.py`](../../llm_recommender.py) (`text_is_grounded`, `ungrounded_quotes`) auditable dan dipakai produksi. Skor RAGAS Faithfulness adalah **LLM-as-judge** — bandingkan korelasi, jangan anggap definisi identik.
+Tahap D di [`generation/grounding.py`](../../llm_recommender.py) (`text_is_grounded`, `ungrounded_quotes`) auditable dan dipakai produksi. Skor RAGAS Faithfulness adalah **LLM-as-judge** — bandingkan korelasi, jangan anggap definisi identik.
 
 ## Env opsional
 

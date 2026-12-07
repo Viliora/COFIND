@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional, Sequence
 
+from generation.coverage import hours_indicate_24_7
 from preprocessing.normalize import normalize_text_with_slang
-from recommendation_coverage import hours_indicate_24_7
 
 _PARKING_HARD = frozenset(
     {
@@ -136,7 +136,7 @@ def facility_pill_negative_in_review(
     pill_mapping: Optional[Dict[str, dict]] = None,
 ) -> bool:
     """True jika ulasan menentang klaim pill (lihat pill_aspect_sentiment)."""
-    from pill_aspect_sentiment import review_negates_pill
+    from generation.aspect_sentiment import review_negates_pill
 
     return review_negates_pill(text, pill, pill_mapping or {})
 
@@ -149,7 +149,7 @@ def collect_contradiction_quotes(
     pill_mapping: Optional[Dict[str, dict]] = None,
     limit_per_pill: int = 2,
 ) -> List[dict]:
-    from pill_aspect_sentiment import (
+    from generation.aspect_sentiment import (
         _explicit_contradiction_hits,
         review_contradicts_metadata_claim,
     )

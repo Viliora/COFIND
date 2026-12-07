@@ -45,7 +45,7 @@ def _quote_text(item: Any) -> str:
 
 def _collect_contexts(evidence: Dict[str, Any], shop_name: str = '') -> List[str]:
     """Konteks RAGAS = daftar kutipan yang sama dengan yang diperiksa Claim Verifier."""
-    from claim_verifier import faithfulness_context_quotes
+    from generation.claim_verifier import faithfulness_context_quotes
 
     prefix = f'[{shop_name.strip()}] ' if shop_name and shop_name.strip() else ''
     return [prefix + q for q in faithfulness_context_quotes(evidence, limit=MAX_CONTEXT_CHUNKS)]

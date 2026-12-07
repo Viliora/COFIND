@@ -30,32 +30,42 @@ from core.telemetry import (
     reset_llm_usage_collection,
     summarize_llm_usage,
 )
-from evidence_verifier import (
+from facilities_store import load_facilities_index
+from generation.aspect_sentiment import aggregate_reviews_sentiment
+from generation.coverage import merge_pill_coverage, supplemental_coverage_lines
+from generation.evidence_verifier import (
     candidate_pool as evidence_verifier_pool,
 )
-from evidence_verifier import (
+from generation.evidence_verifier import (
     collect_keywords as evidence_keywords,
 )
-from evidence_verifier import (
+from generation.evidence_verifier import (
     evidence_verifier_enabled,
 )
-from evidence_verifier import (
+from generation.evidence_verifier import (
     lookup_verdict as lookup_evidence_verdict,
 )
-from evidence_verifier import (
+from generation.evidence_verifier import (
     need_text_for as evidence_need_text,
 )
-from evidence_verifier import (
+from generation.evidence_verifier import (
     quote_key as clause_quote_key,
 )
-from evidence_verifier import (
+from generation.evidence_verifier import (
     verifier_config as evidence_verifier_config,
 )
-from evidence_verifier import (
+from generation.evidence_verifier import (
     verify_quotes as verify_evidence_quotes,
 )
-from facilities_store import load_facilities_index
-from llm_backend import (
+from generation.grounding import (
+    format_activity_context_block,
+    shop_corpus_text,
+    ungrounded_quotes,
+)
+from generation.grounding import (
+    grounding_check_enabled as llm_grounding_check_enabled,
+)
+from generation.llm import (
     GEMINI_SUMMARY_MAX_TOKENS,
     HF_MODEL,
     LLM_BACKEND,
@@ -71,15 +81,6 @@ from llm_backend import (
     reset_llm_run_route,
     start_llm_probe,
 )
-from llm_recommender import (
-    format_activity_context_block,
-    shop_corpus_text,
-    ungrounded_quotes,
-)
-from llm_recommender import (
-    grounding_check_enabled as llm_grounding_check_enabled,
-)
-from pill_aspect_sentiment import aggregate_reviews_sentiment
 from preprocessing.normalize import normalize_text_with_slang, tokenize_normalized
 from preprocessing.review_text import shop_match_corpus_text
 from preprocessing.token_match import token_matches_keyword_token as _id_token_matches_keyword
@@ -106,7 +107,6 @@ from recommendation.quote_snippet import (
     snippet_for_modal_quote,
 )
 from recommendation.stats import _score_shop_by_user_reviews, build_evidence_keyword_detail
-from recommendation_coverage import merge_pill_coverage, supplemental_coverage_lines
 from recommendation_feedback_utils import preferences_key_from_pills
 from retrieval.dense import (
     begin_encode_budget as begin_semantic_encode_budget,
@@ -1792,7 +1792,7 @@ def _build_review_summary_deterministic(shop, pills, search_keywords=None, user_
     need_evidence = (shop.get('evidence') or {}).get('need_evidence') or []
     if need_evidence:
         # Dengan need: paragraf dari verdict data per need, tanpa token retrieval.
-        from need_evidence import deterministic_need_paragraph
+        from generation.need_evidence import deterministic_need_paragraph
 
         return deterministic_need_paragraph(
             shop.get('name') or '',
@@ -1954,7 +1954,7 @@ def _make_query_support_predicate(pills, search_keywords, activity_matcher, acti
 def _need_coverage_payload(need_evidence, need_verdicts, guard_sentences):
     if not need_evidence:
         return None
-    from need_evidence import need_coverage_for_api
+    from generation.need_evidence import need_coverage_for_api
 
     return need_coverage_for_api(need_evidence, need_verdicts, guard_sentences)
 
@@ -1966,7 +1966,7 @@ def _apply_need_modal_quotes(evidence_out, need_evidence, need_verdicts):
     klausa pendukung (semua need tidak dibahas), kutipan jalur lama dipertahankan supaya
     toko tidak kehilangan seluruh buktinya.
     """
-    from need_evidence import need_modal_quotes
+    from generation.need_evidence import need_modal_quotes
     from recommendation.quote_snippet import truncate_modal_quote
 
     display, caveats = need_modal_quotes(need_evidence, need_verdicts)
@@ -2003,7 +2003,7 @@ def _build_summary_output_entry(
     # penanda bukti mengikuti kebutuhan user (need) bila tersedia.
     snippet_keywords = search_keywords
     if need_evidence:
-        from need_evidence import need_snippet_keywords
+        from generation.need_evidence import need_snippet_keywords
 
         snippet_keywords = need_snippet_keywords(need_evidence)
     evidence_out = _attach_modal_evidence_to_supporting(
@@ -2029,7 +2029,7 @@ def _build_summary_output_entry(
     modal_summary = str(evidence_out.get('modal_quote_summary') or '').strip()
     if modal_summary and need_evidence and need_verdicts:
         # Ringkasan kutipan modal (opsional) juga wajib membahas semua need.
-        from need_evidence import ensure_need_coverage
+        from generation.need_evidence import ensure_need_coverage
 
         modal_summary, modal_guard = ensure_need_coverage(
             modal_summary, need_evidence, need_verdicts
@@ -2040,7 +2040,7 @@ def _build_summary_output_entry(
     from recommendation.summary_evidence_spans import build_summary_evidence_spans
 
     if need_evidence and need_verdicts:
-        from need_evidence import need_support_predicate
+        from generation.need_evidence import need_support_predicate
 
         supports_query = need_support_predicate(need_evidence, need_verdicts)
     else:
@@ -2122,7 +2122,7 @@ def _attach_need_evidence(top_shops, needs):
     """
     if not needs or not top_shops:
         return {'enabled': False}
-    from need_evidence import collect_need_evidence, need_config
+    from generation.need_evidence import collect_need_evidence, need_config
 
     t0 = time.perf_counter()
 
@@ -2199,7 +2199,7 @@ def _generate_llm_review_summary(
     Jika LLM tidak tersedia / gagal parse, pakai fallback deterministik.
     Shop tanpa kutipan relevan dibuang dari output.
     """
-    from need_evidence import ensure_need_coverage, validate_need_verdicts
+    from generation.need_evidence import ensure_need_coverage, validate_need_verdicts
 
     empty_stats = {'summary_llm_count': 0, 'summary_fallback_count': 0}
     if not top_shops:
@@ -2322,7 +2322,7 @@ def _verify_summary_claims(top_shops, summaries_by_pid):
     Berjalan paralel per toko setelah ringkasan jadi; prompt dan temperatur ringkasan
     tidak disentuh, kalimat yang lolos tidak ditulis ulang.
     """
-    from claim_verifier import (
+    from generation.claim_verifier import (
         claim_verifier_enabled,
         quote_only_summary,
         verifier_context_quotes,
@@ -2846,7 +2846,7 @@ def _shop_summary_data_block(shop, pills, search_keywords, *, prefer_gemini=Fals
     yang dipilih token retrieval tidak lagi dikirim: token retrieval hanya untuk menjaring
     kandidat, sehingga LLM tidak membahas hal yang tidak diminta (mis. wifi dari hint pill).
     """
-    from need_evidence import need_prompt_block
+    from generation.need_evidence import need_prompt_block
 
     evidence = shop.get('evidence') or {}
     need_evidence = evidence.get('need_evidence') or []
@@ -3318,7 +3318,7 @@ def _apply_citation_check(shop, summary, llm_needs, sentences):
         return summary, {'method': 'off'}
     if not sentences:
         return summary, {'method': 'legacy', 'sentences': _summary_sentence_count(summary or '')}
-    from need_evidence import check_sentence_citations, validate_need_verdicts
+    from generation.need_evidence import check_sentence_citations, validate_need_verdicts
 
     verdicts, _ = validate_need_verdicts(llm_needs, need_evidence)
     kept, stats = check_sentence_citations(

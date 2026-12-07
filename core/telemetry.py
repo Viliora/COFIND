@@ -91,7 +91,7 @@ def full_pipeline_config() -> Dict[str, object]:
     """Gabungan flag env pipeline rekomendasi (audit / respons API)."""
     import os
 
-    from llm_recommender import pipeline_config as llm_core_config
+    from generation.grounding import pipeline_config as llm_core_config
     from retrieval.dense import (
         gate_config as semantic_gate_config,
     )
@@ -117,7 +117,7 @@ def full_pipeline_config() -> Dict[str, object]:
         return raw in ('1', 'true', 'yes', 'on')
 
     core = dict(llm_core_config())
-    from evidence_verifier import verifier_config
+    from generation.evidence_verifier import verifier_config
 
     evidence = dict(verifier_config())
     semantic = dict(semantic_gate_config())
@@ -150,7 +150,7 @@ def build_degradation_snapshot(
 ) -> Dict[str, object]:
     evidence = dict(evidence_verification_telemetry or {})
     skipped = evidence.get('skipped')
-    from evidence_verifier import evidence_verifier_enabled
+    from generation.evidence_verifier import evidence_verifier_enabled
 
     if not evidence_verifier_enabled():
         evidence_mode = 'disabled'

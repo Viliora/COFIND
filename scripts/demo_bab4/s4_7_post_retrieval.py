@@ -92,7 +92,7 @@ def main() -> int:
         quotes = (shop.get('evidence') or {}).get('review_quotes') or []
         for i, row in enumerate(quotes[:4]):
             text = row.get('quote') or ''
-            from evidence_verifier import lookup_verdict
+            from generation.evidence_verifier import lookup_verdict
 
             verdict = lookup_verdict(verdicts, text)
             label = verdict.get('label') if isinstance(verdict, dict) else '-'

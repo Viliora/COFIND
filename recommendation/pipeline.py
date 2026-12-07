@@ -35,7 +35,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                (relevansi embedding + polaritas leksikal).
                Ranking kandidat = skor RRF; bukan total_score legacy.
                Top COFIND_RETRIEVAL_TOP_K toko; aktivitas+fasilitas query unified (daftar leksikal aktivitas ikut RRF).
-      Fase 3 — Urutan RRF + Response Curation (response_curation.py): kandidat teratas diringkas
+      Fase 3 — Urutan RRF + Response Curation (generation/curation.py): kandidat teratas diringkas
                LLM bertahap, Claim Verifier membuang klaim tanpa bukti, lalu hanya toko yang
                terbukti mendukung kebutuhan pengguna yang lolos (1 sampai MAX_REC toko).
 
@@ -125,7 +125,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                     ),
                 )
                 return
-            from need_evidence import needs_from_pills
+            from generation.need_evidence import needs_from_pills
 
             user_needs = needs_from_pills(
                 valid_pills,
@@ -258,7 +258,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                     free_text_expansion.append(token)
             free_text_telemetry['keyword_expansions'] = free_text_expansion
             # Kebutuhan bermakna user (bukan token retrieval) untuk bukti per need + ringkasan.
-            from need_evidence import needs_from_intent
+            from generation.need_evidence import needs_from_intent
 
             user_needs = needs_from_intent(
                 intent_needs_raw,
@@ -550,7 +550,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 'hybrid/deterministik untuk run ini.'
             )
 
-        from response_curation import run_batched_curation
+        from generation.curation import run_batched_curation
 
         rerank_backend = 'rrf'
         rerank_telemetry = {}

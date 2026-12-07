@@ -19,10 +19,10 @@ from core.log import configure_logging, get_logger
 from core.telemetry import (
     full_pipeline_config,
 )
-from evidence_verifier import (
+from generation.evidence_verifier import (
     verifier_config as evidence_verifier_config,
 )
-from llm_backend import (
+from generation.llm import (
     GEMINI_MODEL,
     GEMINI_SUMMARY_MAX_TOKENS,
     HF_MODEL,
@@ -58,7 +58,7 @@ app = Flask(__name__)
 register_blueprints(app)
 
 # Database: lihat core/db.py (Supabase Postgres via DATABASE_URL / SUPABASE_DB_URL)
-# Urutan akhir = skor RRF + Response Curation (lihat response_curation.py); tanpa reranker.
+# Urutan akhir = skor RRF + Response Curation (lihat generation/curation.py); tanpa reranker.
 COFIND_RERANK_BACKEND = 'rrf'
 COFIND_DEV_LLM_STRICT = os.getenv('COFIND_DEV_LLM_STRICT', 'false').strip().lower() in (
     '1',
@@ -213,7 +213,7 @@ try:
 except Exception as _startup_db_err:
     LOG_STARTUP.warning(f'Startup migrasi DB: {_startup_db_err}')
 
-# Konfigurasi LLM: lihat llm_backend.py (GEMINI_*, HF_MODEL, HF_API_TOKEN, dll.)
+# Konfigurasi LLM: lihat generation/llm.py (GEMINI_*, HF_MODEL, HF_API_TOKEN, dll.)
 LOG_STARTUP.info(f'LLM backend aktif: {LLM_BACKEND} | gemini={GEMINI_MODEL} hf={HF_MODEL}')
 LOG_STARTUP.info('Database backend: postgresql (Supabase)')
 
@@ -328,7 +328,7 @@ def add_cors_headers_to_response(response):
 @app.route('/api/llm/status', methods=['GET'])
 def llm_status():
     """Check if LLM is available (HF and/or Gemini configured)"""
-    from llm_backend import llm_provider_summary
+    from generation.llm import llm_provider_summary
 
     providers = llm_provider_summary()
     if llm_is_available():

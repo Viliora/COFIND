@@ -54,7 +54,7 @@ flowchart TB
   BP --> DB[(PostgreSQL Supabase)]
   Pipe --> DB
   Pipe --> Hybrid[retrieval/hybrid.py]
-  Pipe --> LLMMod[llm_recommender.py]
+  Pipe --> LLMMod[generation/grounding.py]
   LLMMod --> HF[Hugging Face / Llama]
   Pipe --> Fac[facilities.json]
 ```
@@ -67,7 +67,7 @@ File ini panjang (~5.000 baris). Jangan dibaca linier. Pakai peta ini.
 
 | Perkiraan baris | Isi | Peran |
 |---|---|---|
-| 1–90 | Import + `load_dotenv()` + logging | Siapkan dependensi. `load_dotenv()` **wajib di paling atas** supaya token Hugging Face sudah ada sebelum `llm_backend` dimuat. |
+| 1–90 | Import + `load_dotenv()` + logging | Siapkan dependensi. `load_dotenv()` **wajib di paling atas** supaya token Hugging Face sudah ada sebelum `generation.llm` dimuat. |
 | 92–208 | `Flask()`, `register_blueprints()`, CORS, `@app.after_request` | Kerangka HTTP. |
 | 212–337 | Blok komentar kosong | Sisa endpoint yang sudah pindah ke `api/`. Boleh diabaikan. |
 | 340–365 | Label fasilitas Google → teks Indonesia | Dipakai merangkum `facilities.json` untuk prompt/tampilan. |
@@ -92,7 +92,7 @@ File ini panjang (~5.000 baris). Jangan dibaca linier. Pakai peta ini.
 Urutan di bagian atas file:
 
 1. **`load_dotenv()`** — baca `.env` (token HF, `DATABASE_URL`, flag pipeline).
-2. Import modul berat (`llm_backend`, `retrieval.hybrid`, `retrieval.dense`, …).
+2. Import modul berat (`generation.llm`, `retrieval.hybrid`, `retrieval.dense`, …).
 3. **`configure_logging()`** — log ke stdout, nama logger `cofind.*`.
 4. **`app = Flask(__name__)`** lalu **`register_blueprints(app)`**.
 5. Flag lingkungan: preload embedding, mode ketat, dsb.
@@ -206,13 +206,13 @@ Progress UI tahap ini berlabel *“Mencari tempat yang relevan”* (`scoring`).
 
 #### Fase 3 — Response Curation
 
-Dipanggil: `run_batched_curation(...)` di `response_curation.py` (tanpa reranker; urutan = skor RRF).
+Dipanggil: `run_batched_curation(...)` di `generation/curation.py` (tanpa reranker; urutan = skor RRF).
 
 Kandidat teratas (`COFIND_CURATION_POOL`, default 5) diproses bertahap:
 
 1. **Precheck leksikal** (`_prepare_curation_candidate`): membangun kutipan tampilan dan membuang toko yang kutipannya menolak aktivitas yang diminta, sebelum ada panggilan LLM.
 2. **Ringkasan LLM** per toko (`_generate_llm_review_summary`).
-3. **Claim Verifier** (`claim_verifier.py`): kalimat yang tidak didukung kutipan ulasan dibuang, atau dipangkas bila hanya sebagian yang didukung.
+3. **Claim Verifier** (`generation/claim_verifier.py`): kalimat yang tidak didukung kutipan ulasan dibuang, atau dipangkas bila hanya sebagian yang didukung.
 4. **Seleksi** (`curate_entries`): toko lolos bila ringkasan akhir masih ada dan kutipan yang selamat mendukung kebutuhan (aktivitas, fasilitas, atau cukup kutipan bukti untuk teks bebas umum).
 5. Bila kurang dari 3 toko lolos, batch berikutnya mengisi kekurangan dari pool.
 
@@ -438,10 +438,10 @@ Di `finally` pipeline: reset budget embedding, flush cache vektor & clause senti
 |---|---|
 | `api/` | HTTP non-rekomendasi |
 | `retrieval/hybrid.py` | Fase 2: BM25 + dense + gerbang aktivitas |
-| `llm_recommender.py` | Grounding kutipan, konteks aktivitas untuk prompt |
-| `response_curation.py` | Fase 3: seleksi 1–3 toko berbasis bukti (bertahap dari pool RRF) |
-| `claim_verifier.py` | Membuang klaim ringkasan yang tidak didukung kutipan |
-| `llm_backend.py` | Panggilan chat completion ke Hugging Face |
+| `generation/grounding.py` | Grounding kutipan, konteks aktivitas untuk prompt |
+| `generation/curation.py` | Fase 3: seleksi 1–3 toko berbasis bukti (bertahap dari pool RRF) |
+| `generation/claim_verifier.py` | Membuang klaim ringkasan yang tidak didukung kutipan |
+| `generation/llm.py` | Panggilan chat completion ke Hugging Face |
 | `retrieval/dense.py` | Embedding, budget encode, gerbang makna |
 | `retrieval/bm25.py` | Indeks dan skor BM25 |
 | `preprocessing/normalize.py` | Normalisasi slang sebelum match |
@@ -460,8 +460,8 @@ Alur belajar yang disarankan setelah dokumen ini:
 1. `PILL_MAPPING` di `app.py` (hapal lapis 1 vs lapis 2)
 2. `_recommendation_pipeline_events` dari atas ke bawah
 3. `retrieve_top_k` di `retrieval/hybrid.py`
-4. `run_batched_curation` di `response_curation.py`
-5. `_generate_llm_review_summary` + `verify_summary` (`claim_verifier.py`)
+4. `run_batched_curation` di `generation/curation.py`
+5. `_generate_llm_review_summary` + `verify_summary` (`generation/claim_verifier.py`)
 
 ---
 

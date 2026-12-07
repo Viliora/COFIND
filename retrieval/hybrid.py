@@ -1465,7 +1465,7 @@ def attribute_evidence_scores(
     `buka_24_jam`, jam buka 24 jam di profil toko dihitung cakupan penuh.
     Toko tanpa bukti atribut apa pun tidak masuk daftar.
     """
-    from recommendation_coverage import hours_indicate_24_7
+    from generation.coverage import hours_indicate_24_7
 
     patterns = {
         pill: _phrase_regex(attribute_phrases(pill, pill_mapping)) for pill in attribute_pills or []

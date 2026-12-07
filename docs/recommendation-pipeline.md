@@ -8,8 +8,8 @@ Dokumen ini menjelaskan alur rekomendasi produksi setelah penyederhanaan untuk s
 2. **Free text:** `extract_search_intent` → `keywords` + `dense_query` → hybrid retrieval.
 3. **Tanpa routing strategi:** Query Intent Classifier sudah dihapus. Setelah Fase 1, setiap kueri (pill maupun teks bebas) langsung masuk retrieval hybrid; mode `sparse`/`dense` hanya tersedia eksplisit lewat parameter `retrieval_mode` untuk ablasi.
 4. **Fase 2:** retrieval hybrid (BM25 + dense/ANN) → **RRF**; jalur pill aktivitas menambah daftar leksikal aktivitas.
-5. **Fase 2b: Evidence Verifier** (`evidence_verifier.py`): relevansi kutipan memakai cosine embedding (kebutuhan, kutipan) dari model + cache gerbang makna; polaritas memakai aturan leksikal (`pill_aspect_sentiment`, `review_weakness`) → supporting / caveat / irrelevant. Berlaku untuk pill dan teks bebas; tanpa LLM dan tanpa tabel offline. Menggantikan ABSA IndoBERT per klausa.
-6. **Fase 3: Response Curation** (`response_curation.py`): urutan kandidat = skor RRF. Pool teratas (`COFIND_CURATION_POOL`, default 5) diproses bertahap: precheck penolakan aktivitas (leksikal) → bukti per need (`need_evidence.py`) → summary LLM bersitasi (verdict per need + kalimat yang merujuk ID klausa, satu panggilan) → **cek sitasi deterministik** (`need_evidence.check_sentence_citations`, membuang kalimat tanpa klausa pendukung) → validasi verdict + guard cakupan need → seleksi: toko lolos bila ringkasan akhir masih ada dan ada need yang didukung/campuran, atau kutipan mendukung kebutuhan pill (aktivitas, fasilitas), atau kutipan bukti untuk teks bebas umum. Claim Verifier LLM (`claim_verifier.py`) hanya opsional untuk evaluasi (`COFIND_CLAIM_VERIFIER=false` di produksi). Batch berikutnya mengisi kekurangan sampai 3 toko, sehingga hasil **1 sampai 3 toko**.
+5. **Fase 2b: Evidence Verifier** (`generation/evidence_verifier.py`): relevansi kutipan memakai cosine embedding (kebutuhan, kutipan) dari model + cache gerbang makna; polaritas memakai aturan leksikal (`generation.aspect_sentiment`, `generation.weakness`) → supporting / caveat / irrelevant. Berlaku untuk pill dan teks bebas; tanpa LLM dan tanpa tabel offline. Menggantikan ABSA IndoBERT per klausa.
+6. **Fase 3: Response Curation** (`generation/curation.py`): urutan kandidat = skor RRF. Pool teratas (`COFIND_CURATION_POOL`, default 5) diproses bertahap: precheck penolakan aktivitas (leksikal) → bukti per need (`generation/need_evidence.py`) → summary LLM bersitasi (verdict per need + kalimat yang merujuk ID klausa, satu panggilan) → **cek sitasi deterministik** (`generation.need_evidence.check_sentence_citations`, membuang kalimat tanpa klausa pendukung) → validasi verdict + guard cakupan need → seleksi: toko lolos bila ringkasan akhir masih ada dan ada need yang didukung/campuran, atau kutipan mendukung kebutuhan pill (aktivitas, fasilitas), atau kutipan bukti untuk teks bebas umum. Claim Verifier LLM (`generation/claim_verifier.py`) hanya opsional untuk evaluasi (`COFIND_CLAIM_VERIFIER=false` di produksi). Batch berikutnya mengisi kekurangan sampai 3 toko, sehingga hasil **1 sampai 3 toko**.
 7. **Respons:** `recommendations` (skema tidak berubah) + telemetri `llm_pipeline.curation` (toko yang disaring dan alasannya).
 
 Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re-export dari [`app.py`](app.py)).
@@ -24,10 +24,10 @@ Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re
 | Query aneh / PVQR | `query/edge_cases.py` |
 | Retrieval RRF (hybrid; sparse/dense hanya untuk ablasi) | `retrieval/hybrid.py`, konstanta mode di `retrieval/modes.py` |
 | Bukti & kutipan | `recommendation/evidence.py`, `recommendation/helpers.py` |
-| Evidence Verifier Fase 2b | `evidence_verifier.py` |
-| Bukti per kebutuhan, cek sitasi | `need_evidence.py` |
-| Response Curation Fase 3 | `response_curation.py`, `claim_verifier.py` (opsional) |
-| Summary LLM | `llm_recommender.py` |
+| Evidence Verifier Fase 2b | `generation/evidence_verifier.py` |
+| Bukti per kebutuhan, cek sitasi | `generation/need_evidence.py` |
+| Response Curation Fase 3 | `generation/curation.py`, `generation/claim_verifier.py` (opsional) |
+| Summary LLM | `generation/grounding.py` |
 
 ### Env aktif (subset)
 
@@ -116,7 +116,7 @@ Akibatnya token bocor seperti `wifi` dari hint pill atau `stop`/`kontak` yang te
 | `normalize_for_embedding` | 1 bersihkan format non-teks (HTML/URL/emoji/simbol), 2 rapikan whitespace dan tanda baca (angka dilindungi), 3 huruf kecil + buang aksen, 4 huruf berulang (maks 2, lalu cocokkan ke kosakata berfrekuensi) | `retrieval.dense.clean_clause_for_embedding`: teks ulasan, chunk, dan kueri yang di-embed (simetris) |
 | `normalize_for_sparse` | tahap 1–4 + 5 kamus (domain > Melayu Pontianak > slang) + 6 negasi/kontras (`ga/gak/ngga/...` → `tidak`, `banget/bgt` → `sangat`, `tp/namun` → `tapi`) | kolom `reviews.review_text_normalized`, BM25 |
 
-BM25 menambah token gabungan `tidak_<kata>` (`add_negation_tokens`): "ga berisik" → `tidak berisik tidak_berisik`, "berisik banget" → `berisik sangat`. Lingkup negasi berhenti di tanda baca dan `tapi`. Stopword tidak dihapus dan angka dipertahankan. `normalize_text_with_slang` tetap ada sebagai versi sparse tanpa token tanda baca untuk pencocokan frasa. Daftar penanda negasi satu sumber: `preprocessing.normalize.NEGATOR_FORMS` (dipakai juga oleh `retrieval.hybrid` dan `need_evidence`). Kosakata korpus untuk tahap 4: `python scripts/ops/build_review_vocab.py` → `data/review_vocab.txt`.
+BM25 menambah token gabungan `tidak_<kata>` (`add_negation_tokens`): "ga berisik" → `tidak berisik tidak_berisik`, "berisik banget" → `berisik sangat`. Lingkup negasi berhenti di tanda baca dan `tapi`. Stopword tidak dihapus dan angka dipertahankan. `normalize_text_with_slang` tetap ada sebagai versi sparse tanpa token tanda baca untuk pencocokan frasa. Daftar penanda negasi satu sumber: `preprocessing.normalize.NEGATOR_FORMS` (dipakai juga oleh `retrieval.hybrid` dan `generation.need_evidence`). Kosakata korpus untuk tahap 4: `python scripts/ops/build_review_vocab.py` → `data/review_vocab.txt`.
 
 Setelah aturan normalisasi berubah, jalankan ulang `python scripts/ops/backfill_review_text_normalized.py --all` dan `python scripts/ops/backfill_review_embeddings.py --chunks --refresh-stale` (hash teks berubah, semua chunk dianggap basi).
 

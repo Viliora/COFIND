@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
 
-import llm_backend
+from generation import llm
 from retrieval import profile_cache as profile_cache
 
 
@@ -96,60 +96,60 @@ class ProfileCacheTests(unittest.TestCase):
 
 class ProbeCacheTests(unittest.TestCase):
     def setUp(self):
-        llm_backend.clear_llm_probe_cache()
-        self.token = llm_backend.begin_llm_run_route()
+        llm.clear_llm_probe_cache()
+        self.token = llm.begin_llm_run_route()
 
     def tearDown(self):
-        llm_backend.reset_llm_run_route(self.token)
-        llm_backend.clear_llm_probe_cache()
+        llm.reset_llm_run_route(self.token)
+        llm.clear_llm_probe_cache()
 
     def _patched(self, probe):
         return (
-            patch.object(llm_backend, 'gemini_client', MagicMock()),
-            patch.object(llm_backend, 'hf_client', MagicMock()),
-            patch.object(llm_backend, '_probe_provider_once', side_effect=probe),
+            patch.object(llm, 'gemini_client', MagicMock()),
+            patch.object(llm, 'hf_client', MagicMock()),
+            patch.object(llm, '_probe_provider_once', side_effect=probe),
         )
 
     def test_second_run_uses_cache(self):
         p1, p2, p3 = self._patched([(True, None)])
         with p1, p2, p3 as probe:
-            first = llm_backend.probe_llm_for_recommendation_run(use_cache=True)
-            second = llm_backend.probe_llm_for_recommendation_run(use_cache=True)
+            first = llm.probe_llm_for_recommendation_run(use_cache=True)
+            second = llm.probe_llm_for_recommendation_run(use_cache=True)
         self.assertEqual(probe.call_count, 1)
         self.assertEqual((first.mode, second.mode), ('gemini', 'gemini'))
         self.assertTrue(second.reason.endswith('_cached'))
-        self.assertEqual(llm_backend.get_llm_run_route().mode, 'gemini')
+        self.assertEqual(llm.get_llm_run_route().mode, 'gemini')
 
     def test_default_never_uses_cache(self):
         p1, p2, p3 = self._patched([(True, None), (True, None)])
         with p1, p2, p3 as probe:
-            llm_backend.probe_llm_for_recommendation_run()
-            llm_backend.probe_llm_for_recommendation_run()
+            llm.probe_llm_for_recommendation_run()
+            llm.probe_llm_for_recommendation_run()
         self.assertEqual(probe.call_count, 2)
 
     def test_off_is_not_cached(self):
         p1, p2, p3 = self._patched([(False, 'quota'), (False, 'quota'), (True, None)])
         with p1, p2, p3:
-            off = llm_backend.probe_llm_for_recommendation_run(use_cache=True)
-            ok = llm_backend.probe_llm_for_recommendation_run(use_cache=True)
+            off = llm.probe_llm_for_recommendation_run(use_cache=True)
+            ok = llm.probe_llm_for_recommendation_run(use_cache=True)
         self.assertEqual(off.mode, 'off')
         self.assertEqual(ok.mode, 'gemini')
 
     def test_ttl_expiry_and_disable(self):
         p1, p2, p3 = self._patched([(True, None), (True, None)])
         with p1, p2, p3 as probe:
-            llm_backend.probe_llm_for_recommendation_run(use_cache=True)
-            with patch.object(llm_backend, 'COFIND_LLM_PROBE_CACHE_SECONDS', 0.0):
-                llm_backend.probe_llm_for_recommendation_run(use_cache=True)
+            llm.probe_llm_for_recommendation_run(use_cache=True)
+            with patch.object(llm, 'COFIND_LLM_PROBE_CACHE_SECONDS', 0.0):
+                llm.probe_llm_for_recommendation_run(use_cache=True)
         self.assertEqual(probe.call_count, 2)
 
     def test_async_probe_sets_route_in_caller_context(self):
         p1, p2, p3 = self._patched([(True, None)])
         with p1, p2, p3:
-            future = llm_backend.start_llm_probe()
-            route = llm_backend.finish_llm_probe(future)
+            future = llm.start_llm_probe()
+            route = llm.finish_llm_probe(future)
         self.assertEqual(route.mode, 'gemini')
-        self.assertEqual(llm_backend.get_llm_run_route().mode, 'gemini')
+        self.assertEqual(llm.get_llm_run_route().mode, 'gemini')
 
 
 if __name__ == '__main__':

@@ -29,10 +29,10 @@
 
 | Nama Parameter | Lokasi | Default | Env | Efek | Rentang | Validasi |
 |----------------|--------|---------|-----|------|---------|----------|
-| Pool kandidat RRF | `response_curation.py` | 5 | `COFIND_CURATION_POOL` | Kandidat teratas yang boleh dipertimbangkan (diisi bertahap sampai 3 lolos) | 3–10 | `llm_pipeline.curation.dropped` |
-| Claim Verifier | `claim_verifier.py` | true | `COFIND_CLAIM_VERIFIER` | Buang/pangkas klaim tanpa bukti kutipan | on/off | `llm_pipeline.claim_verification` |
+| Pool kandidat RRF | `generation/curation.py` | 5 | `COFIND_CURATION_POOL` | Kandidat teratas yang boleh dipertimbangkan (diisi bertahap sampai 3 lolos) | 3–10 | `llm_pipeline.curation.dropped` |
+| Claim Verifier | `generation/claim_verifier.py` | true | `COFIND_CLAIM_VERIFIER` | Buang/pangkas klaim tanpa bukti kutipan | on/off | `llm_pipeline.claim_verification` |
 | Kutipan minimal (kata) | `recommendation/helpers.py` | 4 | `COFIND_MIN_QUOTE_WORDS` | Kutipan lebih pendek diperluas ke kalimat asal atau dibuang | 3–5 | Uji `test_retrieval_fixes.py` |
-| Grounding | `llm_recommender.py` | true | `COFIND_LLM_GROUNDING_CHECK` | Kutipan harus di review | — | Ungrounded count |
+| Grounding | `generation/grounding.py` | true | `COFIND_LLM_GROUNDING_CHECK` | Kutipan harus di review | — | Ungrounded count |
 
 ---
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-from llm_recommender import extract_quoted_spans, normalize_for_grounding, text_is_grounded
+from generation.grounding import extract_quoted_spans, normalize_for_grounding, text_is_grounded
 from retrieval.dense import split_clauses
 
 _MIN_PHRASE_CHARS = 12

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from evidence_verifier import (  # noqa: E402
+from generation.evidence_verifier import (  # noqa: E402
     LABEL_CAVEAT,
     LABEL_IRRELEVANT,
     LABEL_SUPPORTING,

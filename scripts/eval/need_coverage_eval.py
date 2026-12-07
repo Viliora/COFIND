@@ -113,7 +113,7 @@ def verdict_from_hits(
     use_semantic: bool = True,
 ) -> str:
     """Verdict data dari daftar hit (`all_hits`) pada ambang tertentu."""
-    from need_evidence import data_verdict
+    from generation.need_evidence import data_verdict
 
     n_pos = n_neg = 0
     for hit in hits or ():
@@ -156,7 +156,7 @@ def entry_at_threshold(entry: dict, threshold: float) -> dict:
         n_neg=sum(1 for h in hits if h.get('polarity') == 'negative'),
         best_sim=round(max(sims), 4) if sims else 0.0,
     )
-    from need_evidence import data_verdict
+    from generation.need_evidence import data_verdict
 
     out['data_verdict'] = data_verdict(out)
     return out
@@ -188,7 +188,7 @@ def gold_cells(gold: dict) -> List[dict]:
 
 
 def system_needs(query: dict) -> List[dict]:
-    import need_evidence as ne
+    from generation import need_evidence as ne
 
     raw = [
         {'label': n['label'], 'query': n['query'], 'terms': n.get('terms') or []}
@@ -202,7 +202,7 @@ def system_needs(query: dict) -> List[dict]:
 
 def collect(gold: dict, corpus: Dict[str, dict]) -> Dict[Tuple[str, str], List[dict]]:
     """(qid, place_id) -> need evidence dengan all_hits pada ambang COLLECT_FLOOR."""
-    import need_evidence as ne
+    from generation import need_evidence as ne
 
     out = {}
     for query in gold['queries']:
@@ -365,7 +365,7 @@ def main() -> None:
     parser.add_argument('--verified-only', action='store_true')
     args = parser.parse_args()
 
-    import need_evidence as ne
+    from generation import need_evidence as ne
     from scripts.eval.build_need_gold_sheet import load_corpus, load_gold
 
     gold = load_gold(args.gold)

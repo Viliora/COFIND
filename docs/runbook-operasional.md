@@ -201,7 +201,7 @@ Target: beberapa milidetik per round-trip bila satu region.
 
 ## 7. Verifikasi kutipan (Fase 2b) — tanpa pemanasan
 
-Evidence Verifier (`evidence_verifier.py`) menilai kutipan saat request memakai embedding
+Evidence Verifier (`generation/evidence_verifier.py`) menilai kutipan saat request memakai embedding
 (model + cache vektor gerbang makna) dan aturan leksikal. Tidak ada tabel atau
 cache yang perlu diisi sebelumnya. Skrip lama `warm_clause_sentiment_cache.py` dan
 `warm_review_absa_metadata.py` sudah dihapus; tabel `clause_aspect_sentiments` sudah di-drop.

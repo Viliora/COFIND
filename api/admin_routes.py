@@ -25,7 +25,7 @@ from facilities_store import (
     load_facility_entry,
     save_facilities_entry,
 )
-from llm_backend import HF_MODEL, llm_is_available
+from generation.llm import HF_MODEL, llm_is_available
 from recommendation_feedback_utils import ensure_recommendation_feedback_table
 from retrieval.embedding_store import fetch_embedding_coverage_stats
 

@@ -31,7 +31,7 @@ def main() -> int:
     add_run_cache_args(parser)
     args = parser.parse_args()
 
-    from llm_recommender import grounding_check_enabled
+    from generation.grounding import grounding_check_enabled
     from recommendation.helpers import COFIND_SUMMARY_MIN_CHARS, COFIND_SUMMARY_MIN_SENTENCES
 
     banner('4.8.1 Summarization')
