@@ -20,6 +20,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / 'data' / 'eval' / 'baseline.json'
 
+# Root repo (paket retrieval) dan scripts/eval (eval_queries_io) harus di sys.path sebelum
+# argparse dibangun, karena default --queries memakai DEFAULT_EVAL_QUERIES (temuan T11).
+for _path in (ROOT, ROOT / 'scripts' / 'eval'):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+
+from eval_queries_io import DEFAULT_EVAL_QUERIES, load_eval_queries  # noqa: E402
+
 
 def _git_head() -> str | None:
     try:
@@ -38,13 +46,6 @@ def main() -> int:
     parser.add_argument('--queries', type=Path, default=DEFAULT_EVAL_QUERIES)
     parser.add_argument('--out', type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
-
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-    _eval_dir = ROOT / 'scripts' / 'eval'
-    if str(_eval_dir) not in sys.path:
-        sys.path.insert(0, str(_eval_dir))
-    from eval_queries_io import DEFAULT_EVAL_QUERIES, load_eval_queries  # noqa: F401 (temuan T11)
 
     try:
         query_items = load_eval_queries(args.queries)

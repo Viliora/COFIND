@@ -15,6 +15,7 @@ from _common import (
     add_run_cache_args,
     banner,
     block,
+    clip,
     get_pipeline_run,
     kv,
     line,

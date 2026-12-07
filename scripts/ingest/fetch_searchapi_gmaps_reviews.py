@@ -82,7 +82,7 @@ def main() -> int:
         ),
         help=(
             f'Default: {SORT_STRATIFIED_STAR_SAMPLE} — pool lowest+highest+newest, '
-            f'lalu sampling 20%/bintang (max {DEFAULT_MAX_REVIEWS_PER_SHOP}/toko)'
+            f'lalu sampling 20%%/bintang (max {DEFAULT_MAX_REVIEWS_PER_SHOP}/toko)'
         ),
     )
     parser.add_argument('--delay', type=float, default=3.0, help='Jeda detik antar halaman API')
