@@ -209,7 +209,7 @@ def main() -> int:
             file=sys.stderr,
         )
         print(
-            "Langkah: python scripts/eval/scaffold_relevance_judgments.py",
+            "Langkah: pakai label manual data/eval/relevance_judgments_manual.json (--judgments)",
             file=sys.stderr,
         )
         print(

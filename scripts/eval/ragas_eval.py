@@ -141,7 +141,7 @@ async def _score_one(name: str, metric: Any, row: Dict[str, Any]) -> Dict[str, A
     return {"value": None, "status": "failed", "reason": last_error}
 
 
-PROGRESS_PATH: Optional[Path] = None  # diisi main(); dibaca scripts/eval/progress.py
+PROGRESS_PATH: Optional[Path] = None  # diisi main(); file progres run yang sedang berjalan
 _RUNS_TOTAL = 1
 
 

@@ -21,8 +21,7 @@ Kebijakan `review_keywords` (ditegakkan tests/test_pill_keyword_curation.py):
 - Pill aktivitas: terms dari data/lexicon/activity_lexicon.json (disalin ke review_keywords saat import).
 - Maks 8 keyword (aktivitas) / 7 (atribut). Urutkan paling representatif lebih dulu:
     recommendation/helpers.py memakai 8 pertama sebagai frasa acuan semantic gate.
-- Tambahan baru hanya dari ulasan nyata (scripts/eval/mine_pill_keyword_candidates.py,
-    scripts/eval/pill_keyword_drift_report.py), setelah dikurasi manual.
+- Tambahan baru hanya dari ulasan nyata, setelah dikurasi manual.
 """
 from __future__ import annotations
 
