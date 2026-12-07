@@ -234,6 +234,18 @@ def _review_text(review: object) -> str:
     return _clean(review)
 
 
+def _embedding_source_text(review: object) -> str:
+    """Teks ulasan apa adanya (tanpa meratakan spasi) untuk lookup vektor tersimpan.
+
+    Harus sama dengan teks yang di-hash saat backfill (`reviews.review_text`) dan yang
+    dikirim lajur dense `hybrid_retrieval`; bila berbeda, hash tidak cocok dan setiap
+    request memicu embed ulang + upsert vektor.
+    """
+    from review_text_normalize import review_display_text
+
+    return review_display_text(review)
+
+
 def _review_author(review: object) -> Optional[str]:
     if not isinstance(review, dict):
         return None
@@ -358,6 +370,9 @@ def collect_need_evidence(
 
     reviews = [r for r in (reviews or []) if _review_text(r)]
     texts = [_review_text(r) for r in reviews]
+    embedding_items = [
+        (r.get('id') if isinstance(r, dict) else None, _embedding_source_text(r)) for r in reviews
+    ]
     semantic_ok = bool(reviews) and model_available()
     out: List[Dict[str, object]] = []
     cand_seq = 0
@@ -366,8 +381,7 @@ def collect_need_evidence(
         best_sim = 0.0
         if semantic_ok:
             try:
-                items = [(r.get('id') if isinstance(r, dict) else None, t) for r, t in zip(reviews, texts)]
-                scores, _tel = score_reviews_by_id(str(need['query']), items)
+                scores, _tel = score_reviews_by_id(str(need['query']), embedding_items)
                 ranked = sorted(range(len(reviews)), key=lambda i: -scores[i])[:need_topk()]
                 matches, _mtel = match_reviews(
                     [{'text': texts[i]} for i in ranked],
