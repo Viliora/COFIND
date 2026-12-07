@@ -23,7 +23,7 @@ Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re
 | Intent free text | `query/intent.py` |
 | Query aneh / PVQR | `query/edge_cases.py` |
 | Retrieval RRF (hybrid; sparse/dense hanya untuk ablasi) | `retrieval/hybrid.py`, konstanta mode di `retrieval/modes.py` |
-| Bukti & kutipan | `recommendation/evidence.py`, `recommendation/helpers.py` |
+| Bukti & kutipan | `recommendation/evidence.py`, `recommendation/quotes.py` |
 | Evidence Verifier Fase 2b | `generation/evidence_verifier.py` |
 | Bukti per kebutuhan, cek sitasi | `generation/need_evidence.py` |
 | Response Curation Fase 3 | `generation/curation.py`, `generation/claim_verifier.py` (opsional) |

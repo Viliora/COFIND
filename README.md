@@ -10,17 +10,17 @@ diperiksa terhadap kutipan ulasan.
 | Tahap | Folder | File kunci |
 |---|---|---|
 | Endpoint | `api/` | `recommendation_routes.py` (`POST /api/recommend-by-preferences`, versi SSE) |
-| Orkestrasi pipeline | `recommendation/` | `pipeline.py` (`recommendation_pipeline_events`), `helpers.py` |
+| Orkestrasi pipeline | `recommendation/` | `pipeline.py` (`recommendation_pipeline_events`) |
 | Prapemrosesan teks | `preprocessing/` | `normalize.py` (slang + dialek Pontianak), `review_text.py` |
 | Pemahaman kueri | `query/` | `intent.py` (intent teks bebas), `guardrails.py`, `edge_cases.py`, `expansion.py`, `pills.py` |
-| Fase 1: profil toko | `recommendation/`, `retrieval/` | `helpers._build_profiles_for_recommendation`, `profile_cache.py` |
+| Fase 1: profil toko | `recommendation/`, `retrieval/` | `profiles._build_profiles_for_recommendation`, `profile_cache.py` |
 | Fase 2: sparse | `retrieval/` | `bm25.py` (BM25 per ulasan), `fts.py` (opsi Postgres FTS) |
 | Fase 2: dense | `retrieval/` | `dense.py`, `embedding.py` (Gemini), `embedding_store.py` (pgvector) |
 | Fase 2: hybrid | `retrieval/` | `hybrid.py` (`retrieve_top_k`, `reciprocal_rank_fusion`, k = 60) |
-| Fase 3: bukti | `generation/` | `need_evidence.py`, `evidence_verifier.py` |
-| Fase 3: ringkasan | `generation/`, `recommendation/` | `llm.py` (Gemini/HF), `helpers._generate_llm_review_summary` |
+| Fase 3: bukti | `generation/`, `recommendation/` | `need_evidence.py`, `evidence_verifier.py`, `recommendation/evidence.py` |
+| Fase 3: ringkasan | `generation/`, `recommendation/` | `llm.py` (Gemini/HF), `summary.py`, `summary_prompt.py`, `summary_parse.py` |
 | Fase 3: verifikasi klaim | `generation/` | `claim_verifier.py` (`verify_summary`) |
-| Fase 3: kurasi respons | `generation/` | `curation.py` |
+| Fase 3: kurasi respons | `generation/`, `recommendation/` | `curation.py`, `recommendation/response.py` |
 
 ## Peta folder
 
@@ -28,6 +28,12 @@ diperiksa terhadap kutipan ulasan.
 app.py, tasks.py, celery_app.py   titik masuk (Flask, tugas Celery)
 api/              endpoint Flask per area (rekomendasi, toko, ulasan, akun, admin)
 recommendation/   orkestrasi pipeline rekomendasi
+  pipeline.py       alur Fase 1-3 (generator event SSE)
+  config.py, text.py, llm_io.py              dasar: flag env, utilitas teks, panggilan LLM
+  profiles.py                                Fase 1: profil toko
+  quotes.py, evidence.py                     Fase 2: kutipan dan bukti per toko
+  summary_prompt.py, summary_parse.py, summary.py   Fase 3: ringkasan LLM
+  response.py                                Fase 3: rakit respons, kurasi, progress
 preprocessing/    normalisasi teks
 query/            pemahaman kueri dan leksikon pill
 retrieval/        BM25, embedding, hybrid RRF

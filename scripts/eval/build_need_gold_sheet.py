@@ -48,15 +48,12 @@ def load_corpus() -> Dict[str, dict]:
     from dotenv import load_dotenv
 
     load_dotenv(os.path.join(ROOT, '.env'))
-    from recommendation.wiring import ensure_recommendation_wiring
-
-    ensure_recommendation_wiring()
-    import recommendation.helpers as h
+    from features.reviews import get_reviews_for_recommendation_batch
     from preprocessing.review_text import review_display_text
     from retrieval.search_store import list_coffee_shop_place_ids, load_coffee_shop_profile
 
     ids = list_coffee_shop_place_ids()
-    by_place = h.get_reviews_for_recommendation_batch(ids).get('by_place') or {}
+    by_place = get_reviews_for_recommendation_batch(ids).get('by_place') or {}
     corpus = {}
     for pid in ids:
         reviews = [r for r in by_place.get(pid) or [] if review_display_text(r)]

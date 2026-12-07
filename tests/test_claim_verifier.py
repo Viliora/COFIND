@@ -232,7 +232,7 @@ class HelpersIntegrationTests(unittest.TestCase):
         ]
 
     def test_drops_sentences_and_quote_only_fallback(self):
-        from recommendation.helpers import _verify_summary_claims
+        from recommendation.summary import _verify_summary_claims
 
         def fake(messages):
             user = messages[-1]['content']
@@ -259,7 +259,7 @@ class HelpersIntegrationTests(unittest.TestCase):
         )
 
     def test_flag_off_keeps_summaries(self):
-        from recommendation.helpers import _verify_summary_claims
+        from recommendation.summary import _verify_summary_claims
 
         summaries = {'a': SUMMARY, 'b': 'x.'}
         with patch.dict(os.environ, {'COFIND_CLAIM_VERIFIER': 'false'}):

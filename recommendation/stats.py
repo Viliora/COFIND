@@ -32,25 +32,23 @@ def build_evidence_keyword_detail(
     Hitung per_pill_stats, kutipan keyword, opsional semantic gate untuk evidence.
     Tidak mengubah skor retrieval.
     """
-    from recommendation.helpers import (
-        _expand_pill_to_keywords,
-        _filter_overbroad_meeting_keywords,
+    from recommendation.evidence import (
         _has_semantic_family_signal,
-        _light_keyword_phrase_list,
-        _matches_keyword_phrase,
         _pick_keyword_matched_reviews,
         _pick_semantic_matched_reviews,
-        _preference_keywords_for_evidence,
-        _review_quote_detail_fields,
-        _review_rating_category_scores,
         _semantic_reference_terms,
         _semantic_term_owner_pills,
+    )
+    from recommendation.profiles import _review_rating_category_scores
+    from recommendation.quotes import _quote_is_caveat, _review_quote_detail_fields
+    from recommendation.text import (
+        _expand_pill_to_keywords,
+        _filter_overbroad_meeting_keywords,
+        _light_keyword_phrase_list,
+        _matches_keyword_phrase,
+        _preference_keywords_for_evidence,
         _truncate_evidence_text,
     )
-    from recommendation.wiring import ensure_recommendation_wiring
-
-    ensure_recommendation_wiring()
-    from recommendation.helpers import _quote_is_caveat  # after wiring
     from retrieval.dense import semantic_gate_enabled
 
     _PROMPT_EVIDENCE_CHAR_LIMIT = 320

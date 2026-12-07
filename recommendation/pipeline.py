@@ -2,10 +2,87 @@
 
 from __future__ import annotations
 
-from recommendation.wiring import ensure_recommendation_wiring, populate_pipeline_namespace
+import time
 
-ensure_recommendation_wiring()
-populate_pipeline_namespace(globals())
+from core.telemetry import (
+    begin_llm_usage_collection,
+    build_degradation_snapshot,
+    full_pipeline_config,
+    log_recommendation_run_json,
+    new_pipeline_run_id,
+    record_pipeline_run,
+    reset_llm_usage_collection,
+    summarize_llm_usage,
+)
+from features.facilities import load_facilities_index
+from features.feedback import preferences_key_from_pills
+from generation.evidence_verifier import verifier_config as evidence_verifier_config
+from generation.llm import (
+    begin_llm_run_route,
+    finish_llm_probe,
+    llm_is_available,
+    reset_llm_run_route,
+    start_llm_probe,
+)
+from query.edge_cases import (
+    QUERY_CLASS_FALSE_PRESUP,
+    apply_false_presupposition_retrieval,
+    merge_query_classification,
+    query_handling_for_api,
+)
+from query.guardrails import evaluate_input_guardrails, policy_handling_from_guardrail
+from query.intent import extract_search_intent
+from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+from recommendation.config import (
+    _MANUAL_UNCLEAR_MESSAGE,
+    COFIND_DEV_LLM_STRICT,
+    LOG_METRIC,
+    LOG_RECOMMEND,
+)
+from recommendation.evidence import (
+    _attach_pill_coverage,
+    _build_retrieval_evidence,
+    _build_review_based_evidence,
+    _enrich_evidence_with_profile_context,
+    _run_evidence_verification,
+)
+from recommendation.llm_io import (
+    _llm_chat_for_pipeline,
+    _llm_ready_for_recommend_run,
+    _parse_llm_json_with_repair,
+)
+from recommendation.profiles import (
+    _build_profiles_for_recommendation,
+    _load_all_place_ids,
+)
+from recommendation.quotes import (
+    _build_user_intent_opening,
+    _merge_quote_rows,
+    _reset_evidence_verdicts,
+    _set_evidence_verdicts,
+)
+from recommendation.response import (
+    _RECOMMENDATION_PROGRESS_BY_STAGE,
+    _build_other_options_from_phase2,
+    _generate_llm_review_summary,
+    _prepare_curation_candidate,
+)
+from recommendation.stats import build_evidence_keyword_detail
+from recommendation.text import (
+    _split_preference_pills,
+)
+from retrieval.dense import begin_encode_budget as begin_semantic_encode_budget
+from retrieval.dense import encode_budget_state as semantic_encode_budget_state
+from retrieval.dense import flush_cache as flush_semantic_cache
+from retrieval.dense import gate_config as semantic_gate_config
+from retrieval.dense import model_available as semantic_model_available
+from retrieval.dense import reset_encode_budget as reset_semantic_encode_budget
+from retrieval.hybrid import (
+    compile_activity_matcher,
+    retrieval_top_k,
+    retrieve_top_k,
+    retrieve_top_k_by_text,
+)
 
 
 def _recommendation_progress(stage, **extra):
@@ -57,7 +134,6 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
     llm_run_route = None
     pipeline_run_id = None
     try:
-        ensure_recommendation_wiring()
         pipeline_run_id = new_pipeline_run_id()
         llm_usage_token = begin_llm_usage_collection()
         llm_route_token = begin_llm_run_route()

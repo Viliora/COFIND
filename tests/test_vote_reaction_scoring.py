@@ -1,6 +1,6 @@
 """Rating toko untuk ablation; vote komunitas tidak memengaruhi skor."""
 
-from recommendation.helpers import (
+from recommendation.profiles import (
     _coffee_shop_rating_score,
     _combined_shop_rating_signal,
     _quality_score_for_profile,

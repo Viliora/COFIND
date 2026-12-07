@@ -236,10 +236,7 @@ def run_llm(
     if os.path.exists(LLM_CACHE_PATH) and not refresh:
         with open(LLM_CACHE_PATH, 'r', encoding='utf-8') as handle:
             cache = json.load(handle)
-    from recommendation.wiring import ensure_recommendation_wiring
-
-    ensure_recommendation_wiring()
-    import recommendation.helpers as h
+    from recommendation.summary import _llm_summary_for_one_shop
 
     changed = False
     for query in gold['queries']:
@@ -259,7 +256,7 @@ def run_llm(
                 'score_detail': {},
             }
             pack = (
-                h._llm_summary_for_one_shop(
+                _llm_summary_for_one_shop(
                     shop_obj,
                     [],
                     [],
@@ -290,11 +287,8 @@ def check_decomposition(gold: dict) -> dict:
 
     from query.intent import extract_search_intent
     from query.pills import PILL_LABELS, PILL_MAPPING
-    from recommendation.wiring import ensure_recommendation_wiring
+    from recommendation.llm_io import _llm_chat_for_pipeline, _parse_llm_json_with_repair
     from retrieval.dense import embed_texts
-
-    ensure_recommendation_wiring()
-    import recommendation.helpers as h
 
     per_query = []
     matched_total = gold_total = llm_total = 0
@@ -304,8 +298,8 @@ def check_decomposition(gold: dict) -> dict:
                 query['query'],
                 pill_labels=PILL_LABELS,
                 pill_mapping=PILL_MAPPING,
-                chat_fn=h._llm_chat_for_pipeline,
-                parse_json_fn=h._parse_llm_json_with_repair,
+                chat_fn=_llm_chat_for_pipeline,
+                parse_json_fn=_parse_llm_json_with_repair,
                 max_tokens=700,
             )
             or {}

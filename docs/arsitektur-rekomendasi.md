@@ -38,10 +38,10 @@ flowchart TD
 | Sumber ulasan pipeline | `get_reviews_for_recommendation_batch` | `app.py:1210–1218`; sumber: `features/reviews.py:172` |
 | Fase 2 | `retrieve_top_k` (pill) atau `retrieve_top_k_by_text`; selalu hybrid (parameter `retrieval_mode` hanya untuk ablasi) | `retrieval/hybrid.py` (`_hybrid_retrieve_rrf_core`) |
 | Quality map | `_quality_score_for_profile` per `place_id` | `app.py:5594–5597`, `2332–2342` |
-| Post-retrieval | Evidence, pill coverage, Evidence Verifier | `recommendation/helpers.py` (`_run_evidence_verification`), `generation/evidence_verifier.py` |
+| Post-retrieval | Evidence, pill coverage, Evidence Verifier | `recommendation/evidence.py` (`_run_evidence_verification`), `generation/evidence_verifier.py` |
 | Fase 3 | Urutan = skor RRF; `run_batched_curation` memproses pool teratas bertahap | `generation/curation.py`, `recommendation/pipeline.py` |
-| Seleksi akhir | `_prepare_curation_candidate` (kutipan + penolakan aktivitas) → `curate_entries` (bukti kebutuhan) → max 3 | `recommendation/helpers.py`, `generation/curation.py` |
-| Step 5 | `_generate_llm_review_summary` per batch + Claim Verifier | `recommendation/helpers.py`, `generation/claim_verifier.py` |
+| Seleksi akhir | `_prepare_curation_candidate` (kutipan + penolakan aktivitas) → `curate_entries` (bukti kebutuhan) → max 3 | `recommendation/response.py`, `generation/curation.py` |
+| Step 5 | `_generate_llm_review_summary` per batch + Claim Verifier | `recommendation/response.py`, `recommendation/summary.py`, `generation/claim_verifier.py` |
 | Respons | `recommendations` + `llm_pipeline` telemetry | `app.py:5933–5958` |
 
 **Catatan Fase 1 vs docstring:** Docstring pipeline masih menyebut “minimal 1 review Cofind” (`app.py:5436`), sementara profil memuat ulasan dari batch unified (Cofind + Google Places) (`features/reviews.py:172`) dan ambang hanya `review_count >= 1` (`app.py:1123`, `1231`).

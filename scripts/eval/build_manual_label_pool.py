@@ -104,7 +104,10 @@ def main() -> int:
 
     from features.facilities import load_facilities_index
     from query.pills import PILL_LABELS, PILL_MAPPING
-    from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
+    from recommendation.profiles import (
+        _build_profiles_for_recommendation,
+        _load_all_place_ids,
+    )
 
     queries = load_eval_queries()
     sources: dict = {}

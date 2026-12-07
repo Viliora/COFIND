@@ -102,7 +102,10 @@ def add_route_args(parser: argparse.ArgumentParser) -> None:
 def load_profiles(place_ids: Optional[Sequence[str]] = None) -> Tuple[List[dict], List[str]]:
     """Profil toko (keluaran `_build_profiles_for_recommendation`) untuk semua / sebagian toko."""
     from features.facilities import load_facilities_index
-    from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
+    from recommendation.profiles import (
+        _build_profiles_for_recommendation,
+        _load_all_place_ids,
+    )
 
     ids = list(place_ids) if place_ids else _load_all_place_ids()
     if not ids:
@@ -143,7 +146,10 @@ def extract_intent(query: str) -> Tuple[str, dict, dict]:
     from query.edge_cases import merge_query_classification
     from query.intent import extract_search_intent, normalize_free_text_query
     from query.pills import PILL_LABELS, PILL_MAPPING
-    from recommendation.helpers import _llm_chat_for_pipeline, _parse_llm_json_with_repair
+    from recommendation.llm_io import (
+        _llm_chat_for_pipeline,
+        _parse_llm_json_with_repair,
+    )
 
     raw = normalize_free_text_query(query)
     intent = extract_search_intent(

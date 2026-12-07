@@ -27,7 +27,7 @@ def expand_short_snippet(full_text: object, snippet: object) -> str:
     Hasilnya tetap salinan verbatim ulasan. Bila kalimatnya pun terlalu pendek, snippet asli
     dikembalikan (pemanggil yang memutuskan membuangnya).
     """
-    from recommendation.helpers import _quote_too_short
+    from recommendation.text import _quote_too_short
 
     snip = re.sub(r'\s+', ' ', str(snippet or '')).strip()
     if not snip or not _quote_too_short(snip):
@@ -89,7 +89,10 @@ def snippet_for_modal_quote(
     Klausa terpilih yang terlalu pendek diperluas ke kalimat utuh asalnya
     (`full_text` bila ada, kalau tidak `text`), lihat `expand_short_snippet`.
     """
-    from recommendation.helpers import _matches_keyword_phrase, _normalize_whitespace
+    from recommendation.text import (
+        _matches_keyword_phrase,
+        _normalize_whitespace,
+    )
 
     raw = _normalize_whitespace(text)
     if not raw:
@@ -165,7 +168,7 @@ def _snippet_clause(
 
 
 def _preference_keywords(pills, search_keywords=None):
-    from recommendation.helpers import (
+    from recommendation.text import (
         _expand_pill_to_keywords,
         _light_keyword_phrase_list,
     )
@@ -226,7 +229,7 @@ def normalize_evidence_quotes_for_modal(
     activity_tokens: Optional[Sequence[str]] = None,
 ) -> dict:
     """Pastikan semua kutipan di evidence berupa snippet dengan panjang seragam."""
-    from recommendation.helpers import _quote_too_short
+    from recommendation.text import _quote_too_short
 
     ev = dict(evidence or {})
     pref_kw = _preference_keywords(pills, search_keywords)

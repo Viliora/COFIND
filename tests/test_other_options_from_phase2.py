@@ -1,6 +1,6 @@
 import unittest
 
-from recommendation.helpers import _build_other_options_from_phase2
+from recommendation.response import _build_other_options_from_phase2
 
 
 class OtherOptionsFromPhase2Tests(unittest.TestCase):

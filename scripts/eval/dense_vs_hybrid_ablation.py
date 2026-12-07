@@ -315,7 +315,10 @@ def main() -> int:
     from eval_queries_io import load_eval_queries
 
     from features.facilities import load_facilities_index
-    from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
+    from recommendation.profiles import (
+        _build_profiles_for_recommendation,
+        _load_all_place_ids,
+    )
 
     query_items = load_eval_queries()
     place_ids = _load_all_place_ids()

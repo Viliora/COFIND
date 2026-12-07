@@ -20,7 +20,7 @@ Kebijakan `review_keywords` (ditegakkan tests/test_pill_keyword_curation.py):
 - Jangan menulis varian ejaan yang sudah dilipat slang normalizer (mushola/musola).
 - Pill aktivitas: terms dari data/lexicon/activity_lexicon.json (disalin ke review_keywords saat import).
 - Maks 8 keyword (aktivitas) / 7 (atribut). Urutkan paling representatif lebih dulu:
-    recommendation/helpers.py memakai 8 pertama sebagai frasa acuan semantic gate.
+    recommendation/evidence.py memakai 8 pertama sebagai frasa acuan semantic gate.
 - Tambahan baru hanya dari ulasan nyata, setelah dikurasi manual.
 """
 

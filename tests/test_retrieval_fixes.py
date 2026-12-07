@@ -142,7 +142,7 @@ class ShortQuoteTests(unittest.TestCase):
         )  # tetap pendek
 
     def test_quote_too_short(self):
-        from recommendation.helpers import _quote_too_short
+        from recommendation.text import _quote_too_short
 
         self.assertTrue(_quote_too_short('utk kerja'))
         self.assertTrue(_quote_too_short('meeting room'))

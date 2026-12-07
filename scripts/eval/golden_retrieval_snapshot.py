@@ -54,8 +54,11 @@ def main() -> int:
 
     from features.facilities import load_facilities_index
     from query.pills import PILL_LABELS, PILL_MAPPING
-    from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
     from recommendation.pipeline import _split_preference_pills
+    from recommendation.profiles import (
+        _build_profiles_for_recommendation,
+        _load_all_place_ids,
+    )
     from retrieval.hybrid import retrieval_top_k, retrieve_top_k, retrieve_top_k_by_text
 
     try:

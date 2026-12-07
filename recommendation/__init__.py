@@ -1,6 +1,1 @@
-from recommendation.wiring import ensure_recommendation_wiring
-
-ensure_recommendation_wiring()
-from recommendation.pipeline import recommendation_pipeline_events
-
-__all__ = ['recommendation_pipeline_events']
+"""Pipeline rekomendasi Cofind: orkestrasi Fase 1-3 (lihat pipeline.py)."""

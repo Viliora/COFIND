@@ -32,7 +32,10 @@ def main() -> int:
     args = parser.parse_args()
 
     from generation.grounding import grounding_check_enabled
-    from recommendation.helpers import COFIND_SUMMARY_MIN_CHARS, COFIND_SUMMARY_MIN_SENTENCES
+    from recommendation.config import (
+        COFIND_SUMMARY_MIN_CHARS,
+        COFIND_SUMMARY_MIN_SENTENCES,
+    )
 
     banner('4.8.1 Summarization')
     kv('COFIND_LLM_GROUNDING_CHECK', grounding_check_enabled())

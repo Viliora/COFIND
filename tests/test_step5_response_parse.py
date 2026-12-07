@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-from recommendation.wiring import ensure_recommendation_wiring
-
-ensure_recommendation_wiring()
-
-import recommendation.helpers as h  # noqa: E402
+from recommendation.summary_parse import _coerce_step5_response
 
 
 def test_need_json_keeps_needs_array_and_paragraph():
@@ -15,14 +11,14 @@ def test_need_json_keeps_needs_array_and_paragraph():
         '{"id":"n2","verdict":"tidak_dibahas","evidence":[]}],'
         '"paragraph":"Upz pas buat kerja. Musala tersedia"}'
     )
-    paragraph, needs, _sentences = h._coerce_step5_response(raw, {'name': 'Upz'})
+    paragraph, needs, _sentences = _coerce_step5_response(raw, {'name': 'Upz'})
     assert paragraph == 'Upz pas buat kerja. Musala tersedia.'
     assert [n['id'] for n in needs] == ['n1', 'n2']
 
 
 def test_code_fenced_json_is_parsed():
     raw = '```json\n{"needs":[{"id":"n1","verdict":"campuran"}],"paragraph":"Satu. Dua."}\n```'
-    paragraph, needs, _sentences = h._coerce_step5_response(raw, {'name': 'X'})
+    paragraph, needs, _sentences = _coerce_step5_response(raw, {'name': 'X'})
     assert paragraph == 'Satu. Dua.'
     assert needs[0]['verdict'] == 'campuran'
 
@@ -32,7 +28,7 @@ def test_legacy_opening_is_joined_not_dropped():
         '{"opening":"Kalau cari tempat kerja, X pas karena colokannya banyak.",'
         '"summary":"Suasananya juga tenang. Musala tersedia."}'
     )
-    paragraph, needs, _sentences = h._coerce_step5_response(raw, {'name': 'X'})
+    paragraph, needs, _sentences = _coerce_step5_response(raw, {'name': 'X'})
     assert paragraph.startswith('Kalau cari tempat kerja, X pas')
     assert paragraph.endswith('Musala tersedia.')
     assert needs == []
@@ -44,7 +40,7 @@ def test_cited_sentences_format_joins_text_and_keeps_citations():
         '"sentences":[{"text":"Upz cocok buat kerja karena mushollanya bersih","evidence":["c1"],"need":["n1"]},'
         '{"text":"Belum ada ulasan soal parkir.","evidence":[],"need":["n2"]}]}'
     )
-    paragraph, needs, sentences = h._coerce_step5_response(raw, {'name': 'Upz'})
+    paragraph, needs, sentences = _coerce_step5_response(raw, {'name': 'Upz'})
     assert (
         paragraph == 'Upz cocok buat kerja karena mushollanya bersih. Belum ada ulasan soal parkir.'
     )
