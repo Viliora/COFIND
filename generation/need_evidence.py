@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import os
 import re
+from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from core.log import get_logger
@@ -1124,6 +1125,250 @@ def _sentence_refs(item: object, key: str) -> List[str]:
     return [str(r).strip() for r in raw or () if str(r).strip()]
 
 
+@dataclass
+class _CitationContext:
+    """Data acuan cek sitasi, dibangun sekali per ringkasan toko."""
+
+    need_evidence: Sequence[Dict[str, object]]
+    clauses: Dict[str, Tuple[Dict[str, object], Dict[str, object]]]
+    entry_by_need: Dict[str, Dict[str, object]]
+    absent_entries: List[Dict[str, object]]
+    absent_ids: set
+    shop_tokens: set
+    allowed_fact: set
+    absent_tokens: List[Tuple[str, set]]
+
+
+@dataclass
+class _SentenceCheck:
+    """Hasil cek satu kalimat: lolos, dibuang (alasan), atau perlu cek embedding."""
+
+    decision: Optional[str] = None  # None = lolos, str = alasan dibuang
+    detail: Optional[str] = None
+    embed_clauses: Optional[List[str]] = None
+    absence: bool = False
+
+
+def _need_phrases(entry: Dict[str, object], *, with_query: bool) -> List[object]:
+    head = [entry.get('label'), entry.get('query')] if with_query else [entry.get('label')]
+    return [*head, *(entry.get('terms') or ())]
+
+
+def _allowed_fact_tokens(
+    need_evidence: Sequence[Dict[str, object]],
+    extra_context: Sequence[str],
+) -> set:
+    """Fakta konkret yang boleh disebut: dari klausa, kebutuhan user, dan data profil."""
+    allowed_fact = set()
+    for entry in need_evidence or ():
+        for phrase in _need_phrases(entry, with_query=True):
+            allowed_fact |= _content_tokens(str(phrase or ''))
+        for cand in entry.get('candidates') or []:
+            allowed_fact |= _content_tokens(cand.get('clause') or '')
+    for text in extra_context or ():
+        allowed_fact |= _content_tokens(text)
+    return allowed_fact
+
+
+def _absent_need_tokens(
+    need_evidence: Sequence[Dict[str, object]],
+    absent_entries: List[Dict[str, object]],
+) -> List[Tuple[str, set]]:
+    """Token khas tiap need yang tidak dibahas ulasan."""
+    evidence_tokens = set()
+    for entry in need_evidence or ():
+        for cand in entry.get('candidates') or []:
+            evidence_tokens |= _content_tokens(cand.get('clause') or '')
+    # Token khas need yang tidak dibahas: menyebutnya di luar kalimat ketiadaan = klaim tanpa bukti.
+    # Token yang juga milik need lain yang punya bukti (mis. "berisik" untuk "tidak ribut")
+    # dan kata negasi/kuantitas tidak khas, jadi tidak dipakai menandai klaim need absen.
+    present_need_tokens = set()
+    for entry in need_evidence or ():
+        if entry in absent_entries:
+            continue
+        for phrase in _need_phrases(entry, with_query=True):
+            present_need_tokens |= _content_tokens(str(phrase or ''))
+    absent_tokens: List[Tuple[str, set]] = []
+    for entry in absent_entries:
+        for phrase in _need_phrases(entry, with_query=False):
+            tokens = (
+                _content_tokens(str(phrase or ''))
+                - evidence_tokens
+                - _GLUE_TOKENS
+                - _NEGATION_TOKENS
+                - present_need_tokens
+            )
+            if tokens:
+                absent_tokens.append((entry['need_id'], tokens))
+    return absent_tokens
+
+
+def _build_citation_context(
+    need_evidence: Sequence[Dict[str, object]],
+    verdicts: Sequence[Dict[str, object]],
+    shop_name: str,
+    extra_context: Sequence[str],
+) -> _CitationContext:
+    """Indeks klausa per ID, need yang tidak dibahas, dan token acuan."""
+    clauses: Dict[str, Tuple[Dict[str, object], Dict[str, object]]] = {}
+    for entry in need_evidence or ():
+        for cand in entry.get('candidates') or []:
+            clauses[str(cand['id'])] = (entry, cand)
+    verdict_by_need = {v['need_id']: v.get('verdict') for v in verdicts or ()}
+    absent_entries = [
+        e
+        for e in need_evidence or ()
+        if verdict_by_need.get(e['need_id'], e.get('data_verdict')) == VERDICT_ABSENT
+    ]
+    return _CitationContext(
+        need_evidence=need_evidence,
+        clauses=clauses,
+        entry_by_need={e['need_id']: e for e in need_evidence or ()},
+        absent_entries=absent_entries,
+        absent_ids={e['need_id'] for e in absent_entries},
+        shop_tokens=_content_tokens(shop_name),
+        allowed_fact=_allowed_fact_tokens(need_evidence, extra_context),
+        absent_tokens=_absent_need_tokens(need_evidence, absent_entries),
+    )
+
+
+def _judge_absence_sentence(
+    text: str,
+    tokens: set,
+    cited: List[str],
+    need_refs: List[str],
+    ctx: _CitationContext,
+) -> Optional[_SentenceCheck]:
+    """Kalimat "belum ada ulasan ...": lolos bila soal need tak dibahas; None = cek biasa."""
+    about_absent = (
+        any(n in ctx.absent_ids for n in need_refs)
+        or any(tokens & toks for _nid, toks in ctx.absent_tokens)
+        or any(_mentions_absence(text, e) for e in ctx.absent_entries)
+    )
+    if about_absent:
+        return _SentenceCheck(absence=True)
+    about_supported = any(n not in ctx.absent_ids for n in need_refs) or any(
+        _mentions_absence(text, e)
+        for e in ctx.need_evidence or ()
+        if e['need_id'] not in ctx.absent_ids
+    )
+    if not cited:
+        # "Belum ada ulasan soal X" padahal X punya bukti = bertentangan dengan data;
+        # ketiadaan untuk hal di luar kebutuhan user = tanpa dasar.
+        return _SentenceCheck('contradicts_evidence' if about_supported else 'uncited')
+    # Kalimat campuran yang tetap merujuk klausa: dinilai dengan cek biasa.
+    return None
+
+
+def _overgeneralized_needs(
+    cited: List[str],
+    need_refs: List[str],
+    ctx: _CitationContext,
+) -> List[str]:
+    """Need yang dirujuk kalimat generalisasi tetapi didukung kurang dari 2 ulasan."""
+    by_need: Dict[str, List[Dict[str, object]]] = {n: [] for n in need_refs}
+    for cid in cited:
+        entry_c, cand_c = ctx.clauses[cid]
+        by_need.setdefault(entry_c['need_id'], []).append(cand_c)
+    return [
+        nid
+        for nid, cands in by_need.items()
+        if nid in ctx.entry_by_need and _need_support_count(ctx.entry_by_need[nid], cands) < 2
+    ]
+
+
+def _cited_support_tokens(cited: List[str], ctx: _CitationContext) -> set:
+    """Kata isi dari klausa yang dirujuk beserta label/term need-nya."""
+    support = set()
+    for cid in cited:
+        entry, cand = ctx.clauses[cid]
+        support |= _content_tokens(cand.get('clause') or '')
+        for phrase in _need_phrases(entry, with_query=False):
+            support |= _content_tokens(str(phrase or ''))
+    return support
+
+
+def _judge_sentence(item: object, text: str, ctx: _CitationContext) -> _SentenceCheck:
+    """Terapkan aturan cek sitasi berurutan pada satu kalimat ringkasan."""
+    low = text.lower()
+    tokens = _content_tokens(text) - ctx.shop_tokens
+    cited = [c for c in _sentence_refs(item, 'evidence') if c in ctx.clauses]
+    need_refs = [n for n in _sentence_refs(item, 'need') if n in ctx.entry_by_need]
+
+    if _ABSENCE_SENTENCE_RE.search(low):
+        absence_check = _judge_absence_sentence(text, tokens, cited, need_refs, ctx)
+        if absence_check is not None:
+            return absence_check
+
+    if any(toks <= tokens for _nid, toks in ctx.absent_tokens):
+        return _SentenceCheck('absent_need_claim')
+    unsupported = (tokens & _FACT_TOKENS) - ctx.allowed_fact
+    if unsupported:
+        return _SentenceCheck('unsupported_fact', ','.join(sorted(unsupported)))
+    if not cited:
+        return _SentenceCheck('uncited')
+    if _GENERALIZING_RE.search(low):
+        thin = _overgeneralized_needs(cited, need_refs, ctx)
+        if thin:
+            return _SentenceCheck('overgeneralized', ','.join(sorted(thin)))
+    if (tokens - _GLUE_TOKENS) & _cited_support_tokens(cited, ctx):
+        return _SentenceCheck()
+    return _SentenceCheck(embed_clauses=[str(ctx.clauses[c][1].get('clause') or '') for c in cited])
+
+
+def _apply_embedding_check(
+    pending: List[Tuple[int, str, List[str]]],
+    decisions: List[Optional[str]],
+    use_embedding: bool,
+    stats: Dict[str, object],
+) -> None:
+    """Kalimat tanpa kata isi bersama: lolos bila mirip (embedding) dengan klausa sitasinya."""
+    if not pending:
+        return
+    ok_embed = False
+    if use_embedding:
+        try:
+            from retrieval.dense import model_available, score_documents
+
+            ok_embed = model_available()
+        except Exception:
+            ok_embed = False
+    for idx, text, cited_clauses in pending:
+        if not ok_embed:
+            decisions[idx] = 'ungrounded'
+            continue
+        stats['embedding_checks'] = int(stats['embedding_checks']) + 1
+        try:
+            scores, _tel = score_documents(text, cited_clauses)
+        except Exception:
+            scores = []
+        if not scores or max(scores) < citation_min_sim():
+            decisions[idx] = 'ungrounded'
+
+
+def _collect_kept_sentences(
+    texts: List[str],
+    decisions: List[Optional[str]],
+    details: Dict[int, str],
+    stats: Dict[str, object],
+) -> List[str]:
+    """Kalimat yang lolos; yang dibuang dicatat (alasan + teks) di statistik."""
+    reasons: Dict[str, int] = stats['reasons']  # type: ignore[assignment]
+    kept: List[str] = []
+    for idx, (text, decision) in enumerate(zip(texts, decisions)):
+        if decision is None:
+            kept.append(text)
+            continue
+        reasons[decision] = reasons.get(decision, 0) + 1
+        stats['dropped'] = int(stats['dropped']) + 1
+        if idx == 0:
+            stats['opening_dropped'] = True
+        tag = f'{decision}:{details[idx]}' if idx in details else decision
+        stats['dropped_texts'].append(f'[{tag}] {text[:220]}')  # type: ignore[union-attr]
+    stats['kept'] = len(kept)
+    return kept
+
+
 def check_sentence_citations(
     sentences: Sequence[object],
     need_evidence: Sequence[Dict[str, object]],
@@ -1147,53 +1392,7 @@ def check_sentence_citations(
       - menggeneralisasi ("umumnya", "banyak pengunjung", ...) padahal need yang dirujuk
         hanya didukung kurang dari 2 ulasan (alasan: overgeneralized).
     """
-    clauses: Dict[str, Tuple[Dict[str, object], Dict[str, object]]] = {}
-    for entry in need_evidence or ():
-        for cand in entry.get('candidates') or []:
-            clauses[str(cand['id'])] = (entry, cand)
-    verdict_by_need = {v['need_id']: v.get('verdict') for v in verdicts or ()}
-    entry_by_need = {e['need_id']: e for e in need_evidence or ()}
-    absent_entries = [
-        e
-        for e in need_evidence or ()
-        if verdict_by_need.get(e['need_id'], e.get('data_verdict')) == VERDICT_ABSENT
-    ]
-
-    shop_tokens = _content_tokens(shop_name)
-    allowed_fact = set()
-    for entry in need_evidence or ():
-        for phrase in [entry.get('label'), entry.get('query'), *(entry.get('terms') or ())]:
-            allowed_fact |= _content_tokens(str(phrase or ''))
-        for cand in entry.get('candidates') or []:
-            allowed_fact |= _content_tokens(cand.get('clause') or '')
-    for text in extra_context or ():
-        allowed_fact |= _content_tokens(text)
-    evidence_tokens = set()
-    for entry in need_evidence or ():
-        for cand in entry.get('candidates') or []:
-            evidence_tokens |= _content_tokens(cand.get('clause') or '')
-    # Token khas need yang tidak dibahas: menyebutnya di luar kalimat ketiadaan = klaim tanpa bukti.
-    # Token yang juga milik need lain yang punya bukti (mis. "berisik" untuk "tidak ribut")
-    # dan kata negasi/kuantitas tidak khas, jadi tidak dipakai menandai klaim need absen.
-    present_need_tokens = set()
-    for entry in need_evidence or ():
-        if entry in absent_entries:
-            continue
-        for phrase in [entry.get('label'), entry.get('query'), *(entry.get('terms') or ())]:
-            present_need_tokens |= _content_tokens(str(phrase or ''))
-    absent_tokens: List[Tuple[str, set]] = []
-    for entry in absent_entries:
-        for phrase in [entry.get('label'), *(entry.get('terms') or ())]:
-            tokens = (
-                _content_tokens(str(phrase or ''))
-                - evidence_tokens
-                - _GLUE_TOKENS
-                - _NEGATION_TOKENS
-                - present_need_tokens
-            )
-            if tokens:
-                absent_tokens.append((entry['need_id'], tokens))
-
+    ctx = _build_citation_context(need_evidence, verdicts, shop_name, extra_context)
     stats: Dict[str, object] = {
         'method': 'citation',
         'sentences': 0,
@@ -1204,7 +1403,6 @@ def check_sentence_citations(
         'reasons': {},
         'dropped_texts': [],
     }
-    reasons: Dict[str, int] = stats['reasons']  # type: ignore[assignment]
     pending_embedding: List[Tuple[int, str, List[str]]] = []
     decisions: List[Optional[str]] = []  # None = lolos, str = alasan dibuang
     details: Dict[int, str] = {}
@@ -1216,105 +1414,16 @@ def check_sentence_citations(
             continue
         idx = len(texts)
         texts.append(text)
-        decisions.append(None)
         stats['sentences'] = int(stats['sentences']) + 1
-        low = text.lower()
-        tokens = _content_tokens(text) - shop_tokens
-        cited = [c for c in _sentence_refs(item, 'evidence') if c in clauses]
-        need_refs = [n for n in _sentence_refs(item, 'need') if n in entry_by_need]
-        is_absence = bool(_ABSENCE_SENTENCE_RE.search(low))
+        check = _judge_sentence(item, text, ctx)
+        decisions.append(check.decision)
+        if check.detail is not None:
+            details[idx] = check.detail
+        if check.absence:
+            stats['absence_sentences'] = int(stats['absence_sentences']) + 1
+        if check.embed_clauses is not None:
+            pending_embedding.append((idx, text, check.embed_clauses))
 
-        if is_absence:
-            absent_ids = {e['need_id'] for e in absent_entries}
-            about_absent = (
-                any(n in absent_ids for n in need_refs)
-                or any(tokens & toks for _nid, toks in absent_tokens)
-                or any(_mentions_absence(text, e) for e in absent_entries)
-            )
-            if about_absent:
-                stats['absence_sentences'] = int(stats['absence_sentences']) + 1
-                continue
-            about_supported = any(n not in absent_ids for n in need_refs) or any(
-                _mentions_absence(text, e)
-                for e in need_evidence or ()
-                if e['need_id'] not in absent_ids
-            )
-            if not cited:
-                # "Belum ada ulasan soal X" padahal X punya bukti = bertentangan dengan data;
-                # ketiadaan untuk hal di luar kebutuhan user = tanpa dasar.
-                decisions[idx] = 'contradicts_evidence' if about_supported else 'uncited'
-                continue
-            # Kalimat campuran yang tetap merujuk klausa: dinilai dengan cek biasa di bawah.
-
-        claimed_absent = [nid for nid, toks in absent_tokens if toks <= tokens]
-        if claimed_absent:
-            decisions[idx] = 'absent_need_claim'
-            continue
-        unsupported = (tokens & _FACT_TOKENS) - allowed_fact
-        if unsupported:
-            decisions[idx] = 'unsupported_fact'
-            details[idx] = ','.join(sorted(unsupported))
-            continue
-        if not cited:
-            decisions[idx] = 'uncited'
-            continue
-        if _GENERALIZING_RE.search(low):
-            by_need: Dict[str, List[Dict[str, object]]] = {n: [] for n in need_refs}
-            for cid in cited:
-                entry_c, cand_c = clauses[cid]
-                by_need.setdefault(entry_c['need_id'], []).append(cand_c)
-            thin = [
-                nid
-                for nid, cands in by_need.items()
-                if nid in entry_by_need and _need_support_count(entry_by_need[nid], cands) < 2
-            ]
-            if thin:
-                decisions[idx] = 'overgeneralized'
-                details[idx] = ','.join(sorted(thin))
-                continue
-        support = set()
-        for cid in cited:
-            entry, cand = clauses[cid]
-            support |= _content_tokens(cand.get('clause') or '')
-            for phrase in [entry.get('label'), *(entry.get('terms') or ())]:
-                support |= _content_tokens(str(phrase or ''))
-        if (tokens - _GLUE_TOKENS) & support:
-            continue
-        pending_embedding.append(
-            (idx, text, [str(clauses[c][1].get('clause') or '') for c in cited])
-        )
-
-    if pending_embedding:
-        ok_embed = False
-        if use_embedding:
-            try:
-                from retrieval.dense import model_available, score_documents
-
-                ok_embed = model_available()
-            except Exception:
-                ok_embed = False
-        for idx, text, cited_clauses in pending_embedding:
-            if not ok_embed:
-                decisions[idx] = 'ungrounded'
-                continue
-            stats['embedding_checks'] = int(stats['embedding_checks']) + 1
-            try:
-                scores, _tel = score_documents(text, cited_clauses)
-            except Exception:
-                scores = []
-            if not scores or max(scores) < citation_min_sim():
-                decisions[idx] = 'ungrounded'
-
-    kept: List[str] = []
-    for idx, (text, decision) in enumerate(zip(texts, decisions)):
-        if decision is None:
-            kept.append(text)
-            continue
-        reasons[decision] = reasons.get(decision, 0) + 1
-        stats['dropped'] = int(stats['dropped']) + 1
-        if idx == 0:
-            stats['opening_dropped'] = True
-        tag = f'{decision}:{details[idx]}' if idx in details else decision
-        stats['dropped_texts'].append(f'[{tag}] {text[:220]}')  # type: ignore[union-attr]
-    stats['kept'] = len(kept)
+    _apply_embedding_check(pending_embedding, decisions, use_embedding, stats)
+    kept = _collect_kept_sentences(texts, decisions, details, stats)
     return kept, stats
