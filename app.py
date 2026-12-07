@@ -421,8 +421,16 @@ def llm_status():
 
 
 @app.route('/health', methods=['GET'])
+def health_liveness():
+    """Liveness untuk health check platform (Railway). Murah, tanpa I/O, selalu 200
+    selama proses hidup. Jangan dibuat bergantung pada LLM/Redis/Celery: kuota atau
+    dependensi luar yang bermasalah tidak boleh memicu restart container."""
+    return jsonify({'status': 'ok'}), 200
+
+
+@app.route('/health/deep', methods=['GET'])
 def health_check():
-    """Health check ringkas untuk komponen utama runtime AI."""
+    """Health check mendalam untuk komponen utama runtime AI (LLM, Redis, Celery)."""
     health = {
         'status': 'ok',
         'llm_available': llm_is_available(),

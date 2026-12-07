@@ -1,0 +1,6 @@
+# Embedding lokal untuk gerbang makna (COFIND_EMBEDDING_PROVIDER=local, default kode).
+# Menarik torch, jadi image besar dan butuh RAM ~1-2 GB per proses gunicorn.
+# Lokal/eval: pip install -r requirements.txt -r requirements-local-embed.txt
+# Produksi dengan Gemini TIDAK memerlukan file ini.
+sentence-transformers>=3.0
+transformers>=4.40.0

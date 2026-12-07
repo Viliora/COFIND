@@ -1,5 +1,6 @@
 # Pengembangan & pengujian (pip install -r requirements-dev.txt)
 -r requirements.txt
+-r requirements-local-embed.txt
 pytest>=7.4
 ruff>=0.8
 mypy>=1.11
