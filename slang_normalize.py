@@ -315,7 +315,7 @@ _CANONICAL_FORM_BONUS = 5
 def _word_frequency() -> Dict[str, int]:
     """
     Frekuensi kata dikenal: bentuk kanonik kamus (nilai tujuan, bonus tetap) + korpus ulasan
-    (data/review_vocab.txt, format "kata<TAB>jumlah"; dibuat scripts/build_review_vocab.py).
+    (data/review_vocab.txt, format "kata<TAB>jumlah"; dibuat scripts/ops/build_review_vocab.py).
     Kunci kamus (varian slang/typo) sengaja tidak dihitung sebagai kata baku.
     """
     freq: Dict[str, int] = {}

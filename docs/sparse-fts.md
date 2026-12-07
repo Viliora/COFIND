@@ -22,9 +22,9 @@ Lihat juga [`.env.example`](../.env.example).
 Setelah impor ulasan besar atau pertama kali mengaktifkan `postgres`:
 
 ```bash
-python scripts/backfill_shop_review_tsv.py
-python scripts/backfill_shop_review_tsv.py --dry-run --limit 5
-python scripts/backfill_shop_review_tsv.py --place-id ChIJ...
+python scripts/ops/backfill_shop_review_tsv.py
+python scripts/ops/backfill_shop_review_tsv.py --dry-run --limit 5
+python scripts/ops/backfill_shop_review_tsv.py --place-id ChIJ...
 ```
 
 Impor snapshot Google (`import_google_reviews_from_snapshot.py`) otomatis memanggil refresh FTS **setelah commit** per toko (`fts_refreshed` / `fts_failed` di ringkasan JSON).

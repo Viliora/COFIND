@@ -13,9 +13,9 @@ See also [cache-and-persistence.md](cache-and-persistence.md).
 
 ## Setup
 
-1. Apply migrations: `python scripts/run_pgvector_migration.py` (001 + optional 002 `reviews.place_id` index).
-2. Sparse (jika `COFIND_BM25_BACKEND=postgres`): `python scripts/backfill_shop_review_tsv.py` — lihat [sparse-fts.md](sparse-fts.md)
-3. Backfill dense: `set COFIND_EMBEDDING_STORE=pgvector` then `python scripts/backfill_review_embeddings.py` (jika skrip ada) atau jadwal embedding saat impor
+1. Apply migrations: `python scripts/ops/run_pgvector_migration.py` (001 + optional 002 `reviews.place_id` index).
+2. Sparse (jika `COFIND_BM25_BACKEND=postgres`): `python scripts/ops/backfill_shop_review_tsv.py` — lihat [sparse-fts.md](sparse-fts.md)
+3. Backfill dense: `set COFIND_EMBEDDING_STORE=pgvector` then `python scripts/ops/backfill_review_embeddings.py` (jika skrip ada) atau jadwal embedding saat impor
 4. Enable in production (Railway): `COFIND_EMBEDDING_STORE=pgvector`, `COFIND_DENSE_USE_ANN=true` (default when pgvector).
 5. Verify: `python scripts/verify_embedding_parity.py`, `python scripts/smoke_ann_search.py`
 6. Admin dashboard: coverage % on `/api/admin/dashboard` → `charts.embedding_stats`.
@@ -44,6 +44,6 @@ If `COFIND_EMBEDDING_MODEL` changes, re-run backfill (`model_id` + `source_text_
 
 1. Set `COFIND_EMBEDDING_STORE=pgvector` on web (+ worker if async embed).
 2. Redeploy (sentence-transformers on image).
-3. Backfill: `python scripts/backfill_review_embeddings.py` with production `DATABASE_URL`.
+3. Backfill: `python scripts/ops/backfill_review_embeddings.py` with production `DATABASE_URL`.
 4. Optional: `COFIND_EMBEDDING_ASYNC=true` + Celery worker consuming `cofind.embed_review_task`.
 5. Monitor: hybrid ms, `ann_usage_rate`, embedding coverage in Admin.

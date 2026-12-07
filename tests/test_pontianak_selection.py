@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PLACES = ROOT / "scripts" / "places"
+PLACES = ROOT / "scripts" / "ingest" / "places"
 sys.path.insert(0, str(PLACES))
 
 from pontianak_selection import (  # noqa: E402

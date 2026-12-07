@@ -56,20 +56,20 @@ python sync_google_places_to_db.py --limit 10
 
 ## 3a. Pengambilan ulasan (gosom/google-maps-scraper → snapshot)
 
-**Skrip:** `scripts/fetch_gmaps_scraper_reviews.py`  
+**Skrip:** `scripts/ingest/fetch_gmaps_scraper_reviews.py`  
 **Repo:** clone `gosom/google-maps-scraper` (opsional; pipeline memakai binary Windows di `tools/` atau Docker).
 
 ```bash
 # Ekspor 59 URL/query dari coffee_shops
-python scripts/fetch_gmaps_scraper_reviews.py --export-only
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --export-only
 
 # Scrape penuh (15–45 menit; butuh Playwright, diunduh otomatis saat pertama jalan)
-python scripts/fetch_gmaps_scraper_reviews.py --scrape-only -c 2
-python scripts/fetch_gmaps_scraper_reviews.py --scrape-only -c 2 --resume   # lanjutkan
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --scrape-only -c 2
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --scrape-only -c 2 --resume   # lanjutkan
 
 # Konversi + metadata + impor DB
-python scripts/fetch_gmaps_scraper_reviews.py --convert-only
-python scripts/fetch_gmaps_scraper_reviews.py --apply-metadata
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --convert-only
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --apply-metadata
 python import_google_reviews_from_snapshot.py --path data/google_reviews_snapshot.json
 ```
 
@@ -78,17 +78,17 @@ python import_google_reviews_from_snapshot.py --path data/google_reviews_snapsho
 ## 3b. Pengambilan ulasan (SearchApi `google_maps_reviews`)
 
 **Env:** `SEARCH_API_KEY` di `.env` ([dokumentasi](https://www.searchapi.io/docs/google-maps-reviews)).  
-**Skrip:** `scripts/fetch_searchapi_gmaps_reviews.py` — default **dry-run** (tidak memanggil API).
+**Skrip:** `scripts/ingest/fetch_searchapi_gmaps_reviews.py` — default **dry-run** (tidak memanggil API).
 
 ```bash
 # Rencana: data_id dari google_maps_url atau fallback place_id
-python scripts/fetch_searchapi_gmaps_reviews.py
-python scripts/fetch_searchapi_gmaps_reviews.py --json
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py --json
 
 # Fetch sungguhan (hanya setelah Anda siap; pakai kuota SearchApi)
-python scripts/fetch_searchapi_gmaps_reviews.py --run --limit 2
-python scripts/fetch_searchapi_gmaps_reviews.py --run --max-pages 10 --max-reviews 100
-python scripts/fetch_searchapi_gmaps_reviews.py --run --import-db
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py --run --limit 2
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py --run --max-pages 10 --max-reviews 100
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py --run --import-db
 ```
 
 Output: `data/searchapi_reviews_snapshot.json` → format impor sama dengan snapshot lain (`import_google_reviews_from_snapshot.py`).
@@ -138,15 +138,15 @@ python import_google_reviews_from_snapshot.py --path data/google_reviews_snapsho
 
 **Prasyarat:** `COFIND_BM25_BACKEND=postgres` dan `COFIND_BM25_UNIT=shop`.
 
-**Skrip:** `scripts/backfill_shop_review_tsv.py`  
+**Skrip:** `scripts/ops/backfill_shop_review_tsv.py`  
 **Modul:** `shop_search_store.backfill_shop_review_tsv`
 
 Jalankan setelah impor batch atau migrasi pertama ke Postgres FTS (impor snapshot sudah refresh otomatis, tetapi backfill penuh disarankan sekali).
 
 ```bash
-python scripts/backfill_shop_review_tsv.py
-python scripts/backfill_shop_review_tsv.py --dry-run --limit 5
-python scripts/backfill_shop_review_tsv.py --json
+python scripts/ops/backfill_shop_review_tsv.py
+python scripts/ops/backfill_shop_review_tsv.py --dry-run --limit 5
+python scripts/ops/backfill_shop_review_tsv.py --json
 ```
 
 **Verifikasi SQL:**
@@ -170,18 +170,18 @@ Tidak ada langkah terpisah. Cache embedding (memori → Redis → file `cache/`)
 
 **Konfigurasi:** `COFIND_EMBEDDING_STORE=pgvector`, `DATABASE_URL` Supabase/Postgres + ekstensi vector.
 
-**Backfill langsung** (`scripts/backfill_review_embeddings.py`):
+**Backfill langsung** (`scripts/ops/backfill_review_embeddings.py`):
 
 ```bash
-python scripts/backfill_review_embeddings.py --dry-run --refresh-stale   # laporkan: tanpa vektor & basi
-python scripts/backfill_review_embeddings.py --refresh-stale             # isi yang hilang + perbarui yang basi
-python scripts/backfill_review_embeddings.py --chunks                    # tabel vektor per klausa
+python scripts/ops/backfill_review_embeddings.py --dry-run --refresh-stale   # laporkan: tanpa vektor & basi
+python scripts/ops/backfill_review_embeddings.py --refresh-stale             # isi yang hilang + perbarui yang basi
+python scripts/ops/backfill_review_embeddings.py --chunks                    # tabel vektor per klausa
 ```
 
 - **Basi** = baris ada tetapi `source_text_hash` ≠ hash teks kanonik saat ini atau `model_id` ≠ model aktif. Jalur ANN tidak memeriksa hash (hanya `model_id`), jadi jalankan `--refresh-stale` setelah mengubah aturan perapian teks, batas karakter, atau model.
 - Admin `GET /api/admin/embedding-stats` kini juga melaporkan `stale_count`.
-- Ulasan hasil `scripts/restore_google_reviews_archive.py` kini dijadwalkan embedding otomatis; migrasi legacy Google Maps tidak, jadi jalankan backfill setelahnya.
-- **Vektor per klausa** (`COFIND_DENSE_CHUNKS`, default `false`): tabel `review_embeddings_gemini_chunks` (migrasi `scripts/migrations/005_review_chunk_embeddings_gemini.sql`). Isi dengan `--chunks` **sebelum** menyalakan flag; selama flag mati tabel tidak dibaca. Setelah flag menyala, tulis/edit ulasan otomatis memperbarui potongannya.
+- Ulasan hasil `scripts/ingest/restore_google_reviews_archive.py` kini dijadwalkan embedding otomatis; migrasi legacy Google Maps tidak, jadi jalankan backfill setelahnya.
+- **Vektor per klausa** (`COFIND_DENSE_CHUNKS`, default `false`): tabel `review_embeddings_gemini_chunks` (migrasi `scripts/ops/migrations/005_review_chunk_embeddings_gemini.sql`). Isi dengan `--chunks` **sebelum** menyalakan flag; selama flag mati tabel tidak dibaca. Setelah flag menyala, tulis/edit ulasan otomatis memperbarui potongannya.
 
 **Verifikasi:** `COFIND_DENSE_USE_ANN=true`, telemetry `dense.pool=ann`, `ann_reviews` > 0 pada request rekomendasi.
 
@@ -251,7 +251,7 @@ celery -A celery_app worker --loglevel=info
 | 1 | `sync_google_places_to_db.py` | Metadata baru | Setelah tambah toko / ubah Place ID |
 | 2 | `fetch_google_places_reviews.py` → snapshot | Ulasan Google | Periodik / setelah sync |
 | 3 | `import_google_reviews_from_snapshot.py` | Ya, agar pipeline baca ulasan | Setelah fetch |
-| 4 | `scripts/backfill_review_embeddings.py` (+ `--chunks`) | Ya | Setelah impor |
+| 4 | `scripts/ops/backfill_review_embeddings.py` (+ `--chunks`) | Ya | Setelah impor |
 | 5 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
 
 ### 9.1 Setelah impor ulasan besar, perubahan aturan normalisasi, atau penghapusan toko
@@ -261,10 +261,10 @@ Menghapus toko sudah ikut menghapus ulasan dan vektornya (`ON DELETE CASCADE`), 
 | # | Langkah | Perintah |
 |---|---------|----------|
 | 0 | Pastikan data berhenti berubah | hitung `SELECT COUNT(*) FROM reviews` dua kali berjarak ±1 menit |
-| 1 | Kolom teks ternormalisasi | `python scripts/backfill_review_text_normalized.py` (tambah `--all` bila **aturan normalisasi berubah**) |
-| 2 | Vektor chunk (lajur dense) | `python scripts/backfill_review_embeddings.py --chunks --refresh-stale` |
-| 3 | Vektor per ulasan (need evidence) | `python scripts/backfill_review_embeddings.py --refresh-stale` |
-| 4 | Pros/cons toko (LLM) | `python scripts/refresh_all_pros_cons.py` |
+| 1 | Kolom teks ternormalisasi | `python scripts/ops/backfill_review_text_normalized.py` (tambah `--all` bila **aturan normalisasi berubah**) |
+| 2 | Vektor chunk (lajur dense) | `python scripts/ops/backfill_review_embeddings.py --chunks --refresh-stale` |
+| 3 | Vektor per ulasan (need evidence) | `python scripts/ops/backfill_review_embeddings.py --refresh-stale` |
+| 4 | Pros/cons toko (LLM) | `python scripts/ops/refresh_all_pros_cons.py` |
 | 5 | Cache file | hapus `cache/semantic_embeddings.json` dan `cache/clause_sentiment.json` (terisi ulang otomatis) |
 | 6 | Cache profil (memori proses) | restart backend; sidik jari cache kini ikut memantau kolom ternormalisasi |
 | 7 | Pemeliharaan indeks | `VACUUM ANALYZE reviews, review_embeddings_gemini, review_embeddings_gemini_chunks` |

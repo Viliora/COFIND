@@ -90,14 +90,7 @@ backup_task.xml
 # Kosakata koreksi elongasi (slang_normalize.py), dibaca runtime: harus ikut deploy
 !data/review_vocab.txt
 
-# Scripts, tests, migrasi one-shot (kecuali scripts/eval untuk golden snapshot CI)
-scripts/*
-!scripts/eval/
-!scripts/eval/**
-!scripts/githooks/
-!scripts/githooks/**
-!scripts/git/
-!scripts/git/**
+# Semua isi scripts/ di-track (ingest, ops, eval, demo_bab4, git hooks).
 tests/
 pytest.ini
 .pytest_cache/
@@ -156,3 +149,10 @@ skills-lock.json
 # Bytecode Python (ditaruh paling akhir: mengalahkan !tests/** dan !scripts/eval/** di atas)
 **/__pycache__/
 *.py[cod]
+
+# Pengecualian dari aturan *.md / *.sql di atas: dokumen dan migrasi yang dipertahankan
+!/README.md
+!/PANDUAN_APP_PY.md
+!scripts/**/*.md
+!scripts/**/*.sql
+!supabase/migrations/*.sql

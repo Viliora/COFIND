@@ -23,10 +23,10 @@ Migrasi skema **`003_schema_consistency_rls.sql`** sudah merapikan tipe/FK dan R
 ### Langkah
 
 1. **Pastikan migrasi 003 sudah jalan di Supabase**
-   - File: `scripts/migrations/003_schema_consistency_rls.sql`
+   - File: `scripts/ops/migrations/003_schema_consistency_rls.sql`
    - Lokal (sudah pernah sukses):
      ```bash
-     .venv\Scripts\python -c "from pathlib import Path; import os; from dotenv import load_dotenv; import psycopg2; load_dotenv(Path('.env')); psycopg2.connect(os.environ['DATABASE_URL']).cursor().execute(Path('scripts/migrations/003_schema_consistency_rls.sql').read_text()); ..."
+     .venv\Scripts\python -c "from pathlib import Path; import os; from dotenv import load_dotenv; import psycopg2; load_dotenv(Path('.env')); psycopg2.connect(os.environ['DATABASE_URL']).cursor().execute(Path('scripts/ops/migrations/003_schema_consistency_rls.sql').read_text()); ..."
      ```
    - Atau jalankan isi file di **SQL Editor** Supabase (satu transaksi).
 
@@ -138,7 +138,7 @@ Umumnya **tidak disarankan** untuk Cofind kecuali ada requirement khusus.
 
 ## Referensi di repo
 
-- Migrasi: `scripts/migrations/003_schema_consistency_rls.sql`
+- Migrasi: `scripts/ops/migrations/003_schema_consistency_rls.sql`
 - Auth frontend: `frontend-cofind/src/services/authService.js`
 - Helper SQL boolean: `db_backend.sql_user_flag_true` / `sql_user_flag_false`
 - Supabase client (opsional): `frontend-cofind/src/utils/supabase.js`

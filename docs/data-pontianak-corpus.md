@@ -21,15 +21,15 @@ Dedupe: `place_id` tidak boleh sudah ada di `coffee_shops`. Maks. **2 cabang** p
 
 ```bash
 # 1. Discovery + enrichment (butuh GOOGLE_PLACES_API_KEY di .env)
-python scripts/places/discover_pontianak_coffee.py --dry-run
-python scripts/places/discover_pontianak_coffee.py --target 35 -o data/pontianak_coffee_new_staging.json
+python scripts/ingest/places/discover_pontianak_coffee.py --dry-run
+python scripts/ingest/places/discover_pontianak_coffee.py --target 35 -o data/pontianak_coffee_new_staging.json
 
 # 2. Validasi
-python scripts/places/validate_pontianak_staging.py data/pontianak_coffee_new_staging.json
+python scripts/ingest/places/validate_pontianak_staging.py data/pontianak_coffee_new_staging.json
 
 # 3. Migrasi DB — hanya saat Anda siap
-python scripts/places/import_pontianak_staging.py --dry-run
-python scripts/places/import_pontianak_staging.py
+python scripts/ingest/places/import_pontianak_staging.py --dry-run
+python scripts/ingest/places/import_pontianak_staging.py
 ```
 
 Artefak:
@@ -42,7 +42,7 @@ Modul API bersama: [`places_api_client.py`](../places_api_client.py).
 ## Supplement (kekinian / prioritas nama)
 
 ```bash
-python scripts/places/append_pontianak_supplement.py --fetch-target 35
+python scripts/ingest/places/append_pontianak_supplement.py --fetch-target 35
 ```
 
 - Places API **New** `searchText` + `includedType`: `cafe`, `coffee_shop`
