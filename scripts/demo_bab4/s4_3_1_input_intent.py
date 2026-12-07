@@ -47,7 +47,7 @@ def show_gate() -> None:
 
 
 def show_sanitization() -> None:
-    from free_text_intent import (
+    from query.intent import (
         MAX_FREE_TEXT_CHARS,
         is_valid_free_text_query,
         normalize_free_text_query,
@@ -64,7 +64,7 @@ def show_sanitization() -> None:
 
 
 def show_pill_route(pills: list) -> None:
-    from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+    from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
     from recommendation.pipeline import _split_preference_pills
 
     section('C. Jalur pill (deterministik, tanpa LLM)')

@@ -140,9 +140,9 @@ class EarlyExit(Exception):
 
 def extract_intent(query: str) -> Tuple[str, dict, dict]:
     """Ekstraksi intent + klasifikasi kueri, identik dengan pipeline jalur free text."""
-    from free_text_intent import extract_search_intent, normalize_free_text_query
-    from free_text_query_handling import merge_query_classification
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.edge_cases import merge_query_classification
+    from query.intent import extract_search_intent, normalize_free_text_query
+    from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.helpers import _llm_chat_for_pipeline, _parse_llm_json_with_repair
 
     raw = normalize_free_text_query(query)
@@ -167,8 +167,8 @@ def extract_intent(query: str) -> Tuple[str, dict, dict]:
 def build_query_bundle(pills: Sequence[str], query: str) -> QueryBundle:
     """Hasil pre-retrieval (token BM25, token expansion, teks dense) untuk satu kueri."""
     from hybrid_retrieval import retrieve_top_k, retrieve_top_k_by_text
-    from pill_config import PILL_LABELS, PILL_MAPPING
-    from query_expansion import free_text_expansion_tokens
+    from query.expansion import free_text_expansion_tokens
+    from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.pipeline import _split_preference_pills
 
     if pills:
@@ -233,7 +233,7 @@ def _relax_false_presupposition(
     dense: str,
     handling: dict,
 ) -> Tuple[List[str], str]:
-    from free_text_query_handling import (
+    from query.edge_cases import (
         QUERY_CLASS_FALSE_PRESUP,
         apply_false_presupposition_retrieval,
     )
@@ -254,7 +254,7 @@ def run_retrieval_for_bundle(
 ) -> dict:
     """Fase 2 sungguhan (BM25 + dense -> RRF) untuk bundel kueri."""
     from hybrid_retrieval import retrieval_top_k, retrieve_top_k, retrieve_top_k_by_text
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.pills import PILL_LABELS, PILL_MAPPING
 
     limit = top_k if top_k is not None else retrieval_top_k()
     if bundle.route == 'pill':

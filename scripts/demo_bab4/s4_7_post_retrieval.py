@@ -35,7 +35,7 @@ def main() -> int:
     args = parser.parse_args()
 
     from hybrid_retrieval import compile_activity_matcher
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.helpers import _build_retrieval_evidence, _run_evidence_verification
     from recommendation.pipeline import _split_preference_pills
 

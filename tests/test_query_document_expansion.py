@@ -53,7 +53,7 @@ def expansion_file(tmp_path, monkeypatch):
     )
     monkeypatch.setenv('COFIND_QUERY_EXPANSION_PATH', str(path))
     monkeypatch.setenv('COFIND_QUERY_EXPANSION', 'true')
-    from query_expansion import reload_query_expansion_cache
+    from query.expansion import reload_query_expansion_cache
 
     reload_query_expansion_cache()
     yield path
@@ -61,7 +61,7 @@ def expansion_file(tmp_path, monkeypatch):
 
 
 def test_sanitize_drops_stop_terms_duplicates_and_original_tokens(expansion_file):
-    from query_expansion import sanitize_expansion_terms
+    from query.expansion import sanitize_expansion_terms
 
     out = sanitize_expansion_terms(
         ['Remote', 'wfc', 'tempat', 'remote', 'ok', 'kerja remote', 'wfa'],
@@ -71,7 +71,7 @@ def test_sanitize_drops_stop_terms_duplicates_and_original_tokens(expansion_file
 
 
 def test_sanitize_caps_term_count(expansion_file, monkeypatch):
-    from query_expansion import sanitize_expansion_terms
+    from query.expansion import sanitize_expansion_terms
 
     monkeypatch.setenv('COFIND_QUERY_EXPANSION_MAX_TERMS', '2')
     out = sanitize_expansion_terms(['alpha', 'bravo', 'charlie'], original_tokens=[])
@@ -79,7 +79,7 @@ def test_sanitize_caps_term_count(expansion_file, monkeypatch):
 
 
 def test_pill_expansion_tokens_read_json_and_exclude_original(expansion_file):
-    from query_expansion import pill_query_expansion_tokens
+    from query.expansion import pill_query_expansion_tokens
 
     out = pill_query_expansion_tokens(['kerja'], original_tokens=['kerja'])
     assert 'remote' in out and 'wfa' in out
@@ -87,14 +87,14 @@ def test_pill_expansion_tokens_read_json_and_exclude_original(expansion_file):
 
 
 def test_pill_expansion_disabled_returns_empty(expansion_file, monkeypatch):
-    from query_expansion import pill_query_expansion_tokens
+    from query.expansion import pill_query_expansion_tokens
 
     monkeypatch.setenv('COFIND_QUERY_EXPANSION', 'false')
     assert pill_query_expansion_tokens(['kerja'], original_tokens=[]) == []
 
 
 def test_free_text_expansion_tokens_from_intent(expansion_file):
-    from query_expansion import free_text_expansion_tokens
+    from query.expansion import free_text_expansion_tokens
 
     intent = {'keywords': ['colokan'], 'keyword_expansions': ['stopkontak', 'charger', 'colokan']}
     out = free_text_expansion_tokens(intent, original_tokens=['colokan'])
@@ -105,7 +105,7 @@ def test_free_text_expansion_tokens_from_intent(expansion_file):
 
 def test_intent_parses_keyword_expansions():
     os.environ['COFIND_FREE_TEXT_INTENT'] = 'true'
-    from free_text_intent import extract_search_intent
+    from query.intent import extract_search_intent
 
     def fake_chat(**_kwargs):
         return json.dumps(
@@ -126,7 +126,7 @@ def test_intent_parses_keyword_expansions():
 
 
 def test_intent_fallback_has_empty_expansions():
-    from free_text_intent import extract_search_intent
+    from query.intent import extract_search_intent
 
     def exploding(**_kwargs):
         raise RuntimeError('down')

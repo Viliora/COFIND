@@ -167,7 +167,7 @@ def main() -> int:
         score_bm25_for_hybrid_retrieval,
         score_shops_dense,
     )
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
     from recommendation.pipeline import _split_preference_pills
 

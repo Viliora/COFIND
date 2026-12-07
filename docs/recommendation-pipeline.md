@@ -20,8 +20,8 @@ Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re
 |---------|------|
 | UI pill ⇌ keyword | `frontend-cofind/src/pages/ShopList.jsx` |
 | HTTP + SSE | `app.py` → `_recommendation_pipeline_events` |
-| Intent free text | `free_text_intent.py` |
-| Query aneh / PVQR | `free_text_query_handling.py` |
+| Intent free text | `query/intent.py` |
+| Query aneh / PVQR | `query/edge_cases.py` |
 | Retrieval RRF (hybrid; sparse/dense hanya untuk ablasi) | `hybrid_retrieval.py`, konstanta mode di `query_intent_classifier.py` |
 | Bukti & kutipan | `recommendation/evidence.py`, `recommendation/helpers.py` |
 | Evidence Verifier Fase 2b | `evidence_verifier.py` |
@@ -77,7 +77,7 @@ flowchart TD
   FT --> PIPE
 ```
 
-Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`negative_sentiment`, `false_presupposition`, `off_domain`, `standard`) di [`free_text_query_handling.py`](free_text_query_handling.py).
+Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`negative_sentiment`, `false_presupposition`, `off_domain`, `standard`) di [`query/edge_cases.py`](query/edge_cases.py).
 
 ---
 

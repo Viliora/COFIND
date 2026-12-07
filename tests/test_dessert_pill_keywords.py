@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 
 from pill_aspect_sentiment import expand_pill_keywords
-from pill_config import PILL_MAPPING
+from query.pills import PILL_MAPPING
 from review_weakness import text_matches_any_keyword
 
 CHEESECAKE_REVIEW = 'Beli cheesecake nya untuk di bungkus, enakkkk Suka banget ngga terlalu manis kejunya berasa banget'
@@ -17,7 +17,7 @@ class DessertPillKeywordTests(unittest.TestCase):
         self.assertTrue(text_matches_any_keyword(CHEESECAKE_REVIEW, keywords))
 
     def test_dessert_is_facility_attribute(self):
-        from pill_config import FACILITY_ATTRIBUTE_PILLS
+        from query.pills import FACILITY_ATTRIBUTE_PILLS
 
         self.assertIn('dessert', FACILITY_ATTRIBUTE_PILLS)
 

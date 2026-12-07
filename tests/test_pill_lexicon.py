@@ -47,7 +47,7 @@ def expansion_file(tmp_path, monkeypatch):
     monkeypatch.setenv('COFIND_QUERY_EXPANSION_PATH', str(path))
     monkeypatch.setenv('COFIND_QUERY_EXPANSION', 'true')
     monkeypatch.setenv('COFIND_QUERY_EXPANSION_PER_PILL', '5')
-    from query_expansion import reload_query_expansion_cache
+    from query.expansion import reload_query_expansion_cache
 
     reload_query_expansion_cache()
     yield
@@ -55,7 +55,7 @@ def expansion_file(tmp_path, monkeypatch):
 
 
 def test_pill_expansion_ram_lookup(expansion_file):
-    from query_expansion import lookup_pill_expansion_phrases, pill_expansion_phrases_ram
+    from query.expansion import lookup_pill_expansion_phrases, pill_expansion_phrases_ram
 
     assert lookup_pill_expansion_phrases('kerja') == (
         'work from cafe',
@@ -69,7 +69,7 @@ def test_pill_expansion_ram_lookup(expansion_file):
 
 
 def test_per_pill_max_five_phrases(expansion_file):
-    from query_expansion import pill_expansion_phrases
+    from query.expansion import pill_expansion_phrases
 
     assert pill_expansion_phrases('kerja') == [
         'work from cafe',
@@ -82,8 +82,8 @@ def test_per_pill_max_five_phrases(expansion_file):
 
 def test_lookup_pill_retrieval(expansion_file, monkeypatch):
     monkeypatch.setenv('COFIND_SEMANTIC_GATE', 'false')
-    from pill_config import PILL_LABELS, PILL_MAPPING
-    from pill_lexicon import lookup_pill_retrieval
+    from query.pill_lexicon import lookup_pill_retrieval
+    from query.pills import PILL_LABELS, PILL_MAPPING
 
     lex = lookup_pill_retrieval(
         ['kerja'],

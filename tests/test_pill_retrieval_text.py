@@ -14,7 +14,7 @@ from hybrid_retrieval import (
     compile_activity_matcher,
     text_matches_tokens,
 )
-from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 
 MAX_DENSE_QUERY_CHARS = 150
 # Negasi diembed buruk: "bukan bar" justru mendekatkan vektor ke "bar".

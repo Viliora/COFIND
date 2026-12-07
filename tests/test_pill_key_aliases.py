@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from pill_key_aliases import normalize_pill_key, normalize_pill_keys
+from query.pill_aliases import normalize_pill_key, normalize_pill_keys
 
 
 class PillKeyAliasTests(unittest.TestCase):

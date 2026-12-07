@@ -79,7 +79,7 @@ def _user_input_from_query(query: Dict[str, Any]) -> str:
     pills = inp.get('pills') or []
     if pills:
         # Label yang dibaca pengguna di UI (mis. "Working Space/WFC"), bukan kunci internal.
-        from pill_config import PILL_LABELS
+        from query.pills import PILL_LABELS
 
         labels = [str(PILL_LABELS.get(p) or p) for p in pills]
         return 'Cari coffee shop dengan preferensi: ' + ', '.join(labels)
@@ -123,7 +123,7 @@ def _pipeline_inputs_from_query(query: Dict[str, Any]) -> tuple[List[str], str]:
     pills = [str(p).strip() for p in (inp.get('pills') or []) if str(p).strip()]
 
     if route == 'free_text' or (not pills and raw_text):
-        from free_text_intent import normalize_free_text_query
+        from query.intent import normalize_free_text_query
 
         return [], normalize_free_text_query(raw_text)
     return pills, ''

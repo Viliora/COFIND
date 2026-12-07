@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from free_text_intent import (
+from query.intent import (
     MAX_FREE_TEXT_CHARS,
     is_valid_free_text_query,
     normalize_free_text_query,

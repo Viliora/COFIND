@@ -49,7 +49,7 @@ def _load_judgments(path: Path) -> Dict[str, Dict[str, float]]:
 
 def _sparse_tokens_for_cache(cache: dict) -> List[str]:
     from hybrid_retrieval import build_sparse_query_tokens, compile_activity_matcher
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.pills import PILL_LABELS, PILL_MAPPING
 
     route = cache.get('route')
     inp = cache.get('input') or {}

@@ -31,7 +31,7 @@ from _common import (
 
 def show_tokens(bundle) -> None:
     from hybrid_retrieval import build_sparse_query_tokens, tokenize_for_match
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.pills import PILL_LABELS, PILL_MAPPING
 
     section('A. Pembentukan token sparse (build_sparse_query_tokens / sparse_tokens_from_keywords)')
     kv('rute', bundle.route)

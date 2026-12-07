@@ -62,8 +62,8 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         llm_usage_token = begin_llm_usage_collection()
         llm_route_token = begin_llm_run_route()
 
-        from free_text_intent import normalize_free_text_query
-        from query_expansion import free_text_expansion_tokens
+        from query.expansion import free_text_expansion_tokens
+        from query.intent import normalize_free_text_query
 
         query_text = normalize_free_text_query(query_text)
         has_pills_input = bool(prefs)
@@ -109,7 +109,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         intent_needs_raw = []
 
         if has_pills_input:
-            from pill_key_aliases import normalize_pill_keys
+            from query.pill_aliases import normalize_pill_keys
 
             prefs = normalize_pill_keys(prefs)
             valid_pills = [p for p in prefs if p in PILL_MAPPING]
@@ -211,7 +211,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 )
                 return
 
-            from query_orchestrator import orchestrate_free_text_search
+            from query.orchestrator import orchestrate_free_text_search
 
             orchestrated = orchestrate_free_text_search(query_text, intent_result)
             intent_result = orchestrated.intent or intent_result
@@ -350,7 +350,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 attribute_pills=attribute_pills,
             )
         else:
-            from query_orchestrator import quality_by_place_for_orchestration
+            from query.orchestrator import quality_by_place_for_orchestration
 
             orch_quality = {}
             if orchestrated is not None:

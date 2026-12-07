@@ -76,8 +76,8 @@ def _precompute_query_caches(
         score_bm25_for_hybrid_retrieval,
         score_shops_dense,
     )
-    from pill_config import PILL_LABELS, PILL_MAPPING
-    from query_expansion import free_text_expansion_tokens, pill_query_expansion_tokens
+    from query.expansion import free_text_expansion_tokens, pill_query_expansion_tokens
+    from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.pipeline import _split_preference_pills
 
     caches: Dict[str, dict] = {}
@@ -236,7 +236,7 @@ def _run_variant(
     top_k_retrieval: int,
 ) -> dict:
     from hybrid_retrieval import retrieve_top_k, retrieve_top_k_by_text
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.pills import PILL_LABELS, PILL_MAPPING
 
     quality = {str(p.get('place_id')): 0.5 for p in profiles if p.get('place_id')}
 

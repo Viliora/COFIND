@@ -1,13 +1,13 @@
 import unittest
 
-from activity_lexicon import (
+from query.activity_lexicon import (
     ACTIVITY_PILL_KEYS,
     activity_terms,
     apply_activity_lexicon_to_mapping,
     load_activity_lexicon,
     review_keywords_for_activity_pill,
 )
-from pill_config import PILL_MAPPING
+from query.pills import PILL_MAPPING
 
 
 class ActivityLexiconTests(unittest.TestCase):

@@ -2,8 +2,8 @@
 
 import unittest
 
-from free_text_guardrails import REFUSAL_MESSAGES, RISK_HARMFUL_REQUEST
-from free_text_query_handling import QUERY_CLASS_POLICY, merge_query_classification
+from query.edge_cases import QUERY_CLASS_POLICY, merge_query_classification
+from query.guardrails import REFUSAL_MESSAGES, RISK_HARMFUL_REQUEST
 
 
 class LlmPolicyViolationTest(unittest.TestCase):

@@ -131,7 +131,7 @@ def _polarity(
 ) -> Tuple[str, Optional[str]]:
     """(positive|negative|neutral, aspek yang memicu)."""
     from pill_aspect_sentiment import review_sentiment_for_pill
-    from pill_config import PILL_MAPPING
+    from query.pills import PILL_MAPPING
     from review_weakness import (
         review_has_weakness_near_preference_keywords,
         text_matches_any_keyword,
@@ -247,7 +247,7 @@ def need_text_for(pills: Sequence[str], free_text: str = '') -> str:
     free = str(free_text or '').strip()
     if free:
         return free
-    from pill_config import PILL_LABELS
+    from query.pills import PILL_LABELS
 
     labels = [str(PILL_LABELS.get(p, p) or p).strip() for p in (pills or ()) if p]
     labels = [label for label in labels if label]
@@ -258,7 +258,7 @@ def need_text_for(pills: Sequence[str], free_text: str = '') -> str:
 
 def collect_keywords(pills: Sequence[str], extra: Iterable[str] = ()) -> List[str]:
     from pill_aspect_sentiment import expand_pill_keywords
-    from pill_config import PILL_MAPPING
+    from query.pills import PILL_MAPPING
 
     out: List[str] = []
     for pill in pills or ():

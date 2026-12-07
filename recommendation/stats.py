@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from typing import Dict, List, Optional, Sequence, Set
 
-from pill_config import PILL_LABELS
+from query.pills import PILL_LABELS
 
 
 def _coverage_semantic_min() -> float:

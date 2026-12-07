@@ -103,7 +103,7 @@ def main() -> int:
     from eval_queries_io import load_eval_queries
 
     from facilities_store import load_facilities_index
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
 
     queries = load_eval_queries()

@@ -37,13 +37,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from activity_lexicon import (
-    ACTIVITY_PILL_KEYS,
-    activity_stop_tokens_by_pill,
-    activity_terms,
-    hidden_gem_typo_re,
-    rejection_phrases,
-)
 from bm25_utils import (  # noqa: F401 build_bm25_index/score_shops_bm25: masih di-patch tes (temuan T14)
     build_bm25_index,
     build_query_tokens,
@@ -54,6 +47,13 @@ from bm25_utils import (  # noqa: F401 build_bm25_index/score_shops_bm25: masih 
 from core.log import get_logger
 from preprocessing.normalize import NEGATOR_FORMS, normalize_text_with_slang, tokenize_normalized
 from preprocessing.review_text import review_match_text, tokenize_review_for_match
+from query.activity_lexicon import (
+    ACTIVITY_PILL_KEYS,
+    activity_stop_tokens_by_pill,
+    activity_terms,
+    hidden_gem_typo_re,
+    rejection_phrases,
+)
 from semantic_match import score_reviews_by_id
 
 logger = get_logger('recommend')
@@ -64,7 +64,7 @@ _MIN_REVIEW_CHARS = 6
 _MIN_ACTIVITY_QUOTE_CHARS = 8
 _LEXICAL_WEIGHT = 0.3
 _DENSE_WEIGHT = 0.7
-# Leksikon aktivitas: data/lexicon/activity_lexicon.json (activity_lexicon.py).
+# Leksikon aktivitas: data/lexicon/activity_lexicon.json (query/activity_lexicon.py).
 _SENTENCE_SPLIT_RE = re.compile(r'(?<=[.!?])\s+|[\n;]+')
 _CLAUSE_SPLIT_RE = re.compile(
     r'(?<=[.!?])\s+|'
@@ -1039,7 +1039,7 @@ def score_bm25_for_hybrid_retrieval(
     if unit == 'review' or not postgres_fts_enabled():
         if unit == 'review' and postgres_fts_enabled():
             meta['bm25_postgres_skipped'] = 'postgres FTS shop-level; pakai memory per-ulasan'
-        from query_expansion import query_expansion_weight
+        from query.expansion import query_expansion_weight
 
         bm25_raw, bm25_meta = score_shops_bm25_review_level(
             profiles,
@@ -1397,7 +1397,7 @@ _ATTR_NEG_WINDOW = 3
 
 def attribute_phrases(pill: str, pill_mapping: Dict[str, dict]) -> List[str]:
     """Frasa bukti satu pill fasilitas: review_keywords + ekspansi kueri kurasi."""
-    from query_expansion import pill_expansion_phrases
+    from query.expansion import pill_expansion_phrases
 
     phrases = list((pill_mapping.get(pill) or {}).get('review_keywords') or [])
     try:
@@ -1530,7 +1530,7 @@ def retrieve_top_k(
         'pill_retrieval_unified': True,
     }
 
-    from pill_lexicon import lookup_pill_retrieval
+    from query.pill_lexicon import lookup_pill_retrieval
 
     lex = lookup_pill_retrieval(
         list(pills or []),

@@ -107,7 +107,7 @@ def _validate_groups(pill_id: str, groups: object) -> List[str]:
 
 
 def validate(path: Path) -> int:
-    from pill_config import PILL_MAPPING
+    from query.pills import PILL_MAPPING
 
     data = _load(path)
     pills = data.get('pills') or {}
@@ -151,7 +151,7 @@ def flatten_legacy(path: Path) -> None:
 
 
 def print_prompt() -> None:
-    from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+    from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 
     for pill_id in sorted(PILL_MAPPING.keys()):
         category = 'fasilitas' if pill_id in FACILITY_ATTRIBUTE_PILLS else 'aktivitas'

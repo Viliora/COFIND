@@ -131,7 +131,7 @@ if COFIND_SEMANTIC_PRELOAD and semantic_gate_enabled():
     ).start()
 
 try:
-    from query_expansion import warm_query_expansion_cache
+    from query.expansion import warm_query_expansion_cache
 
     warm_query_expansion_cache()
 except Exception as _expansion_warm_err:

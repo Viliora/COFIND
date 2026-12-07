@@ -32,7 +32,7 @@ def _profile(pid, texts, hours=''):
 class AttributePhraseTests(unittest.TestCase):
     def test_phrases_drop_pill_key_and_dedupe(self):
         with patch(
-            'query_expansion.pill_expansion_phrases', return_value=['24 jam', 'open 24 hours']
+            'query.expansion.pill_expansion_phrases', return_value=['24 jam', 'open 24 hours']
         ):
             phrases = attribute_phrases('buka_24_jam', MAPPING)
         self.assertEqual(phrases, ['24 jam', '24 hours', 'nonstop', 'open 24 hours'])
@@ -54,7 +54,7 @@ class AttributePillsInTextTests(unittest.TestCase):
         from hybrid_retrieval import attribute_pills_in_text
 
         mapping = dict(MAPPING, ramah_anak={'review_keywords': ['anak', 'kids']})
-        with patch('query_expansion.pill_expansion_phrases', return_value=[]):
+        with patch('query.expansion.pill_expansion_phrases', return_value=[]):
             found = attribute_pills_in_text(
                 ['ada mushola, buka 24 jam, tidak banyak anak kecil'],
                 mapping,
@@ -75,7 +75,7 @@ class AttributeScoreTests(unittest.TestCase):
         }
 
     def test_scores_reviews_and_opening_hours(self):
-        with patch('query_expansion.pill_expansion_phrases', return_value=[]):
+        with patch('query.expansion.pill_expansion_phrases', return_value=[]):
             scores, hits = attribute_evidence_scores(
                 self.profiles,
                 ['buka_24_jam', 'live_music'],
@@ -111,7 +111,7 @@ class AttributeScoreTests(unittest.TestCase):
         bm25 = {'none': 3.0, 'music': 2.0, 'jam-review': 1.0, 'jam-profile': 0.5}
         with (
             patch('hybrid_retrieval.score_bm25_for_hybrid_retrieval', return_value=(bm25, {})),
-            patch('query_expansion.pill_expansion_phrases', return_value=[]),
+            patch('query.expansion.pill_expansion_phrases', return_value=[]),
         ):
             without = _hybrid_retrieve_rrf_core(
                 profiles, telemetry={}, attribute_pills=[], **common

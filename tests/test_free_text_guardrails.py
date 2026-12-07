@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import unittest
 
-from free_text_guardrails import (
+from query.edge_cases import QUERY_CLASS_POLICY
+from query.guardrails import (
     evaluate_input_guardrails,
     moderate_output_text,
     wrap_user_query_block,
 )
-from free_text_query_handling import QUERY_CLASS_POLICY
 
 
 class FreeTextGuardrailsTests(unittest.TestCase):

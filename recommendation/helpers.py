@@ -17,7 +17,6 @@ try:
 except Exception:
     repair_json = None
 
-from activity_lexicon import rejection_phrases
 from core.db import dict_from_row, get_connection
 from core.log import get_logger
 from core.paths import CACHE_DIR
@@ -56,19 +55,6 @@ from evidence_verifier import (
     verify_quotes as verify_evidence_quotes,
 )
 from facilities_store import load_facilities_index
-from free_text_guardrails import (
-    evaluate_input_guardrails,
-    output_fails_moderation,
-    policy_handling_from_guardrail,
-)
-from free_text_intent import MAX_FREE_TEXT_CHARS as FREE_TEXT_MAX_CHARS
-from free_text_intent import extract_search_intent
-from free_text_query_handling import (
-    QUERY_CLASS_FALSE_PRESUP,
-    apply_false_presupposition_retrieval,
-    merge_query_classification,
-    query_handling_for_api,
-)
 from hybrid_retrieval import (
     build_sparse_query_tokens,
     compile_activity_matcher,
@@ -110,10 +96,24 @@ from llm_recommender import (
 )
 from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
 from pill_aspect_sentiment import aggregate_reviews_sentiment
-from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 from preprocessing.normalize import normalize_text_with_slang, tokenize_normalized
 from preprocessing.review_text import shop_match_corpus_text
 from preprocessing.token_match import token_matches_keyword_token as _id_token_matches_keyword
+from query.activity_lexicon import rejection_phrases
+from query.edge_cases import (
+    QUERY_CLASS_FALSE_PRESUP,
+    apply_false_presupposition_retrieval,
+    merge_query_classification,
+    query_handling_for_api,
+)
+from query.guardrails import (
+    evaluate_input_guardrails,
+    output_fails_moderation,
+    policy_handling_from_guardrail,
+)
+from query.intent import MAX_FREE_TEXT_CHARS as FREE_TEXT_MAX_CHARS
+from query.intent import extract_search_intent
+from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 from rating_aggregate import bayesian_rating_unit_score
 from recommendation.quote_snippet import (
     MODAL_QUOTE_CHAR_LIMIT,

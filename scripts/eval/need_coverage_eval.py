@@ -288,8 +288,8 @@ def check_decomposition(gold: dict) -> dict:
     """Kecocokan needs hasil intent LLM vs needs gold (kemiripan embedding query need)."""
     import numpy as np
 
-    from free_text_intent import extract_search_intent
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.intent import extract_search_intent
+    from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.wiring import ensure_recommendation_wiring
     from semantic_match import embed_texts
 

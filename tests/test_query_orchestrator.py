@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from query_orchestrator import (
+from query.orchestrator import (
     interpret_nonliteral_query,
     merge_intent_with_interpretation,
     orchestrate_free_text_search,
