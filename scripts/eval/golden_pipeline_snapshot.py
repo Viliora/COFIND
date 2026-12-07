@@ -49,7 +49,11 @@ _VOLATILE_KEY_PARTS = (
 
 def _is_volatile(key: str) -> bool:
     k = str(key).lower()
-    return k in {'ms', 't', 'time', 'cache'} or any(part in k for part in _VOLATILE_KEY_PARTS)
+    # clause_hits: jumlah vektor klausa yang kebetulan masih ada di cache Redis/file
+    # (ber-TTL), jadi berubah antar-run tanpa perubahan kode.
+    return k in {'ms', 't', 'time', 'cache', 'clause_hits'} or any(
+        part in k for part in _VOLATILE_KEY_PARTS
+    )
 
 
 def _scrub(value):
@@ -107,7 +111,7 @@ def _run_query(pipeline_fn, item: dict) -> dict:
 
 
 def _compare(before_path: Path, after: dict) -> int:
-    before = json.loads(before_path.read_text(encoding='utf-8'))
+    before = _scrub(json.loads(before_path.read_text(encoding='utf-8')))
     by_before = {q['id']: q for q in before.get('queries') or []}
     by_after = {q['id']: q for q in after.get('queries') or []}
     diffs = [
