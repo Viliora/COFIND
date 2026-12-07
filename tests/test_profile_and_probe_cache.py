@@ -87,7 +87,7 @@ class ProfileCacheTests(unittest.TestCase):
         self.assertIsNone(profile_cache._entry)
 
     def test_fingerprint_failure_returns_none(self):
-        with patch('db_backend.get_connection', side_effect=RuntimeError('db down')):
+        with patch('core.db.get_connection', side_effect=RuntimeError('db down')):
             self.assertIsNone(profile_cache.data_fingerprint())
 
 

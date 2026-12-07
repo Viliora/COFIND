@@ -451,8 +451,8 @@ Di `finally` pipeline: reset budget embedding, flush cache vektor & clause senti
 | `recommendation_feedback_utils.py` | Thumbs up/down + exclude |
 | `preference_suggestion_utils.py` | Saran pill dari user |
 | `auth_guards.py` | Wajib login |
-| `db_backend.py` | Koneksi Postgres |
-| `cache_paths.py` | Folder `cache/` |
+| `core/db.py` | Koneksi Postgres |
+| `core/paths.py` | Folder `cache/` |
 | `llm_clause_sentiment.py` | Konfigurasi + flush cache klausa (verifikasi per-klausa belum ter-wire ke pipeline) |
 
 Alur belajar yang disarankan setelah dokumen ini:

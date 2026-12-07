@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence
 
-from logging_config import get_logger
+from core.log import get_logger
 from review_utils import get_reviews_for_shop
 
 logger = get_logger('db')
@@ -16,7 +16,7 @@ def ensure_coffee_shop_search_columns() -> bool:
     global _TABLE_READY
     if _TABLE_READY:
         return True
-    from db_backend import get_connection
+    from core.db import get_connection
 
     conn = get_connection()
     try:
@@ -43,7 +43,7 @@ def load_coffee_shop_profile(place_id: str) -> Optional[Dict[str, Any]]:
     pid = str(place_id or '').strip()
     if not pid:
         return None
-    from db_backend import dict_from_row, get_connection
+    from core.db import dict_from_row, get_connection
 
     conn = get_connection()
     try:
@@ -89,7 +89,7 @@ def refresh_shop_search_document(place_id: str) -> bool:
     for review in reviews or []:
         review_tokens.extend(tokenize_review_for_match(review))
     normalized = ' '.join(dict.fromkeys(meta_tokens + review_tokens))
-    from db_backend import get_connection
+    from core.db import get_connection
 
     conn = get_connection()
     try:
@@ -115,7 +115,7 @@ def refresh_shop_search_document(place_id: str) -> bool:
 
 def list_coffee_shop_place_ids() -> List[str]:
     """Semua place_id dari coffee_shops (untuk backfill FTS)."""
-    from db_backend import get_connection
+    from core.db import get_connection
 
     conn = get_connection()
     try:

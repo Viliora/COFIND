@@ -439,7 +439,7 @@ def sync_shop_from_google(
     if result.get('_error'):
         return {'success': False, 'place_id': db_place_id, 'error': result.get('message')}
 
-    from db_backend import get_connection
+    from core.db import get_connection
 
     conn = get_connection()
     try:
@@ -464,7 +464,7 @@ def sync_shops_by_place_ids(
 ) -> dict[str, Any]:
     """Sync metadata Google untuk daftar place_id (mis. batch migrasi staging)."""
     api_key, _ = resolve_api_key()
-    from db_backend import get_connection
+    from core.db import get_connection
 
     conn = get_connection()
     try:
@@ -509,7 +509,7 @@ def sync_all_shops(
     delay_seconds: float = 0.35,
 ) -> dict[str, Any]:
     api_key, _ = resolve_api_key()
-    from db_backend import get_connection
+    from core.db import get_connection
 
     conn = get_connection()
     try:

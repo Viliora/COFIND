@@ -9,8 +9,8 @@ from auth_guards import (
     get_optional_authenticated_user,
     require_authenticated_user,
 )
-from db_backend import get_connection
-from logging_config import get_logger
+from core.db import get_connection
+from core.log import get_logger
 from pros_cons_utils import get_pros_cons, maybe_refresh_pros_cons, toggle_pros_cons_vote
 from vote_utils import get_user_vote, get_vote_summary, upsert_vote
 

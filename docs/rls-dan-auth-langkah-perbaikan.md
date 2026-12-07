@@ -140,5 +140,5 @@ Umumnya **tidak disarankan** untuk Cofind kecuali ada requirement khusus.
 
 - Migrasi: `scripts/ops/migrations/003_schema_consistency_rls.sql`
 - Auth frontend: `frontend-cofind/src/services/authService.js`
-- Helper SQL boolean: `db_backend.sql_user_flag_true` / `sql_user_flag_false`
+- Helper SQL boolean: `core.db.sql_user_flag_true` / `sql_user_flag_false`
 - Supabase client: belum ada (file lama `src/utils/supabase.js` tidak dipakai dan dihapus). Pasang `@supabase/supabase-js` lagi bila memilih opsi B/C

@@ -6,7 +6,7 @@
 |------|---------|--------|
 | Review dense vectors | Postgres `review_embeddings` (pgvector) | One row per review; CRUD sync or Celery |
 | Shop dense score (Fase 2) | Computed at request time | **ANN** top-K scoped to Fase 1 `place_id`, max-pool per shop; not stored |
-| Query / clause embeddings | Redis → file (`vector_cache`, namespace `semantic_embeddings`) | Ephemeral; TTL |
+| Query / clause embeddings | Redis → file (`core.vector_cache`, namespace `semantic_embeddings`) | Ephemeral; TTL |
 | Evidence Verifier verdicts | Per request (tanpa cache persisten) | Murah: embedding + aturan leksikal |
 | Recommendation summary (`explanation`) | No cache | Regenerated per pill combo |
 | `facilities.json` (frontend) | Static file | Not DB unless product needs admin edit |

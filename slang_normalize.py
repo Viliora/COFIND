@@ -17,7 +17,7 @@ import unicodedata
 from functools import lru_cache
 from typing import Dict, FrozenSet
 
-from logging_config import get_logger
+from core.log import get_logger
 
 logger = get_logger('slang')
 

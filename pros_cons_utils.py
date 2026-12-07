@@ -23,13 +23,13 @@ Arsitektur:
 import json
 import re
 
-from logging_config import get_logger
+from core.log import get_logger
 
 logger = get_logger('pros_cons')
 from datetime import datetime, timedelta
 
 from auth_utils import get_db_connection
-from db_backend import dict_from_row
+from core.db import dict_from_row
 from llm_backend import HF_MODEL, llm_chat_completions_create, llm_is_available
 
 PROS_CONS_REFRESH_INTERVAL_DAYS = 7

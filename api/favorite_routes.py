@@ -5,6 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, jsonify, request
 
 from auth_guards import forbid_user_id_spoofing, require_authenticated_user
+from core.log import get_logger
 from favorites_utils import (
     add_favorite,
     get_favorite_count,
@@ -12,7 +13,6 @@ from favorites_utils import (
     is_favorite,
     remove_favorite,
 )
-from logging_config import get_logger
 
 bp = Blueprint('favorites', __name__)
 LOG_API = get_logger('api')

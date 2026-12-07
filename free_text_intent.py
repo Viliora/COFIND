@@ -26,11 +26,11 @@ import os
 import re
 from typing import Callable, Dict, List, Optional
 
+from core.log import get_logger
 from free_text_guardrails import (
     FREE_TEXT_INTENT_SYSTEM_PROMPT,
     wrap_user_query_block,
 )
-from logging_config import get_logger
 from slang_normalize import pontianak_dialect_hits, tokenize_normalized
 
 logger = get_logger('recommend')

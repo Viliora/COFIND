@@ -39,7 +39,7 @@ VALID_INCLUDED_TYPES = frozenset({'cafe', 'coffee_shop'})
 
 
 def _load_place_ids_from_db() -> list[str]:
-    from db_backend import dict_from_row, get_connection
+    from core.db import dict_from_row, get_connection
 
     conn = get_connection()
     try:

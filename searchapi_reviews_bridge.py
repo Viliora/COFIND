@@ -7,8 +7,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from db_backend import dict_from_row, get_connection
-from logging_config import get_logger
+from core.db import dict_from_row, get_connection
+from core.log import get_logger
 from review_star_sampling import (
     DEFAULT_MAX_REVIEWS_PER_SHOP,
     _review_dedupe_key,

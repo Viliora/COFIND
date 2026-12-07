@@ -14,8 +14,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from db_backend import get_connection
-from logging_config import get_logger
+from core.db import get_connection
+from core.log import get_logger
 from semantic_match import clean_clause_for_embedding, embed_texts, model_name
 
 logger = get_logger('semantic')
@@ -50,7 +50,7 @@ def ensure_review_embedding_vector_dim() -> bool:
     """Selaraskan dimensi kolom vector dengan COFIND_PGVECTOR_DIM (idempotent, best-effort)."""
     if not use_pgvector_store():
         return False
-    from db_backend import get_connection
+    from core.db import get_connection
 
     dim = PGVECTOR_DIM
     conn = get_connection()

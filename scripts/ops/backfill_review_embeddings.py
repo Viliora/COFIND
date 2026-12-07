@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 
-from db_backend import get_connection  # noqa: E402
+from core.db import get_connection  # noqa: E402
 from review_embedding_store import (  # noqa: E402
     canonical_embedding_text,
     chunk_embeddings_table,

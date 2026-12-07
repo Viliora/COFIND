@@ -92,7 +92,7 @@ def load_skip_ids(staging_path: Path) -> Set[str]:
             if pid:
                 skip.add(pid)
     try:
-        from db_backend import get_connection
+        from core.db import get_connection
 
         conn = get_connection()
         try:

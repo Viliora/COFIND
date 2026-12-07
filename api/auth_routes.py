@@ -13,7 +13,7 @@ from auth_utils import (
     update_user_profile,
     verify_token,
 )
-from logging_config import get_logger
+from core.log import get_logger
 
 bp = Blueprint('auth', __name__)
 LOG_API = get_logger('api')

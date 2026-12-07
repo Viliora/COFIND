@@ -19,8 +19,8 @@ import json
 from datetime import datetime
 
 from auth_utils import get_db_connection
-from db_backend import dict_from_row
-from logging_config import get_logger
+from core.db import dict_from_row
+from core.log import get_logger
 
 logger = get_logger('feedback')
 
@@ -65,7 +65,7 @@ def ensure_recommendation_feedback_table():
         return True
     conn = None
     try:
-        from db_backend import use_postgres
+        from core.db import use_postgres
 
         conn = get_db_connection()
         cursor = conn.cursor()

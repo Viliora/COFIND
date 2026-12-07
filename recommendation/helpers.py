@@ -18,8 +18,19 @@ except Exception:
     repair_json = None
 
 from activity_lexicon import rejection_phrases
-from cache_paths import CACHE_DIR
-from db_backend import dict_from_row, get_connection
+from core.db import dict_from_row, get_connection
+from core.log import get_logger
+from core.paths import CACHE_DIR
+from core.telemetry import (
+    begin_llm_usage_collection,
+    build_degradation_snapshot,
+    full_pipeline_config,
+    log_recommendation_run_json,
+    new_pipeline_run_id,
+    record_pipeline_run,
+    reset_llm_usage_collection,
+    summarize_llm_usage,
+)
 from evidence_verifier import (
     candidate_pool as evidence_verifier_pool,
 )
@@ -98,20 +109,9 @@ from llm_recommender import (
 from llm_recommender import (
     grounding_check_enabled as llm_grounding_check_enabled,
 )
-from logging_config import get_logger
 from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
 from pill_aspect_sentiment import aggregate_reviews_sentiment
 from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
-from pipeline_telemetry import (
-    begin_llm_usage_collection,
-    build_degradation_snapshot,
-    full_pipeline_config,
-    log_recommendation_run_json,
-    new_pipeline_run_id,
-    record_pipeline_run,
-    reset_llm_usage_collection,
-    summarize_llm_usage,
-)
 from rating_aggregate import bayesian_rating_unit_score
 from recommendation.quote_snippet import (
     MODAL_QUOTE_CHAR_LIMIT,

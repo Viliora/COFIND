@@ -6,7 +6,7 @@ import os
 import re
 from typing import Dict, List, Optional, Sequence
 
-from logging_config import get_logger
+from core.log import get_logger
 
 logger = get_logger('recommend')
 
@@ -60,7 +60,7 @@ def score_shops_fts(
     tsquery = build_fts_tsquery(query_tokens, expansion_tokens)
     if not place_ids or not tsquery:
         return {}
-    from db_backend import get_connection
+    from core.db import get_connection
     from shop_search_store import ensure_coffee_shop_search_columns
 
     if not ensure_coffee_shop_search_columns():

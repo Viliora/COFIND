@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / '.env')
 
-from db_backend import get_connection  # noqa: E402
+from core.db import get_connection  # noqa: E402
 from slang_normalize import casefold_text, clean_format, tidy_whitespace_punct  # noqa: E402
 
 OUT_PATH = ROOT / 'data' / 'review_vocab.txt'

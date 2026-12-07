@@ -67,7 +67,7 @@ def main() -> int:
             print(f'  would insert {s.get("place_id")} {s.get("name")}', flush=True)
         return 0
 
-    from db_backend import get_connection
+    from core.db import get_connection
     from google_reviews_snapshot_import import (
         GOOGLE_REVIEW_SOURCE,
         ensure_reviews_unified_schema,

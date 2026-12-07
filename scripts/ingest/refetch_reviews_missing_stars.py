@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 
-from db_backend import get_connection  # noqa: E402
+from core.db import get_connection  # noqa: E402
 from google_reviews_snapshot_import import (  # noqa: E402
     import_google_reviews_snapshot,
 )

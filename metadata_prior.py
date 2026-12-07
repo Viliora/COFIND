@@ -59,7 +59,7 @@ _NEGATION_PREFIXES = frozenset(
     }
 )
 
-from config_env import env_flag as _env_flag
+from core.config import env_flag as _env_flag
 
 
 def metadata_gate_enabled() -> bool:

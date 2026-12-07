@@ -16,8 +16,8 @@ import os
 from datetime import datetime
 from typing import Any
 
-from db_backend import get_connection
-from logging_config import get_logger
+from core.db import get_connection
+from core.log import get_logger
 from review_text_normalize import (
     compute_review_text_normalized,
     ensure_review_text_normalized_schema,

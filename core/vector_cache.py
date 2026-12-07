@@ -28,8 +28,8 @@ import threading
 import time
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
-from cache_paths import CACHE_DIR
-from logging_config import get_logger
+from core.log import get_logger
+from core.paths import CACHE_DIR
 
 logger = get_logger('cache')
 
@@ -126,7 +126,7 @@ class PersistentCache:
             self._redis = None
             return None
         try:
-            from redis_utils import redis_from_url
+            from core.redis_client import redis_from_url
 
             client = redis_from_url(socket_connect_timeout=2.0, socket_timeout=2.0)
             client.ping()

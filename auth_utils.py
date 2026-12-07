@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHash, VerifyMismatchError
 
-from db_backend import dict_from_row, get_connection
+from core.db import dict_from_row, get_connection
 
 _password_hasher = PasswordHasher()
 

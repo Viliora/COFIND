@@ -15,6 +15,10 @@ except Exception:
     repair_json = None
 
 from api import register_blueprints
+from core.log import configure_logging, get_logger
+from core.telemetry import (
+    full_pipeline_config,
+)
 from evidence_verifier import (
     verifier_config as evidence_verifier_config,
 )
@@ -24,10 +28,6 @@ from llm_backend import (
     HF_MODEL,
     LLM_BACKEND,
     llm_is_available,
-)
-from logging_config import configure_logging, get_logger
-from pipeline_telemetry import (
-    full_pipeline_config,
 )
 from recommendation_feedback_utils import (
     ensure_recommendation_feedback_table,
@@ -57,7 +57,7 @@ app = Flask(__name__)
 # review tetap di modul ini karena melekat pada pipeline LLM di bawah.
 register_blueprints(app)
 
-# Database: lihat db_backend.py (Supabase Postgres via DATABASE_URL / SUPABASE_DB_URL)
+# Database: lihat core/db.py (Supabase Postgres via DATABASE_URL / SUPABASE_DB_URL)
 # Urutan akhir = skor RRF + Response Curation (lihat response_curation.py); tanpa reranker.
 COFIND_RERANK_BACKEND = 'rrf'
 COFIND_DEV_LLM_STRICT = os.getenv('COFIND_DEV_LLM_STRICT', 'false').strip().lower() in (
@@ -154,7 +154,7 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
     """Migrasi ringan idempotent; ulang bila DNS/jaringan ke Supabase belum siap."""
     import time
 
-    from db_backend import get_connection
+    from core.db import get_connection
     from google_places_sync import ensure_coffee_shop_google_columns
     from google_reviews_snapshot_import import ensure_reviews_unified_schema
     from review_embedding_store import ensure_review_embedding_vector_dim
@@ -367,7 +367,7 @@ def health_check():
         'llm_pipeline': full_pipeline_config(),
     }
     try:
-        from redis_utils import get_redis_url, ping_redis
+        from core.redis_client import get_redis_url, ping_redis
 
         health['redis_ok'] = ping_redis(timeout=2.0)
         health['redis_url_scheme'] = get_redis_url().split('://', 1)[0]

@@ -44,7 +44,7 @@ import os
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from logging_config import get_logger
+from core.log import get_logger
 from slang_normalize import NEGATOR_FORMS
 
 logger = get_logger('need_evidence')

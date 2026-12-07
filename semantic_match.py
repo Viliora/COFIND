@@ -36,8 +36,8 @@ import threading
 import time
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from logging_config import get_logger
-from vector_cache import PersistentCache, decode_vector, digest_key, encode_vector
+from core.log import get_logger
+from core.vector_cache import PersistentCache, decode_vector, digest_key, encode_vector
 
 DEFAULT_MODEL = 'intfloat/multilingual-e5-small'
 

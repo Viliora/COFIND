@@ -7,7 +7,7 @@ import json
 from flask import Blueprint, Response, jsonify, request, stream_with_context
 
 from auth_guards import require_authenticated_user
-from logging_config import get_logger
+from core.log import get_logger
 from recommendation.pipeline import recommendation_pipeline_events
 from recommendation.request_prefs import read_recommendation_preferences
 from recommendation_feedback_utils import (

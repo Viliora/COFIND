@@ -55,7 +55,7 @@ DEFAULT_RAW = ROOT / 'data' / 'pontianak_coffee_discovery_raw.json'
 
 
 def load_existing_place_ids() -> Set[str]:
-    from db_backend import get_connection
+    from core.db import get_connection
 
     conn = get_connection()
     try:

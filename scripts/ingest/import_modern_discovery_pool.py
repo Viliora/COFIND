@@ -55,7 +55,7 @@ def import_pool(
     exclude_names: set[str],
     dry_run: bool,
 ) -> dict[str, int]:
-    from db_backend import get_connection
+    from core.db import get_connection
 
     with path.open(encoding='utf-8') as f:
         payload = json.load(f)

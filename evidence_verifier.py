@@ -32,7 +32,7 @@ import re
 import time
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from logging_config import get_logger
+from core.log import get_logger
 
 logger = get_logger('evidence_verifier')
 

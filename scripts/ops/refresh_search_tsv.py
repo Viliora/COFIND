@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from db_backend import get_connection
+from core.db import get_connection
 from shop_search_store import refresh_shop_search_document
 
 

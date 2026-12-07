@@ -12,7 +12,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Iterator
 
-from db_backend import dict_from_row, get_connection
+from core.db import dict_from_row, get_connection
 from places_api_client import build_search_query
 
 # Pusat Pontianak — membatasi hasil pencarian teks scraper

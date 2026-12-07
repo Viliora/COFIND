@@ -9,7 +9,7 @@ from auth_guards import (
     require_authenticated_user,
 )
 from auth_utils import get_user_by_id
-from logging_config import get_logger
+from core.log import get_logger
 from review_utils import (
     create_review,
     create_review_report,

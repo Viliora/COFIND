@@ -59,7 +59,7 @@ def clear_profile_cache() -> None:
 
 def data_fingerprint() -> Optional[str]:
     """Sidik jari data sumber profil, atau None bila tidak bisa dibaca (cache dilewati)."""
-    from db_backend import get_connection
+    from core.db import get_connection
 
     try:
         conn = get_connection()

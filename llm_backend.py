@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass
 from time import time as monotonic_time
 from typing import Dict, List, Literal, Optional, Tuple
 
-from logging_config import get_logger
+from core.log import get_logger
 
 logger = get_logger('llm')
 
@@ -634,7 +634,7 @@ def _chat_with_fallback(
             stage = usage_stage or 'llm_chat'
             if usage is not None:
                 try:
-                    from pipeline_telemetry import push_llm_usage
+                    from core.telemetry import push_llm_usage
 
                     if idx > 0:
                         fallback_tag = 'hf_fallback' if provider == 'hf' else 'gemini_fallback'

@@ -6,7 +6,7 @@ import ssl
 from celery import Celery
 from dotenv import load_dotenv
 
-from redis_utils import get_redis_url
+from core.redis_client import get_redis_url
 
 load_dotenv()
 

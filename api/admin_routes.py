@@ -15,18 +15,18 @@ from api.admin_coffee_shop import (
 from auth_guards import require_admin
 from auth_utils import hash_password, update_user_profile
 from catalog_cache import invalidate_catalog_cache
-from db_backend import dict_from_row, get_connection, sql_user_flag_false, sql_user_flag_true
-from db_helpers import paginate_query
+from core.db import dict_from_row, get_connection, sql_user_flag_false, sql_user_flag_true
+from core.db_helpers import paginate_query
+from core.log import get_logger
+from core.redis_client import ping_redis
+from core.telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
 from facilities_store import (
     default_facilities_entry,
     load_facility_entry,
     save_facilities_entry,
 )
 from llm_backend import HF_MODEL, llm_is_available
-from logging_config import get_logger
-from pipeline_telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
 from recommendation_feedback_utils import ensure_recommendation_feedback_table
-from redis_utils import ping_redis
 from review_embedding_store import fetch_embedding_coverage_stats
 
 REVIEW_AUTHOR_COALESCE_SQL = """

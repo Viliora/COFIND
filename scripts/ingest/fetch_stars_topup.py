@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 
-from db_backend import get_connection  # noqa: E402
+from core.db import get_connection  # noqa: E402
 from google_reviews_snapshot_import import append_google_places_reviews  # noqa: E402
 from review_star_sampling import _review_dedupe_key, review_has_text  # noqa: E402
 from searchapi_client import (  # noqa: E402

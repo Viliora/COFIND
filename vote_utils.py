@@ -9,8 +9,8 @@ Tabel shop_votes tidak lagi dipakai.
 """
 
 from auth_utils import get_db_connection
-from db_backend import dict_from_row
-from logging_config import get_logger
+from core.db import dict_from_row
+from core.log import get_logger
 
 logger = get_logger('votes')
 

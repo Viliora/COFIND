@@ -6,7 +6,7 @@ from celery_app import celery_app
 @celery_app.task(name='cofind.embed_review_task')
 def embed_review_task(review_id: int):
     """Backfill/update satu baris review_embeddings dari teks review di DB."""
-    from db_backend import get_connection
+    from core.db import get_connection
     from review_embedding_store import upsert_review_embedding, use_pgvector_store
 
     if not use_pgvector_store():

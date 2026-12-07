@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / '.env')
 
-from db_backend import dict_from_row, get_connection
+from core.db import dict_from_row, get_connection
 from google_reviews_snapshot_import import import_google_reviews_snapshot
 from searchapi_reviews_bridge import (
     DEFAULT_MAX_REVIEWS_PER_SHOP,

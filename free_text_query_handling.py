@@ -14,7 +14,6 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Sequence
 
-
 QUERY_CLASS_STANDARD = 'standard'
 QUERY_CLASS_NEGATIVE = 'negative_sentiment'
 QUERY_CLASS_FALSE_PRESUP = 'false_presupposition'

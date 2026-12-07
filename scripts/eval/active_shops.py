@@ -36,7 +36,7 @@ def active_place_ids() -> Set[str]:
         from dotenv import load_dotenv
 
         load_dotenv(ROOT / '.env')
-        from db_backend import get_connection
+        from core.db import get_connection
 
         conn = get_connection()
         try:

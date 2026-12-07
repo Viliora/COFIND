@@ -6,8 +6,8 @@ import json
 from datetime import datetime
 from typing import Any, Dict
 
-from db_backend import get_connection, use_postgres
-from logging_config import get_logger
+from core.db import get_connection, use_postgres
+from core.log import get_logger
 
 logger = get_logger('facilities')
 

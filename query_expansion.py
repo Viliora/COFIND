@@ -31,7 +31,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
-from logging_config import get_logger
+from core.log import get_logger
 
 logger = get_logger('recommend')
 

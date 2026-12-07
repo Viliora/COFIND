@@ -56,7 +56,7 @@ def fetch_coffee_shops_from_db(
     limit: int | None = None,
     shop_ids: list[int] | None = None,
 ) -> list[dict[str, Any]]:
-    from db_backend import dict_from_row, get_connection
+    from core.db import dict_from_row, get_connection
 
     sql = """
         SELECT place_id, name, address, rating, total_reviews

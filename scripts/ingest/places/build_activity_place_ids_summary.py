@@ -142,7 +142,7 @@ def _corpus_place_ids() -> set[str]:
             if pid:
                 ids.add(pid)
     try:
-        from db_backend import dict_from_row, get_connection
+        from core.db import dict_from_row, get_connection
 
         conn = get_connection()
         try:

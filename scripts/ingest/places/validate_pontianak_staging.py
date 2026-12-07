@@ -62,7 +62,7 @@ def main() -> int:
 
     existing: set[str] = set()
     try:
-        from db_backend import get_connection
+        from core.db import get_connection
 
         conn = get_connection()
         try:

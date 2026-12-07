@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from logging_config import get_logger
+from core.log import get_logger
 from slang_normalize import normalize_text_with_slang, pontianak_dialect_hits, tokenize_normalized
 
 logger = get_logger('query_orchestrator')

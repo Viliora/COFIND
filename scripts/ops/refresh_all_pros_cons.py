@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / '.env')
 
-from db_backend import get_connection  # noqa: E402
+from core.db import get_connection  # noqa: E402
 
 
 def _list_shops(place_id: str | None) -> list[tuple[str, str]]:

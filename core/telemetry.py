@@ -10,7 +10,7 @@ import json
 import uuid
 from typing import Any, Dict, List, Optional
 
-from logging_config import get_logger
+from core.log import get_logger
 
 logger = get_logger('metric')
 
@@ -312,7 +312,7 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
     conn = None
     try:
         from auth_utils import get_db_connection
-        from db_backend import dict_from_row, use_postgres
+        from core.db import dict_from_row, use_postgres
 
         days = max(1, min(int(days or 14), 90))
         conn = get_db_connection()
