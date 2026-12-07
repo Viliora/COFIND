@@ -255,47 +255,10 @@ def _attach_need_evidence(top_shops, needs):
     }
 
 
-def _generate_llm_review_summary(
-    top_shops,
-    pills,
-    search_keywords=None,
-    user_intent_line=None,
-    summary_framing=None,
-    needs=None,
-):
-    """
-    NLP summary per shop, **selalu** dibangkitkan ulang setiap request.
-
-    Sengaja tanpa cache: ringkasan harus menyesuaikan kebutuhan user saat itu.
-    Bila `needs` diberikan, tiap toko mendapat bukti semantik per need, LLM menilai
-    verdict per need dalam panggilan yang sama, verdict divalidasi terhadap data, lalu
-    guard memastikan setiap need dibahas jujur di paragraf.
-    Jika LLM tidak tersedia / gagal parse, pakai fallback deterministik.
-    Shop tanpa kutipan relevan dibuang dari output.
-    """
-    from generation.need_evidence import ensure_need_coverage, validate_need_verdicts
-
-    empty_stats = {'summary_llm_count': 0, 'summary_fallback_count': 0}
-    if not top_shops:
-        return [], empty_stats
-
-    search_keywords = _light_keyword_phrase_list(search_keywords or [])
-    need_stats = _attach_need_evidence(top_shops, needs)
-
-    LOG_RECOMMEND.info(f'Summary: generate={len(top_shops)} (tanpa cache)')
-    generated_summary_map, summary_stats = _llm_summaries_for_shops(
-        top_shops,
-        pills,
-        search_keywords,
-        user_intent_line=user_intent_line,
-        summary_framing=summary_framing,
-    )
-
-    # Rakit output sesuai urutan asli; skip shop tanpa bukti kutipan.
-    summaries_by_pid = {}
-    llm_needs_by_pid = {}
-    citation_stats = {
-        'enabled': bool(needs),
+def _empty_citation_stats(enabled):
+    """Statistik cek sitasi gabungan semua toko (diisi _merge_citation_stats)."""
+    return {
+        'enabled': enabled,
         'method': 'citation',
         'shops': 0,
         'sentences': 0,
@@ -307,6 +270,14 @@ def _generate_llm_review_summary(
         'reasons': {},
         'per_shop': [],
     }
+
+
+def _collect_summary_paragraphs(
+    top_shops, generated_summary_map, pills, search_keywords, user_intent_line, citation_stats
+):
+    """Paragraf final per toko dari hasil LLM (fallback deterministik bila kosong)."""
+    summaries_by_pid = {}
+    llm_needs_by_pid = {}
     for rank_index, shop in enumerate(top_shops):
         pack = generated_summary_map.get(shop['place_id'])
         if isinstance(pack, dict):
@@ -336,12 +307,17 @@ def _generate_llm_review_summary(
             rank_index=rank_index,
         )
         summaries_by_pid[shop['place_id']] = summary
+    return summaries_by_pid, llm_needs_by_pid
 
-    summaries_by_pid, verify_stats = _verify_summary_claims(top_shops, summaries_by_pid)
 
-    # Verdict per need (LLM, divalidasi data) + guard "tidak pernah miss". Guard berjalan
-    # SETELAH Claim Verifier: kalimatnya berasal dari data sistem, ditandai
-    # `need_guard_sentences` dan dikecualikan dari penilaian Faithfulness (RAGAS).
+def _apply_need_guard(top_shops, summaries_by_pid, llm_needs_by_pid):
+    """Verdict per need (LLM, divalidasi data) + kalimat guard untuk need yang belum dibahas.
+
+    Mengubah `summaries_by_pid` dan evidence toko di tempat. Return (jumlah kalimat guard,
+    jumlah verdict yang dikoreksi data).
+    """
+    from generation.need_evidence import ensure_need_coverage, validate_need_verdicts
+
     guard_total = 0
     override_total = 0
     for shop in top_shops:
@@ -363,16 +339,11 @@ def _generate_llm_review_summary(
         evidence['need_verdicts'] = verdicts
         evidence['need_guard_sentences'] = guard_sentences
         guard_total += len(guard_sentences)
-    if need_stats.get('enabled'):
-        need_stats.update(guard_sentences=guard_total, verdict_overrides=override_total)
+    return guard_total, override_total
 
-    summary_stats = {
-        **(summary_stats or {}),
-        'claim_verification': verify_stats,
-        'need_coverage': need_stats,
-        'citation_check': citation_stats,
-    }
 
+def _summary_output_entries(top_shops, summaries_by_pid, pills, search_keywords):
+    """Entri output per toko sesuai urutan asli; toko tanpa kutipan modal dibuang."""
     output = []
     for shop in top_shops:
         summary = summaries_by_pid.get(shop['place_id']) or ''
@@ -386,6 +357,63 @@ def _generate_llm_review_summary(
             LOG_RECOMMEND.warning(f'Summary: drop {shop.get("name")} — tanpa modal_display_quotes')
             continue
         output.append(entry)
+    return output
+
+
+def _generate_llm_review_summary(
+    top_shops,
+    pills,
+    search_keywords=None,
+    user_intent_line=None,
+    summary_framing=None,
+    needs=None,
+):
+    """
+    NLP summary per shop, **selalu** dibangkitkan ulang setiap request.
+
+    Sengaja tanpa cache: ringkasan harus menyesuaikan kebutuhan user saat itu.
+    Bila `needs` diberikan, tiap toko mendapat bukti semantik per need, LLM menilai
+    verdict per need dalam panggilan yang sama, verdict divalidasi terhadap data, lalu
+    guard memastikan setiap need dibahas jujur di paragraf.
+    Jika LLM tidak tersedia / gagal parse, pakai fallback deterministik.
+    Shop tanpa kutipan relevan dibuang dari output.
+    """
+    empty_stats = {'summary_llm_count': 0, 'summary_fallback_count': 0}
+    if not top_shops:
+        return [], empty_stats
+
+    search_keywords = _light_keyword_phrase_list(search_keywords or [])
+    need_stats = _attach_need_evidence(top_shops, needs)
+
+    LOG_RECOMMEND.info(f'Summary: generate={len(top_shops)} (tanpa cache)')
+    generated_summary_map, summary_stats = _llm_summaries_for_shops(
+        top_shops,
+        pills,
+        search_keywords,
+        user_intent_line=user_intent_line,
+        summary_framing=summary_framing,
+    )
+
+    citation_stats = _empty_citation_stats(bool(needs))
+    summaries_by_pid, llm_needs_by_pid = _collect_summary_paragraphs(
+        top_shops, generated_summary_map, pills, search_keywords, user_intent_line, citation_stats
+    )
+
+    summaries_by_pid, verify_stats = _verify_summary_claims(top_shops, summaries_by_pid)
+
+    # Guard berjalan SETELAH Claim Verifier: kalimatnya berasal dari data sistem, ditandai
+    # `need_guard_sentences` dan dikecualikan dari penilaian Faithfulness (RAGAS).
+    guard_total, override_total = _apply_need_guard(top_shops, summaries_by_pid, llm_needs_by_pid)
+    if need_stats.get('enabled'):
+        need_stats.update(guard_sentences=guard_total, verdict_overrides=override_total)
+
+    summary_stats = {
+        **(summary_stats or {}),
+        'claim_verification': verify_stats,
+        'need_coverage': need_stats,
+        'citation_check': citation_stats,
+    }
+    output = _summary_output_entries(top_shops, summaries_by_pid, pills, search_keywords)
     return output, summary_stats
 
 
