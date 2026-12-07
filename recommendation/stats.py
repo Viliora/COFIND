@@ -177,19 +177,3 @@ def build_evidence_keyword_detail(
         'uncovered_pills': [p for p in pill_list if p not in covered_pills],
         'review_count': review_count,
     }
-
-
-def _score_shop_by_user_reviews(
-    profile,
-    pills,
-    search_keywords=None,
-    bm25_norm=None,
-    bm25_raw=None,
-):
-    """Alias legacy: evidence stats saja (bm25_* diabaikan — ranking dari RRF)."""
-    _ = bm25_norm, bm25_raw
-    return build_evidence_keyword_detail(
-        profile,
-        pills,
-        search_keywords=search_keywords,
-    )

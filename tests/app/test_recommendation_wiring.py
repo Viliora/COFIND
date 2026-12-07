@@ -14,10 +14,10 @@ class RecommendationImportTests(unittest.TestCase):
         self.assertEqual(prog[0], 'progress')
         self.assertIn('percent', prog[1])
 
-    def test_pill_scoring_path_no_name_error(self):
-        """Jalur Fase 2 pill memanggil _score_shop_by_user_reviews (regresi NameError)."""
+    def test_pill_evidence_stats_no_name_error(self):
+        """Statistik bukti kata kunci per pill (build_evidence_keyword_detail) bisa dipanggil."""
         os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
-        from recommendation.stats import _score_shop_by_user_reviews
+        from recommendation.stats import build_evidence_keyword_detail
 
         profile = {
             'place_id': 'test-shop',
@@ -27,7 +27,7 @@ class RecommendationImportTests(unittest.TestCase):
             'community_signals': {'rating_counts': {'love': 2, 'like': 1}},
         }
         pills = ['photogenic', 'ruangan_dingin', 'toilet_bersih']
-        detail = _score_shop_by_user_reviews(profile, pills, search_keywords=['photogenic'])
+        detail = build_evidence_keyword_detail(profile, pills, search_keywords=['photogenic'])
         self.assertIn('per_pill_stats', detail)
         self.assertTrue(detail['per_pill_stats'].get('photogenic'))
 
