@@ -315,9 +315,9 @@ Catatan: rujukan `pill_config.py` ke `mine_pill_keyword_candidates`/`pill_keywor
 | `docs/BAB-4-hasil-dan-implementasi.md`, `recommendation-pipeline.md`, `arsitektur-rekomendasi.md`, `runbook-operasional.md`, `kalibrasi-parameter.md`, `landasan-akademik-metrik-evaluasi.md`, `evaluasi-rag-dan-batasan.md`, `data-pontianak-corpus.md`, `pengujian-blackbox.md`, `sparse-fts.md`, `pgvector-embeddings.md` (perbarui: masih 384-dim), `diagrams/cofind-erd-chen.html` | PERTAHANKAN |
 | `docs/COFIND-UI-REDESIGN-AUDIT.md`, `COFIND-UI-REDESIGN-PLAN.md`, `PLAN-recall-safe-evidence-pipeline.md`, `checklist-diff-dokumentasi.md`, `supabase-framework-mcp.md` (MCP Cursor) | HAPUS (rencana lama / alat) |
 | `docs/cache-and-persistence.md`, `review-star-distribution.md`, `rls-dan-auth-langkah-perbaikan.md`, `pedoman-pelabelan-aspek.md`, `examples/*` | KONFIRMASI. Usulan: gabungkan ke runbook atau hapus; pedoman pelabelan aspek terkait ABSA yang sudah pensiun |
-| `README.md`, `PANDUAN_APP_PY.md`, `MATERI_SIDANG_COFIND.md`, `class_diagram_database.md`, `DOKUMENTASI_ACTIVITY_DIAGRAM_PLANTUML.md` | PERTAHANKAN, pindah ke `docs/` (Fase 8) |
-| `class_diagaram.md` (salah eja) | Ganti nama → `docs/class-diagram.md` |
-| `DESIGN.md`, `PRODUCT.md` | KONFIRMASI (dokumen desain UI dari alat impeccable) |
+| `README.md`, `PANDUAN_APP_PY.md`, `MATERI_SIDANG_COFIND.md`, `class_diagram_database.md`, `DOKUMENTASI_ACTIVITY_DIAGRAM_PLANTUML.md` | PERTAHANKAN, pindah ke `docs/` (Fase 8). **Keputusan Fase 8:** README dan PANDUAN tetap di root (ter-track); `MATERI_SIDANG_COFIND.md` dan `DOKUMENTASI_ACTIVITY_DIAGRAM_PLANTUML.md` tetap di root di luar git, nama modulnya diperbarui ke paket baru; `class_diagram_database.md` dihapus (bukan bagian langsung aplikasi) |
+| `class_diagaram.md` (salah eja) | Ganti nama → `docs/class-diagram.md`. **Keputusan Fase 8:** dihapus |
+| `DESIGN.md`, `PRODUCT.md` | KONFIRMASI (dokumen desain UI dari alat impeccable). **Keputusan Fase 8:** pindah ke `docs/` dan di-track |
 | `witch main` (file salah ketik perintah), `warm_absa.err`, `warm_absa.log`, `cofind.db` (SQLite lama; aplikasi memakai Postgres) | HAPUS |
 | `evals/README.md` | HAPUS (folder diganti `evaluation/`) |
 | `requirements-llm-local.txt` | KONFIRMASI (LLM lokal masih dipakai?) |
