@@ -303,6 +303,467 @@ def _free_text_search_terms(query_text, intent_result, telemetry, handling):
     )
 
 
+MAX_REC = 3
+
+
+@dataclass
+class RetrievalResult:
+    """Keluaran Fase 2 (hybrid retrieval) yang dipakai pembangunan bukti dan Fase 3."""
+
+    candidates: list
+    telemetry: dict
+    query_tokens: list
+    query_text: str
+    activity_tokens: list
+    attribute_tokens: list
+    activity_query_text: str
+    activity_matcher: object
+
+
+def _load_profiles(stage_ms, stage_t0):
+    """Fase 1: profil seluruh korpus (toko + ulasan pipeline); None bila korpus kosong.
+
+    Profil di-cache di memori selama data sumber (ulasan, vote, toko) tidak berubah;
+    lihat retrieval/profile_cache.py.
+    """
+    from retrieval.profile_cache import cached_profiles
+
+    profile_fetch_t0 = time.perf_counter()
+    loaded = cached_profiles(
+        load_place_ids=_load_all_place_ids,
+        load_facilities=load_facilities_index,
+        build_profiles=_build_profiles_for_recommendation,
+    )
+    if not loaded['place_ids']:
+        return None
+    stage_ms['profile_cache'] = loaded['cache']
+    stage_ms['profile_fetch_ms'] = round((time.perf_counter() - profile_fetch_t0) * 1000, 1)
+    stage_ms['profile_load_ms'] = round((time.perf_counter() - stage_t0) * 1000, 1)
+    return loaded['profiles']
+
+
+def _retrieve_candidates(profiles, query, has_pills_input, activity_pills, attribute_pills):
+    """Fase 2: BM25 + dense -> RRF, lewat jalur pill atau jalur teks bebas."""
+    if has_pills_input:
+        retrieval = retrieve_top_k(
+            profiles,
+            query.valid_pills,
+            pill_labels=PILL_LABELS,
+            pill_mapping=PILL_MAPPING,
+            top_k=retrieval_top_k(),
+            activity_pills=activity_pills,
+            attribute_pills=attribute_pills,
+        )
+    else:
+        from query.orchestrator import quality_by_place_for_orchestration
+        from retrieval.hybrid import attribute_pills_in_text
+
+        orch_quality = {}
+        if query.orchestrated is not None:
+            orch_quality = quality_by_place_for_orchestration(profiles, query.orchestrated)
+        # Pill fasilitas untuk lajur atribut: petunjuk orkestrator + intent LLM + frasa
+        # fasilitas yang muncul di kueri / kata kunci (deteksi leksikal, sadar negasi).
+        free_text_attribute_pills = list(
+            dict.fromkeys(
+                p
+                for p in (
+                    *((query.orchestration or {}).get('attribute_pill_hints') or ()),
+                    *(query.telemetry.get('intent_hint_attributes') or ()),
+                    *attribute_pills_in_text(
+                        [query.user_intent_line, *(query.keywords or [])],
+                        PILL_MAPPING,
+                        sorted(FACILITY_ATTRIBUTE_PILLS),
+                    ),
+                )
+                if p in PILL_MAPPING and p in FACILITY_ATTRIBUTE_PILLS
+            )
+        )
+        query.telemetry['attribute_pills'] = free_text_attribute_pills
+        retrieval = retrieve_top_k_by_text(
+            profiles,
+            query_tokens=query.keywords,
+            dense_query_text=query.dense_query,
+            top_k=retrieval_top_k(),
+            expansion_tokens=query.expansion,
+            quality_by_place=orch_quality or None,
+            attribute_pills=free_text_attribute_pills,
+            pill_mapping=PILL_MAPPING,
+        )
+    # query_text di sini = teks dense query hasil retrieval (bukan teks bebas mentah).
+    query_text = retrieval.get('query_text') or ''
+    return RetrievalResult(
+        candidates=retrieval.get('candidates') or [],
+        telemetry=dict(retrieval.get('telemetry') or {}, free_text=query.telemetry),
+        query_tokens=retrieval.get('query_tokens') or [],
+        query_text=query_text,
+        activity_tokens=retrieval.get('activity_tokens') or [],
+        attribute_tokens=retrieval.get('attribute_tokens') or [],
+        activity_query_text=retrieval.get('activity_query_text') or query_text,
+        activity_matcher=retrieval.get('activity_matcher')
+        or compile_activity_matcher(
+            activity_pills,
+            pill_labels=PILL_LABELS,
+            pill_mapping=PILL_MAPPING,
+        ),
+    )
+
+
+def _build_candidate_evidence(retrieved, valid_pills, activity_pills, attribute_pills, stage_ms):
+    """Per kandidat: kutipan pendukung (keyword, semantik, fasilitas) + coverage pill."""
+    # Satu query pgvector + satu mget Redis untuk semua kandidat (bukan per toko).
+    from retrieval.dense import prefetch_review_vectors
+
+    prefetch_t0 = time.perf_counter()
+    try:
+        retrieved.telemetry['embedding_prefetch'] = prefetch_review_vectors(
+            [(item.get('profile') or {}).get('reviews') or [] for item in retrieved.candidates]
+        )
+    except Exception as err:  # prefetch hanya optimasi; jangan gagalkan request
+        retrieved.telemetry['embedding_prefetch'] = {'error': str(err)[:160]}
+    stage_ms['embedding_prefetch_ms'] = round((time.perf_counter() - prefetch_t0) * 1000, 1)
+    scored_candidates = []
+    for item in retrieved.candidates:
+        profile = item.get('profile') or {}
+        score_detail = dict(item.get('score_detail') or {})
+        keyword_detail = build_evidence_keyword_detail(
+            profile,
+            valid_pills,
+            search_keywords=retrieved.query_tokens,
+        )
+        score_detail.update(
+            {
+                k: keyword_detail.get(k)
+                for k in (
+                    'per_pill_stats',
+                    'expanded_keyword_matches',
+                    'search_keywords',
+                    'category_detail',
+                    'semantic_matches',
+                    'semantic_telemetry',
+                    'covered_pills',
+                    'uncovered_pills',
+                )
+                if keyword_detail.get(k) is not None
+            }
+        )
+        retrieval_ev = _build_retrieval_evidence(
+            profile,
+            valid_pills,
+            query_text=retrieved.query_text,
+            query_tokens=retrieved.query_tokens,
+            activity_tokens=retrieved.activity_tokens,
+            activity_query_text=retrieved.activity_query_text,
+            attribute_tokens=retrieved.attribute_tokens,
+            activity_matcher=retrieved.activity_matcher,
+            activity_pills=activity_pills,
+            attribute_pills=attribute_pills,
+        )
+        review_ev = _build_review_based_evidence(
+            profile,
+            score_detail,
+            valid_pills,
+            search_keywords=retrieved.query_tokens,
+        )
+        retrieval_ev['pill_stats'] = review_ev.get('pill_stats') or []
+        if review_ev.get('positive_review_quotes'):
+            retrieval_ev['positive_review_quotes'] = _merge_quote_rows(
+                retrieval_ev.get('positive_review_quotes'),
+                review_ev.get('positive_review_quotes'),
+            )
+        shop = {
+            'place_id': item.get('place_id'),
+            'name': item.get('name') or profile.get('name') or '',
+            'score': item.get('score', 0),
+            'profile': profile,
+            'score_detail': score_detail,
+            'evidence': _enrich_evidence_with_profile_context(retrieval_ev, profile),
+        }
+        _attach_pill_coverage(shop, valid_pills)
+        scored_candidates.append(shop)
+    return scored_candidates
+
+
+def _verify_candidate_evidence(scored_candidates, query, has_pills_input, stage_ms):
+    """Evidence Verifier: tandai kutipan mendukung / caveat / tidak relevan."""
+    sentiment_t0 = time.perf_counter()
+    verdicts, telemetry = _run_evidence_verification(
+        scored_candidates,
+        query.valid_pills,
+        free_text=query.user_intent_line if not has_pills_input else '',
+        keywords=query.keywords if not has_pills_input else (),
+    )
+    stage_ms['evidence_verification_ms'] = round((time.perf_counter() - sentiment_t0) * 1000, 1)
+    return verdicts, telemetry
+
+
+def _log_phase2(scored_candidates, retrieval_telemetry, evidence_verification_telemetry):
+    LOG_RECOMMEND.info(
+        f'Fase 2 selesai: {len(scored_candidates)}/{retrieval_telemetry.get("kept_with_signal", 0)} '
+        f'kandidat (activity_lex={retrieval_telemetry.get("activity_lex_matched", 0)}, '
+        f'bm25_shops={retrieval_telemetry.get("bm25_shops")}, '
+        f'dense={retrieval_telemetry.get("dense")})'
+    )
+    if evidence_verification_telemetry.get('skipped'):
+        LOG_RECOMMEND.info(
+            f'Evidence verifier dilewati: {evidence_verification_telemetry.get("skipped")}'
+        )
+    else:
+        LOG_RECOMMEND.info(
+            f'Evidence verifier: quotes={evidence_verification_telemetry.get("quotes", 0)} '
+            f'supporting={evidence_verification_telemetry.get("supporting", 0)} '
+            f'caveat={evidence_verification_telemetry.get("caveat", 0)} '
+            f'irrelevant={evidence_verification_telemetry.get("irrelevant", 0)} '
+            f'relevance={evidence_verification_telemetry.get("relevance_source")}'
+        )
+
+
+def _await_llm_route(llm_probe_future, stage_ms):
+    """Ambil hasil probe LLM (paralel sejak awal request) untuk memilih jalur ringkasan."""
+    probe_t0 = time.perf_counter()
+    llm_run_route = finish_llm_probe(llm_probe_future)
+    stage_ms['llm_probe_wait_ms'] = round((time.perf_counter() - probe_t0) * 1000, 1)
+    stage_ms['llm_run_route'] = llm_run_route.mode
+    stage_ms['llm_probe_reason'] = llm_run_route.reason
+    if llm_run_route.hf_error_snippet:
+        stage_ms['llm_probe_hf_error'] = llm_run_route.hf_error_snippet[:120]
+    route_log = f'LLM route run: {llm_run_route.mode} (reason={llm_run_route.reason})'
+    if llm_run_route.hf_error_snippet and llm_run_route.mode == 'gemini':
+        route_log += f' hf_err={llm_run_route.hf_error_snippet[:100]}'
+    LOG_RECOMMEND.info(route_log)
+    if llm_run_route.mode == 'off':
+        LOG_RECOMMEND.info(
+            'LLM probe: fase LLM (intent/summary) memakai fallback '
+            'hybrid/deterministik untuk run ini.'
+        )
+    return llm_run_route
+
+
+def _start_curation(scored_candidates, query, retrieved, activity_pills, attribute_pills):
+    """Fase 3: kurasi bertahap; tiap batch kandidat diringkas LLM lalu diverifikasi.
+
+    Mengembalikan generator dari run_batched_curation: yield (event, ukuran batch),
+    nilai akhir (StopIteration.value) berisi rekomendasi, statistik ringkasan, telemetri.
+    """
+    from generation.curation import run_batched_curation
+
+    valid_pills = query.valid_pills
+    return run_batched_curation(
+        scored_candidates,
+        max_rec=MAX_REC,
+        prepare=lambda shop: _prepare_curation_candidate(
+            shop,
+            valid_pills,
+            activity_pills,
+            attribute_pills,
+            activity_tokens=retrieved.activity_tokens,
+            activity_matcher=retrieved.activity_matcher,
+        ),
+        summarize=lambda batch: _generate_llm_review_summary(
+            batch,
+            valid_pills,
+            search_keywords=retrieved.query_tokens,
+            user_intent_line=query.user_intent_line or None,
+            summary_framing=query.summary_framing,
+            needs=query.user_needs,
+        ),
+        activity_pills=activity_pills,
+        attribute_pills=attribute_pills,
+        activity_matcher=retrieved.activity_matcher,
+        pill_mapping=PILL_MAPPING,
+    )
+
+
+def _log_curation(curation_telemetry, recommendations, stage_ms, rerank_backend):
+    """Catat hasil kurasi ke log dan stage_ms; kembalikan waktu persiapan kandidat (ms)."""
+    for item in curation_telemetry['dropped']:
+        LOG_RECOMMEND.info(f'Curation: drop {item.get("name")} ({item.get("reason")})')
+    prepare_ms = curation_telemetry['prepare_ms']
+    stage_ms['rerank_ms'] = prepare_ms
+    stage_ms['rerank_backend'] = rerank_backend
+    stage_ms['curation_batches'] = curation_telemetry['batches']
+    LOG_RECOMMEND.info(
+        f'Fase 3: {len(recommendations)}/{MAX_REC} toko lolos curation '
+        f'(pool={curation_telemetry["pool"]}, batch={curation_telemetry["batches"]}, '
+        f'dibuang={len(curation_telemetry["dropped"])})'
+    )
+    return prepare_ms
+
+
+def _record_run_metrics(
+    *,
+    run_id,
+    user_id,
+    valid_pills,
+    recommendations,
+    summary_stats,
+    stage_ms,
+    request_t0,
+    retrieval_telemetry,
+    evidence_verification_telemetry,
+    rerank_backend,
+    rerank_telemetry,
+):
+    """Lengkapi stage_ms, hitung degradasi, lalu tulis log JSON + baris telemetri DB."""
+    stage_ms['summary_llm_count'] = summary_stats.get('summary_llm_count')
+    stage_ms['summary_fallback_count'] = summary_stats.get('summary_fallback_count')
+    claim_verification = summary_stats.get('claim_verification') or {}
+    stage_ms['claim_verify_ms'] = claim_verification.get('ms')
+    stage_ms['total_ms'] = round((time.perf_counter() - request_t0) * 1000, 1)
+    token_usage = summarize_llm_usage()
+    stage_ms['llm_prompt_tokens'] = token_usage.get('prompt_tokens')
+    stage_ms['llm_completion_tokens'] = token_usage.get('completion_tokens')
+    stage_ms['llm_total_tokens'] = token_usage.get('total_tokens')
+    degradation = build_degradation_snapshot(
+        llm_available=_llm_ready_for_recommend_run(),
+        evidence_verification_telemetry=evidence_verification_telemetry,
+        rerank_backend=rerank_backend,
+        rerank_telemetry=rerank_telemetry,
+        delivered_count=len(recommendations),
+        summary_fallback_count=int(summary_stats.get('summary_fallback_count') or 0),
+    )
+    dense_tel = retrieval_telemetry.get('dense') or {}
+    pipeline_snapshot = dict(degradation)
+    pipeline_snapshot['hybrid_retrieval_ms'] = stage_ms.get('hybrid_retrieval_ms')
+    pipeline_snapshot['dense_pool'] = dense_tel.get('pool')
+    pipeline_snapshot['dense_store'] = dense_tel.get('store')
+    pipeline_snapshot['ann_reviews'] = dense_tel.get('ann_reviews')
+    prefs_key = preferences_key_from_pills(valid_pills)
+    metric_payload = {
+        'run_id': run_id,
+        'user_id': user_id,
+        'preferences_key': prefs_key,
+        'status': 'success',
+        'delivered_count': len(recommendations),
+        'stage_ms': stage_ms,
+        'token_usage': token_usage,
+        'degradation': degradation,
+        'retrieval': {},
+    }
+    log_recommendation_run_json(metric_payload)
+    record_pipeline_run(
+        run_id=run_id or new_pipeline_run_id(),
+        user_id=user_id,
+        preferences_key=prefs_key,
+        status='success',
+        delivered_count=len(recommendations),
+        stage_ms=stage_ms,
+        retrieval_telemetry=retrieval_telemetry,
+        snapshot=pipeline_snapshot,
+        token_usage=token_usage,
+    )
+    LOG_METRIC.info(f'recommend_by_preferences {stage_ms}')
+    LOG_RECOMMEND.info(
+        f'Selesai: {len(recommendations)} rekomendasi dikirim ke client '
+        f'(run_id={run_id}, llm_tokens={token_usage.get("total_tokens")})'
+    )
+    return token_usage, degradation, claim_verification
+
+
+def _intent_opening(valid_pills, user_intent_line, search_keywords):
+    """Kalimat pembuka yang merangkum maksud pengguna; string kosong bila gagal."""
+    try:
+        return _build_user_intent_opening(
+            [PILL_LABELS.get(p, p) for p in valid_pills],
+            user_intent_line,
+            search_keywords,
+        )
+    except Exception:
+        LOG_RECOMMEND.exception('Gagal membuat kalimat pembuka intent')
+        return ''
+
+
+def _build_result_body(
+    *,
+    query,
+    search_keywords,
+    intent_opening,
+    recommendations,
+    other_options,
+    run_id,
+    degradation,
+    token_usage,
+    stage_ms,
+    retrieval_telemetry,
+    rerank_telemetry,
+    rerank_backend,
+    curation_telemetry,
+    evidence_verification_telemetry,
+    claim_verification,
+    summary_stats,
+):
+    """Body JSON respons sukses: rekomendasi + telemetri pipeline untuk UI dan admin."""
+    valid_pills = query.valid_pills
+    result_body = {
+        'intent_opening': intent_opening,
+        'status': 'success',
+        'preferences': valid_pills,
+        'preference_activities': [p for p in valid_pills if p not in FACILITY_ATTRIBUTE_PILLS],
+        'preference_attributes': [p for p in valid_pills if p in FACILITY_ATTRIBUTE_PILLS],
+        'search_keywords': search_keywords,
+        'llm_pipeline': {
+            'run_id': run_id,
+            'config': full_pipeline_config(),
+            'degradation': degradation,
+            'token_usage': token_usage,
+            'stage_ms': dict(stage_ms),
+            'retrieval': dict(retrieval_telemetry),
+            'rerank': dict(rerank_telemetry, backend=rerank_backend),
+            'curation': curation_telemetry,
+            'evidence_verification': dict(
+                evidence_verifier_config(),
+                **evidence_verification_telemetry,
+            ),
+            'claim_verification': claim_verification,
+            'need_coverage': summary_stats.get('need_coverage') or {},
+            'citation_check': summary_stats.get('citation_check') or {},
+            'semantic': dict(
+                semantic_gate_config(),
+                model_ready=semantic_model_available(),
+                budget=semantic_encode_budget_state(),
+            ),
+        },
+        'recommendations': recommendations,
+        'other_options': other_options,
+    }
+    if query.response_message:
+        result_body['message'] = query.response_message
+    if query.query_handling.get('query_class'):
+        result_body['query_handling'] = query_handling_for_api(query.query_handling)
+    return result_body
+
+
+def _release_request_state(
+    evidence_verdicts_token,
+    semantic_budget_token,
+    llm_route_token,
+    llm_usage_token,
+    stage_ms,
+    request_t0,
+):
+    """Selalu dijalankan di akhir request: reset context var, flush cache, metrik akhir."""
+    _reset_evidence_verdicts(evidence_verdicts_token)
+    reset_semantic_encode_budget(semantic_budget_token)
+    if llm_route_token is not None:
+        reset_llm_run_route(llm_route_token)
+    if llm_usage_token is not None:
+        reset_llm_usage_collection(llm_usage_token)
+    # Vektor & verdict baru ditulis ke lapis file sekali per request, bukan
+    # per kalimat, supaya request berikutnya tidak menghitung ulang.
+    for flush_fn in (flush_semantic_cache,):
+        try:
+            flush_fn()
+        except Exception as flush_err:
+            LOG_RECOMMEND.warning(f'Gagal flush cache: {str(flush_err)[:120]}')
+    try:
+        if 'total_ms' not in stage_ms:
+            stage_ms['total_ms'] = round((time.perf_counter() - request_t0) * 1000, 1)
+        stage_ms.setdefault('rerank_backend', 'none')
+        LOG_METRIC.info(f'recommend_by_preferences_final {stage_ms}')
+    except Exception as metric_err:
+        # Telemetry tidak boleh menggagalkan request yang sudah selesai.
+        LOG_METRIC.debug(f'Gagal menulis metrik akhir: {metric_err}')
+
+
 def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
     """
     Pipeline RAG 3 fase. Dua jalur input SALING EKSKLUSIF per request:
@@ -340,7 +801,6 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
     semantic_budget_token = begin_semantic_encode_budget()
     llm_usage_token = None
     llm_route_token = None
-    llm_run_route = None
     pipeline_run_id = None
     try:
         pipeline_run_id = new_pipeline_run_id()
@@ -367,29 +827,14 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             return
 
         valid_pills = query.valid_pills
-        user_needs = query.user_needs
-        user_intent_line = query.user_intent_line
-        free_text_keywords = query.keywords
-        free_text_expansion = query.expansion
-        free_text_dense_query = query.dense_query
-        free_text_telemetry = query.telemetry
-        orchestrated = query.orchestrated
-        free_text_orchestration = query.orchestration
-        free_text_query_handling = query.query_handling
-        free_text_response_message = query.response_message
-        free_text_summary_framing = query.summary_framing
-
         if COFIND_DEV_LLM_STRICT and not llm_is_available():
-            yield (
-                'result',
-                (
-                    {
-                        'status': 'error',
-                        'message': 'LLM strict mode aktif tetapi LLM tidak tersedia.',
-                        'recommendations': [],
-                    },
-                    503,
-                ),
+            yield _result(
+                {
+                    'status': 'error',
+                    'message': 'LLM strict mode aktif tetapi LLM tidak tersedia.',
+                    'recommendations': [],
+                },
+                503,
             )
             return
 
@@ -407,274 +852,53 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         # tanpa excluded_place_ids dari feedback). Jika toko itu tetap lolos Response Curation,
         # rekomendasi tetap dikirim ke client.
 
-        MAX_REC = 3
-
         # --- Fase 1: hard filter (min review pipeline; bukan exclude not_helpful) ---
-        # Profil seluruh korpus di-cache di memori selama data sumber (ulasan, vote, toko)
-        # tidak berubah; lihat retrieval/profile_cache.py.
-        from retrieval.profile_cache import cached_profiles
-
-        profile_fetch_t0 = time.perf_counter()
-        loaded = cached_profiles(
-            load_place_ids=_load_all_place_ids,
-            load_facilities=load_facilities_index,
-            build_profiles=_build_profiles_for_recommendation,
-        )
-        all_place_ids = loaded['place_ids']
-        if not all_place_ids:
-            yield ('result', ({'status': 'error', 'message': 'Data coffee shop kosong.'}, 500))
+        profiles = _load_profiles(stage_ms, stage_t0)
+        if profiles is None:
+            yield _result({'status': 'error', 'message': 'Data coffee shop kosong.'}, 500)
             return
-        profiles = loaded['profiles']
-        stage_ms['profile_cache'] = loaded['cache']
-        stage_ms['profile_fetch_ms'] = round((time.perf_counter() - profile_fetch_t0) * 1000, 1)
-        stage_ms['profile_load_ms'] = round((time.perf_counter() - stage_t0) * 1000, 1)
         stage_t0 = time.perf_counter()
-
-        yield _recommendation_progress(
-            'profiles',
-            shops_with_reviews=len(profiles),
-        )
+        yield _recommendation_progress('profiles', shops_with_reviews=len(profiles))
 
         # --- Fase 2: Hybrid retrieval (BM25 + dense/ANN → RRF murni; quality opsional via env) ---
-        if has_pills_input:
-            retrieval = retrieve_top_k(
-                profiles,
-                valid_pills,
-                pill_labels=PILL_LABELS,
-                pill_mapping=PILL_MAPPING,
-                top_k=retrieval_top_k(),
-                activity_pills=activity_pills,
-                attribute_pills=attribute_pills,
-            )
-        else:
-            from query.orchestrator import quality_by_place_for_orchestration
-
-            orch_quality = {}
-            if orchestrated is not None:
-                orch_quality = quality_by_place_for_orchestration(
-                    profiles,
-                    orchestrated,
-                )
-            # Pill fasilitas untuk lajur atribut: petunjuk orkestrator + intent LLM + frasa
-            # fasilitas yang muncul di kueri / kata kunci (deteksi leksikal, sadar negasi).
-            from retrieval.hybrid import attribute_pills_in_text
-
-            free_text_attribute_pills = list(
-                dict.fromkeys(
-                    p
-                    for p in (
-                        *((free_text_orchestration or {}).get('attribute_pill_hints') or ()),
-                        *(free_text_telemetry.get('intent_hint_attributes') or ()),
-                        *attribute_pills_in_text(
-                            [user_intent_line, *(free_text_keywords or [])],
-                            PILL_MAPPING,
-                            sorted(FACILITY_ATTRIBUTE_PILLS),
-                        ),
-                    )
-                    if p in PILL_MAPPING and p in FACILITY_ATTRIBUTE_PILLS
-                )
-            )
-            free_text_telemetry['attribute_pills'] = free_text_attribute_pills
-            retrieval = retrieve_top_k_by_text(
-                profiles,
-                query_tokens=free_text_keywords,
-                dense_query_text=free_text_dense_query,
-                top_k=retrieval_top_k(),
-                expansion_tokens=free_text_expansion,
-                quality_by_place=orch_quality or None,
-                attribute_pills=free_text_attribute_pills,
-                pill_mapping=PILL_MAPPING,
-            )
-        retrieval_telemetry = dict(
-            retrieval.get('telemetry') or {},
-            free_text=free_text_telemetry,
+        retrieved = _retrieve_candidates(
+            profiles, query, has_pills_input, activity_pills, attribute_pills
         )
-        query_tokens = retrieval.get('query_tokens') or []
-        # NB: `query_text` di sini SENGAJA menimpa parameter free-text mentah di
-        # atas — dari titik ini sampai akhir fungsi, `query_text` berarti teks
-        # dense query hasil retrieval (konsisten dengan jalur pill sebelumnya).
-        query_text = retrieval.get('query_text') or ''
-        activity_tokens = retrieval.get('activity_tokens') or []
-        attribute_tokens = retrieval.get('attribute_tokens') or []
-        activity_query_text = retrieval.get('activity_query_text') or query_text
-        activity_matcher = retrieval.get('activity_matcher') or compile_activity_matcher(
-            activity_pills,
-            pill_labels=PILL_LABELS,
-            pill_mapping=PILL_MAPPING,
+        scored_candidates = _build_candidate_evidence(
+            retrieved, valid_pills, activity_pills, attribute_pills, stage_ms
         )
-        search_keywords = query_tokens
-        # Satu query pgvector + satu mget Redis untuk semua kandidat (bukan per toko).
-        from retrieval.dense import prefetch_review_vectors
-
-        prefetch_t0 = time.perf_counter()
-        try:
-            retrieval_telemetry['embedding_prefetch'] = prefetch_review_vectors(
-                [
-                    (item.get('profile') or {}).get('reviews') or []
-                    for item in retrieval.get('candidates') or []
-                ]
-            )
-        except Exception as err:  # prefetch hanya optimasi; jangan gagalkan request
-            retrieval_telemetry['embedding_prefetch'] = {'error': str(err)[:160]}
-        stage_ms['embedding_prefetch_ms'] = round((time.perf_counter() - prefetch_t0) * 1000, 1)
-        scored_candidates = []
-        for item in retrieval.get('candidates') or []:
-            profile = item.get('profile') or {}
-            score_detail = dict(item.get('score_detail') or {})
-            keyword_detail = build_evidence_keyword_detail(
-                profile,
-                valid_pills,
-                search_keywords=query_tokens,
-            )
-            score_detail.update(
-                {
-                    k: keyword_detail.get(k)
-                    for k in (
-                        'per_pill_stats',
-                        'expanded_keyword_matches',
-                        'search_keywords',
-                        'category_detail',
-                        'semantic_matches',
-                        'semantic_telemetry',
-                        'covered_pills',
-                        'uncovered_pills',
-                    )
-                    if keyword_detail.get(k) is not None
-                }
-            )
-            retrieval_ev = _build_retrieval_evidence(
-                profile,
-                valid_pills,
-                query_text=query_text,
-                query_tokens=query_tokens,
-                activity_tokens=activity_tokens,
-                activity_query_text=activity_query_text,
-                attribute_tokens=attribute_tokens,
-                activity_matcher=activity_matcher,
-                activity_pills=activity_pills,
-                attribute_pills=attribute_pills,
-            )
-            review_ev = _build_review_based_evidence(
-                profile,
-                score_detail,
-                valid_pills,
-                search_keywords=query_tokens,
-            )
-            retrieval_ev['pill_stats'] = review_ev.get('pill_stats') or []
-            if review_ev.get('positive_review_quotes'):
-                retrieval_ev['positive_review_quotes'] = _merge_quote_rows(
-                    retrieval_ev.get('positive_review_quotes'),
-                    review_ev.get('positive_review_quotes'),
-                )
-            attached_evidence = retrieval_ev
-            shop = {
-                'place_id': item.get('place_id'),
-                'name': item.get('name') or profile.get('name') or '',
-                'score': item.get('score', 0),
-                'profile': profile,
-                'score_detail': score_detail,
-                'evidence': _enrich_evidence_with_profile_context(
-                    attached_evidence,
-                    profile,
-                ),
-            }
-            _attach_pill_coverage(shop, valid_pills)
-            scored_candidates.append(shop)
-        sentiment_t0 = time.perf_counter()
-        verdicts, evidence_verification_telemetry = _run_evidence_verification(
-            scored_candidates,
-            valid_pills,
-            free_text=user_intent_line if not has_pills_input else '',
-            keywords=free_text_keywords if not has_pills_input else (),
+        verdicts, evidence_verification_telemetry = _verify_candidate_evidence(
+            scored_candidates, query, has_pills_input, stage_ms
         )
         if verdicts:
             evidence_verdicts_token = _set_evidence_verdicts(verdicts)
-        stage_ms['evidence_verification_ms'] = round((time.perf_counter() - sentiment_t0) * 1000, 1)
         stage_ms['hybrid_retrieval_ms'] = round((time.perf_counter() - stage_t0) * 1000, 1)
         stage_t0 = time.perf_counter()
-        LOG_RECOMMEND.info(
-            f'Fase 2 selesai: {len(scored_candidates)}/{retrieval_telemetry.get("kept_with_signal", 0)} '
-            f'kandidat (activity_lex={retrieval_telemetry.get("activity_lex_matched", 0)}, '
-            f'bm25_shops={retrieval_telemetry.get("bm25_shops")}, '
-            f'dense={retrieval_telemetry.get("dense")})'
-        )
-        if evidence_verification_telemetry.get('skipped'):
-            LOG_RECOMMEND.info(
-                f'Evidence verifier dilewati: {evidence_verification_telemetry.get("skipped")}'
-            )
-        else:
-            LOG_RECOMMEND.info(
-                f'Evidence verifier: quotes={evidence_verification_telemetry.get("quotes", 0)} '
-                f'supporting={evidence_verification_telemetry.get("supporting", 0)} '
-                f'caveat={evidence_verification_telemetry.get("caveat", 0)} '
-                f'irrelevant={evidence_verification_telemetry.get("irrelevant", 0)} '
-                f'relevance={evidence_verification_telemetry.get("relevance_source")}'
-            )
+        _log_phase2(scored_candidates, retrieved.telemetry, evidence_verification_telemetry)
         yield _recommendation_progress('scoring', candidates=len(scored_candidates))
 
         if not scored_candidates:
             yield _recommendation_progress('done', shortlisted=0)
-            yield (
-                'result',
-                (
-                    {
-                        'status': 'success',
-                        'message': _MANUAL_UNCLEAR_MESSAGE,
-                        'recommendations': [],
-                    },
-                    200,
-                ),
+            yield _result(
+                {
+                    'status': 'success',
+                    'message': _MANUAL_UNCLEAR_MESSAGE,
+                    'recommendations': [],
+                },
+                200,
             )
             return
 
         # --- Fase 3: urutan RRF + Response Curation + ringkasan terverifikasi ---
         # Tanpa reranker: urutan = skor RRF. Kandidat diproses bertahap dari pool teratas;
         # hanya toko yang lolos curation (1 sampai MAX_REC) yang sampai ke pengguna.
-        probe_t0 = time.perf_counter()
-        llm_run_route = finish_llm_probe(llm_probe_future)
-        stage_ms['llm_probe_wait_ms'] = round((time.perf_counter() - probe_t0) * 1000, 1)
-        stage_ms['llm_run_route'] = llm_run_route.mode
-        stage_ms['llm_probe_reason'] = llm_run_route.reason
-        if llm_run_route.hf_error_snippet:
-            stage_ms['llm_probe_hf_error'] = llm_run_route.hf_error_snippet[:120]
-        route_log = f'LLM route run: {llm_run_route.mode} (reason={llm_run_route.reason})'
-        if llm_run_route.hf_error_snippet and llm_run_route.mode == 'gemini':
-            route_log += f' hf_err={llm_run_route.hf_error_snippet[:100]}'
-        LOG_RECOMMEND.info(route_log)
-        if llm_run_route.mode == 'off':
-            LOG_RECOMMEND.info(
-                'LLM probe: fase LLM (intent/summary) memakai fallback '
-                'hybrid/deterministik untuk run ini.'
-            )
-
-        from generation.curation import run_batched_curation
+        _await_llm_route(llm_probe_future, stage_ms)
 
         rerank_backend = 'rrf'
         rerank_telemetry = {}
         curation_t0 = time.perf_counter()
-        curation_gen = run_batched_curation(
-            scored_candidates,
-            max_rec=MAX_REC,
-            prepare=lambda shop: _prepare_curation_candidate(
-                shop,
-                valid_pills,
-                activity_pills,
-                attribute_pills,
-                activity_tokens=activity_tokens,
-                activity_matcher=activity_matcher,
-            ),
-            summarize=lambda batch: _generate_llm_review_summary(
-                batch,
-                valid_pills,
-                search_keywords=query_tokens,
-                user_intent_line=user_intent_line or None,
-                summary_framing=free_text_summary_framing,
-                needs=user_needs,
-            ),
-            activity_pills=activity_pills,
-            attribute_pills=attribute_pills,
-            activity_matcher=activity_matcher,
-            pill_mapping=PILL_MAPPING,
+        curation_gen = _start_curation(
+            scored_candidates, query, retrieved, activity_pills, attribute_pills
         )
         progress_sent = False
         while True:
@@ -691,168 +915,78 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         recommendations = outcome['recommendations']
         summary_stats = outcome['summary_stats']
         curation_telemetry = outcome['telemetry']
-        for item in curation_telemetry['dropped']:
-            LOG_RECOMMEND.info(f'Curation: drop {item.get("name")} ({item.get("reason")})')
-        prepare_ms = curation_telemetry['prepare_ms']
-        stage_ms['rerank_ms'] = prepare_ms
-        stage_ms['rerank_backend'] = rerank_backend
-        stage_ms['curation_batches'] = curation_telemetry['batches']
-        LOG_RECOMMEND.info(
-            f'Fase 3: {len(recommendations)}/{MAX_REC} toko lolos curation '
-            f'(pool={curation_telemetry["pool"]}, batch={curation_telemetry["batches"]}, '
-            f'dibuang={len(curation_telemetry["dropped"])})'
-        )
+        prepare_ms = _log_curation(curation_telemetry, recommendations, stage_ms, rerank_backend)
         if not progress_sent:
             yield _recommendation_progress('rerank', shortlisted=0)
 
         if not recommendations:
             yield _recommendation_progress('done', shortlisted=0)
-            yield (
-                'result',
-                (
-                    {
-                        'status': 'success',
-                        'message': _MANUAL_UNCLEAR_MESSAGE,
-                        'recommendations': [],
-                        'llm_pipeline': {'curation': curation_telemetry},
-                    },
-                    200,
-                ),
+            yield _result(
+                {
+                    'status': 'success',
+                    'message': _MANUAL_UNCLEAR_MESSAGE,
+                    'recommendations': [],
+                    'llm_pipeline': {'curation': curation_telemetry},
+                },
+                200,
             )
             return
 
         stage_ms['llm_summary_ms'] = round(
             (time.perf_counter() - curation_t0) * 1000 - prepare_ms, 1
         )
-        stage_ms['summary_llm_count'] = summary_stats.get('summary_llm_count')
-        stage_ms['summary_fallback_count'] = summary_stats.get('summary_fallback_count')
-        claim_verification = summary_stats.get('claim_verification') or {}
-        stage_ms['claim_verify_ms'] = claim_verification.get('ms')
-        stage_ms['total_ms'] = round((time.perf_counter() - request_t0) * 1000, 1)
-        token_usage = summarize_llm_usage()
-        stage_ms['llm_prompt_tokens'] = token_usage.get('prompt_tokens')
-        stage_ms['llm_completion_tokens'] = token_usage.get('completion_tokens')
-        stage_ms['llm_total_tokens'] = token_usage.get('total_tokens')
-        degradation = build_degradation_snapshot(
-            llm_available=_llm_ready_for_recommend_run(),
+        token_usage, degradation, claim_verification = _record_run_metrics(
+            run_id=pipeline_run_id,
+            user_id=_auth_user.get('id'),
+            valid_pills=valid_pills,
+            recommendations=recommendations,
+            summary_stats=summary_stats,
+            stage_ms=stage_ms,
+            request_t0=request_t0,
+            retrieval_telemetry=retrieved.telemetry,
             evidence_verification_telemetry=evidence_verification_telemetry,
             rerank_backend=rerank_backend,
             rerank_telemetry=rerank_telemetry,
-            delivered_count=len(recommendations),
-            summary_fallback_count=int(summary_stats.get('summary_fallback_count') or 0),
-        )
-        dense_tel = retrieval_telemetry.get('dense') or {}
-        pipeline_snapshot = dict(degradation)
-        pipeline_snapshot['hybrid_retrieval_ms'] = stage_ms.get('hybrid_retrieval_ms')
-        pipeline_snapshot['dense_pool'] = dense_tel.get('pool')
-        pipeline_snapshot['dense_store'] = dense_tel.get('store')
-        pipeline_snapshot['ann_reviews'] = dense_tel.get('ann_reviews')
-        prefs_key = preferences_key_from_pills(valid_pills)
-        metric_payload = {
-            'run_id': pipeline_run_id,
-            'user_id': _auth_user.get('id'),
-            'preferences_key': prefs_key,
-            'status': 'success',
-            'delivered_count': len(recommendations),
-            'stage_ms': stage_ms,
-            'token_usage': token_usage,
-            'degradation': degradation,
-            'retrieval': {},
-        }
-        log_recommendation_run_json(metric_payload)
-        record_pipeline_run(
-            run_id=pipeline_run_id or new_pipeline_run_id(),
-            user_id=_auth_user.get('id'),
-            preferences_key=prefs_key,
-            status='success',
-            delivered_count=len(recommendations),
-            stage_ms=stage_ms,
-            retrieval_telemetry=retrieval_telemetry,
-            snapshot=pipeline_snapshot,
-            token_usage=token_usage,
-        )
-        LOG_METRIC.info(f'recommend_by_preferences {stage_ms}')
-        LOG_RECOMMEND.info(
-            f'Selesai: {len(recommendations)} rekomendasi dikirim ke client '
-            f'(run_id={pipeline_run_id}, llm_tokens={token_usage.get("total_tokens")})'
         )
 
         other_options = _build_other_options_from_phase2(
             scored_candidates,
             [r.get('place_id') for r in recommendations],
         )
-
-        try:
-            intent_opening = _build_user_intent_opening(
-                [PILL_LABELS.get(p, p) for p in valid_pills],
-                user_intent_line,
-                search_keywords,
-            )
-        except Exception:
-            LOG_RECOMMEND.exception('Gagal membuat kalimat pembuka intent')
-            intent_opening = ''
+        intent_opening = _intent_opening(
+            valid_pills, query.user_intent_line, retrieved.query_tokens
+        )
 
         yield _recommendation_progress('done', delivered=len(recommendations))
-        result_body = {
-            'intent_opening': intent_opening,
-            'status': 'success',
-            'preferences': valid_pills,
-            'preference_activities': [p for p in valid_pills if p not in FACILITY_ATTRIBUTE_PILLS],
-            'preference_attributes': [p for p in valid_pills if p in FACILITY_ATTRIBUTE_PILLS],
-            'search_keywords': search_keywords,
-            'llm_pipeline': {
-                'run_id': pipeline_run_id,
-                'config': full_pipeline_config(),
-                'degradation': degradation,
-                'token_usage': token_usage,
-                'stage_ms': dict(stage_ms),
-                'retrieval': dict(retrieval_telemetry),
-                'rerank': dict(rerank_telemetry, backend=rerank_backend),
-                'curation': curation_telemetry,
-                'evidence_verification': dict(
-                    evidence_verifier_config(),
-                    **evidence_verification_telemetry,
-                ),
-                'claim_verification': claim_verification,
-                'need_coverage': summary_stats.get('need_coverage') or {},
-                'citation_check': summary_stats.get('citation_check') or {},
-                'semantic': dict(
-                    semantic_gate_config(),
-                    model_ready=semantic_model_available(),
-                    budget=semantic_encode_budget_state(),
-                ),
-            },
-            'recommendations': recommendations,
-            'other_options': other_options,
-        }
-        if free_text_response_message:
-            result_body['message'] = free_text_response_message
-        if free_text_query_handling.get('query_class'):
-            result_body['query_handling'] = query_handling_for_api(free_text_query_handling)
+        result_body = _build_result_body(
+            query=query,
+            search_keywords=retrieved.query_tokens,
+            intent_opening=intent_opening,
+            recommendations=recommendations,
+            other_options=other_options,
+            run_id=pipeline_run_id,
+            degradation=degradation,
+            token_usage=token_usage,
+            stage_ms=stage_ms,
+            retrieval_telemetry=retrieved.telemetry,
+            rerank_telemetry=rerank_telemetry,
+            rerank_backend=rerank_backend,
+            curation_telemetry=curation_telemetry,
+            evidence_verification_telemetry=evidence_verification_telemetry,
+            claim_verification=claim_verification,
+            summary_stats=summary_stats,
+        )
         yield ('result', (result_body, 200))
 
     except Exception as e:
         LOG_RECOMMEND.exception('Pipeline rekomendasi gagal')
         yield ('result', ({'status': 'error', 'message': str(e), 'recommendations': []}, 500))
     finally:
-        _reset_evidence_verdicts(evidence_verdicts_token)
-        reset_semantic_encode_budget(semantic_budget_token)
-        if llm_route_token is not None:
-            reset_llm_run_route(llm_route_token)
-        if llm_usage_token is not None:
-            reset_llm_usage_collection(llm_usage_token)
-        # Vektor & verdict baru ditulis ke lapis file sekali per request, bukan
-        # per kalimat, supaya request berikutnya tidak menghitung ulang.
-        for flush_fn in (flush_semantic_cache,):
-            try:
-                flush_fn()
-            except Exception as flush_err:
-                LOG_RECOMMEND.warning(f'Gagal flush cache: {str(flush_err)[:120]}')
-        try:
-            if 'total_ms' not in stage_ms:
-                stage_ms['total_ms'] = round((time.perf_counter() - request_t0) * 1000, 1)
-            stage_ms.setdefault('rerank_backend', 'none')
-            LOG_METRIC.info(f'recommend_by_preferences_final {stage_ms}')
-        except Exception as metric_err:
-            # Telemetry tidak boleh menggagalkan request yang sudah selesai.
-            LOG_METRIC.debug(f'Gagal menulis metrik akhir: {metric_err}')
+        _release_request_state(
+            evidence_verdicts_token,
+            semantic_budget_token,
+            llm_route_token,
+            llm_usage_token,
+            stage_ms,
+            request_t0,
+        )
