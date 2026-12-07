@@ -600,35 +600,8 @@ def _relevant_quote_lines_for_prompt(evidence, *, limit=6, char_limit=260):
     return lines
 
 
-def _build_modal_quote_summary(
-    shop_name, quotes, intent_phrase, evidence=None, pills=None, search_keywords=None
-):
-    """
-    Ringkasan modal berbasis chat completion dari evidence review yang tersedia.
-    Fallback ke ringkasan deterministik saat LLM tidak tersedia / gagal.
-    """
-    name = str(shop_name or 'Coffee shop ini').strip() or 'Coffee shop ini'
-    ev = evidence or {}
-    fallback_summary = _build_modal_quote_summary_deterministic(
-        name, quotes, intent_phrase, evidence=ev
-    )
-
-    if not llm_is_available():
-        LOG_RECOMMEND.warning(f'Modal quote summary: LLM off, fallback ({name})')
-        return fallback_summary
-
-    LOG_RECOMMEND.info(f"Modal quote summary: panggil LLM untuk '{name}'...")
-    modal_t0 = time.perf_counter()
-
-    pill_stats = ev.get('pill_stats') or []
-    facilities_tab = ev.get('facilities_tab_intent') or ev.get('facilities_tab') or {}
-    facilities_intent_aligned = bool(ev.get('facilities_intent_aligned'))
-    ctx = str(intent_phrase or '').strip() or 'preferensi umum'
-    keyword_line = ', '.join(_light_keyword_phrase_list(search_keywords or [])) or 'tidak ada'
-    profile_lines = _shop_profile_lines_for_prompt({}, ev, pills=pills) or [
-        '  - (tidak ada data rating)'
-    ]
-
+def _modal_stats_lines(pill_stats):
+    """Baris prompt: seberapa sering tiap pill dibahas ulasan (+ rata-rata kategori)."""
     stats_lines = []
     for item in pill_stats[:6]:
         if not isinstance(item, dict):
@@ -641,9 +614,12 @@ def _build_modal_quote_summary(
         if cat_field and cat_avg is not None:
             line += f', rata-rata {cat_field} {cat_avg}/5'
         stats_lines.append(line)
-    if not stats_lines:
-        stats_lines = ['  - (tidak ada statistik pill)']
+    return stats_lines or ['  - (tidak ada statistik pill)']
 
+
+def _modal_facility_lines(ev):
+    """Baris prompt: sinyal tab fasilitas Google dan jam operasional."""
+    facilities_tab = ev.get('facilities_tab_intent') or ev.get('facilities_tab') or {}
     facility_lines = []
     for key, label in (
         ('popular_for', 'Populer untuk'),
@@ -653,13 +629,25 @@ def _build_modal_quote_summary(
         values = facilities_tab.get(key) or []
         if values:
             facility_lines.append(f'  - {label}: {", ".join(str(v) for v in values[:6])}')
-    if facility_lines and facilities_intent_aligned:
+    if facility_lines and bool(ev.get('facilities_intent_aligned')):
         facility_lines.append('  - (sinyal fasilitas di atas selaras dengan preferensi user)')
     if not facility_lines:
         facility_lines = ['  - (tidak ada sinyal fasilitas tab)']
     hours = str(ev.get('opening_hours_display') or '').strip()
     if hours:
         facility_lines.append(f'  - Jam operasional toko (database): {hours}')
+    return facility_lines
+
+
+def _modal_summary_prompt(name, intent_phrase, ev, pills, search_keywords):
+    """Prompt ringkasan modal satu toko: profil, statistik pill, fasilitas, kutipan."""
+    ctx = str(intent_phrase or '').strip() or 'preferensi umum'
+    keyword_line = ', '.join(_light_keyword_phrase_list(search_keywords or [])) or 'tidak ada'
+    profile_lines = _shop_profile_lines_for_prompt({}, ev, pills=pills) or [
+        '  - (tidak ada data rating)'
+    ]
+    stats_lines = _modal_stats_lines(ev.get('pill_stats') or [])
+    facility_lines = _modal_facility_lines(ev)
 
     # Bukti kecocokan dan keluhan dipisah: kutipan yang memuat keluhan pada aspek
     # preferensi tidak boleh jadi alasan merekomendasikan.
@@ -696,7 +684,51 @@ Sinyal fasilitas:
 
 Kutipan ulasan paling relevan dengan konteks:
 {chr(10).join(quote_lines)}"""
-    prompt = _compact_prompt_block(prompt, 5600)
+    return _compact_prompt_block(prompt, 5600)
+
+
+def _clean_modal_summary(raw):
+    """Paragraf natural dari keluaran LLM (maks 4 kalimat); None bila tidak layak pakai."""
+    summary = _normalize_whitespace(str(raw or ''))
+    if summary.startswith('```'):
+        summary = re.sub(r'^```[a-zA-Z]*\s*', '', summary).strip()
+        summary = re.sub(r'\s*```$', '', summary).strip()
+    # Prompt modal tidak lagi mewajibkan format label; cukup validasi teks natural.
+    if not summary:
+        return None
+    lowered = summary.lower()
+    if lowered.startswith('{') or lowered.startswith('[') or '```' in summary or 'json' in lowered:
+        return None
+    sentence_parts = [part.strip() for part in re.split(r'(?<=[.!?])\s+', summary) if part.strip()]
+    if not sentence_parts:
+        return None
+    if len(sentence_parts) > 4:
+        summary = ' '.join(sentence_parts[:4]).strip()
+        if summary and summary[-1] not in '.!?':
+            summary += '.'
+    return summary
+
+
+def _build_modal_quote_summary(
+    shop_name, quotes, intent_phrase, evidence=None, pills=None, search_keywords=None
+):
+    """
+    Ringkasan modal berbasis chat completion dari evidence review yang tersedia.
+    Fallback ke ringkasan deterministik saat LLM tidak tersedia / gagal.
+    """
+    name = str(shop_name or 'Coffee shop ini').strip() or 'Coffee shop ini'
+    ev = evidence or {}
+    fallback_summary = _build_modal_quote_summary_deterministic(
+        name, quotes, intent_phrase, evidence=ev
+    )
+
+    if not llm_is_available():
+        LOG_RECOMMEND.warning(f'Modal quote summary: LLM off, fallback ({name})')
+        return fallback_summary
+
+    LOG_RECOMMEND.info(f"Modal quote summary: panggil LLM untuk '{name}'...")
+    modal_t0 = time.perf_counter()
+    prompt = _modal_summary_prompt(name, intent_phrase, ev, pills, search_keywords)
 
     try:
         raw = llm_chat_completions_create(
@@ -714,30 +746,9 @@ Kutipan ulasan paling relevan dengan konteks:
             max_tokens=400,
             temperature=0.4,
         )
-        summary = _normalize_whitespace(str(raw or ''))
-        if summary.startswith('```'):
-            summary = re.sub(r'^```[a-zA-Z]*\s*', '', summary).strip()
-            summary = re.sub(r'\s*```$', '', summary).strip()
-        # Prompt modal tidak lagi mewajibkan format label; cukup validasi teks natural.
-        if not summary:
+        summary = _clean_modal_summary(raw)
+        if summary is None:
             return fallback_summary
-        lowered = summary.lower()
-        if (
-            lowered.startswith('{')
-            or lowered.startswith('[')
-            or '```' in summary
-            or 'json' in lowered
-        ):
-            return fallback_summary
-        sentence_parts = [
-            part.strip() for part in re.split(r'(?<=[.!?])\s+', summary) if part.strip()
-        ]
-        if not sentence_parts:
-            return fallback_summary
-        if len(sentence_parts) > 4:
-            summary = ' '.join(sentence_parts[:4]).strip()
-            if summary and summary[-1] not in '.!?':
-                summary += '.'
         LOG_RECOMMEND.info(
             f"Modal quote summary: OK '{name}' "
             f'({round((time.perf_counter() - modal_t0) * 1000, 1)} ms)'
