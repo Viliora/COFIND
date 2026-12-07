@@ -349,103 +349,95 @@ def _apply_llm_verdicts_to_quote_groups(supporting, caveats):
     return out_supporting, out_caveats
 
 
-def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
-    """
-    Kumpulkan kutipan modal lalu pisahkan berdasarkan sentimen terhadap preferensi.
+def _llm_extracted_quote_groups(evidence):
+    """Grup kutipan dari hasil ekstraksi LLM (sudah dipilah), plus verdict Evidence Verifier."""
+    supporting = [
+        dict(row)
+        for row in (evidence.get('modal_display_quotes') or [])
+        if isinstance(row, dict) and str(row.get('quote') or '').strip()
+    ]
+    caveats = [
+        dict(row)
+        for row in (evidence.get('modal_caveat_quotes') or [])
+        if isinstance(row, dict) and str(row.get('quote') or '').strip()
+    ]
+    return _apply_llm_verdicts_to_quote_groups(supporting, caveats)
 
-    Return: (supporting, caveats)
-      - supporting: kutipan yang cocok preferensi TANPA keluhan pada aspek itu,
-        dipakai sebagai "bukti kecocokan".
-      - caveats: kutipan yang cocok preferensi tetapi memuat keluhan pada aspek itu,
-        dipakai sebagai "catatan dari ulasan" (bukan bukti kecocokan).
-    """
-    if not evidence:
-        return [], []
-    if evidence.get('llm_extracted') and (evidence.get('modal_display_quotes') or []):
-        supporting = [
-            dict(row)
-            for row in (evidence.get('modal_display_quotes') or [])
-            if isinstance(row, dict) and str(row.get('quote') or '').strip()
-        ]
-        caveats = [
-            dict(row)
-            for row in (evidence.get('modal_caveat_quotes') or [])
-            if isinstance(row, dict) and str(row.get('quote') or '').strip()
-        ]
-        return _apply_llm_verdicts_to_quote_groups(supporting, caveats)
-    search_keywords = _light_keyword_phrase_list(
-        search_keywords or evidence.get('search_keywords') or [],
-    )
-    preference_keywords = _preference_keywords_for_evidence(pills, search_keywords)
-    pill_set = {str(p).strip().lower() for p in (pills or []) if str(p).strip()}
-    seen = set()
-    candidates = []
 
-    def _reason_ok(reason):
-        if not reason or not str(reason).strip():
-            return False
-        return True
+def _has_reason(reason):
+    return bool(reason and str(reason).strip())
 
-    def push(item):
-        q = str(item.get('quote') or '').strip()
-        if _quote_too_short(q):
-            return
-        k = clause_quote_key(q)
-        if not k or k in seen:
-            return
-        seen.add(k)
-        candidates.append(dict(item))
 
-    review_quotes = evidence.get('review_quotes') or []
-    for item in review_quotes:
+def _matched_terms_reason(item, limit):
+    terms = item.get('matched_terms') or []
+    return ', '.join(str(t).strip() for t in terms[:limit] if str(t).strip())
+
+
+def _modal_candidate_rows(evidence, pill_set):
+    """Baris kutipan kandidat per sumber bukti, berurutan (belum didedup)."""
+    for item in evidence.get('review_quotes') or []:
         pill = str(item.get('pill') or '').lower()
         if pill_set:
             if not (pill in pill_set or pill == 'search_keywords' or pill == 'semantic_match'):
                 continue
-        reason = item.get('reason')
-        if not _reason_ok(reason):
-            continue
-        push(item)
+        if _has_reason(item.get('reason')):
+            yield item
 
     for item in evidence.get('positive_review_quotes') or []:
-        terms = item.get('matched_terms') or []
-        reason = ', '.join(str(t).strip() for t in terms[:4] if str(t).strip())
-        if not _reason_ok(reason):
-            continue
-        row = {**item, 'reason': reason, 'pill_label': item.get('pill_label') or 'Ulasan pengguna'}
-        push(row)
+        reason = _matched_terms_reason(item, 4)
+        if _has_reason(reason):
+            yield {
+                **item,
+                'reason': reason,
+                'pill_label': item.get('pill_label') or 'Ulasan pengguna',
+            }
 
     for item in evidence.get('search_keyword_matches') or []:
-        terms = item.get('matched_terms') or []
-        reason = ', '.join(str(t).strip() for t in terms[:4] if str(t).strip())
-        if not _reason_ok(reason):
-            continue
-        row = {**item, 'reason': reason, 'pill_label': 'Kecocokan kata kunci'}
-        push(row)
+        reason = _matched_terms_reason(item, 4)
+        if _has_reason(reason):
+            yield {**item, 'reason': reason, 'pill_label': 'Kecocokan kata kunci'}
 
     for item in evidence.get('semantic_matches') or []:
-        terms = item.get('matched_terms') or []
-        reason = ', '.join(str(t).strip() for t in terms[:3] if str(t).strip())
-        if not _reason_ok(reason):
-            continue
-        row = {
-            **item,
-            'reason': f'mirip makna: {reason}',
-            'pill_label': 'Makna serupa',
-            'match_source': 'semantic',
-        }
-        push(row)
+        reason = _matched_terms_reason(item, 3)
+        if _has_reason(reason):
+            yield {
+                **item,
+                'reason': f'mirip makna: {reason}',
+                'pill_label': 'Makna serupa',
+                'match_source': 'semantic',
+            }
 
     # Bucket negatif hanya masuk sebagai catatan, dan hanya bila kutipannya memang
     # menyentuh keyword preferensi (bukan sekadar review berating rendah).
     for item in evidence.get('negative_review_quotes') or []:
-        terms = item.get('matched_terms') or []
-        reason = ', '.join(str(t).strip() for t in terms[:4] if str(t).strip())
-        if not _reason_ok(reason):
-            continue
-        row = {**item, 'reason': reason, 'pill_label': item.get('pill_label') or 'Catatan pengguna'}
-        push(row)
+        reason = _matched_terms_reason(item, 4)
+        if _has_reason(reason):
+            yield {
+                **item,
+                'reason': reason,
+                'pill_label': item.get('pill_label') or 'Catatan pengguna',
+            }
 
+
+def _modal_quote_candidates(evidence, pills):
+    """Kutipan kandidat modal tanpa duplikat klausa dan tanpa kutipan terlalu pendek."""
+    pill_set = {str(p).strip().lower() for p in (pills or []) if str(p).strip()}
+    seen = set()
+    candidates = []
+    for item in _modal_candidate_rows(evidence, pill_set):
+        q = str(item.get('quote') or '').strip()
+        if _quote_too_short(q):
+            continue
+        k = clause_quote_key(q)
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        candidates.append(dict(item))
+    return candidates
+
+
+def _split_supporting_and_caveats(candidates, preference_keywords):
+    """Pisahkan kutipan: bukti kecocokan vs catatan (memuat keluhan pada aspek preferensi)."""
     supporting = []
     caveats = []
     for item in _sort_quotes_for_modal_display(candidates):
@@ -464,7 +456,11 @@ def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
         else:
             row['sentiment'] = 'supporting'
             supporting.append(row)
+    return supporting, caveats
 
+
+def _merge_metadata_caveats(evidence, supporting, caveats):
+    """Tambahkan kutipan yang bertentangan dengan metadata sebagai catatan."""
     meta_caveats = []
     for item in evidence.get('metadata_contradiction_quotes') or []:
         if not isinstance(item, dict):
@@ -480,6 +476,29 @@ def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
             row for row in supporting if _quote_marker_key(row.get('quote')) not in support_keys
         ]
     return supporting, caveats
+
+
+def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
+    """
+    Kumpulkan kutipan modal lalu pisahkan berdasarkan sentimen terhadap preferensi.
+
+    Return: (supporting, caveats)
+      - supporting: kutipan yang cocok preferensi TANPA keluhan pada aspek itu,
+        dipakai sebagai "bukti kecocokan".
+      - caveats: kutipan yang cocok preferensi tetapi memuat keluhan pada aspek itu,
+        dipakai sebagai "catatan dari ulasan" (bukan bukti kecocokan).
+    """
+    if not evidence:
+        return [], []
+    if evidence.get('llm_extracted') and (evidence.get('modal_display_quotes') or []):
+        return _llm_extracted_quote_groups(evidence)
+    search_keywords = _light_keyword_phrase_list(
+        search_keywords or evidence.get('search_keywords') or [],
+    )
+    preference_keywords = _preference_keywords_for_evidence(pills, search_keywords)
+    candidates = _modal_quote_candidates(evidence, pills)
+    supporting, caveats = _split_supporting_and_caveats(candidates, preference_keywords)
+    return _merge_metadata_caveats(evidence, supporting, caveats)
 
 
 def _build_modal_quote_summary_deterministic(shop_name, quotes, intent_phrase, evidence=None):
