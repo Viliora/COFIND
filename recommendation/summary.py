@@ -533,23 +533,8 @@ def _llm_summary_for_one_shop(
         return None
 
 
-def _llm_summaries_for_shops(
-    top_shops,
-    pills,
-    search_keywords=None,
-    user_intent_line=None,
-    summary_framing=None,
-):
-    """
-    Ringkasan per toko: SATU panggilan LLM per toko, dijalankan paralel.
-
-    Satu toko per prompt menghapus risiko model mencampur nama/fakta antar
-    kandidat. Validasi grounding (_invalid_llm_summary_reason) tetap di pemanggil.
-    """
-    empty_stats = {'summary_llm_count': 0, 'summary_fallback_count': 0}
-    if not top_shops:
-        return {}, empty_stats
-
+def _summary_intent_line(pills, user_intent_line=None):
+    """Baris kebutuhan user untuk prompt: aktivitas + fasilitas tambahan, atau teks bebas."""
     activity_pills, attribute_pills = _split_preference_pills(pills)
     activity_labels = [PILL_LABELS.get(p, p) for p in activity_pills]
     attribute_labels = [PILL_LABELS.get(p, p) for p in attribute_pills]
@@ -565,43 +550,40 @@ def _llm_summaries_for_shops(
         intent_line = ', '.join(pill_labels) if pill_labels else 'preferensi umum'
     if user_intent_line:
         intent_line = str(user_intent_line).strip() or intent_line
-    search_keywords = _light_keyword_phrase_list(search_keywords or [])
+    return intent_line
 
-    if not _llm_ready_for_recommend_run():
-        if COFIND_DEV_LLM_STRICT:
-            raise RuntimeError('LLM strict mode aktif: summary butuh LLM tersedia.')
-        LOG_RECOMMEND.warning('Summary: LLM tidak tersedia, pakai fallback deterministik')
-        n = len(top_shops)
-        fallback_map = {}
-        for rank_index, s in enumerate(top_shops):
-            body = _build_review_summary_deterministic(
-                s,
-                pills,
-                search_keywords=search_keywords,
-                user_intent_line=user_intent_line,
-            )
-            opening, summary = _finalize_summary_parts(
-                '',
-                body,
-                s,
-                pills,
-                search_keywords,
-                rank_index=rank_index,
-            )
-            fallback_map[s['place_id']] = {'opening': opening, 'summary': summary}
-        return fallback_map, {'summary_llm_count': 0, 'summary_fallback_count': n}
 
-    route = get_llm_run_route()
-    summary_route_mode = route.mode if route else None
+def _deterministic_summary_pack(shop, pills, search_keywords, user_intent_line, rank_index):
+    """Ringkasan tanpa LLM (fallback) dari bukti ulasan toko."""
+    body = _build_review_summary_deterministic(
+        shop,
+        pills,
+        search_keywords=search_keywords,
+        user_intent_line=user_intent_line,
+    )
+    opening, summary = _finalize_summary_parts(
+        '',
+        body,
+        shop,
+        pills,
+        search_keywords,
+        rank_index=rank_index,
+    )
+    return {'opening': opening, 'summary': summary}
+
+
+def _generate_summaries_parallel(
+    top_shops, pills, search_keywords, intent_line, summary_route_mode, summary_framing
+):
+    """Satu panggilan LLM per toko, paralel (maks 3); toko yang gagal bernilai None."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     workers = min(3, len(top_shops))
     LOG_RECOMMEND.info(
         f'Summary: {len(top_shops)} toko, 1 panggilan/toko, '
         f'paralel={workers}, route_mode={summary_route_mode}'
     )
-
     generated = {}
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
             pool.submit(
@@ -624,58 +606,106 @@ def _llm_summaries_for_shops(
             except Exception as e:
                 LOG_RECOMMEND.warning(f'Summary future error {shop.get("name")}: {e}')
                 generated[shop['place_id']] = None
+    return generated
+
+
+def _finalize_summary_pack(pack, shop, pills, search_keywords, user_intent_line, rank_index):
+    """Rapikan hasil LLM satu toko jadi {opening, summary}; hasil kosong → fallback.
+
+    Return (pack, dipakai_fallback).
+    """
+    if not pack:
+        prefix = '[STRICT] ' if COFIND_DEV_LLM_STRICT else ''
+        LOG_RECOMMEND.warning(
+            f'{prefix}Summary fallback deterministik untuk '
+            f'{shop.get("name")} ({shop.get("place_id")})'
+        )
+        pack = _deterministic_summary_pack(
+            shop, pills, search_keywords, user_intent_line, rank_index
+        )
+        return pack, True
+    if isinstance(pack, str):
+        opening, summary = _finalize_summary_parts(
+            '',
+            pack,
+            shop,
+            pills,
+            search_keywords,
+            rank_index=rank_index,
+        )
+        return {'opening': opening, 'summary': summary}, False
+    if isinstance(pack, dict):
+        opening, summary = _finalize_summary_parts(
+            pack.get('opening') or '',
+            pack.get('summary') or '',
+            shop,
+            pills,
+            search_keywords,
+            rank_index=rank_index,
+        )
+        return {
+            'opening': opening,
+            'summary': summary,
+            'llm_needs': pack.get('llm_needs') or [],
+            'citation_check': pack.get('citation_check') or {},
+        }, False
+    return pack, False
+
+
+def _llm_summaries_for_shops(
+    top_shops,
+    pills,
+    search_keywords=None,
+    user_intent_line=None,
+    summary_framing=None,
+):
+    """
+    Ringkasan per toko: SATU panggilan LLM per toko, dijalankan paralel.
+
+    Satu toko per prompt menghapus risiko model mencampur nama/fakta antar
+    kandidat. Validasi grounding (_invalid_llm_summary_reason) tetap di pemanggil.
+    """
+    empty_stats = {'summary_llm_count': 0, 'summary_fallback_count': 0}
+    if not top_shops:
+        return {}, empty_stats
+
+    intent_line = _summary_intent_line(pills, user_intent_line)
+    search_keywords = _light_keyword_phrase_list(search_keywords or [])
+
+    if not _llm_ready_for_recommend_run():
+        if COFIND_DEV_LLM_STRICT:
+            raise RuntimeError('LLM strict mode aktif: summary butuh LLM tersedia.')
+        LOG_RECOMMEND.warning('Summary: LLM tidak tersedia, pakai fallback deterministik')
+        fallback_map = {
+            s['place_id']: _deterministic_summary_pack(
+                s, pills, search_keywords, user_intent_line, rank_index
+            )
+            for rank_index, s in enumerate(top_shops)
+        }
+        return fallback_map, {'summary_llm_count': 0, 'summary_fallback_count': len(top_shops)}
+
+    route = get_llm_run_route()
+    generated = _generate_summaries_parallel(
+        top_shops,
+        pills,
+        search_keywords,
+        intent_line,
+        route.mode if route else None,
+        summary_framing,
+    )
 
     result_map = {}
     skipped = 0
     for rank_index, shop in enumerate(top_shops):
-        pack = generated.get(shop['place_id'])
-        if not pack:
-            skipped += 1
-            prefix = '[STRICT] ' if COFIND_DEV_LLM_STRICT else ''
-            LOG_RECOMMEND.warning(
-                f'{prefix}Summary fallback deterministik untuk '
-                f'{shop.get("name")} ({shop.get("place_id")})'
-            )
-            body = _build_review_summary_deterministic(
-                shop,
-                pills,
-                search_keywords=search_keywords,
-                user_intent_line=user_intent_line,
-            )
-            opening, summary = _finalize_summary_parts(
-                '',
-                body,
-                shop,
-                pills,
-                search_keywords,
-                rank_index=rank_index,
-            )
-            pack = {'opening': opening, 'summary': summary}
-        elif isinstance(pack, str):
-            opening, summary = _finalize_summary_parts(
-                '',
-                pack,
-                shop,
-                pills,
-                search_keywords,
-                rank_index=rank_index,
-            )
-            pack = {'opening': opening, 'summary': summary}
-        elif isinstance(pack, dict):
-            opening, summary = _finalize_summary_parts(
-                pack.get('opening') or '',
-                pack.get('summary') or '',
-                shop,
-                pills,
-                search_keywords,
-                rank_index=rank_index,
-            )
-            pack = {
-                'opening': opening,
-                'summary': summary,
-                'llm_needs': pack.get('llm_needs') or [],
-                'citation_check': pack.get('citation_check') or {},
-            }
+        pack, used_fallback = _finalize_summary_pack(
+            generated.get(shop['place_id']),
+            shop,
+            pills,
+            search_keywords,
+            user_intent_line,
+            rank_index,
+        )
+        skipped += int(used_fallback)
         result_map[shop['place_id']] = pack
     llm_count = len(top_shops) - skipped
     LOG_RECOMMEND.info(f'Summary: {llm_count} LLM / {skipped} fallback dari {len(top_shops)} toko')
