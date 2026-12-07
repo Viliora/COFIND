@@ -399,6 +399,72 @@ def _citation_reject_reason(stats):
     )
 
 
+def _summary_llm_messages(prompt, *, strict_json, for_gemini):
+    """Pesan chat (system + user) untuk ringkasan satu toko."""
+    return [
+        {
+            'role': 'system',
+            'content': _step5_summary_system_message(
+                strict_json=strict_json,
+                for_gemini=for_gemini,
+            ),
+        },
+        {'role': 'user', 'content': prompt},
+    ]
+
+
+def _parse_summary_response(shop, raw):
+    """Keluaran LLM → (paragraf setelah cek sitasi, verdict need LLM, statistik sitasi)."""
+    summary, llm_needs, sentences = _coerce_step5_response(raw, shop)
+    summary, citation_stats = _apply_citation_check(shop, summary, llm_needs, sentences)
+    return summary, llm_needs, citation_stats
+
+
+def _summary_retry_budget(prefer_gemini, gemini_single_shot):
+    """Jumlah retry Gemini yang diizinkan menurut flag env."""
+    if gemini_single_shot:
+        return 0
+    if prefer_gemini and COFIND_SUMMARY_GEMINI_RETRY:
+        return 2
+    if COFIND_SUMMARY_GEMINI_RETRY:
+        return 1
+    return 0
+
+
+def _retry_summary_with_gemini(
+    shop, pills, search_keywords, intent_line, summary_framing, reason, attempt
+):
+    """Minta ulang ringkasan ke Gemini dengan alasan penolakan sebelumnya di prompt."""
+    LOG_RECOMMEND.info(f'Summary retry Gemini #{attempt} untuk {shop.get("name")}: {reason}')
+    retry_prompt = _summary_user_prompt_for_shop(
+        shop,
+        pills,
+        search_keywords,
+        intent_line,
+        prefer_gemini=True,
+        reject_reason=reason,
+        summary_framing=summary_framing,
+    )
+    retry_kw = _summary_llm_call_kwargs(
+        strict_json=True,
+        quality_boost=True,
+        prefer_gemini=True,
+    )
+    raw_retry, usage_retry = llm_chat_completions_create_with_usage(
+        messages=_summary_llm_messages(retry_prompt, strict_json=True, for_gemini=True),
+        **retry_kw,
+    )
+    _log_summary_llm_response(
+        shop.get('name'),
+        raw_retry,
+        usage=usage_retry,
+        label=f'retry{attempt}',
+    )
+    summary, llm_needs, citation_stats = _parse_summary_response(shop, raw_retry)
+    citation_stats['retries'] = attempt
+    return summary, llm_needs, citation_stats
+
+
 def _llm_summary_for_one_shop(
     shop,
     pills,
@@ -434,16 +500,7 @@ def _llm_summary_for_one_shop(
         if prefer_gemini:
             call_kw['usage_stage'] = 'summary'
         raw, usage = llm_chat_completions_create_with_usage(
-            messages=[
-                {
-                    'role': 'system',
-                    'content': _step5_summary_system_message(
-                        strict_json=False,
-                        for_gemini=prefer_gemini,
-                    ),
-                },
-                {'role': 'user', 'content': prompt},
-            ],
+            messages=_summary_llm_messages(prompt, strict_json=False, for_gemini=prefer_gemini),
             **call_kw,
         )
         LOG_RECOMMEND.info(
@@ -452,8 +509,7 @@ def _llm_summary_for_one_shop(
             f'raw_chars={len(str(raw or ""))})'
         )
         _log_summary_llm_response(shop.get('name'), raw, usage=usage, label='initial')
-        summary, llm_needs, sentences = _coerce_step5_response(raw, shop)
-        summary, citation_stats = _apply_citation_check(shop, summary, llm_needs, sentences)
+        summary, llm_needs, citation_stats = _parse_summary_response(shop, raw)
         reason = _invalid_llm_summary_reason(summary, shop, all_shops) or _citation_reject_reason(
             citation_stats
         )
@@ -462,14 +518,7 @@ def _llm_summary_for_one_shop(
                 f'Summary parse kosong untuk {shop.get("name")} '
                 f'(coerce gagal, cek preview di Summary debug)'
             )
-        if gemini_single_shot:
-            max_gemini_retries = 0
-        elif prefer_gemini and COFIND_SUMMARY_GEMINI_RETRY:
-            max_gemini_retries = 2
-        elif COFIND_SUMMARY_GEMINI_RETRY:
-            max_gemini_retries = 1
-        else:
-            max_gemini_retries = 0
+        max_gemini_retries = _summary_retry_budget(prefer_gemini, gemini_single_shot)
         attempt = 0
         # Retry (jika budget tersisa) terlepas dari provider awal — sebelumnya
         # kondisi ini mensyaratkan panggilan awal sudah lewat Gemini, sehingga
@@ -479,45 +528,9 @@ def _llm_summary_for_one_shop(
         # kalimat tidak terulang.
         while reason and attempt < max_gemini_retries:
             attempt += 1
-            LOG_RECOMMEND.info(
-                f'Summary retry Gemini #{attempt} untuk {shop.get("name")}: {reason}'
+            summary, llm_needs, citation_stats = _retry_summary_with_gemini(
+                shop, pills, search_keywords, intent_line, summary_framing, reason, attempt
             )
-            retry_prompt = _summary_user_prompt_for_shop(
-                shop,
-                pills,
-                search_keywords,
-                intent_line,
-                prefer_gemini=True,
-                reject_reason=reason,
-                summary_framing=summary_framing,
-            )
-            retry_kw = _summary_llm_call_kwargs(
-                strict_json=True,
-                quality_boost=True,
-                prefer_gemini=True,
-            )
-            raw_retry, usage_retry = llm_chat_completions_create_with_usage(
-                messages=[
-                    {
-                        'role': 'system',
-                        'content': _step5_summary_system_message(
-                            strict_json=True,
-                            for_gemini=True,
-                        ),
-                    },
-                    {'role': 'user', 'content': retry_prompt},
-                ],
-                **retry_kw,
-            )
-            _log_summary_llm_response(
-                shop.get('name'),
-                raw_retry,
-                usage=usage_retry,
-                label=f'retry{attempt}',
-            )
-            summary, llm_needs, sentences = _coerce_step5_response(raw_retry, shop)
-            summary, citation_stats = _apply_citation_check(shop, summary, llm_needs, sentences)
-            citation_stats['retries'] = attempt
             # Retry karena sitasi cukup sekali; selanjutnya hanya validasi kualitas biasa.
             reason = _invalid_llm_summary_reason(summary, shop, all_shops)
         # Alasan sitasi hanya memicu retry; paragraf yang sudah dibersihkan tetap dipakai
