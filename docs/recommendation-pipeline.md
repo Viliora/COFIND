@@ -12,7 +12,7 @@ Dokumen ini menjelaskan alur rekomendasi produksi setelah penyederhanaan untuk s
 6. **Fase 3: Response Curation** (`generation/curation.py`): urutan kandidat = skor RRF. Pool teratas (`COFIND_CURATION_POOL`, default 5) diproses bertahap: precheck penolakan aktivitas (leksikal) → bukti per need (`generation/need_evidence.py`) → summary LLM bersitasi (verdict per need + kalimat yang merujuk ID klausa, satu panggilan) → **cek sitasi deterministik** (`generation.need_evidence.check_sentence_citations`, membuang kalimat tanpa klausa pendukung) → validasi verdict + guard cakupan need → seleksi: toko lolos bila ringkasan akhir masih ada dan ada need yang didukung/campuran, atau kutipan mendukung kebutuhan pill (aktivitas, fasilitas), atau kutipan bukti untuk teks bebas umum. Claim Verifier LLM (`generation/claim_verifier.py`) hanya opsional untuk evaluasi (`COFIND_CLAIM_VERIFIER=false` di produksi). Batch berikutnya mengisi kekurangan sampai 3 toko, sehingga hasil **1 sampai 3 toko**.
 7. **Respons:** `recommendations` (skema tidak berubah) + telemetri `llm_pipeline.curation` (toko yang disaring dan alasannya).
 
-Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re-export dari [`app.py`](app.py)).
+Orkestrasi utama: [`recommendation/pipeline.py`](../recommendation/pipeline.py) (re-export dari [`app.py`](../app.py)).
 
 ## Modul utama
 
@@ -77,7 +77,28 @@ flowchart TD
   FT --> PIPE
 ```
 
-Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`negative_sentiment`, `false_presupposition`, `off_domain`, `standard`) di [`query/edge_cases.py`](query/edge_cases.py).
+Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`negative_sentiment`, `false_presupposition`, `off_domain`, `standard`) di [`query/edge_cases.py`](../query/edge_cases.py).
+
+---
+
+## Mekanisme RRF (Fase 2)
+
+Untuk setiap toko (`place_id`) `d`: `RRFscore(d) = Σ_r 1/(k + rank_r(d))` (`retrieval/hybrid.py`).
+
+| Elemen | Nilai / perilaku |
+|---|---|
+| Konstanta `k` | 60, env `COFIND_RRF_K` |
+| Ukuran pool per daftar | 50 teratas per skor mentah, env `COFIND_RRF_POOL_SIZE` |
+| Daftar 1: BM25 | Peringkat dari BM25 (Postgres FTS pada produksi, lihat [infrastruktur-data.md](infrastruktur-data.md)) |
+| Daftar 2: dense | pgvector: *k* ulasan terdekat per toko, rata-rata berbobot (`topk_decay`); cadangan: encode ulasan di proses |
+| Daftar 3 (kondisional) | Leksikal aktivitas: otomatis bila ada pill aktivitas; hanya berisi toko dengan bukti aktivitas di ulasan (`shop_has_activity_signal`); tanpa env tersendiri |
+| Free text | Tanpa pill aktivitas, jadi hanya daftar 1 dan 2 |
+
+Setelah fusi, `rrf_norm = rrf_score / max(rrf_scores)`. Pencampuran dengan skor kualitas toko
+(`blend_rrf_norm_with_quality`) hanya aktif bila `COFIND_RETRIEVAL_QUALITY_WEIGHT > 0`; default 0
+berarti **RRF murni** (produksi memakai 0). Metadata fasilitas tidak ikut ranking;
+`retrieval/metadata_prior.py` tersisa hanya sebagai sumber fungsi bantu negasi untuk
+`generation/aspect_sentiment.py` dan `generation/weakness.py`.
 
 ---
 
@@ -87,7 +108,7 @@ Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`n
 |---|------|-----------|
 | Entry | `retrieve_top_k` | `retrieve_top_k_by_text` |
 | Query | PILL_MAPPING + dense aktivitas | keywords + dense_query (LLM) |
-| Ranking | RRF + gerbang aktivitas | RRF |
+| Ranking | RRF + daftar leksikal aktivitas (bila ada pill aktivitas) | RRF |
 | Metadata fasilitas | **Tidak** dipakai di ranking/evidence | — |
 
 `metadata_support` / `metadata_gate` di respons API tetap kosong untuk kompatibilitas UI lama.
@@ -145,10 +166,9 @@ Semantik memangkas absence error (kasus "musala tidak dibahas" padahal ada ulasa
 | [`data/eval/eval_queries.json`](../data/eval/eval_queries.json) | Query eval dari calon pengguna (contoh: [`eval_queries.example.json`](../data/eval/eval_queries.example.json)) |
 | [`data/eval/relevance_judgments.json`](../data/eval/relevance_judgments.json) | Label relevansi manual 0–3 |
 | [`scripts/eval/relevance_metrics.py`](../scripts/eval/relevance_metrics.py) | nDCG@k, Recall@k, MRR@k |
-| [`scripts/eval/threshold_tuning.py`](../scripts/eval/threshold_tuning.py) | Grid dev pada env ranking |
-| [`scripts/eval/golden_retrieval_snapshot.py`](../scripts/eval/golden_retrieval_snapshot.py) | Snapshot Fase 2 tanpa CE/Evidence Verifier |
+| [`scripts/eval/check_golden.py`](../scripts/eval/check_golden.py) | Perbandingan perilaku sekarang vs snapshot retrieval + pipeline (jaring pengaman refactor) |
 | [`data/eval/need_gold.json`](../data/eval/need_gold.json) | Set gold need coverage: 15 query × 3 toko × need, verdict dianotasi (draf Claude → verifikasi manusia) |
-| [`scripts/eval/build_need_gold_sheet.py`](../scripts/eval/build_need_gold_sheet.py) | Pilih toko per query + lembar verifikasi berisi semua ulasan |
+| [`scripts/eval/build_need_gold_sheet.py`](../scripts/eval/build_need_gold_sheet.py) | Pemuat korpus dan gold untuk `need_coverage_eval.py` |
 | [`scripts/eval/need_coverage_eval.py`](../scripts/eval/need_coverage_eval.py) | Akurasi verdict need: leksikal vs semantik (sweep ambang) vs semantik+LLM; absence error & hallucinated support |
 
 Kalibrasi parameter: [`docs/kalibrasi-parameter.md`](kalibrasi-parameter.md).
@@ -159,7 +179,6 @@ Kalibrasi parameter: [`docs/kalibrasi-parameter.md`](kalibrasi-parameter.md).
 
 - `python -m pytest tests -q -p no:cacheprovider`
 - `python scripts/eval/check_golden.py --full` — golden snapshot retrieval + pipeline (jaring pengaman refactor)
-- `tests/generation/test_llm_recommender.py` — grounding + format konteks (bukan LLM rerank)
 - `tests/generation/test_response_curation.py`, `tests/generation/test_claim_verifier.py` — seleksi 1–3 toko dan verifikasi klaim
-- `tests/generation/test_need_evidence.py`, `tests/generation/test_step5_response_parse.py`, `tests/evaluation/test_need_gold.py` — bukti per need, cek sitasi, parse kalimat bersitasi, skema gold + metrik
+- `tests/generation/test_need_evidence.py`, `tests/evaluation/test_need_gold.py` — bukti per need, cek sitasi, skema gold + metrik
 - `tests/app/test_api_characterization.py` — daftar route, guard admin, respons JSON/SSE rekomendasi

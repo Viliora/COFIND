@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "description": "Label relevansi 0–3 per (query, toko). Grade dari rubrik otomatis v2 (build_eval_relevance_judgments.py); tinjau ulang untuk skripsi final.",
+  "description": "Label relevansi 0–3 per (query, toko). Grade dari rubrik otomatis v2 (skrip pembuatnya sudah dihapus; ada di tag skripsi-bab4); tinjau ulang untuk skripsi final.",
   "protocol": {
     "annotators": 1,
     "align_queries": "data/eval/eval_queries.json",
-    "rubric": "rubric_v2_auto — lihat docstring build_eval_relevance_judgments.py",
+    "rubric": "rubric_v2_auto — skrip pembuat ada di tag skripsi-bab4",
     "relevant_threshold_recall": "grade >= 1"
   },
   "judgments": [

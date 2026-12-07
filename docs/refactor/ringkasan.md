@@ -7,7 +7,7 @@ fase. Satu-satunya perbaikan perilaku adalah T9 (embed ulang vektor di setiap re
 atas permintaan pengguna di commit `fix(embedding)` yang terpisah.
 
 Dokumen pendamping:
-- [audit.md](audit.md): inventaris dan alasan setiap file dihapus/dipertahankan.
+- Inventaris per file (dulu `audit.md`) sudah dihapus karena tugasnya selesai; riwayatnya ada di git history.
 - [peta-nama-file.md](peta-nama-file.md): nama modul lama → baru.
 - [temuan.md](temuan.md): bug/risiko yang ditemukan (T1–T22) dan statusnya.
 
@@ -15,11 +15,13 @@ Dokumen pendamping:
 
 | Ukuran | Sebelum | Sesudah |
 |---|---|---|
-| File ter-track di git | 1.039 | 496 |
+| File ter-track di git | 1.039 | 461 |
 | File konfigurasi alat AI/editor (`.cursor`, `.agents`, `.codex`, `.impeccable`) | 253 | 0 (tetap di disk, keluar dari git) |
 | Modul `.py` di root repo | 70 | 3 (`app.py`, `tasks.py`, `celery_app.py`) |
 | Paket backend | `api/`, `recommendation/` | `core/`, `preprocessing/`, `query/`, `retrieval/`, `generation/`, `recommendation/`, `features/`, `ingest/`, `api/` |
-| Hasil eval di `data/eval/` | 51 | 21 (hanya yang dikutip Bab 4) |
+| Hasil eval di `data/eval/` | 51 | 16 (hanya yang dikutip Bab 4) |
+| Skrip di `scripts/eval/` | 57 | 19 berkas (hanya penghasil angka Bab 4 dan jaring pengaman) |
+| Berkas `.md` di `docs/` | 21 | 16 berkas ter-track, termasuk `refactor/` dan ERD (gabungan: `infrastruktur-data.md`, `data-korpus.md`; landasan akademik masuk `evaluasi-rag-dan-batasan.md`) |
 | File kode/skrip/demo terbesar | `recommendation/helpers.py`, 4.149 baris | `retrieval/hybrid.py`, 1.775 baris |
 | Fungsi terpanjang | `recommendation_pipeline_events`, 665 baris | `admin_dashboard`, 301 baris |
 
@@ -132,15 +134,16 @@ Daftar ini dihitung dengan AST (`end_lineno - lineno + 1`, termasuk docstring).
 
 | | Sebelum | Sesudah |
 |---|---|---|
-| Backend: tes terkoleksi pytest | 325 + 1 file gagal dikoleksi (`test_pontianak_selection`: `ModuleNotFoundError`) | 299 (+19 subtes), semua lulus tanpa DB dan tanpa API key |
-| Backend: file tes | 75 `.py` datar di `tests/` (termasuk 13 `*_checks.py` yang tidak pernah dijalankan) | 46 file di 6 folder per tahap metode (`preprocessing`, `query`, `retrieval`, `generation`, `evaluation`, `app`) |
+| Backend: tes terkoleksi pytest | 325 + 1 file gagal dikoleksi (`test_pontianak_selection`: `ModuleNotFoundError`) | 267 (+19 subtes), semua lulus tanpa DB dan tanpa API key |
+| Backend: file tes | 75 `.py` datar di `tests/` (termasuk 13 `*_checks.py` yang tidak pernah dijalankan) | 35 file di 6 folder per tahap metode (`preprocessing`, `query`, `retrieval`, `generation`, `evaluation`, `app`) |
 | Jaring pengaman refactor | – | Golden retrieval + pipeline (`check_golden.py --full`), karakterisasi API, early-exit pipeline, cek sitasi |
 | CI | `unittest discover` (tidak menjalankan tes gaya pytest; T6) | `pytest tests/` di Python 3.10 dan 3.11 |
 | Frontend (vitest) | 0 file ter-track (diabaikan `.gitignore`) | 7 file, 20 tes, termasuk snapshot karakterisasi Admin, ShopList, ShopDetail |
 
 Puncak jumlah tes backend adalah 348, setelah tes karakterisasi Fase 2 ditambahkan. Lalu 49 tes non-metode
 dipangkas: vote, rating, statistik katalog, scraper/SearchApi, heuristik penemuan toko, sampling bintang,
-seleksi Pontianak, sinkronisasi `.env.example`.
+seleksi Pontianak, sinkronisasi `.env.example`. Pemangkasan lanjutan (11 file) membuang kurasi pill,
+parse respons, dan indeks pencarian toko, sehingga tersisa 267 tes di 35 file.
 
 ## 6. Temuan dan sisa pekerjaan
 

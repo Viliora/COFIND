@@ -27,7 +27,7 @@ flowchart LR
   E --> G[Restart backend]
 ```
 
-Urutan disarankan: **metadata toko → snapshot ulasan → impor DB → backfill FTS (`review_tsv`) bila `COFIND_BM25_BACKEND=postgres` → cache/embedding → sentimen → restart**. Detail FTS: [sparse-fts.md](./sparse-fts.md).
+Urutan disarankan: **metadata toko → snapshot ulasan → impor DB → backfill FTS (`review_tsv`) bila `COFIND_BM25_BACKEND=postgres` → cache/embedding → sentimen → restart**. Detail FTS: [infrastruktur-data.md](./infrastruktur-data.md).
 
 ---
 
@@ -286,7 +286,8 @@ Evaluasi: label relevansi di `data/eval/` memuat toko yang bisa sudah dihapus. S
 
 ## 11. Referensi terkait
 
-- [arsitektur-rekomendasi.md](./arsitektur-rekomendasi.md)
+- [recommendation-pipeline.md](./recommendation-pipeline.md)
+- [infrastruktur-data.md](./infrastruktur-data.md)
 - [kalibrasi-parameter.md](./kalibrasi-parameter.md)
 - `.env.example` (pipeline RRF, embedding, LLM)
 

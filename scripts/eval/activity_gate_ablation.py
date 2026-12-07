@@ -334,7 +334,7 @@ def main() -> int:
     rel_by_query = _load_judgments(args.judgments)
     if not rel_by_query:
         print(
-            'Judgments kosong. Jalankan: python scripts/eval/build_eval_relevance_judgments.py',
+            'Judgments kosong. Berkas data/eval/relevance_judgments.json hilang atau tanpa label.',
             file=sys.stderr,
         )
         return 1

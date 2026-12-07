@@ -21,7 +21,7 @@
 | Vektor per klausa | `retrieval/embedding_store.py` | false | `COFIND_DENSE_CHUNKS` | Skor ulasan = jarak klausa terdekat (tabel `*_chunks`) | on/off | **true (dev)**, label manual §G |
 | Ambang dense | `retrieval/hybrid.py` | 0 (mati) | `COFIND_DENSE_MIN_SIM` | Toko di bawah ambang keluar dari lajur dense saja | 0 / 0,65–0,75 | **0**, label manual §G |
 
-**Sumber nilai skripsi (dev):** label manual 169 pasangan ([`data/eval/relevance_judgments_manual.json`](../data/eval/relevance_judgments_manual.json)), analisis `python scripts/eval/compare_variants.py` → [`data/eval/manual_eval_report.json`](../data/eval/manual_eval_report.json). Lihat §G.
+**Sumber nilai skripsi (dev):** label manual 169 pasangan ([`data/eval/relevance_judgments_manual.json`](../data/eval/relevance_judgments_manual.json)), hasil analisis varian di [`data/eval/manual_eval_report.json`](../data/eval/manual_eval_report.json) (skrip pembuatnya, `compare_variants.py`, sudah dihapus; ada di tag `skripsi-bab4`). Lihat §G.
 
 ---
 
@@ -56,15 +56,14 @@ Summary LLM, cache vektor, logging: lihat `.env.example` § operasional.
 
 ```bash
 python scripts/eval/relevance_metrics.py --judgments data/eval/relevance_judgments.json --run-retrieval
-python scripts/eval/threshold_tuning.py --judgments data/eval/relevance_judgments_manual.json
-python scripts/eval/compare_variants.py
-python scripts/eval/run_golden_baseline.py
-python scripts/eval/golden_retrieval_snapshot.py --out data/eval/retrieval_snapshot.json
+python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
+python scripts/eval/dense_aggregate_ablation.py
+python scripts/eval/check_golden.py --full
 ```
 
 Baseline struktural: [`data/eval/baseline.json`](../data/eval/baseline.json) (tanpa expect metadata gate).
 
-Skrip varian (`threshold_tuning.py`, `compare_variants.py`, `build_manual_label_pool.py`) mematok `COFIND_RETRIEVAL_TOP_K=7` agar metrik @7 tidak terpotong bila `.env` produksi memakai nilai lebih kecil.
+Skrip ablation memakai `--k 7 30` agar metrik @7 tidak terpotong bila `.env` produksi memakai `COFIND_RETRIEVAL_TOP_K` lebih kecil. Skrip tuning lama (`threshold_tuning.py`, `compare_variants.py`) sudah dihapus; ada di tag `skripsi-bab4`.
 
 ---
 
@@ -95,4 +94,4 @@ Skrip varian (`threshold_tuning.py`, `compare_variants.py`, `build_manual_label_
 
 ## Metadata prior (offline / admin saja)
 
-Modul [`retrieval/metadata_prior.py`](../metadata_prior.py) dipakai badge fasilitas admin, **bukan** hybrid retrieval atau pipeline rekomendasi.
+Modul [`retrieval/metadata_prior.py`](../retrieval/metadata_prior.py) dipakai badge fasilitas admin, **bukan** hybrid retrieval atau pipeline rekomendasi.

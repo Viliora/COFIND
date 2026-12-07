@@ -117,7 +117,10 @@ npx vitest run                             # termasuk snapshot halaman Admin, Be
 ## Dokumen
 
 - [`PANDUAN_APP_PY.md`](PANDUAN_APP_PY.md): penjelasan alur dari request sampai respons
-- [`docs/arsitektur-rekomendasi.md`](docs/arsitektur-rekomendasi.md): arsitektur pipeline
+- [`docs/recommendation-pipeline.md`](docs/recommendation-pipeline.md): pipeline rekomendasi (Fase 1–3, RRF, bukti per kebutuhan)
+- [`docs/infrastruktur-data.md`](docs/infrastruktur-data.md): cache, vektor pgvector, dan sparse FTS
+- [`docs/data-korpus.md`](docs/data-korpus.md): pemilihan toko dan distribusi ulasan
+- [`docs/evaluasi-rag-dan-batasan.md`](docs/evaluasi-rag-dan-batasan.md): rancangan evaluasi, batasan, dan landasan akademik
 - [`docs/BAB-4-hasil-dan-implementasi.md`](docs/BAB-4-hasil-dan-implementasi.md): hasil dan implementasi
 - [`docs/kalibrasi-parameter.md`](docs/kalibrasi-parameter.md): dasar nilai parameter
 - [`scripts/eval/README.md`](scripts/eval/README.md): cara mereproduksi angka evaluasi
