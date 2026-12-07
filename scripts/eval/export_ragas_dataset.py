@@ -104,9 +104,10 @@ def _run_pipeline(
     query_text: str = '',
 ) -> Dict[str, Any]:
     import app
+    from recommendation.pipeline import recommendation_pipeline_events
 
     with app.app.test_request_context():
-        for kind, payload in app._recommendation_pipeline_events(
+        for kind, payload in recommendation_pipeline_events(
             pills, auth_user, query_text=query_text
         ):
             if kind == 'result':
