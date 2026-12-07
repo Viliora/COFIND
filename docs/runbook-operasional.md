@@ -23,8 +23,7 @@ flowchart LR
   A[sync_google_places_to_db] --> B[fetch_google_places_reviews]
   B --> C[import_google_reviews_from_snapshot]
   C --> C2[backfill_shop_review_tsv]
-  C2 --> D[warm_semantic_cache]
-  D --> E[backfill review_embeddings pgvector]
+  C2 --> E[backfill_review_embeddings pgvector]
   E --> G[Restart backend]
 ```
 
@@ -161,40 +160,15 @@ Request rekomendasi: telemetry `bm25_backend: postgres`.
 
 ---
 
-## 5. Pemanasan cache semantik (file/Redis)
+## 5. Pemanasan cache semantik
 
-**Skrip:** `warm_semantic_cache.py`
-
-**Peran:** Pra-encode klausa review ke cache embedding (Fase 2 dense fallback / utilitas semantik).
-
-```bash
-python warm_semantic_cache.py --stats
-python warm_semantic_cache.py
-python warm_semantic_cache.py --limit 500 --batch 256
-python warm_semantic_cache.py --place-id ChIJ...
-```
-
-**Prasyarat:** `sentence-transformers` terpasang; untuk encode penuh `COFIND_SEMANTIC_GATE` boleh true di `.env`.
+Tidak ada langkah terpisah. Cache embedding (memori → Redis → file `cache/`) terisi otomatis saat request berjalan. Skrip lama `warm_semantic_cache.py` (era model lokal E5) sudah dihapus.
 
 ---
 
-## 6. Backfill embedding pgvector (`review_embeddings`)
+## 6. Backfill embedding pgvector (`review_embeddings_gemini`)
 
 **Konfigurasi:** `COFIND_EMBEDDING_STORE=pgvector`, `DATABASE_URL` Supabase/Postgres + ekstensi vector.
-
-**Jalur delegasi (dari kode):**
-
-```bash
-# Windows
-set COFIND_EMBEDDING_STORE=pgvector
-
-# Linux/macOS
-# export COFIND_EMBEDDING_STORE=pgvector
-
-python warm_semantic_cache.py --pgvector
-```
-
-`warm_semantic_cache.py` memanggil `scripts/backfill_review_embeddings.py` bila ada.
 
 **Backfill langsung** (`scripts/backfill_review_embeddings.py`):
 
@@ -277,9 +251,8 @@ celery -A celery_app worker --loglevel=info
 | 1 | `sync_google_places_to_db.py` | Metadata baru | Setelah tambah toko / ubah Place ID |
 | 2 | `fetch_google_places_reviews.py` → snapshot | Ulasan Google | Periodik / setelah sync |
 | 3 | `import_google_reviews_from_snapshot.py` | Ya, agar pipeline baca ulasan | Setelah fetch |
-| 4 | `warm_semantic_cache.py` | Disarankan | Setelah banyak ulasan baru |
-| 5 | Backfill pgvector | Jika ANN | Setelah (4) atau impor |
-| 6 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
+| 4 | `scripts/backfill_review_embeddings.py` (+ `--chunks`) | Ya | Setelah impor |
+| 5 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
 
 ### 9.1 Setelah impor ulasan besar, perubahan aturan normalisasi, atau penghapusan toko
 
