@@ -42,6 +42,13 @@ NEW_SEARCH_FIELD_MASK = (
     'places.businessStatus'
 )
 
+# Pusat persegi PONTIANAK_LOCATION_RESTRICTION; dicatat sebagai metadata pencarian aktivitas.
+PONTIANAK_LATITUDE = -0.03
+PONTIANAK_LONGITUDE = 109.35
+
+# Hanya place_id (+ token halaman) untuk penemuan toko per aktivitas.
+NEW_SEARCH_FIELD_MASK_ID_ONLY = 'places.id,nextPageToken'
+
 MODERN_DISCOVERY_FIELD_MASK = (
     'places.id,places.displayName,places.formattedAddress,places.location,'
     'places.rating,places.userRatingCount,places.priceLevel,places.types,'
@@ -315,6 +322,73 @@ def places_text_search_new(
     if not places:
         return None
     return places[0]
+
+
+def activity_text_search_request_body(
+    text_query: str,
+    *,
+    included_type: str | None = None,
+    max_result_count: int = 20,
+) -> dict[str, Any]:
+    """Body Text Search (New) untuk penemuan per aktivitas: dibatasi persegi Pontianak,
+    dan bila ``included_type`` diisi, hanya tipe itu (``strictTypeFiltering``)."""
+    body: dict[str, Any] = {
+        'textQuery': text_query,
+        'languageCode': 'id',
+        'regionCode': 'ID',
+        'maxResultCount': max(1, min(20, max_result_count)),
+        'locationRestriction': PONTIANAK_LOCATION_RESTRICTION,
+    }
+    if included_type:
+        body['includedType'] = included_type
+        body['strictTypeFiltering'] = True
+    return body
+
+
+def collect_place_ids_text_search_new(
+    session: requests.Session,
+    api_key: str,
+    text_query: str,
+    *,
+    max_pages: int = 3,
+    activity_profile: bool = True,
+    activity_included_type: str | None = None,
+) -> tuple[list[str], dict[str, Any]]:
+    """Kumpulkan place_id unik dari Text Search (New), berhalaman; tidak menulis database.
+
+    ``activity_profile`` = False memakai profil lama (persegi Pontianak tanpa filter tipe).
+    Mengembalikan ``(place_ids, {'pages_fetched', 'error'})``.
+    """
+    if activity_profile:
+        body = activity_text_search_request_body(text_query, included_type=activity_included_type)
+    else:
+        body = activity_text_search_request_body(text_query)
+    ids: list[str] = []
+    seen: set[str] = set()
+    pages = 0
+    error: str | None = None
+    token: str | None = None
+    for _ in range(max(1, max_pages)):
+        page = places_search_text_body(
+            session,
+            api_key,
+            body,
+            field_mask=NEW_SEARCH_FIELD_MASK_ID_ONLY,
+            page_token=token,
+        )
+        if page.get('_error'):
+            error = f'HTTP {page.get("status_code")}: {page.get("message")}'
+            break
+        pages += 1
+        for place in page.get('places') or []:
+            pid = str(place.get('id') or '').strip()
+            if pid and pid not in seen:
+                seen.add(pid)
+                ids.append(pid)
+        token = page.get('nextPageToken')
+        if not token:
+            break
+    return ids, {'pages_fetched': pages, 'error': error}
 
 
 def new_place_to_candidate(place: dict[str, Any]) -> dict[str, Any] | None:
