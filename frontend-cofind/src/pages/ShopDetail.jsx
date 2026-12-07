@@ -3,8 +3,8 @@
  *
  * Halaman ini hanya merakit potongan di `pages/detail/`:
  * - hook: `useShopDetail` (muat detail + judul tab + Just Seen), `useSavedToggles`
- *   (favorit + rencana kunjungan), `useShopRatings` (ringkasan bintang, vote, refetch
- *   setelah ulasan baru), `useNotification` (toast);
+ *   (favorit + rencana kunjungan), `useShopRatings` (ringkasan bintang, refetch setelah
+ *   ulasan baru), `useNotification` (toast);
  * - `normalizeShop.js` berisi fungsi murni pembentuk objek shop dari payload backend;
  * - `sections/` merender tiap blok halaman, `modals/` merender dialog dan toast.
  */
@@ -14,7 +14,6 @@ import { useAuth } from '../context/authContext';
 import ShopDetailQuickActions from '../components/ShopDetailQuickActions';
 import ShopLocationMap from '../components/ShopLocationMap';
 import ShopProsCons from '../components/ShopProsCons';
-import ShopVoteModal from '../components/ShopVoteModal';
 import LazyFadeIn from '../components/ui/LazyFadeIn';
 import PageLoadingShell from '../components/ui/PageLoadingShell';
 import { mergePlacesMetaWithReviewSummary } from '../utils/googlePlacesDisplay';
@@ -65,7 +64,6 @@ function ShopDetail() {
     isAuthenticated,
     user,
     setReviewRatingSummary: detail.setReviewRatingSummary,
-    notify,
   });
 
   const displayPlacesMeta = useMemo(
@@ -125,17 +123,6 @@ function ShopDetail() {
           onReviewSubmitted={ratings.handleReviewSubmitted}
         />
       ) : null}
-
-      {/* Modal vote: belum ada tombol pembuka (lihat T20 di docs/refactor/temuan.md). */}
-      <ShopVoteModal
-        isOpen={ratings.isVoteModalOpen}
-        onClose={ratings.closeVoteModal}
-        shopName={shop.name}
-        summary={ratings.voteSummary}
-        myVote={ratings.myVote}
-        onSubmit={ratings.handleSubmitVote}
-        isSubmitting={ratings.isSubmittingVote}
-      />
 
       <LoginPromptModal
         action={loginPromptAction}

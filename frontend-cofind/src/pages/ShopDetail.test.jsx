@@ -3,7 +3,7 @@
  * Karakterisasi halaman detail coffee shop (ShopDetail): muat detail (sukses, minimal, 404,
  * status error, place_id kosong), tamu (status dari localStorage, toggle → modal login,
  * preview terkunci), login (cek status, toggle favorit/ingin dikunjungi sukses/gagal/error,
- * ulasan baru → refetch, simpan vote, ProsCons minta login), dan scroll ke form ulasan.
+ * ulasan baru → refetch, ProsCons minta login), dan scroll ke form ulasan.
  * HTML + urutan panggilan (fetch, navigasi, scroll, recently viewed) per langkah dikunci di snapshot.
  */
 import React, { act } from 'react';
@@ -53,13 +53,6 @@ vi.mock('../components/ShopLocationMap', () => stub('location-map'));
 vi.mock('../components/ReviewList', () =>
   stub('review-list', { 'stub-kirim-ulasan': (p) => p.onReviewSubmitted({ id: 'r-baru' }) }),
 );
-vi.mock('../components/ShopVoteModal', () =>
-  stub('vote-modal', {
-    'stub-vote-kosong': (p) => p.onSubmit({}),
-    'stub-vote-simpan': (p) => p.onSubmit({ rating: 5, review_text: 'mantap' }),
-    'stub-vote-tutup': (p) => p.onClose(),
-  }),
-);
 vi.mock('../components/ShopProsCons', () =>
   stub('pros-cons', { 'stub-pros-login': (p) => p.onRequireLogin() }),
 );
@@ -98,8 +91,6 @@ const DEFAULT_RESPONSES = [
   ['GET', '/api/coffeeshops/place/', () => ({ status: 'success', data: DETAIL })],
   ['GET', '/favorite-status', () => ({ is_favorite: false })],
   ['GET', '/want-to-visit-status', () => ({ is_want_to_visit: true })],
-  ['GET', '/votes/summary', () => ({ status: 'success', rating_counts: { love: 2 } })],
-  ['GET', '/votes/me', () => ({ vote: { rating: 4 } })],
   [
     'GET',
     '/reviews/rating-summary',
@@ -109,7 +100,6 @@ const DEFAULT_RESPONSES = [
   ['DELETE', '/api/favorites/', () => ({ status: 'success' })],
   ['POST', '/api/want-to-visit', () => ({ status: 'success' })],
   ['DELETE', '/api/want-to-visit/', () => ({ status: 'success' })],
-  ['POST', '/votes', () => ({ status: 'success' })],
 ];
 
 function respond(url, method) {
@@ -234,7 +224,7 @@ test('tamu: status dari localStorage, toggle -> modal login, preview terkunci', 
   expect(steps).toMatchSnapshot();
 });
 
-test('login: status, toggle, ulasan baru, vote, ProsCons minta login', async () => {
+test('login: status, toggle, ulasan baru, ProsCons minta login', async () => {
   env.auth = { isAuthenticated: true, user: { id: '7' } };
   await renderAt('/shop/p1');
   record('awal (login)');
@@ -286,25 +276,7 @@ test('login: status, toggle, ulasan baru, vote, ProsCons minta login', async () 
   record('toast hilang setelah 3 detik');
 
   await click('stub-kirim-ulasan');
-  record('ulasan baru -> refetch rating + vote');
-
-  await click('stub-vote-kosong');
-  record('vote tanpa rating -> error + modal terbuka');
-  await click('stub-vote-simpan');
-  record('vote tersimpan -> refetch');
-
-  env.overrides.push([
-    'POST',
-    '/votes',
-    { ok: false, status: 400, json: async () => ({ status: 'error', message: 'Rating tidak valid' }) },
-  ]);
-  await click('stub-vote-simpan');
-  record('vote ditolak backend');
-
-  env.overrides.push(['POST', '/votes', new Error('jaringan putus')]);
-  await click('stub-vote-simpan');
-  record('vote error jaringan');
-  await click('stub-vote-tutup');
+  record('ulasan baru -> refetch rating');
 
   await click('stub-pros-login');
   record('ProsCons minta login -> modal "memberikan vote"');
@@ -319,7 +291,6 @@ test('muat detail: minimal, gagal, place_id kosong, scroll ke ulasan setelah log
     { ok: true, status: 200, json: async () => ({ status: 'success', data: MINIMAL_DETAIL }) },
   ]);
   env.overrides.push(['GET', '/reviews/rating-summary', { ok: false, status: 500, json: async () => ({}) }]);
-  env.overrides.push(['GET', '/votes/summary', new Error('jaringan putus')]);
   await renderAt('/shop/p2');
   record('detail minimal (tanpa snapshot/koordinat/fasilitas), rating-summary gagal');
 
@@ -341,7 +312,6 @@ test('muat detail: minimal, gagal, place_id kosong, scroll ke ulasan setelah log
   env.auth = { isAuthenticated: true, user: { id: '7' } };
   env.overrides.push(['GET', '/favorite-status', { ok: false, status: 401, json: async () => ({}) }]);
   env.overrides.push(['GET', '/want-to-visit-status', new Error('jaringan putus')]);
-  env.overrides.push(['GET', '/votes/me', { ok: false, status: 401, json: async () => ({}) }]);
   await renderAt({ pathname: '/shop/p1', state: { scrollToReview: true } });
   record('login + state scrollToReview (sebelum 800 ms)');
   await flush(800);
