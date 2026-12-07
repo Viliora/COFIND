@@ -116,6 +116,9 @@ frontend-cofind/playwright.config.js
 **/*.test.jsx
 **/*.spec.js
 **/*.spec.jsx
+# Tes unit vitest di src/ tetap di-track (dijalankan `npm test`)
+!frontend-cofind/src/**/*.test.js
+!frontend-cofind/src/**/*.test.jsx
 
 # Local DB dumps / bak
 *.db.bak
