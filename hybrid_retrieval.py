@@ -52,9 +52,9 @@ from bm25_utils import (  # noqa: F401 build_bm25_index/score_shops_bm25: masih 
     score_shops_bm25_review_level,
 )
 from core.log import get_logger
-from review_text_normalize import review_match_text, tokenize_review_for_match
+from preprocessing.normalize import NEGATOR_FORMS, normalize_text_with_slang, tokenize_normalized
+from preprocessing.review_text import review_match_text, tokenize_review_for_match
 from semantic_match import score_reviews_by_id
-from slang_normalize import NEGATOR_FORMS, normalize_text_with_slang, tokenize_normalized
 
 logger = get_logger('recommend')
 

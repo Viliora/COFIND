@@ -19,9 +19,9 @@ from _common import DEFAULT_PLACE_ID, banner, block, clip, kv, line, load_profil
 
 def show_text_normalization(profile: dict, limit: int) -> None:
     from hybrid_retrieval import _usable_reviews, review_text, tokenize_for_match
+    from preprocessing.normalize import normalize_text_with_slang
     from review_embedding_store import canonical_embedding_text
     from semantic_match import split_clauses
-    from slang_normalize import normalize_text_with_slang
 
     section('A. Normalisasi & tokenisasi ulasan (jalur sparse dan dense)')
     reviews = profile.get('reviews') or []

@@ -11,13 +11,13 @@ from __future__ import annotations
 from typing import Iterable, Sequence
 
 from activity_lexicon import rejection_phrases
-from id_token_match import (
+from metadata_prior import _NEGATION_PREFIXES
+from preprocessing.normalize import normalize_text_with_slang
+from preprocessing.token_match import (
     BASE_NEGATIVE_KEYWORD_FRAGMENTS,
     split_tokens_with_spans,
     token_matches_keyword_token,
 )
-from metadata_prior import _NEGATION_PREFIXES
-from slang_normalize import normalize_text_with_slang
 
 PREFERENCE_WEAKNESS_TOKEN_WINDOW = 6
 

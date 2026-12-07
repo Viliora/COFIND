@@ -7,12 +7,12 @@ from datetime import datetime, timezone
 
 from auth_utils import get_db_connection
 from core.db import dict_from_row
+from preprocessing.review_text import (
+    compute_review_text_normalized,
+)
 from review_embedding_store import (
     delete_review_embedding,
     schedule_review_embedding_after_write,
-)
-from review_text_normalize import (
-    compute_review_text_normalized,
 )
 
 

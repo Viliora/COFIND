@@ -84,7 +84,6 @@ from hybrid_retrieval import (
     text_matches_tokens,
     text_rejects_requested_activity,
 )
-from id_token_match import token_matches_keyword_token as _id_token_matches_keyword
 from llm_backend import (
     GEMINI_SUMMARY_MAX_TOKENS,
     HF_MODEL,
@@ -112,6 +111,9 @@ from llm_recommender import (
 from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
 from pill_aspect_sentiment import aggregate_reviews_sentiment
 from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+from preprocessing.normalize import normalize_text_with_slang, tokenize_normalized
+from preprocessing.review_text import shop_match_corpus_text
+from preprocessing.token_match import token_matches_keyword_token as _id_token_matches_keyword
 from rating_aggregate import bayesian_rating_unit_score
 from recommendation.quote_snippet import (
     MODAL_QUOTE_CHAR_LIMIT,
@@ -122,7 +124,6 @@ from recommendation.quote_snippet import (
 from recommendation.stats import _score_shop_by_user_reviews, build_evidence_keyword_detail
 from recommendation_coverage import merge_pill_coverage, supplemental_coverage_lines
 from recommendation_feedback_utils import preferences_key_from_pills
-from review_text_normalize import shop_match_corpus_text
 from review_utils import get_reviews_for_recommendation_batch
 from semantic_match import (
     begin_encode_budget as begin_semantic_encode_budget,
@@ -149,7 +150,6 @@ from semantic_match import (
     semantic_gate_enabled,
     semantic_score_cap,
 )
-from slang_normalize import normalize_text_with_slang, tokenize_normalized
 from vote_utils import get_vote_summaries_batch
 
 LOG_RECOMMEND = get_logger('recommend')

@@ -20,7 +20,11 @@ from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from core.log import get_logger
-from slang_normalize import normalize_text_with_slang, pontianak_dialect_hits, tokenize_normalized
+from preprocessing.normalize import (
+    normalize_text_with_slang,
+    pontianak_dialect_hits,
+    tokenize_normalized,
+)
 
 logger = get_logger('query_orchestrator')
 

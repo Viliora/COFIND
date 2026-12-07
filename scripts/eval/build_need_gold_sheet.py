@@ -52,7 +52,7 @@ def load_corpus() -> Dict[str, dict]:
 
     ensure_recommendation_wiring()
     import recommendation.helpers as h
-    from review_text_normalize import review_display_text
+    from preprocessing.review_text import review_display_text
     from shop_search_store import list_coffee_shop_place_ids, load_coffee_shop_profile
 
     ids = list_coffee_shop_place_ids()
@@ -82,7 +82,7 @@ def _system_needs(query: dict) -> List[dict]:
 
 def select_shops(gold: dict, corpus: Dict[str, dict]) -> int:
     import need_evidence as ne
-    from review_text_normalize import review_display_text
+    from preprocessing.review_text import review_display_text
     from semantic_match import score_reviews_by_id
 
     rng = random.Random(int(gold.get('seed') or 42))
@@ -132,7 +132,7 @@ def select_shops(gold: dict, corpus: Dict[str, dict]) -> int:
 
 
 def _review_line(idx: int, review: dict) -> str:
-    from review_text_normalize import review_display_text
+    from preprocessing.review_text import review_display_text
 
     text = ' '.join(review_display_text(review).split())
     return f'- **r{review.get("id")}** (#{idx}, rating {review.get("rating")}): {text}'
@@ -196,7 +196,7 @@ def _anchor(pid: str) -> str:
 def write_candidates(gold: dict, corpus: Dict[str, dict], path: str) -> None:
     """Kandidat recall luas per sel untuk drafting verdict."""
     import need_evidence as ne
-    from review_text_normalize import review_display_text
+    from preprocessing.review_text import review_display_text
     from semantic_match import match_reviews, score_reviews_by_id
 
     lines = []

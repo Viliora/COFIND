@@ -1,4 +1,4 @@
-from review_text_normalize import (
+from preprocessing.review_text import (
     compute_review_text_normalized,
     review_match_text,
     tokenize_precomputed_match_text,
@@ -25,7 +25,7 @@ def test_compute_matches_runtime_helper():
 
 
 def test_stop_kontak_phrase_merged_into_single_token():
-    from slang_normalize import tokenize_normalized
+    from preprocessing.normalize import tokenize_normalized
 
     assert tokenize_normalized('stop kontak') == ['stopkontak']
     assert tokenize_normalized('ada stop kontak listrik') == ['ada', 'stopkontak']

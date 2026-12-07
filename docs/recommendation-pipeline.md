@@ -109,14 +109,14 @@ Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`n
 
 Akibatnya token bocor seperti `wifi` dari hint pill atau `stop`/`kontak` yang terpecah (kini dinormalisasi jadi `stopkontak`) tidak pernah muncul sebagai topik jawaban.
 
-**Normalisasi teks (`slang_normalize.py`).** Dua pintu dengan tahap bersama:
+**Normalisasi teks (`preprocessing/normalize.py`).** Dua pintu dengan tahap bersama:
 
 | Pintu | Tahap | Dipakai oleh |
 |---|---|---|
 | `normalize_for_embedding` | 1 bersihkan format non-teks (HTML/URL/emoji/simbol), 2 rapikan whitespace dan tanda baca (angka dilindungi), 3 huruf kecil + buang aksen, 4 huruf berulang (maks 2, lalu cocokkan ke kosakata berfrekuensi) | `semantic_match.clean_clause_for_embedding`: teks ulasan, chunk, dan kueri yang di-embed (simetris) |
 | `normalize_for_sparse` | tahap 1–4 + 5 kamus (domain > Melayu Pontianak > slang) + 6 negasi/kontras (`ga/gak/ngga/...` → `tidak`, `banget/bgt` → `sangat`, `tp/namun` → `tapi`) | kolom `reviews.review_text_normalized`, BM25 |
 
-BM25 menambah token gabungan `tidak_<kata>` (`add_negation_tokens`): "ga berisik" → `tidak berisik tidak_berisik`, "berisik banget" → `berisik sangat`. Lingkup negasi berhenti di tanda baca dan `tapi`. Stopword tidak dihapus dan angka dipertahankan. `normalize_text_with_slang` tetap ada sebagai versi sparse tanpa token tanda baca untuk pencocokan frasa. Daftar penanda negasi satu sumber: `slang_normalize.NEGATOR_FORMS` (dipakai juga oleh `hybrid_retrieval` dan `need_evidence`). Kosakata korpus untuk tahap 4: `python scripts/ops/build_review_vocab.py` → `data/review_vocab.txt`.
+BM25 menambah token gabungan `tidak_<kata>` (`add_negation_tokens`): "ga berisik" → `tidak berisik tidak_berisik`, "berisik banget" → `berisik sangat`. Lingkup negasi berhenti di tanda baca dan `tapi`. Stopword tidak dihapus dan angka dipertahankan. `normalize_text_with_slang` tetap ada sebagai versi sparse tanpa token tanda baca untuk pencocokan frasa. Daftar penanda negasi satu sumber: `preprocessing.normalize.NEGATOR_FORMS` (dipakai juga oleh `hybrid_retrieval` dan `need_evidence`). Kosakata korpus untuk tahap 4: `python scripts/ops/build_review_vocab.py` → `data/review_vocab.txt`.
 
 Setelah aturan normalisasi berubah, jalankan ulang `python scripts/ops/backfill_review_text_normalized.py --all` dan `python scripts/ops/backfill_review_embeddings.py --chunks --refresh-stale` (hash teks berubah, semua chunk dianggap basi).
 

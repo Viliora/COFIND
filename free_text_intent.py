@@ -31,7 +31,7 @@ from free_text_guardrails import (
     FREE_TEXT_INTENT_SYSTEM_PROMPT,
     wrap_user_query_block,
 )
-from slang_normalize import pontianak_dialect_hits, tokenize_normalized
+from preprocessing.normalize import pontianak_dialect_hits, tokenize_normalized
 
 logger = get_logger('recommend')
 

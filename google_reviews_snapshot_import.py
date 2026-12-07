@@ -18,7 +18,7 @@ from typing import Any
 
 from core.db import get_connection
 from core.log import get_logger
-from review_text_normalize import (
+from preprocessing.review_text import (
     compute_review_text_normalized,
     ensure_review_text_normalized_schema,
 )

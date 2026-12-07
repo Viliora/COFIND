@@ -69,10 +69,10 @@ def load_coffee_shop_profile(place_id: str) -> Optional[Dict[str, Any]]:
 def refresh_shop_search_document(place_id: str) -> bool:
     from bm25_utils import coffee_shop_search_document_text
     from hybrid_retrieval import tokenize_for_match
-    from review_text_normalize import (
+    from preprocessing.normalize import normalize_text_with_slang
+    from preprocessing.review_text import (
         tokenize_review_for_match,
     )
-    from slang_normalize import normalize_text_with_slang
 
     pid = str(place_id or '').strip()
     if not pid:

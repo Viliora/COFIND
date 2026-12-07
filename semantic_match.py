@@ -306,7 +306,7 @@ def clean_clause_for_embedding(value: str) -> str:
     Teks yang di-embed (query dan chunk, simetris): normalisasi ringan (format, whitespace/
     tanda baca, huruf kecil, huruf berulang) lalu dipotong. Tanpa kamus slang.
     """
-    from slang_normalize import normalize_for_embedding
+    from preprocessing.normalize import normalize_for_embedding
 
     return _clean_clause(normalize_for_embedding(value), limit=review_embed_max_chars())
 

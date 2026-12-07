@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from slang_normalize import add_negation_tokens
+from preprocessing.normalize import add_negation_tokens
 
 try:
     from rank_bm25 import BM25Okapi
@@ -54,7 +54,7 @@ def review_row_text(review: dict) -> str:
 
 
 def bm25_tokens_for_review(review: dict) -> List[str]:
-    from review_text_normalize import bm25_tokens_for_review as _tokens
+    from preprocessing.review_text import bm25_tokens_for_review as _tokens
 
     return _tokens(review)
 

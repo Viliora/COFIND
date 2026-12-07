@@ -296,7 +296,7 @@ Label tampilan ada di `PILL_LABELS` dan harus selaras dengan `frontend-cofind/sr
 
 Fungsi kunci: `_matches_keyword_phrase`, `_normalize_keyword_phrase`, `_token_matches_keyword_token`.
 
-Teks ulasan dinormalisasi lewat `slang_normalize.py` (`nongki` → `nongkrong`, `wfc` → `work from cafe`). Imbuhan Indonesia (`nya`, `nge`, `ber`, …) boleh menempel, tetapi **bukan** substring bebas: `anak` tidak boleh match di dalam `pontianak`.
+Teks ulasan dinormalisasi lewat `preprocessing/normalize.py` (`nongki` → `nongkrong`, `wfc` → `work from cafe`). Imbuhan Indonesia (`nya`, `nge`, `ber`, …) boleh menempel, tetapi **bukan** substring bebas: `anak` tidak boleh match di dalam `pontianak`.
 
 Kasus khusus keluarga: `_has_semantic_family_signal` menangkap frasa seperti kebersamaan / orang sayang meski kata “keluarga” tidak tertulis.
 
@@ -444,7 +444,7 @@ Di `finally` pipeline: reset budget embedding, flush cache vektor & clause senti
 | `llm_backend.py` | Panggilan chat completion ke Hugging Face |
 | `semantic_match.py` | Embedding, budget encode, gerbang makna |
 | `bm25_utils.py` | Indeks dan skor BM25 |
-| `slang_normalize.py` | Normalisasi slang sebelum match |
+| `preprocessing/normalize.py` | Normalisasi slang sebelum match |
 | `review_utils.py` | Ambil review batch untuk ranking |
 | `facilities_store.py` | Baca `frontend-cofind/src/data/facilities.json` |
 | `vote_utils.py` / `pros_cons_utils.py` | Sinyal komunitas pada profil |

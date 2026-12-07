@@ -69,7 +69,7 @@ def _query_view(item, pill_labels, pill_mapping):
 
 
 def _keyword_hits(reviews, tokens) -> int:
-    from review_text_normalize import tokenize_review_for_match
+    from preprocessing.review_text import tokenize_review_for_match
 
     wanted = {t.lower() for tok in tokens for t in str(tok).split() if len(t) > 2}
     if not wanted:

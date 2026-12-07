@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from slang_normalize import (
+from preprocessing.normalize import (
     normalize_text_with_slang,
     pontianak_dialect_hits,
     tokenize_normalized,

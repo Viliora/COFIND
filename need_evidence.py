@@ -45,11 +45,11 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from core.log import get_logger
-from slang_normalize import NEGATOR_FORMS
+from preprocessing.normalize import NEGATOR_FORMS
 
 logger = get_logger('need_evidence')
 
-# Satu sumber daftar penanda negasi (slang_normalize.NEGATOR_FORMS) + kata ketiadaan lain.
+# Satu sumber daftar penanda negasi (preprocessing.normalize.NEGATOR_FORMS) + kata ketiadaan lain.
 _NEGATOR_ALT = '|'.join(sorted(NEGATOR_FORMS, key=len, reverse=True))
 
 VERDICT_SUPPORTED = 'didukung'
@@ -223,8 +223,8 @@ def needs_from_pills(
 
 def clause_polarity(text: str) -> str:
     """'negative' bila klausa (yang sudah membahas need) berisi keluhan/ketiadaan."""
+    from preprocessing.normalize import normalize_text_with_slang
     from review_weakness import clause_has_weakness
-    from slang_normalize import normalize_text_with_slang
 
     normalized = normalize_text_with_slang(text)
     if not normalized:
@@ -246,7 +246,7 @@ def clause_polarity(text: str) -> str:
 
 
 def _review_text(review: object) -> str:
-    from review_text_normalize import review_display_text
+    from preprocessing.review_text import review_display_text
 
     if isinstance(review, dict):
         return _clean(review_display_text(review))
@@ -260,7 +260,7 @@ def _embedding_source_text(review: object) -> str:
     dikirim lajur dense `hybrid_retrieval`; bila berbeda, hash tidak cocok dan setiap
     request memicu embed ulang + upsert vektor.
     """
-    from review_text_normalize import review_display_text
+    from preprocessing.review_text import review_display_text
 
     return review_display_text(review)
 
@@ -285,7 +285,7 @@ def _term_patterns(terms: Sequence[str]) -> List['re.Pattern[str]']:
     dan boleh disela satu kata ("tempat duduk yang nyaman"). "tidak banyak anak kecil"
     tidak lagi cocok dengan ulasan yang kebetulan memuat keempat kata itu terpisah.
     """
-    from slang_normalize import normalize_text_with_slang
+    from preprocessing.normalize import normalize_text_with_slang
 
     patterns = []
     seen = set()
@@ -303,7 +303,7 @@ def _term_patterns(terms: Sequence[str]) -> List['re.Pattern[str]']:
 
 
 def _phrase_hit(text: str, patterns: Sequence['re.Pattern[str]']) -> bool:
-    from slang_normalize import normalize_text_with_slang
+    from preprocessing.normalize import normalize_text_with_slang
 
     if not patterns:
         return False
@@ -312,7 +312,7 @@ def _phrase_hit(text: str, patterns: Sequence['re.Pattern[str]']) -> bool:
 
 
 def _lexical_hits(reviews: Sequence[dict], terms: Sequence[str]) -> List[int]:
-    from review_text_normalize import review_match_text
+    from preprocessing.review_text import review_match_text
 
     patterns = _term_patterns(terms)
     if not patterns:
@@ -354,7 +354,7 @@ def _term_window(
         words = part.split()
         if len(words) > max_words:
             # Bagian panjang tanpa tanda baca: ambil jendela kata di sekitar frasa.
-            from slang_normalize import normalize_text_with_slang
+            from preprocessing.normalize import normalize_text_with_slang
 
             norm_words = [normalize_text_with_slang(w) for w in words]
             for w_idx in range(len(words)):
@@ -546,7 +546,7 @@ def _negated_need_lexical_polarity(clause: str) -> str:
     negasi ("banyak anak kecil berlarian") adalah keluhan; dengan negasi ("tidak ada anak
     kecil", "bebas asap rokok") adalah dukungan.
     """
-    from slang_normalize import normalize_text_with_slang
+    from preprocessing.normalize import normalize_text_with_slang
 
     return 'positive' if _NEGATION_WORD_RE.search(normalize_text_with_slang(clause)) else 'negative'
 
@@ -644,7 +644,7 @@ def _stem(token: str) -> str:
 
 
 def _content_tokens(text: str) -> set:
-    from slang_normalize import tokenize_normalized
+    from preprocessing.normalize import tokenize_normalized
 
     return {
         _stem(t) for t in tokenize_normalized(text) if len(t) > 2 and t not in _GENERIC_NEED_WORDS

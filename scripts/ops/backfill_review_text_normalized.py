@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / '.env')
 
 from core.db import get_connection  # noqa: E402
-from review_text_normalize import (  # noqa: E402
+from preprocessing.review_text import (  # noqa: E402
     compute_review_text_normalized,
     ensure_review_text_normalized_schema,
 )

@@ -2,7 +2,7 @@
 
 import unittest
 
-from slang_normalize import (
+from preprocessing.normalize import (
     add_negation_tokens,
     casefold_text,
     clean_format,

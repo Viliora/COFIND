@@ -25,7 +25,7 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / '.env')
 
 from core.db import get_connection  # noqa: E402
-from slang_normalize import casefold_text, clean_format, tidy_whitespace_punct  # noqa: E402
+from preprocessing.normalize import casefold_text, clean_format, tidy_whitespace_punct  # noqa: E402
 
 OUT_PATH = ROOT / 'data' / 'review_vocab.txt'
 _WORD_RE = re.compile(r'[a-z]{3,}')

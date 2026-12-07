@@ -25,7 +25,7 @@ from google_reviews_snapshot_import import (  # noqa: E402
     _publish_time_to_created_at,
     ensure_reviews_unified_schema,
 )
-from review_text_normalize import compute_review_text_normalized  # noqa: E402
+from preprocessing.review_text import compute_review_text_normalized  # noqa: E402
 from review_trim_archive import load_trim_archive  # noqa: E402
 from shop_search_store import refresh_shop_search_document  # noqa: E402
 
