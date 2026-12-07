@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
-from auth_guards import (
+from core.log import get_logger
+from features.auth import get_user_by_id
+from features.auth_guards import (
     forbid_user_id_spoofing,
     require_authenticated_user,
 )
-from auth_utils import get_user_by_id
-from core.log import get_logger
-from review_utils import (
+from features.reviews import (
     create_review,
     create_review_report,
     delete_review,

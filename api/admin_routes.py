@@ -12,21 +12,21 @@ from api.admin_coffee_shop import (
     normalize_shop_write_payload,
     shop_row_to_admin_list_item,
 )
-from auth_guards import require_admin
-from auth_utils import hash_password, update_user_profile
-from catalog_cache import invalidate_catalog_cache
 from core.db import dict_from_row, get_connection, sql_user_flag_false, sql_user_flag_true
 from core.db_helpers import paginate_query
 from core.log import get_logger
 from core.redis_client import ping_redis
 from core.telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
-from facilities_store import (
+from features.auth import hash_password, update_user_profile
+from features.auth_guards import require_admin
+from features.catalog_cache import invalidate_catalog_cache
+from features.facilities import (
     default_facilities_entry,
     load_facility_entry,
     save_facilities_entry,
 )
+from features.feedback import ensure_recommendation_feedback_table
 from generation.llm import HF_MODEL, llm_is_available
-from recommendation_feedback_utils import ensure_recommendation_feedback_table
 from retrieval.embedding_store import fetch_embedding_coverage_stats
 
 REVIEW_AUTHOR_COALESCE_SQL = """
@@ -47,7 +47,7 @@ def _review_author_display(row: dict) -> str:
     return 'Anonim'
 
 
-from pros_cons_utils import fetch_pros_cons_stats_batch, refresh_pros_cons
+from features.pros_cons import fetch_pros_cons_stats_batch, refresh_pros_cons
 from retrieval.dense import semantic_embedding_cache_stats
 
 bp = Blueprint('admin', __name__)
@@ -564,7 +564,7 @@ def admin_update_user(user_id):
 
 @bp.route('/api/admin/users', methods=['POST'])
 def admin_create_user():
-    from auth_utils import hash_password as _hash_password
+    from features.auth import hash_password as _hash_password
 
     admin_user, error_response = require_admin()
     if error_response:

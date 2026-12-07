@@ -285,7 +285,7 @@ def build_snapshot(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def import_facilities_json_to_db(conn, json_path: str | None = None) -> int:
-    from facilities_store import FACILITIES_PATH, _flatten_facility_entries
+    from features.facilities import FACILITIES_PATH, _flatten_facility_entries
 
     path = json_path or FACILITIES_PATH
     if not os.path.exists(path):

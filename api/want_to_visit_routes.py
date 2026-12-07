@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
-from auth_guards import forbid_user_id_spoofing, require_authenticated_user
 from core.log import get_logger
-from want_to_visit_utils import (
+from features.auth_guards import forbid_user_id_spoofing, require_authenticated_user
+from features.want_to_visit import (
     add_want_to_visit,
     get_user_want_to_visit,
     is_want_to_visit,

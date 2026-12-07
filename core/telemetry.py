@@ -190,7 +190,7 @@ def ensure_pipeline_runs_table() -> bool:
         return True
     conn = None
     try:
-        from auth_utils import get_db_connection
+        from features.auth import get_db_connection
 
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -245,7 +245,7 @@ def record_pipeline_run(
         return
     conn = None
     try:
-        from auth_utils import get_db_connection
+        from features.auth import get_db_connection
 
         # Kolom clause_sentiment_* dipertahankan (tanpa migrasi) dan kini berisi
         # data Evidence Verifier, pengganti clause aspect sentiment.
@@ -311,8 +311,8 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
         return out
     conn = None
     try:
-        from auth_utils import get_db_connection
         from core.db import dict_from_row, use_postgres
+        from features.auth import get_db_connection
 
         days = max(1, min(int(days or 14), 90))
         conn = get_db_connection()

@@ -19,6 +19,9 @@ from core.log import configure_logging, get_logger
 from core.telemetry import (
     full_pipeline_config,
 )
+from features.feedback import (
+    ensure_recommendation_feedback_table,
+)
 from generation.evidence_verifier import (
     verifier_config as evidence_verifier_config,
 )
@@ -28,9 +31,6 @@ from generation.llm import (
     HF_MODEL,
     LLM_BACKEND,
     llm_is_available,
-)
-from recommendation_feedback_utils import (
-    ensure_recommendation_feedback_table,
 )
 from retrieval.dense import (
     gate_config as semantic_gate_config,
@@ -142,7 +142,7 @@ def _warm_catalog_cache() -> None:
     """Isi cache katalog di background supaya request /api/coffeeshops pertama tidak menunggu DB."""
     try:
         from api.coffeeshop_routes import _build_catalog_body
-        from catalog_cache import get_catalog_payload
+        from features.catalog_cache import get_catalog_payload
 
         get_catalog_payload(_build_catalog_body)
         LOG_STARTUP.info('Catalog cache hangat.')

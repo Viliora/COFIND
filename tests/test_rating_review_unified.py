@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-import vote_utils as v
-from review_utils import _has_review_text_sql, _validate_rating
+from features import votes as v
+from features.reviews import _has_review_text_sql, _validate_rating
 
 
 def test_rating_label_star_mapping_roundtrip():
@@ -16,7 +16,7 @@ def test_rating_label_star_mapping_roundtrip():
 
 
 def test_rating_is_required_for_any_entry():
-    with patch('review_utils.upsert_user_review') as upsert:
+    with patch('features.reviews.upsert_user_review') as upsert:
         out = v.upsert_vote(1, 'ChIJx', text='enak')
         assert out == {'success': False, 'error': 'Rating wajib diisi'}
         upsert.assert_not_called()
@@ -27,7 +27,7 @@ def test_rating_is_required_for_any_entry():
 
 
 def test_rating_only_is_allowed_and_text_is_optional():
-    with patch('review_utils.upsert_user_review', return_value={'success': True}) as upsert:
+    with patch('features.reviews.upsert_user_review', return_value={'success': True}) as upsert:
         out = v.upsert_vote(1, 'ChIJx', rating='like')
         assert out['success'] is True
         args, kwargs = upsert.call_args

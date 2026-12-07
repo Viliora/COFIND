@@ -30,7 +30,11 @@ from core.telemetry import (
     reset_llm_usage_collection,
     summarize_llm_usage,
 )
-from facilities_store import load_facilities_index
+from features.facilities import load_facilities_index
+from features.feedback import preferences_key_from_pills
+from features.rating import bayesian_rating_unit_score
+from features.reviews import get_reviews_for_recommendation_batch
+from features.votes import get_vote_summaries_batch
 from generation.aspect_sentiment import aggregate_reviews_sentiment
 from generation.coverage import merge_pill_coverage, supplemental_coverage_lines
 from generation.evidence_verifier import (
@@ -99,7 +103,6 @@ from query.guardrails import (
 from query.intent import MAX_FREE_TEXT_CHARS as FREE_TEXT_MAX_CHARS
 from query.intent import extract_search_intent
 from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
-from rating_aggregate import bayesian_rating_unit_score
 from recommendation.quote_snippet import (
     MODAL_QUOTE_CHAR_LIMIT,
     apply_snippet_to_quote_row,
@@ -107,7 +110,6 @@ from recommendation.quote_snippet import (
     snippet_for_modal_quote,
 )
 from recommendation.stats import _score_shop_by_user_reviews, build_evidence_keyword_detail
-from recommendation_feedback_utils import preferences_key_from_pills
 from retrieval.dense import (
     begin_encode_budget as begin_semantic_encode_budget,
 )
@@ -149,8 +151,6 @@ from retrieval.hybrid import (
     text_rejects_requested_activity,
 )
 from retrieval.metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
-from review_utils import get_reviews_for_recommendation_batch
-from vote_utils import get_vote_summaries_batch
 
 LOG_RECOMMEND = get_logger('recommend')
 LOG_METRIC = get_logger('metric')

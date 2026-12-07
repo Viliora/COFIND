@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Mapping, Optional
 
-from facilities_store import (
+from features.facilities import (
     count_enabled_facilities,
     facilities_has_data,
     format_facilities_to_text,

@@ -339,7 +339,7 @@ def main() -> int:
         )
         return 1
 
-    from facilities_store import load_facilities_index
+    from features.facilities import load_facilities_index
     from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
 
     _eval_dir = ROOT / 'scripts' / 'eval'

@@ -445,12 +445,12 @@ Di `finally` pipeline: reset budget embedding, flush cache vektor & clause senti
 | `retrieval/dense.py` | Embedding, budget encode, gerbang makna |
 | `retrieval/bm25.py` | Indeks dan skor BM25 |
 | `preprocessing/normalize.py` | Normalisasi slang sebelum match |
-| `review_utils.py` | Ambil review batch untuk ranking |
-| `facilities_store.py` | Baca `frontend-cofind/src/data/facilities.json` |
-| `vote_utils.py` / `pros_cons_utils.py` | Sinyal komunitas pada profil |
-| `recommendation_feedback_utils.py` | Thumbs up/down + exclude |
+| `features/reviews.py` | Ambil review batch untuk ranking |
+| `features/facilities.py` | Baca `frontend-cofind/src/data/facilities.json` |
+| `features/votes.py` / `features/pros_cons.py` | Sinyal komunitas pada profil |
+| `features/feedback.py` | Thumbs up/down + exclude |
 | `preference_suggestion_utils.py` | Saran pill dari user |
-| `auth_guards.py` | Wajib login |
+| `features/auth_guards.py` | Wajib login |
 | `core/db.py` | Koneksi Postgres |
 | `core/paths.py` | Folder `cache/` |
 | `llm_clause_sentiment.py` | Konfigurasi + flush cache klausa (verifikasi per-klausa belum ter-wire ke pipeline) |

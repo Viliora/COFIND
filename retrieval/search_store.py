@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Sequence
 
 from core.log import get_logger
-from review_utils import get_reviews_for_shop
+from features.reviews import get_reviews_for_shop
 
 logger = get_logger('db')
 

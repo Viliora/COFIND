@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
-from review_utils import (
+from features.reviews import (
     _cofind_community_review_source_sql,
     _review_input_timestamp_sql,
     get_latest_reviews,
@@ -17,7 +17,7 @@ class GetLatestReviewsTests(unittest.TestCase):
         self.assertIn('cofind', _cofind_community_review_source_sql('r'))
         self.assertIn('ingested_at', _review_input_timestamp_sql('r'))
 
-    @patch('review_utils.get_db_connection')
+    @patch('features.reviews.get_db_connection')
     def test_orders_by_input_timestamp(self, mock_conn_fn):
         cursor = MagicMock()
         conn = MagicMock()

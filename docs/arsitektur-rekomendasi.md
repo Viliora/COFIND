@@ -35,7 +35,7 @@ flowchart TD
 | Jalur free text | Intent → `keywords` + `dense_query`; gagal keyword → respons kosong | `app.py:5498–5533`, `query/intent.py:45–46` |
 | LLM route probe | `probe_llm_for_recommendation_run`; mode `off` → fallback deterministik | `app.py:5543–5558` |
 | Fase 1 | Batch profil + ulasan; `review_count < REVIEW_BASED_MIN_REVIEWS` (1) → bukan kandidat | `app.py:5580–5591`, `1123`, `1231–1234` |
-| Sumber ulasan pipeline | `get_reviews_for_recommendation_batch` | `app.py:1210–1218`; sumber: `review_utils.py:172` |
+| Sumber ulasan pipeline | `get_reviews_for_recommendation_batch` | `app.py:1210–1218`; sumber: `features/reviews.py:172` |
 | Fase 2 | `retrieve_top_k` (pill) atau `retrieve_top_k_by_text`; selalu hybrid (parameter `retrieval_mode` hanya untuk ablasi) | `retrieval/hybrid.py` (`_hybrid_retrieve_rrf_core`) |
 | Quality map | `_quality_score_for_profile` per `place_id` | `app.py:5594–5597`, `2332–2342` |
 | Post-retrieval | Evidence, pill coverage, Evidence Verifier | `recommendation/helpers.py` (`_run_evidence_verification`), `generation/evidence_verifier.py` |
@@ -44,7 +44,7 @@ flowchart TD
 | Step 5 | `_generate_llm_review_summary` per batch + Claim Verifier | `recommendation/helpers.py`, `generation/claim_verifier.py` |
 | Respons | `recommendations` + `llm_pipeline` telemetry | `app.py:5933–5958` |
 
-**Catatan Fase 1 vs docstring:** Docstring pipeline masih menyebut “minimal 1 review Cofind” (`app.py:5436`), sementara profil memuat ulasan dari batch unified (Cofind + Google Places) (`review_utils.py:172`) dan ambang hanya `review_count >= 1` (`app.py:1123`, `1231`).
+**Catatan Fase 1 vs docstring:** Docstring pipeline masih menyebut “minimal 1 review Cofind” (`app.py:5436`), sementara profil memuat ulasan dari batch unified (Cofind + Google Places) (`features/reviews.py:172`) dan ambang hanya `review_count >= 1` (`app.py:1123`, `1231`).
 
 ---
 
@@ -109,7 +109,7 @@ flowchart TD
 |---|--------|--------|--------|
 | P1 | **Dokumentasi env vs implementasi** (MinMax, gerbang cosine aktivitas) | Kalibrasi & onboarding salah | `.env.example:31–32`, `49–50` vs RRF `retrieval/hybrid.py:1021–1033`; `COFIND_ACTIVITY_DENSE_MIN` hanya telemetry `1296`, gerbang `900–927` tanpa cosine |
 | P1 | **Bobot hybrid env mati** | Tuning `COFIND_HYBRID_*` tidak mengubah ranking | `retrieval/hybrid.py:982–992` tidak dipanggil di `1048–1256` |
-| P2 | **Inkonsistensi narasi Fase 1** (“review Cofind” vs corpus unified) | Audit data & metrik salah interpretasi | `app.py:5436` vs `review_utils.py:172`, `1231` |
+| P2 | **Inkonsistensi narasi Fase 1** (“review Cofind” vs corpus unified) | Audit data & metrik salah interpretasi | `app.py:5436` vs `features/reviews.py:172`, `1231` |
 | P2 | **Free text tanpa gerbang aktivitas/metadata Fase 2** | False positive leksikal/embedding; prior fasilitas tidak jalan | `retrieval/hybrid.py:1367–1370`, `1422` |
 | P3 | **Blend 0.9/0.1 RRF–quality hardcoded** | Tidak bisa A/B tanpa ubah kode | `retrieval/hybrid.py:1186` |
 | P3 | **Telemetry `activity_pass_dense_only` tidak di-increment** | Observabilitas gerbang aktivitas menyesatkan | Inisialisasi `1294`; tidak ada penulisan elsewhere [TIDAK TERVERIFIKASI pemakaian cosine di gerbang] |

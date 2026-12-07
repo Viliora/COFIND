@@ -2,7 +2,7 @@
 
 import unittest
 
-from rating_aggregate import bayesian_average, bayesian_rating_unit_score, wilson_lower_bound
+from features.rating import bayesian_average, bayesian_rating_unit_score, wilson_lower_bound
 
 
 class TestRatingAggregate(unittest.TestCase):

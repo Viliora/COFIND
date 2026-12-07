@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
-from auth_guards import forbid_user_id_spoofing, require_authenticated_user
 from core.log import get_logger
-from favorites_utils import (
+from features.auth_guards import forbid_user_id_spoofing, require_authenticated_user
+from features.favorites import (
     add_favorite,
     get_favorite_count,
     get_user_favorites,

@@ -60,7 +60,7 @@ def main() -> int:
             print(f'  {pid}  {name}')
         return 0
 
-    from pros_cons_utils import refresh_pros_cons
+    from features.pros_cons import refresh_pros_cons
 
     ok = 0
     for pid, name in shops:

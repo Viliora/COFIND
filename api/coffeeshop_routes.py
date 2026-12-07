@@ -7,10 +7,10 @@ import time
 
 from flask import Blueprint, Response, jsonify, request
 
-from catalog_cache import browser_ttl, get_catalog_payload
-from coffee_shop_serialize import enrich_coffee_shop_row, fetch_catalog_stats
 from core.db import dict_from_row, get_connection
 from core.log import get_logger
+from features.catalog_cache import browser_ttl, get_catalog_payload
+from features.shop_serialize import enrich_coffee_shop_row, fetch_catalog_stats
 from generation.llm import LLM_BACKEND, llm_is_available
 
 bp = Blueprint('coffeeshops', __name__)
@@ -83,7 +83,7 @@ def _build_catalog_body() -> bytes:
 
 @bp.route('/api/coffeeshops', methods=['GET'])
 def get_coffeeshops():
-    """Daftar semua coffee shop (cache server + ETag; lihat catalog_cache.py)."""
+    """Daftar semua coffee shop (cache server + ETag; lihat features/catalog_cache.py)."""
     try:
         body, etag = get_catalog_payload(_build_catalog_body)
         max_age = browser_ttl()

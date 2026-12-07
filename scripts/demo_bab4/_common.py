@@ -101,7 +101,7 @@ def add_route_args(parser: argparse.ArgumentParser) -> None:
 
 def load_profiles(place_ids: Optional[Sequence[str]] = None) -> Tuple[List[dict], List[str]]:
     """Profil toko (keluaran `_build_profiles_for_recommendation`) untuk semua / sebagian toko."""
-    from facilities_store import load_facilities_index
+    from features.facilities import load_facilities_index
     from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
 
     ids = list(place_ids) if place_ids else _load_all_place_ids()

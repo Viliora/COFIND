@@ -127,7 +127,7 @@ def _candidates_from_retrieval() -> Dict[str, List[dict]]:
     from dotenv import load_dotenv
 
     load_dotenv(ROOT / '.env')
-    from facilities_store import load_facilities_index
+    from features.facilities import load_facilities_index
     from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
     from recommendation.pipeline import _split_preference_pills

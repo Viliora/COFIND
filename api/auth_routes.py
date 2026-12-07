@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
-from auth_utils import (
+from core.log import get_logger
+from features.auth import (
     get_user_by_id,
     login,
     logout,
@@ -13,7 +14,6 @@ from auth_utils import (
     update_user_profile,
     verify_token,
 )
-from core.log import get_logger
 
 bp = Blueprint('auth', __name__)
 LOG_API = get_logger('api')

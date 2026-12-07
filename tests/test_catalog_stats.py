@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock
 
-from coffee_shop_serialize import fetch_catalog_stats
+from features.shop_serialize import fetch_catalog_stats
 
 
 class CatalogStatsTests(unittest.TestCase):

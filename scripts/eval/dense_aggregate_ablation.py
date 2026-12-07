@@ -44,7 +44,7 @@ def main() -> int:
     from activity_gate_ablation import _load_judgments, _precompute_query_caches, _run_variant
     from eval_queries_io import load_eval_queries
 
-    from facilities_store import load_facilities_index
+    from features.facilities import load_facilities_index
     from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
     from retrieval.hybrid import dense_use_ann_enabled
 

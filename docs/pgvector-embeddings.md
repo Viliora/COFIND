@@ -4,7 +4,7 @@
 
 Dense vectors for hybrid retrieval are stored in **`review_embeddings`** (Supabase pgvector, 384 dims, cosine). Default encoder: **`intfloat/multilingual-e5-small`** (`COFIND_EMBEDDING_MODEL`); E5 uses automatic `query:` prefix in `retrieval.dense._embedding_encode_text`.
 
-- **Write:** `review_utils` CRUD calls `schedule_review_embedding_after_write` when `COFIND_EMBEDDING_STORE=pgvector` (sync or Celery if `COFIND_EMBEDDING_ASYNC=true`).
+- **Write:** `features.reviews` CRUD calls `schedule_review_embedding_after_write` when `COFIND_EMBEDDING_STORE=pgvector` (sync or Celery if `COFIND_EMBEDDING_ASYNC=true`).
 - **Read (per-id):** `retrieval.dense.score_reviews_by_id` loads vectors from Postgres; encodes the query only (+ backfill missing rows).
 - **Read (Fase 2 ANN):** `retrieval.hybrid.score_shops_dense` uses `ann_search_reviews` when `COFIND_DENSE_USE_ANN` is on (default on for pgvector): top-K reviews scoped to `place_id` from Fase 1, then max-pool per shop.
 - **Rollback:** set `COFIND_EMBEDDING_STORE=cache` (legacy Redis/file via `core/vector_cache.py`); ANN auto-off in cache mode.
