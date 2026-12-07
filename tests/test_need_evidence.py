@@ -279,3 +279,29 @@ def test_citation_check_drops_overgeneralized_claim_on_thin_evidence(monkeypatch
     widened = [dict(e, n_pos=3) if e is musala else e for e in evidence]
     kept, _ = ne.check_sentence_citations(sentence, widened, verdicts, use_embedding=False)
     assert len(kept) == 1
+
+
+def test_vector_lookup_uses_unflattened_review_text(monkeypatch):
+    """Regresi T9: teks untuk lookup vektor harus sama dengan teks yang di-hash backfill.
+
+    need_evidence dulu mengirim teks yang spasinya diratakan, sedangkan backfill dan lajur
+    dense memakai `reviews.review_text` apa adanya. Hash tidak cocok sehingga tiap request
+    meng-embed ulang dan menimpa vektor tersimpan.
+    """
+    import hybrid_retrieval
+
+    review = {'id': 9, 'rating': 5, 'text': 'Kopinya enak\n\nTempatnya sunyi, enak buat fokus kerja.'}
+    sent = []
+
+    monkeypatch.setattr(semantic_match, 'model_available', lambda: True)
+
+    def spy_score(query, items):
+        sent.extend(items)
+        return [0.0] * len(items), {}
+
+    monkeypatch.setattr(semantic_match, 'score_reviews_by_id', spy_score)
+    monkeypatch.setattr(semantic_match, 'match_reviews', lambda *a, **k: ({}, {}))
+    ne.collect_need_evidence([review], ne.needs_from_intent([{'label': 'tenang', 'query': 'suasana tenang'}]))
+
+    assert sent == [(9, review['text'])]
+    assert sent[0][1] == hybrid_retrieval.review_text(review)

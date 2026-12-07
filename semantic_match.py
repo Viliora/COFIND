@@ -609,6 +609,7 @@ def score_reviews_by_id(query_text: str, items):
     from review_embedding_store import (
         canonical_embedding_text,
         fetch_embeddings,
+        is_embeddable,
         model_name as stored_model_name,
         source_text_hash,
         upsert_review_embedding,
@@ -660,7 +661,9 @@ def score_reviews_by_id(query_text: str, items):
         if vec is None:
             one = embed_texts([canon])
             vec = one.get(canon)
-            if vec is not None and rid is not None:
+            # Teks terlalu pendek memang tidak pernah disimpan: cukup skor dari vektor
+            # (ter-cache), jangan upsert yang hanya berakhir DELETE setiap request.
+            if vec is not None and rid is not None and is_embeddable(canon):
                 upsert_review_embedding(int(rid), raw)
                 hit = fetch_embeddings([int(rid)]).get(int(rid))
                 if hit:

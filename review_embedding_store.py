@@ -82,8 +82,17 @@ def use_pgvector_store() -> bool:
     return embedding_store_mode() == "pgvector"
 
 
+# Teks kanonik lebih pendek dari ini ("nice", "Cozy.") tidak disimpan sebagai vektor.
+MIN_EMBEDDABLE_CHARS = 6
+
+
 def canonical_embedding_text(review_text: str) -> str:
     return clean_clause_for_embedding(review_text or "")
+
+
+def is_embeddable(canonical_text: str) -> bool:
+    """True bila teks kanonik cukup panjang untuk disimpan di tabel vektor."""
+    return len(canonical_text or "") >= MIN_EMBEDDABLE_CHARS
 
 
 def source_text_hash(text: str) -> str:
@@ -117,7 +126,7 @@ def upsert_review_embedding(review_id: int, review_text: str) -> bool:
     if not use_pgvector_store():
         return False
     canon = canonical_embedding_text(review_text)
-    if len(canon) < 6:
+    if not is_embeddable(canon):
         delete_review_embedding(review_id)
         return False
     vectors = embed_texts([canon])
@@ -174,7 +183,7 @@ def upsert_review_chunk_embeddings(review_id: int, review_text: str) -> bool:
     from semantic_match import review_embedding_chunks
 
     canon = canonical_embedding_text(review_text)
-    chunks = review_embedding_chunks(review_text) if len(canon) >= 6 else []
+    chunks = review_embedding_chunks(review_text) if is_embeddable(canon) else []
     keys = [clean_clause_for_embedding(c) for c in chunks]
     keys = [k for k in keys if k]
     vectors: Dict[str, Any] = {}
@@ -392,7 +401,7 @@ def fetch_embedding_coverage_stats() -> Dict[str, Any]:
     stale_count = 0
     for text, stored_hash, stored_model in review_rows:
         canon = canonical_embedding_text(text or "")
-        if len(canon) < 6:
+        if not is_embeddable(canon):
             continue
         embeddable_count += 1
         if stored_hash is not None and (
