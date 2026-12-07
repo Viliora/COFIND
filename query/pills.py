@@ -10,7 +10,7 @@ Peran field (tests/query/test_pill_retrieval_text.py):
                      kecocokan preferensi dengan ulasan. Key yang belum ada di data
                      (mis. smoking_area) dibiarkan agar terpakai bila data menyusul.
 
-Kebijakan `review_keywords` (ditegakkan tests/query/test_pill_keyword_curation.py):
+Kebijakan `review_keywords` (dasarnya di docs/BAB-4-hasil-dan-implementasi.md §4.3.2):
 - Sparse (BM25) = jangkar leksikal yang lemah ditangkap dense: slang, singkatan, nama
     khas, ejaan informal ("wfc", "mabar", "nugas"). Parafrase/sentimen
     ("tenang banget", "wifi kencang") adalah tugas dense, bukan daftar ini.
