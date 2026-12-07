@@ -18,19 +18,26 @@ def main() -> int:
     from retrieval.dense import embed_query_vector, model_name
     from retrieval.embedding_store import (
         PGVECTOR_DIM,
+        dense_chunks_enabled,
         fetch_embedding_coverage_stats,
         fetch_embeddings,
     )
     from retrieval.embedding_store import (
         model_name as store_model,
     )
-    from retrieval.hybrid import ann_top_k, dense_max_reviews, dense_use_ann_enabled
+    from retrieval.hybrid import (
+        ann_top_k,
+        dense_aggregate_mode,
+        dense_max_reviews,
+        dense_top_k,
+        dense_use_ann_enabled,
+    )
 
     parser = argparse.ArgumentParser(description='Inspeksi sub bab 4.4.2.')
     parser.add_argument('place_id', nargs='?', default=DEFAULT_PLACE_ID)
     args = parser.parse_args()
 
-    banner('4.4.2 Embedding Ulasan (E5 + pgvector)')
+    banner('4.4.2 Embedding Ulasan (Gemini + pgvector)')
     stats = fetch_embedding_coverage_stats()
     section('A. Model dan penyimpanan')
     kv('COFIND_EMBEDDING_MODEL', model_name())
@@ -42,8 +49,11 @@ def main() -> int:
 
     section('B. Penggunaan pada Fase 2')
     kv('COFIND_DENSE_USE_ANN', dense_use_ann_enabled())
-    kv('COFIND_ANN_TOP_K', ann_top_k())
-    kv('fallback max-pool / toko', dense_max_reviews())
+    kv('COFIND_DENSE_AGGREGATE', dense_aggregate_mode())
+    kv('COFIND_DENSE_TOP_K (ulasan terdekat / toko)', dense_top_k())
+    kv('COFIND_DENSE_CHUNKS', dense_chunks_enabled())
+    kv('COFIND_ANN_TOP_K (hanya agregasi max)', ann_top_k())
+    kv('fallback tanpa ANN: ulasan / toko', dense_max_reviews())
 
     profiles, _ = load_profiles()
     prof = next((p for p in profiles if p.get('place_id') == args.place_id), None)
@@ -67,7 +77,7 @@ def main() -> int:
             f'hash_ok={mid == store_model()}'
         )
 
-    section('D. Contoh encode kueri (awalan query: E5)')
+    section('D. Contoh encode kueri (vektor kueri)')
     q_text = 'cocok buat kerja dan wfc, laptopan berjam-jam'
     q_vec, _ = embed_query_vector(q_text)
     if q_vec is not None:
