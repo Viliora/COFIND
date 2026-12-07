@@ -70,22 +70,6 @@ def make_profile(place_id: str, name: str, review_texts: list[str]) -> dict:
     }
 
 
-def _patch_bm25_dense(bm25_scores: dict, dense_scores: dict):
-    place_ids = list({*bm25_scores.keys(), *dense_scores.keys()})
-
-    def fake_build(profiles, tokenize_fn=None):
-        return (place_ids, None, None)
-
-    return (
-        patch('retrieval.hybrid.build_bm25_index', side_effect=fake_build),
-        patch('retrieval.hybrid.score_shops_bm25', return_value=bm25_scores),
-        patch(
-            'retrieval.hybrid.score_shops_dense',
-            return_value=(dense_scores, {'pool': 'mock', 'store': 'test'}),
-        ),
-    )
-
-
 class TestReciprocalRankFusion(unittest.TestCase):
     def test_single_list_rank_one_score(self):
         fused = reciprocal_rank_fusion([['shop-a']], k=60)
@@ -201,13 +185,10 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
         ), telemetry
 
     @patch('retrieval.hybrid.score_shops_dense')
-    @patch('retrieval.hybrid.score_shops_bm25')
-    @patch('retrieval.hybrid.build_bm25_index')
-    def test_score_detail_rrf_norm_in_unit_interval(
-        self, mock_bm25_index, mock_bm25_score, mock_dense
-    ):
-        mock_bm25_index.return_value = (['shop-a', 'shop-b'], None, None)
-        mock_bm25_score.return_value = {'shop-a': 2.0, 'shop-b': 1.0}
+    @patch('retrieval.fts.postgres_fts_enabled', return_value=False)
+    @patch('retrieval.hybrid.score_shops_bm25_review_level')
+    def test_score_detail_rrf_norm_in_unit_interval(self, mock_bm25_score, _mock_fts, mock_dense):
+        mock_bm25_score.return_value = ({'shop-a': 2.0, 'shop-b': 1.0}, {})
         mock_dense.return_value = (
             {'shop-a': 0.9, 'shop-b': 0.95},
             {'pool': 'mock'},
@@ -217,6 +198,9 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
             make_profile('shop-b', 'B', ['suasana tenang']),
         ]
         result, _ = self._run_core(profiles)
+        # Lajur BM25 benar-benar dipalsukan (temuan T14: dulu patch mengenai fungsi yang tak dipanggil).
+        mock_bm25_score.assert_called_once()
+        mock_dense.assert_called_once()
         for item in result['candidates']:
             detail = item['score_detail']
             self.assertGreater(detail['rrf_score'], 0)
@@ -224,13 +208,10 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
             self.assertLessEqual(detail['rrf_norm'], 1.0)
 
     @patch('retrieval.hybrid.score_shops_dense')
-    @patch('retrieval.hybrid.score_shops_bm25')
-    @patch('retrieval.hybrid.build_bm25_index')
-    def test_activity_list_boosts_without_dropping(
-        self, mock_bm25_index, mock_bm25_score, mock_dense
-    ):
-        mock_bm25_index.return_value = (['shop-a', 'shop-b'], None, None)
-        mock_bm25_score.return_value = {'shop-a': 1.0, 'shop-b': 3.0}
+    @patch('retrieval.fts.postgres_fts_enabled', return_value=False)
+    @patch('retrieval.hybrid.score_shops_bm25_review_level')
+    def test_activity_list_boosts_without_dropping(self, mock_bm25_score, _mock_fts, mock_dense):
+        mock_bm25_score.return_value = ({'shop-a': 1.0, 'shop-b': 3.0}, {})
         mock_dense.return_value = (
             {'shop-a': 0.5, 'shop-b': 0.2},
             {'pool': 'mock'},
@@ -271,13 +252,12 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
         self.assertTrue(telemetry.get('activity_rrf'))
 
     @patch('retrieval.hybrid.score_shops_dense')
-    @patch('retrieval.hybrid.score_shops_bm25')
-    @patch('retrieval.hybrid.build_bm25_index')
+    @patch('retrieval.fts.postgres_fts_enabled', return_value=False)
+    @patch('retrieval.hybrid.score_shops_bm25_review_level')
     def test_free_text_path_allows_shop_without_activity_signal(
-        self, mock_bm25_index, mock_bm25_score, mock_dense
+        self, mock_bm25_score, _mock_fts, mock_dense
     ):
-        mock_bm25_index.return_value = (['shop-b'], None, None)
-        mock_bm25_score.return_value = {'shop-b': 2.0}
+        mock_bm25_score.return_value = ({'shop-b': 2.0}, {})
         mock_dense.return_value = ({'shop-b': 0.8}, {'pool': 'mock'})
         profiles = [make_profile('shop-b', 'No activity', ['kopi enak'])]
         result = retrieve_top_k_by_text(
@@ -290,17 +270,17 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
         self.assertEqual(result['candidates'][0]['place_id'], 'shop-b')
 
     @patch('retrieval.hybrid.score_shops_dense')
-    @patch('retrieval.hybrid.score_shops_bm25')
-    @patch('retrieval.hybrid.build_bm25_index')
-    def test_candidates_sorted_by_descending_score(
-        self, mock_bm25_index, mock_bm25_score, mock_dense
-    ):
-        mock_bm25_index.return_value = (['shop-a', 'shop-b', 'shop-c'], None, None)
-        mock_bm25_score.return_value = {
-            'shop-a': 1.0,
-            'shop-b': 3.0,
-            'shop-c': 2.0,
-        }
+    @patch('retrieval.fts.postgres_fts_enabled', return_value=False)
+    @patch('retrieval.hybrid.score_shops_bm25_review_level')
+    def test_candidates_sorted_by_descending_score(self, mock_bm25_score, _mock_fts, mock_dense):
+        mock_bm25_score.return_value = (
+            {
+                'shop-a': 1.0,
+                'shop-b': 3.0,
+                'shop-c': 2.0,
+            },
+            {},
+        )
         mock_dense.return_value = (
             {'shop-a': 0.2, 'shop-b': 0.3, 'shop-c': 0.9},
             {'pool': 'mock'},
@@ -346,13 +326,10 @@ class TestActivityGate(unittest.TestCase):
 
 class TestRetrieveTopKEntrypointsMocked(unittest.TestCase):
     @patch('retrieval.hybrid.score_shops_dense')
-    @patch('retrieval.hybrid.score_shops_bm25')
-    @patch('retrieval.hybrid.build_bm25_index')
-    def test_retrieve_top_k_enables_activity_rrf(
-        self, mock_bm25_index, mock_bm25_score, mock_dense
-    ):
-        mock_bm25_index.return_value = (['shop-a'], None, None)
-        mock_bm25_score.return_value = {'shop-a': 1.0}
+    @patch('retrieval.fts.postgres_fts_enabled', return_value=False)
+    @patch('retrieval.hybrid.score_shops_bm25_review_level')
+    def test_retrieve_top_k_enables_activity_rrf(self, mock_bm25_score, _mock_fts, mock_dense):
+        mock_bm25_score.return_value = ({'shop-a': 1.0}, {})
         mock_dense.return_value = ({'shop-a': 0.5}, {'pool': 'mock'})
         profiles = [make_profile('shop-a', 'A', ['wifi lancar buat kerja'])]
         result = retrieve_top_k(
@@ -369,13 +346,12 @@ class TestRetrieveTopKEntrypointsMocked(unittest.TestCase):
         self.assertTrue(result['telemetry'].get('pill_retrieval_unified'))
 
     @patch('retrieval.hybrid.score_shops_dense')
-    @patch('retrieval.hybrid.score_shops_bm25')
-    @patch('retrieval.hybrid.build_bm25_index')
+    @patch('retrieval.fts.postgres_fts_enabled', return_value=False)
+    @patch('retrieval.hybrid.score_shops_bm25_review_level')
     def test_retrieve_top_k_by_text_has_no_metadata_gate(
-        self, mock_bm25_index, mock_bm25_score, mock_dense
+        self, mock_bm25_score, _mock_fts, mock_dense
     ):
-        mock_bm25_index.return_value = (['shop-a'], None, None)
-        mock_bm25_score.return_value = {'shop-a': 1.0}
+        mock_bm25_score.return_value = ({'shop-a': 1.0}, {})
         mock_dense.return_value = ({'shop-a': 0.5}, {'pool': 'mock'})
         profiles = [make_profile('shop-a', 'A', ['kopi enak'])]
         result = retrieve_top_k_by_text(

@@ -47,11 +47,8 @@ from query.activity_lexicon import (
     hidden_gem_typo_re,
     rejection_phrases,
 )
-from retrieval.bm25 import (  # noqa: F401 build_bm25_index/score_shops_bm25: masih di-patch tes (temuan T14)
-    build_bm25_index,
+from retrieval.bm25 import (
     build_query_tokens,
-    normalize_bm25_scores,
-    score_shops_bm25,
     score_shops_bm25_review_level,
 )
 from retrieval.dense import score_reviews_by_id
