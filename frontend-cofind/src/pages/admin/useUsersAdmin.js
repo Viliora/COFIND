@@ -50,7 +50,9 @@ export function useUsersAdmin({ isAdmin, activeSection, showFeedback, loadDashbo
     load(1, search, roleFilter);
   }, [isAdmin, activeSection, search, roleFilter, load]);
 
-  const reloadAfterChange = () => Promise.all([list.load(list.pagination?.page || 1), loadDashboard()]);
+  // Muat ulang dengan pencarian/filter yang sedang aktif agar tabel sesuai kotak filter.
+  const reloadAfterChange = () =>
+    Promise.all([list.load(list.pagination?.page || 1, search, roleFilter), loadDashboard()]);
 
   const openCreateModal = () => {
     setModalMode('create');

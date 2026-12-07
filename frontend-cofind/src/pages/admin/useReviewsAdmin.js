@@ -93,7 +93,7 @@ Laporan terkait review ini juga akan dihapus. Tindakan ini tidak dapat dibatalka
       await adminService.deleteReview(reviewId);
       showFeedback('success', 'Review berhasil dihapus.');
       await Promise.all([
-        reviews.load(reviews.pagination?.page || 1),
+        reviews.load(reviews.pagination?.page || 1, reviewsSearch, shopFilter),
         reports.load(reports.pagination?.page || 1, reportsSearch, statusFilter),
         loadDashboard(),
       ]);
@@ -122,7 +122,10 @@ Laporan terkait review ini juga akan dihapus. Tindakan ini tidak dapat dibatalka
       });
       showFeedback('success', 'Review report berhasil diperbarui.');
       closeReportModal();
-      await Promise.all([reports.load(reports.pagination?.page || 1), loadDashboard()]);
+      await Promise.all([
+        reports.load(reports.pagination?.page || 1, reportsSearch, statusFilter),
+        loadDashboard(),
+      ]);
     } catch (error) {
       showFeedback('error', error?.message || GENERIC_ERROR);
     } finally {

@@ -41,7 +41,8 @@ export function useShopsAdmin({ isAdmin, activeSection, showFeedback, loadDashbo
   }, [isAdmin, activeSection, search, prosConsMissingOnly, load]);
 
   const currentPage = () => list.pagination?.page || 1;
-  const reloadAfterChange = () => Promise.all([list.load(currentPage()), loadDashboard()]);
+  const reloadAfterChange = () =>
+    Promise.all([list.load(currentPage(), search, prosConsMissingOnly), loadDashboard()]);
   const reloadSilently = () => list.loadSilently(currentPage(), search, prosConsMissingOnly);
 
   const openCreateModal = () => {
