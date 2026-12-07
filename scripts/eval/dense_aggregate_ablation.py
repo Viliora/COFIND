@@ -5,7 +5,7 @@ Bandingkan agregasi skor dense per toko (COFIND_DENSE_AGGREGATE) pada judgments 
   max          : kemiripan ulasan tertinggi (satu ulasan kebetulan bisa mengangkat toko)
   topk_decay@k : rata-rata berbobot 1/i atas k ulasan teratas per toko (ANN per toko)
 
-Pipeline yang diukur sama dengan bm25_aggregate_ablation.py: BM25 + dense -> RRF.
+Pipeline yang diukur: BM25 + dense -> RRF (pembantu dari activity_gate_ablation.py).
 Output: data/eval/dense_aggregate_ablation.json
 """
 

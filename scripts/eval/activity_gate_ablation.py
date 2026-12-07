@@ -3,10 +3,10 @@
 Evaluasi retrieval pill dengan daftar RRF leksikal aktivitas (perilaku baku).
 
 Metrik: Recall@k, nDCG@k (relevance_judgments.json), distribusi skor dense.
-Varian hard/off dihapus dari kode; hasil lamanya tetap di data/eval/activity_gate_ablation.json.
+Varian hard/off dihapus dari kode. Modul ini juga pustaka bersama (cache kueri,
+pemuat label, penjalan varian) untuk dense_vs_hybrid_ablation.py dan dense_aggregate_ablation.py.
 
 Usage:
-  python scripts/eval/build_eval_relevance_judgments.py
   python scripts/eval/activity_gate_ablation.py --judgments data/eval/relevance_judgments.json
 """
 

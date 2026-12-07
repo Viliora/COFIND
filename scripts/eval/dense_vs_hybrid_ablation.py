@@ -5,9 +5,8 @@ Bandingkan jalur retrieval: dense-only vs hybrid RRF (BM25+dense).
 Tujuan: ukur recall@k / nDCG@k pada judgments, lalu hitung miss dense yang
 「diselamatkan」 leksikal (ulasan mengandung token query / BM25 top-k).
 
-Urutan disarankan:
-  1. python scripts/eval/build_eval_relevance_judgments.py
-  2. python scripts/eval/dense_vs_hybrid_ablation.py
+Label relevansi: data/eval/relevance_judgments.json (sudah final; skrip pembuatnya
+tidak dipertahankan, lihat tag skripsi-bab4).
 
 Usage:
   python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
@@ -306,7 +305,7 @@ def main() -> int:
     rel_by_query = _load_judgments(args.judgments)
     if not rel_by_query:
         print(
-            'Judgments kosong. Jalankan: python scripts/eval/build_eval_relevance_judgments.py',
+            'Judgments kosong atau tidak ditemukan: periksa --judgments (data/eval/relevance_judgments.json).',
             file=sys.stderr,
         )
         return 1

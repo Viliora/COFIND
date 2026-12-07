@@ -1,118 +1,74 @@
-# Evaluasi RAGAS (dev)
+# Skrip evaluasi (Bab 4)
 
-Evaluasi offline kualitas RAG/rekomendasi dengan [RAGAS](https://docs.ragas.io/) **0.4.3**. Judge LLM: **Gemini** (`GEMINI_API_KEY`, `GEMINI_MODEL` atau `COFIND_RAGAS_GEMINI_MODEL`).
+Setiap skrip di sini menghasilkan angka yang dikutip di Bab 4 atau menjadi jaring pengaman
+refactor. Data masukan dan hasil ada di [`data/eval/`](../../data/eval/). Jalankan dari root repo.
 
-Dependensi hanya di [`requirements-dev.txt`](../../requirements-dev.txt) — **tidak** memengaruhi deploy production (`requirements.txt`).
+| Skrip | Menghasilkan | Dikutip di |
+|---|---|---|
+| `relevance_metrics.py` | nDCG@k, Recall@k, MRR@k terhadap label relevansi | Bab 4.9 |
+| `dense_vs_hybrid_ablation.py` | BM25 vs dense vs hybrid (`dense_vs_hybrid_ablation_12shops.json`) | Bab 4.9 |
+| `dense_aggregate_ablation.py` | Ablation agregasi skor dense (`dense_aggregate_ablation.json`) | Tabel 4.19a |
+| `need_coverage_eval.py` | Akurasi verdict per kebutuhan (`need_gold.json`) | Bab 4.5 |
+| `export_ragas_dataset.py`, `ragas_eval.py` | Faithfulness dan Response Relevancy (RAGAS) | `docs/evaluasi-rag-dan-batasan.md` |
+| `judge_human_agreement.py` | Kesepakatan penilai LLM dengan manusia | `docs/evaluasi-rag-dan-batasan.md` |
+| `check_golden.py` | Perbandingan perilaku sekarang vs snapshot (jaring pengaman) | `tests/README.md` |
 
-Pin penting: `ragas==0.4.3`, `langchain-community>=0.3,<0.4` (import RAGAS), `instructor[google-genai]` + `jsonref` (structured output Gemini judge).
+Pembantu: `active_shops.py` (toko aktif), `eval_queries_io.py` (muat `eval_queries.json`),
+`activity_gate_ablation.py` (pustaka bersama kedua ablation; juga bisa dijalankan sendiri),
+`build_need_gold_sheet.py` (pemuat korpus dan gold untuk `need_coverage_eval.py`),
+`ragas_dataset.py` dan `ragas_gemini.py` (RAGAS), `golden_retrieval_snapshot.py`,
+`golden_pipeline_snapshot.py`, `compare_golden_snapshots.py` (dipanggil `check_golden.py`).
 
-## Prasyarat
+## Perintah
+
+```powershell
+# Peringkat: nDCG / Recall / MRR
+python scripts/eval/relevance_metrics.py --judgments data/eval/relevance_judgments_manual.json --run-retrieval
+
+# Ablation
+python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
+python scripts/eval/dense_aggregate_ablation.py
+
+# Cakupan kebutuhan (verdict LLM di-cache di data/eval/need_llm_cache.json)
+python scripts/eval/need_coverage_eval.py --with-llm --verified-only
+
+# Jaring pengaman refactor
+python scripts/eval/check_golden.py --full
+```
+
+## RAGAS
+
+Versi **0.4.3**, penilai Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL` atau `COFIND_RAGAS_GEMINI_MODEL`).
+Dependensi hanya di [`requirements-dev.txt`](../../requirements-dev.txt); tidak memengaruhi deploy.
 
 ```powershell
 pip install -r requirements-dev.txt
-```
 
-`.env` harus berisi `GEMINI_API_KEY`. Untuk export pipeline (HF quota habis), skrip export mengosongkan `HF_API_TOKEN` setelah `load_dotenv` agar probe memakai Gemini.
+# Smoke test pada dataset sintetis (default)
+python scripts/eval/ragas_eval.py --use-ragas
 
-Smoke import:
-
-```powershell
-python -c "import ragas; print(ragas.__version__)"
-```
-
-## Urutan
-
-### 1. Smoke dataset sintetis
-
-```powershell
-python scripts/eval/ragas_eval.py --dataset scripts/eval/ragas_smoke_dataset.json --use-ragas
-```
-
-Metrik default: `faithfulness`, `answer_relevancy`, `context_precision`, `context_recall`.
-
-Opsional context relevancy (NVidia):
-
-```powershell
-python scripts/eval/ragas_eval.py --dataset scripts/eval/ragas_smoke_dataset.json --use-ragas --context-relevance
-```
-
-Laporan: [`ragas_report.json`](ragas_report.json).
-
-### 2. Export dari golden queries (DB + pipeline)
-
-```powershell
+# Export dari kueri uji (DB + pipeline), lalu nilai
 python scripts/eval/export_ragas_dataset.py --dry-run
 python scripts/eval/export_ragas_dataset.py --limit 18
-```
-
-Output: [`data/eval/ragas_cases.jsonl`](../../data/eval/ragas_cases.jsonl).
-
-### 3. Eval pada export
-
-```powershell
 python scripts/eval/ragas_eval.py --dataset data/eval/ragas_cases.jsonl --use-ragas
 ```
 
-Filter baris yang `export_error` / `response` kosong sebelum interpretasi penelitian.
+Hasil yang dikutip skripsi: `data/eval/ragas_report_faithfulness_10q.json` (10 kueri,
+set kueri `ragas_faithfulness_10q.json`). Filter baris dengan `export_error` atau `response`
+kosong sebelum interpretasi.
 
-## Kolom dataset
+| Kolom dataset | Keterangan |
+|---|---|
+| `user_input` / `question` | Kebutuhan pengguna |
+| `contexts` / `retrieved_contexts` | Kutipan ulasan yang dilihat verifier |
+| `response` / `answer` | Keluaran yang tampil ke pengguna |
+| `ground_truth` / `reference` | Referensi naratif (hanya metrik context precision/recall) |
 
-| Field | RAGAS | Keterangan |
-|-------|-------|------------|
-| `user_input` / `question` | ya | Intent user |
-| `contexts` / `retrieved_contexts` | ya | Chunk ulasan/kutipan retrieval |
-| `response` / `answer` | ya | Output user-facing (toko + alasan + bukti) |
-| `ground_truth` / `reference` | context P/R | Referensi naratif anotator |
+Skor RAGAS Faithfulness adalah penilai LLM; bandingkan dengan pemeriksaan sitasi deterministik
+(`generation/need_evidence.check_sentence_citations`), jangan anggap definisinya identik.
 
-## Dense vs hybrid (E2E hingga respons user)
+## Label dan data
 
-Satu query free-text — bandingkan **hybrid RRF** (produksi) vs **dense-only** (patch Fase 2),
-tetap menjalankan ringkasan LLM:
-
-```powershell
-python scripts/eval/e2e_dense_hybrid_ablation.py "coffee shop nyaman belajar musala dingin"
-```
-
-Keluaran konsol + [`data/eval/e2e_dense_hybrid_ablation.json`](../../data/eval/e2e_dense_hybrid_ablation.json) (rekomendasi, kutipan, `stage_ms`).
-
-Retrieval saja (tanpa Step 5): [`single_query_dense_hybrid_ablation.py`](single_query_dense_hybrid_ablation.py).
-
-## Dense vs hybrid (retrieval lane)
-
-Uji apakah **BM25+RRF** perlu dibanding **dense saja** pada ~33 golden query.
-
-```powershell
-python scripts/eval/build_eval_relevance_judgments.py
-python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
-```
-
-Keluaran: [`data/eval/dense_vs_hybrid_ablation.json`](../../data/eval/dense_vs_hybrid_ablation.json) — macro recall/nDCG per lane, plus analisis toko relevan yang terlewat dense@7 tetapi punya hit leksikal / masuk BM25 top-k.
-
-Set query: [`data/eval/eval_queries.json`](../../data/eval/eval_queries.json) (disinkron dari `baseline.json`).
-
-## vs grounding deterministik Cofind
-
-Tahap D di [`generation/grounding.py`](../../llm_recommender.py) (`text_is_grounded`, `ungrounded_quotes`) auditable dan dipakai produksi. Skor RAGAS Faithfulness adalah **LLM-as-judge** — bandingkan korelasi, jangan anggap definisi identik.
-
-## Env opsional
-
-| Variabel | Default |
-|----------|---------|
-| `COFIND_RAGAS_GEMINI_MODEL` | `GEMINI_MODEL` |
-| `COFIND_RAGAS_EMBEDDING_MODEL` | `gemini-embedding-001` |
-
-## Need coverage (set gold, tanpa RAGAS)
-
-Mengukur apakah sistem menilai benar, per (query, toko, kebutuhan), bahwa ulasan **mendukung / mengeluhkan / campuran / tidak membahas** kebutuhan itu.
-
-```bash
-# 1. pilih toko per query + tulis lembar verifikasi (semua ulasan per toko)
-python scripts/eval/build_need_gold_sheet.py --select-shops
-# 2. verifikasi data/eval/need_gold.json pakai data/eval/human_validation/need_gold_sheet.md
-#    (ubah status draft_claude -> verified, koreksi gold_verdict bila perlu)
-# 3. evaluasi: leksikal vs semantik (sweep ambang) vs semantik + verdict LLM
-python scripts/eval/need_coverage_eval.py --with-llm --check-decomposition
-python scripts/eval/need_coverage_eval.py --with-llm --verified-only
-```
-
-Output: `data/eval/need_coverage_report.json` dan `.md`. Hasil LLM di-cache di `data/eval/need_llm_cache.json` (hapus atau `--refresh-llm` untuk mengulang).
+Label relevansi manual (169 pasangan) dan set gold kebutuhan sudah final di `data/eval/`.
+Skrip pembuat label relevansi dan lembar validasi tidak dipertahankan; riwayatnya ada di tag
+`skripsi-bab4` dan di git history.
