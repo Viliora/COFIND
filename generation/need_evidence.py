@@ -374,6 +374,101 @@ def _term_window(
     return ''
 
 
+def _semantic_need_hits(
+    need: Dict[str, object],
+    texts: List[str],
+    embedding_items: List[Tuple[object, str]],
+    clause_threshold: Optional[float],
+) -> Tuple[Dict[int, Dict[str, object]], float]:
+    """Hit semantik: top-k ulasan termirip need, lalu klausa di atas ambang kemiripan."""
+    from retrieval.dense import match_reviews, score_reviews_by_id
+
+    hits: Dict[int, Dict[str, object]] = {}
+    best_sim = 0.0
+    try:
+        scores, _tel = score_reviews_by_id(str(need['query']), embedding_items)
+        ranked = sorted(range(len(texts)), key=lambda i: -scores[i])[: need_topk()]
+        matches, _mtel = match_reviews(
+            [{'text': texts[i]} for i in ranked],
+            [str(need['query'])],
+            threshold=clause_min_sim() if clause_threshold is None else clause_threshold,
+            max_clauses=need_topk() * 8,
+        )
+        for local_idx, hit in matches.items():
+            owner = ranked[local_idx]
+            sim = float(hit.get('score') or 0.0)
+            best_sim = max(best_sim, sim)
+            hits[owner] = {
+                'clause': _clean(hit.get('clause')),
+                'sim': round(sim, 4),
+                'source': 'semantic',
+            }
+    except Exception as err:  # embedding opsional; jangan gagalkan ringkasan
+        logger.warning('Need evidence semantik gagal (%s): %s', need.get('label'), str(err)[:160])
+    return hits, best_sim
+
+
+def _add_lexical_need_hits(
+    hits: Dict[int, Dict[str, object]],
+    need: Dict[str, object],
+    reviews: List[dict],
+    texts: List[str],
+) -> None:
+    """Hit leksikal (term sebagai frasa); ulasan yang juga hit semantik ditandai ganda."""
+    for idx in _lexical_hits(reviews, need.get('terms') or ()):
+        if idx in hits:
+            hits[idx]['source'] = 'semantic+lexical'
+            continue
+        clause = _best_lexical_clause(texts[idx], need.get('terms') or ()) or texts[idx][:200]
+        hits[idx] = {'clause': _clean(clause), 'sim': None, 'source': 'lexical'}
+
+
+def _need_candidates(
+    hits: Dict[int, Dict[str, object]],
+    need: Dict[str, object],
+    reviews: List[dict],
+    texts: List[str],
+) -> Tuple[List[Dict[str, object]], int, int]:
+    """Kandidat bukti per hit dengan polaritas klausa; juga jumlah positif/negatif."""
+    candidates = []
+    n_pos = n_neg = 0
+    negated = is_negated_need(need)
+    for idx, hit in hits.items():
+        if negated and hit['source'] == 'lexical':
+            polarity = _negated_need_lexical_polarity(hit['clause'])
+        else:
+            polarity = clause_polarity(hit['clause'])
+        if polarity == 'negative':
+            n_neg += 1
+        else:
+            n_pos += 1
+        review = reviews[idx]
+        candidates.append(
+            {
+                'review_id': review.get('id') if isinstance(review, dict) else None,
+                'clause': hit['clause'],
+                'quote_full': texts[idx][:1200],
+                'author_name': _review_author(review),
+                'rating': review.get('rating') if isinstance(review, dict) else None,
+                'sim': hit['sim'],
+                'source': hit['source'],
+                'polarity': polarity,
+            }
+        )
+    return candidates, n_pos, n_neg
+
+
+def _shown_candidates(candidates: List[Dict[str, object]], n_neg: int) -> List[Dict[str, object]]:
+    """Kandidat yang ditampilkan; mengurutkan `candidates` di tempat."""
+    # Urutan: kemiripan tertinggi dulu; keluhan selalu ikut terlihat bila ada.
+    candidates.sort(key=lambda c: -(c['sim'] if c['sim'] is not None else 0.86))
+    shown = candidates[:MAX_CANDIDATES_PER_NEED]
+    if n_neg and not any(c['polarity'] == 'negative' for c in shown):
+        neg = next(c for c in candidates if c['polarity'] == 'negative')
+        shown = shown[: MAX_CANDIDATES_PER_NEED - 1] + [neg]
+    return shown
+
+
 def collect_need_evidence(
     reviews: Sequence[dict],
     needs: Sequence[Dict[str, object]],
@@ -388,7 +483,7 @@ def collect_need_evidence(
     `clause_threshold` / `keep_all` untuk evaluasi: kumpulkan sekali pada ambang rendah
     dengan semua hit (`all_hits`), lalu verdict dihitung ulang per ambang secara offline.
     """
-    from retrieval.dense import match_reviews, model_available, score_reviews_by_id
+    from retrieval.dense import model_available
 
     reviews = [r for r in (reviews or []) if _review_text(r)]
     texts = [_review_text(r) for r in reviews]
@@ -402,66 +497,10 @@ def collect_need_evidence(
         hits: Dict[int, Dict[str, object]] = {}
         best_sim = 0.0
         if semantic_ok:
-            try:
-                scores, _tel = score_reviews_by_id(str(need['query']), embedding_items)
-                ranked = sorted(range(len(reviews)), key=lambda i: -scores[i])[: need_topk()]
-                matches, _mtel = match_reviews(
-                    [{'text': texts[i]} for i in ranked],
-                    [str(need['query'])],
-                    threshold=clause_min_sim() if clause_threshold is None else clause_threshold,
-                    max_clauses=need_topk() * 8,
-                )
-                for local_idx, hit in matches.items():
-                    owner = ranked[local_idx]
-                    sim = float(hit.get('score') or 0.0)
-                    best_sim = max(best_sim, sim)
-                    hits[owner] = {
-                        'clause': _clean(hit.get('clause')),
-                        'sim': round(sim, 4),
-                        'source': 'semantic',
-                    }
-            except Exception as err:  # embedding opsional; jangan gagalkan ringkasan
-                logger.warning(
-                    'Need evidence semantik gagal (%s): %s', need.get('label'), str(err)[:160]
-                )
-        for idx in _lexical_hits(reviews, need.get('terms') or ()):
-            if idx in hits:
-                hits[idx]['source'] = 'semantic+lexical'
-                continue
-            clause = _best_lexical_clause(texts[idx], need.get('terms') or ()) or texts[idx][:200]
-            hits[idx] = {'clause': _clean(clause), 'sim': None, 'source': 'lexical'}
-
-        candidates = []
-        n_pos = n_neg = 0
-        negated = is_negated_need(need)
-        for idx, hit in hits.items():
-            if negated and hit['source'] == 'lexical':
-                polarity = _negated_need_lexical_polarity(hit['clause'])
-            else:
-                polarity = clause_polarity(hit['clause'])
-            if polarity == 'negative':
-                n_neg += 1
-            else:
-                n_pos += 1
-            review = reviews[idx]
-            candidates.append(
-                {
-                    'review_id': review.get('id') if isinstance(review, dict) else None,
-                    'clause': hit['clause'],
-                    'quote_full': texts[idx][:1200],
-                    'author_name': _review_author(review),
-                    'rating': review.get('rating') if isinstance(review, dict) else None,
-                    'sim': hit['sim'],
-                    'source': hit['source'],
-                    'polarity': polarity,
-                }
-            )
-        # Urutan: kemiripan tertinggi dulu; keluhan selalu ikut terlihat bila ada.
-        candidates.sort(key=lambda c: -(c['sim'] if c['sim'] is not None else 0.86))
-        shown = candidates[:MAX_CANDIDATES_PER_NEED]
-        if n_neg and not any(c['polarity'] == 'negative' for c in shown):
-            neg = next(c for c in candidates if c['polarity'] == 'negative')
-            shown = shown[: MAX_CANDIDATES_PER_NEED - 1] + [neg]
+            hits, best_sim = _semantic_need_hits(need, texts, embedding_items, clause_threshold)
+        _add_lexical_need_hits(hits, need, reviews, texts)
+        candidates, n_pos, n_neg = _need_candidates(hits, need, reviews, texts)
+        shown = _shown_candidates(candidates, n_neg)
         for cand in shown:
             cand_seq += 1
             cand['id'] = f'c{cand_seq}'
