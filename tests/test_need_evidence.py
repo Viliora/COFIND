@@ -356,3 +356,113 @@ def test_vector_lookup_uses_unflattened_review_text(monkeypatch):
 
     assert sent == [(9, review['text'])]
     assert sent[0][1] == hybrid.review_text(review)
+
+
+# Karakterisasi check_sentence_citations: mengunci keluaran (kalimat lolos + statistik)
+# untuk cabang yang belum dites di atas: cek embedding, kontek tambahan, opening_dropped,
+# format dropped_texts, item kalimat string, dan kalimat ketiadaan campuran yang bersitasi.
+_CITATION_SENTENCES = [
+    {'text': 'Harganya murah untuk ukuran tempat ini.', 'evidence': ['c1'], 'need': ['n1']},
+    {
+        'text': 'Upz pas buat kerja karena mushollanya bagus dan bersih.',
+        'evidence': ['c1'],
+        'need': ['n1'],
+    },
+    'Kalimat polos tanpa sitasi apapun.',
+    {'text': 'Cocok untuk ibadah dengan nyaman.', 'evidence': ['c1'], 'need': ['n1']},
+    {'text': 'Lokasinya strategis di pusat kota.', 'cite': 'c2', 'need': 'n2'},
+    {'text': 'Tersedia promo setiap akhir pekan.', 'evidence': ['c3'], 'need': ['n3']},
+    {'text': '', 'evidence': []},
+    {
+        'text': 'Belum ada ulasan soal colokan, tapi suasananya sunyi.',
+        'evidence': ['c2'],
+        'need': ['n2'],
+    },
+]
+_KEPT_BASE = [
+    'Upz pas buat kerja karena mushollanya bagus dan bersih.',
+    'Belum ada ulasan soal colokan, tapi suasananya sunyi.',
+]
+_DROPPED_BASE = [
+    '[unsupported_fact:harga,murah] Harganya murah untuk ukuran tempat ini.',
+    '[uncited] Kalimat polos tanpa sitasi apapun.',
+    '[ungrounded] Cocok untuk ibadah dengan nyaman.',
+    '[ungrounded] Lokasinya strategis di pusat kota.',
+    '[unsupported_fact:promo] Tersedia promo setiap akhir pekan.',
+]
+
+
+def _citation_stats(kept, dropped, reasons, embedding_checks):
+    return {
+        'method': 'citation',
+        'sentences': 7,
+        'kept': kept,
+        'dropped': dropped,
+        'absence_sentences': 0,
+        'embedding_checks': embedding_checks,
+        'reasons': reasons,
+        'dropped_texts': None,
+        'opening_dropped': True,
+    }
+
+
+def _run_citations(monkeypatch, dense_patches=None, **kwargs):
+    evidence, verdicts = _evidence_and_verdicts(monkeypatch)
+    assert {e['label']: e['candidates'][0]['id'] for e in evidence if e['candidates']} == {
+        'musala': 'c1',
+        'tidak terlalu ribut': 'c2',
+        'colokan': 'c3',
+    }
+    for name, value in (dense_patches or {}).items():
+        monkeypatch.setattr(semantic_match, name, value)
+    kept, stats = ne.check_sentence_citations(
+        _CITATION_SENTENCES, evidence, verdicts, shop_name='Upz', **kwargs
+    )
+    dropped_texts = stats.pop('dropped_texts')
+    stats['dropped_texts'] = None
+    return kept, stats, dropped_texts
+
+
+def test_citation_check_without_embedding(monkeypatch):
+    kept, stats, dropped = _run_citations(monkeypatch, use_embedding=False)
+    assert kept == _KEPT_BASE
+    assert dropped == _DROPPED_BASE
+    assert stats == _citation_stats(2, 5, {'unsupported_fact': 2, 'uncited': 1, 'ungrounded': 2}, 0)
+
+
+def test_citation_check_extra_context_allows_fact_tokens(monkeypatch):
+    kept, stats, dropped = _run_citations(
+        monkeypatch, use_embedding=False, extra_context=['promo akhir pekan']
+    )
+    assert kept == _KEPT_BASE
+    assert dropped[-1] == '[ungrounded] Tersedia promo setiap akhir pekan.'
+    assert stats == _citation_stats(2, 5, {'unsupported_fact': 1, 'uncited': 1, 'ungrounded': 3}, 0)
+
+
+def test_citation_check_embedding_rescues_paraphrase(monkeypatch):
+    def score(text, docs):
+        return [0.9 if 'ibadah' in text else 0.2 for _ in docs], {}
+
+    kept, stats, dropped = _run_citations(monkeypatch, {'score_documents': score})
+    assert kept == [_KEPT_BASE[0], 'Cocok untuk ibadah dengan nyaman.', _KEPT_BASE[1]]
+    assert dropped == [d for d in _DROPPED_BASE if 'ibadah' not in d]
+    assert stats == _citation_stats(3, 4, {'unsupported_fact': 2, 'uncited': 1, 'ungrounded': 1}, 2)
+
+
+def test_citation_check_embedding_unavailable_or_failing(monkeypatch):
+    expected_reasons = {'unsupported_fact': 2, 'uncited': 1, 'ungrounded': 2}
+    unavailable = {
+        'model_available': lambda: False,
+        'score_documents': lambda text, docs: ([0.99], {}),
+    }
+    kept, stats, dropped = _run_citations(monkeypatch, unavailable)
+    assert (kept, dropped) == (_KEPT_BASE, _DROPPED_BASE)
+    assert stats == _citation_stats(2, 5, expected_reasons, 0)
+
+    def boom(text, docs):
+        raise RuntimeError('embedding gagal')
+
+    failing = {'model_available': lambda: True, 'score_documents': boom}
+    kept, stats, dropped = _run_citations(monkeypatch, failing)
+    assert (kept, dropped) == (_KEPT_BASE, _DROPPED_BASE)
+    assert stats == _citation_stats(2, 5, expected_reasons, 2)
