@@ -1,4 +1,4 @@
-from gmaps_scraper_bridge import (
+from ingest.gmaps_scraper import (
     collect_reviews_from_entry,
     entry_to_snapshot_shop,
     normalize_gmaps_review,

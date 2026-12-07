@@ -1,6 +1,6 @@
 import unittest
 
-from coffee_shop_discovery_heuristics import evaluate_place, name_blacklisted
+from ingest.discovery_heuristics import evaluate_place, name_blacklisted
 
 
 class CoffeeShopDiscoveryHeuristicsTests(unittest.TestCase):

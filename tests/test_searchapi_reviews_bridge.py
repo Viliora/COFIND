@@ -2,12 +2,7 @@
 
 from __future__ import annotations
 
-from review_star_sampling import (
-    _review_dedupe_key,
-    per_star_take_count,
-    sample_reviews_stratified_by_rating,
-)
-from searchapi_reviews_bridge import (
+from ingest.searchapi_reviews import (
     DEFAULT_MAX_REVIEWS_PER_SHOP,
     SORT_FETCH_ALL_WITH_TEXT,
     is_small_shop_full_text_fetch,
@@ -16,6 +11,11 @@ from searchapi_reviews_bridge import (
     resolve_max_pages_for_target,
     resolve_shop_review_fetch_target,
     shop_total_reviews_from_row,
+)
+from ingest.star_sampling import (
+    _review_dedupe_key,
+    per_star_take_count,
+    sample_reviews_stratified_by_rating,
 )
 
 

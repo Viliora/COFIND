@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from places_api_client import (  # noqa: E402
+from ingest.places_api import (  # noqa: E402
     NEW_SEARCH_FIELD_MASK_ID_ONLY,
     PONTIANAK_LATITUDE,
     PONTIANAK_LONGITUDE,

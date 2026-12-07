@@ -14,7 +14,7 @@ DEFAULT = ROOT / 'data' / 'pontianak_coffee_new_staging.json'
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from places_api_client import GOOGLE_PLACE_ID_RE
+from ingest.places_api import GOOGLE_PLACE_ID_RE
 
 
 def validate(path: Path, existing: set[str] | None = None) -> list[str]:

@@ -26,7 +26,7 @@ load_dotenv(ROOT / '.env')
 
 from activity_text_search_queries import ACTIVITY_TEXT_SEARCH_QUERIES  # noqa: E402
 
-from places_api_client import (  # noqa: E402
+from ingest.places_api import (  # noqa: E402
     PLACES_DETAILS_URL,
     headers,
     resolve_api_key,

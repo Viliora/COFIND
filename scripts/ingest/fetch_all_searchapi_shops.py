@@ -20,13 +20,13 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / '.env')
 
 from core.db import dict_from_row, get_connection
-from google_reviews_snapshot_import import import_google_reviews_snapshot
-from searchapi_reviews_bridge import (
+from ingest.searchapi_reviews import (
     DEFAULT_MAX_REVIEWS_PER_SHOP,
     DEFAULT_REVIEW_SORT,
     _load_shops,
     build_searchapi_snapshot,
 )
+from ingest.snapshot_import import import_google_reviews_snapshot
 
 
 def _review_counts() -> dict[int, int]:

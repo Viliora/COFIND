@@ -43,7 +43,7 @@ from pontianak_selection import (  # noqa: E402
     is_operational,
 )
 
-from places_api_client import (  # noqa: E402
+from ingest.places_api import (  # noqa: E402
     LEGACY_DETAILS_FIELDS_FULL,
     iter_places_text_search_new,
     legacy_place_details,

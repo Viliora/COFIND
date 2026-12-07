@@ -5,7 +5,7 @@ Langkah:
   1. Ekspor URL Maps → data/gmaps_scraper_input.txt
   2. Jalankan binary/Docker scraper → data/gmaps_scraper_results.jsonl
   3. Konversi → data/google_reviews_snapshot.json
-  4. (opsional) Impor: python import_google_reviews_from_snapshot.py
+  4. (opsional) Impor: python -m ingest.import_snapshot
 
 Contoh:
   python scripts/ingest/fetch_gmaps_scraper_reviews.py --export-only
@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT))
 
 load_dotenv(ROOT / '.env')
 
-from gmaps_scraper_bridge import (  # noqa: E402
+from ingest.gmaps_scraper import (  # noqa: E402
     DEFAULT_INPUT_PATH,
     DEFAULT_RESULTS_PATH,
     DEFAULT_SCRAPER_EXE,
@@ -42,7 +42,7 @@ from gmaps_scraper_bridge import (  # noqa: E402
     convert_results_to_snapshot,
     export_scraper_input,
 )
-from google_reviews_snapshot_import import (  # noqa: E402
+from ingest.snapshot_import import (  # noqa: E402
     DEFAULT_SNAPSHOT_PATH,
     import_google_reviews_snapshot,
 )

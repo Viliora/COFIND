@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from review_star_sampling import (
+from ingest.star_sampling import (
     review_has_text,
     sample_reviews_stratified_by_rating,
     select_review_ids_to_keep,

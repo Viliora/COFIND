@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from searchapi_client import (
+from ingest.searchapi import (
     extract_data_id_from_maps_uri,
     searchapi_review_to_snapshot_row,
 )
@@ -30,7 +30,7 @@ def test_extract_data_id_missing():
 def test_google_maps_reviews_search_includes_place_id_with_token():
     from unittest.mock import MagicMock, patch
 
-    from searchapi_client import google_maps_reviews_search
+    from ingest.searchapi import google_maps_reviews_search
 
     session_resp = MagicMock()
     session_resp.raise_for_status = MagicMock()
@@ -39,9 +39,9 @@ def test_google_maps_reviews_search_includes_place_id_with_token():
         'reviews': [],
     }
     with (
-        patch('searchapi_client.resolve_searchapi_key', return_value='test-key'),
+        patch('ingest.searchapi.resolve_searchapi_key', return_value='test-key'),
         patch(
-            'searchapi_client.requests.get',
+            'ingest.searchapi.requests.get',
             return_value=session_resp,
         ) as get_mock,
     ):

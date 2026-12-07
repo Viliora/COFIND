@@ -27,7 +27,7 @@ python scripts/ops/backfill_shop_review_tsv.py --dry-run --limit 5
 python scripts/ops/backfill_shop_review_tsv.py --place-id ChIJ...
 ```
 
-Impor snapshot Google (`import_google_reviews_from_snapshot.py`) otomatis memanggil refresh FTS **setelah commit** per toko (`fts_refreshed` / `fts_failed` di ringkasan JSON).
+Impor snapshot Google (`ingest/import_snapshot.py`) otomatis memanggil refresh FTS **setelah commit** per toko (`fts_refreshed` / `fts_failed` di ringkasan JSON).
 
 ## Verifikasi
 

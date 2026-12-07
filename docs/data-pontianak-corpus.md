@@ -37,7 +37,7 @@ Artefak:
 - [`data/pontianak_coffee_discovery_raw.json`](../data/pontianak_coffee_discovery_raw.json) — pool kandidat + near_miss
 - [`data/pontianak_coffee_new_staging.json`](../data/pontianak_coffee_new_staging.json) — 35 toko + review untuk impor
 
-Modul API bersama: [`places_api_client.py`](../places_api_client.py).
+Modul API bersama: [`ingest/places_api.py`](../places_api_client.py).
 
 ## Supplement (kekinian / prioritas nama)
 

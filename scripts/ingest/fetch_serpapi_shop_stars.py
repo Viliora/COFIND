@@ -19,13 +19,13 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 
 from core.db import get_connection  # noqa: E402
-from google_reviews_snapshot_import import append_google_places_reviews  # noqa: E402
-from review_star_sampling import _review_dedupe_key, review_has_text  # noqa: E402
-from searchapi_client import extract_data_id_from_maps_uri  # noqa: E402
-from serpapi_client import (  # noqa: E402
+from ingest.searchapi import extract_data_id_from_maps_uri  # noqa: E402
+from ingest.serpapi import (  # noqa: E402
     iter_serpapi_google_maps_reviews,
     serpapi_review_to_snapshot_row,
 )
+from ingest.snapshot_import import append_google_places_reviews  # noqa: E402
+from ingest.star_sampling import _review_dedupe_key, review_has_text  # noqa: E402
 
 GOOGLE_SOURCE = 'google_places'
 

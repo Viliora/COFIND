@@ -9,7 +9,7 @@ Bukan pengganti `.env` production; baca juga [kalibrasi-parameter.md](./kalibras
 |------|------------|
 | Python | 3.10+ di root repo |
 | Env | Salin `.env.example` → `.env`; `DATABASE_URL` wajib ter-set |
-| Google Places | Kunci API yang dipakai `fetch_google_places_reviews.py` (mis. `GOOGLE_MAPS_API_KEY`) |
+| Google Places | Kunci API yang dipakai `ingest/places_reviews.py` (mis. `GOOGLE_MAPS_API_KEY`) |
 | LLM (opsional) | `GEMINI_API_KEY` (utama) / `HF_API_TOKEN` (fallback) — intent teks bebas & ringkasan |
 | pgvector (opsional) | `COFIND_EMBEDDING_STORE=pgvector`, Supabase, `COFIND_PGVECTOR_DIM=384` |
 | Redis (opsional) | `REDIS_URL` — cache vektor & `COFIND_EMBEDDING_ASYNC=true` + worker Celery |
@@ -33,20 +33,20 @@ Urutan disarankan: **metadata toko → snapshot ulasan → impor DB → backfill
 
 ## 2. Sinkronisasi metadata tempat (Google Places → `coffee_shops`)
 
-**Skrip:** `sync_google_places_to_db.py`
+**Skrip:** `ingest/sync_places.py`
 
 **Peran:** Impor `facilities.json` (jika ada) + sync field metadata Google ke baris `coffee_shops`.  
 **Bukan** sumber utama ulasan pipeline (ulasan via impor snapshot).
 
 ```bash
 # Full sync (termasuk impor JSON fasilitas jika ada)
-python sync_google_places_to_db.py
+python -m ingest.sync_places
 
 # Lewati impor facilities.json
-python sync_google_places_to_db.py --skip-json-import
+python -m ingest.sync_places --skip-json-import
 
 # Uji subset
-python sync_google_places_to_db.py --limit 10
+python -m ingest.sync_places --limit 10
 ```
 
 **Keluaran:** JSON ringkasan di stdout (`shop_count`, `error_count`, …).  
@@ -70,7 +70,7 @@ python scripts/ingest/fetch_gmaps_scraper_reviews.py --scrape-only -c 2 --resume
 # Konversi + metadata + impor DB
 python scripts/ingest/fetch_gmaps_scraper_reviews.py --convert-only
 python scripts/ingest/fetch_gmaps_scraper_reviews.py --apply-metadata
-python import_google_reviews_from_snapshot.py --path data/google_reviews_snapshot.json
+python -m ingest.import_snapshot --path data/google_reviews_snapshot.json
 ```
 
 **Catatan:** `-extra-reviews` aktif secara default (~5 ulasan/toko + metadata bisnis). Google sering membatasi ulasan anonim; tetap lebih kaya daripada Places API untuk phone/address/rating.
@@ -91,26 +91,26 @@ python scripts/ingest/fetch_searchapi_gmaps_reviews.py --run --max-pages 10 --ma
 python scripts/ingest/fetch_searchapi_gmaps_reviews.py --run --import-db
 ```
 
-Output: `data/searchapi_reviews_snapshot.json` → format impor sama dengan snapshot lain (`import_google_reviews_from_snapshot.py`).
+Output: `data/searchapi_reviews_snapshot.json` → format impor sama dengan snapshot lain (`ingest/import_snapshot.py`).
 
 ## 3. Pengambilan ulasan (Places API → file snapshot)
 
-**Skrip:** `fetch_google_places_reviews.py`
+**Skrip:** `ingest/places_reviews.py`
 
 **Peran:** Panggil Google Places per baris `coffee_shops`; tulis snapshot JSON (maks ~5 ulasan/toko).
 
 ```bash
 # Dry-run: daftar toko + query pencarian, tanpa API
-python fetch_google_places_reviews.py --dry-run -o data/google_reviews_snapshot.json
+python -m ingest.places_reviews --dry-run -o data/google_reviews_snapshot.json
 
 # Produksi: fetch + simpan (default path disarankan)
-python fetch_google_places_reviews.py -o data/google_reviews_snapshot.json --delay 0.35
+python -m ingest.places_reviews -o data/google_reviews_snapshot.json --delay 0.35
 
 # Satu toko
-python fetch_google_places_reviews.py --place-id ChIJ... -o data/google_reviews_snapshot.json
+python -m ingest.places_reviews --place-id ChIJ... -o data/google_reviews_snapshot.json
 
 # API New vs Legacy
-python fetch_google_places_reviews.py --api new -o data/google_reviews_snapshot.json
+python -m ingest.places_reviews --api new -o data/google_reviews_snapshot.json
 ```
 
 **Prasyarat:** DB terisi; kunci API valid.  
@@ -120,12 +120,12 @@ python fetch_google_places_reviews.py --api new -o data/google_reviews_snapshot.
 
 ## 4. Impor ulasan snapshot → database
 
-**Skrip:** `import_google_reviews_from_snapshot.py`  
-**Modul:** `google_reviews_snapshot_import.py` (default `data/google_reviews_snapshot.json`)
+**Skrip:** `ingest/import_snapshot.py`  
+**Modul:** `ingest/snapshot_import.py` (default `data/google_reviews_snapshot.json`)
 
 ```bash
-python import_google_reviews_from_snapshot.py
-python import_google_reviews_from_snapshot.py --path data/google_reviews_snapshot.json
+python -m ingest.import_snapshot
+python -m ingest.import_snapshot --path data/google_reviews_snapshot.json
 ```
 
 **Efek:** Ulasan Google masuk korpus pipeline (`PIPELINE_REVIEW_SOURCES`); impor menjadwalkan embedding (`schedule_review_embedding_after_write`) bila pgvector/async aktif, dan memperbarui **`review_tsv`** per toko setelah commit (`fts_refreshed` / `fts_failed` di ringkasan).
@@ -248,9 +248,9 @@ celery -A celery_app worker --loglevel=info
 
 | # | Langkah | Wajib? | Kapan |
 |---|---------|--------|--------|
-| 1 | `sync_google_places_to_db.py` | Metadata baru | Setelah tambah toko / ubah Place ID |
-| 2 | `fetch_google_places_reviews.py` → snapshot | Ulasan Google | Periodik / setelah sync |
-| 3 | `import_google_reviews_from_snapshot.py` | Ya, agar pipeline baca ulasan | Setelah fetch |
+| 1 | `ingest/sync_places.py` | Metadata baru | Setelah tambah toko / ubah Place ID |
+| 2 | `ingest/places_reviews.py` → snapshot | Ulasan Google | Periodik / setelah sync |
+| 3 | `ingest/import_snapshot.py` | Ya, agar pipeline baca ulasan | Setelah fetch |
 | 4 | `scripts/ops/backfill_review_embeddings.py` (+ `--chunks`) | Ya | Setelah impor |
 | 5 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
 

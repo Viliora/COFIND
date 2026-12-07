@@ -24,10 +24,7 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 
 from core.db import get_connection  # noqa: E402
-from google_reviews_snapshot_import import (  # noqa: E402
-    import_google_reviews_snapshot,
-)
-from searchapi_reviews_bridge import (  # noqa: E402
+from ingest.searchapi_reviews import (  # noqa: E402
     DEFAULT_MAX_REVIEWS_PER_SHOP,
     DEFAULT_OUTPUT_PATH,
     DEFAULT_REVIEW_SORT,
@@ -38,6 +35,9 @@ from searchapi_reviews_bridge import (  # noqa: E402
     resolve_max_pages_for_small_text_fetch,
     resolve_max_pages_for_target,
     resolve_shop_review_fetch_target,
+)
+from ingest.snapshot_import import (  # noqa: E402
+    import_google_reviews_snapshot,
 )
 
 GOOGLE_SOURCE = 'google_places'

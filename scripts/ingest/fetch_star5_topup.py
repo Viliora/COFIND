@@ -22,18 +22,18 @@ load_dotenv(ROOT / '.env')
 os.environ.setdefault('COFIND_DEFER_REVIEW_EMBEDDING', '1')
 
 from core.db import get_connection  # noqa: E402
-from google_reviews_snapshot_import import append_google_places_reviews  # noqa: E402
-from review_star_sampling import _review_dedupe_key, review_has_text  # noqa: E402
-from searchapi_client import (  # noqa: E402
+from ingest.searchapi import (  # noqa: E402
     extract_data_id_from_maps_uri,
     iter_google_maps_reviews,
     searchapi_review_to_snapshot_row,
 )
-from searchapi_reviews_bridge import resolve_max_pages_for_small_text_fetch  # noqa: E402
-from serpapi_client import (  # noqa: E402
+from ingest.searchapi_reviews import resolve_max_pages_for_small_text_fetch  # noqa: E402
+from ingest.serpapi import (  # noqa: E402
     iter_serpapi_google_maps_reviews,
     serpapi_review_to_snapshot_row,
 )
+from ingest.snapshot_import import append_google_places_reviews  # noqa: E402
+from ingest.star_sampling import _review_dedupe_key, review_has_text  # noqa: E402
 
 GOOGLE_SOURCE = 'google_places'
 

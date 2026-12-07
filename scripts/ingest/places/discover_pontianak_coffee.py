@@ -40,7 +40,7 @@ from pontianak_selection import (  # noqa: E402
     select_candidates,
 )
 
-from places_api_client import (  # noqa: E402
+from ingest.places_api import (  # noqa: E402
     GOOGLE_PLACE_ID_RE,
     LEGACY_DETAILS_FIELDS_FULL,
     LEGACY_DETAILS_FIELDS_SUMMARY,

@@ -26,10 +26,7 @@ sys.path.insert(0, str(ROOT))
 
 load_dotenv(ROOT / '.env')
 
-from google_reviews_snapshot_import import (  # noqa: E402
-    import_google_reviews_snapshot,
-)
-from searchapi_reviews_bridge import (  # noqa: E402
+from ingest.searchapi_reviews import (  # noqa: E402
     DEFAULT_MAX_REVIEWS_PER_SHOP,
     DEFAULT_OUTPUT_PATH,
     DEFAULT_REVIEW_SORT,
@@ -38,6 +35,9 @@ from searchapi_reviews_bridge import (  # noqa: E402
     _load_shops,
     build_searchapi_snapshot,
     plan_searchapi_fetch,
+)
+from ingest.snapshot_import import (  # noqa: E402
+    import_google_reviews_snapshot,
 )
 
 
