@@ -158,9 +158,9 @@ Kalibrasi parameter: [`docs/kalibrasi-parameter.md`](kalibrasi-parameter.md).
 ## Tes terkait
 
 - `python -m pytest tests -q -p no:cacheprovider`
-- `python -m unittest discover -s tests -p "*_checks.py"`
+- `python scripts/eval/check_golden.py --full` — golden snapshot retrieval + pipeline (jaring pengaman refactor)
 - `tests/test_llm_recommender.py` — grounding + format konteks (bukan LLM rerank)
 - `tests/test_response_curation.py`, `tests/test_claim_verifier.py` — seleksi 1–3 toko dan verifikasi klaim
 - `tests/test_need_evidence.py`, `tests/test_step5_response_parse.py`, `tests/test_need_gold.py` — bukti per need, cek sitasi, parse kalimat bersitasi, skema gold + metrik
 - `tests/test_env_example_sync.py` — sinkron `.env.example` ↔ kode
-- `free_text_rrf_checks.py` — RRF + intent mock
+- `tests/test_api_characterization.py` — daftar route, guard admin, respons JSON/SSE rekomendasi

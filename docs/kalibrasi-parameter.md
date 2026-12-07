@@ -95,4 +95,4 @@ Skrip varian (`threshold_tuning.py`, `compare_variants.py`, `build_manual_label_
 
 ## Metadata prior (offline / admin saja)
 
-Modul [`metadata_prior.py`](../metadata_prior.py) dipakai badge fasilitas admin (`facility_badge_checks.py`), **bukan** hybrid retrieval atau pipeline rekomendasi.
+Modul [`metadata_prior.py`](../metadata_prior.py) dipakai badge fasilitas admin, **bukan** hybrid retrieval atau pipeline rekomendasi.
