@@ -4,7 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts' / 'eval'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts' / 'eval'))
 
 from active_shops import filter_judgments  # noqa: E402
 

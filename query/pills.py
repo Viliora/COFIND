@@ -1,6 +1,6 @@
 """Konfigurasi pill aktivitas dan fasilitas.
 
-Peran field (tests/test_pill_retrieval_text.py):
+Peran field (tests/query/test_pill_retrieval_text.py):
   - label            teks UI/prompt saja; TIDAK masuk token sparse maupun teks dense.
   - dense_query      teks query dense: satu konsep, gaya bahasa ulasan, <=150 char, tanpa
                      negasi (embedding menangani negasi dengan buruk).
@@ -10,7 +10,7 @@ Peran field (tests/test_pill_retrieval_text.py):
                      kecocokan preferensi dengan ulasan. Key yang belum ada di data
                      (mis. smoking_area) dibiarkan agar terpakai bila data menyusul.
 
-Kebijakan `review_keywords` (ditegakkan tests/test_pill_keyword_curation.py):
+Kebijakan `review_keywords` (ditegakkan tests/query/test_pill_keyword_curation.py):
 - Sparse (BM25) = jangkar leksikal yang lemah ditangkap dense: slang, singkatan, nama
     khas, ejaan informal ("wfc", "mabar", "nugas"). Parafrase/sentimen
     ("tenang banget", "wifi kencang") adalah tugas dense, bukan daftar ini.

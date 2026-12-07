@@ -50,7 +50,7 @@ COLLECT_FLOOR = 0.75
 
 
 # --------------------------------------------------------------------------
-# Metrik (murni, diuji di tests/test_need_gold.py)
+# Metrik (murni, diuji di tests/evaluation/test_need_gold.py)
 # --------------------------------------------------------------------------
 
 

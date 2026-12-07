@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 EVAL_DIR = ROOT / 'scripts' / 'eval'
 for _p in (ROOT, EVAL_DIR):
     if str(_p) not in sys.path:

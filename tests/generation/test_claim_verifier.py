@@ -190,7 +190,7 @@ class ContextTests(unittest.TestCase):
         import sys
         from pathlib import Path
 
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts' / 'eval'))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts' / 'eval'))
         from export_ragas_dataset import _build_response, _collect_contexts
 
         evidence = {

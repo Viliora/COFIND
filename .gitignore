@@ -130,7 +130,7 @@ frontend-cofind/playwright.config.js
 !docs/
 !docs/**
 !docs/*.md
-!tests/test_*.py
+!tests/**/test_*.py
 
 # Data pelabelan (memuat teks ulasan, rating, dan kunci sampel): jangan di-commit
 data/annotation/

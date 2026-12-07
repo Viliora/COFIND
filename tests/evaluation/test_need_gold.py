@@ -12,7 +12,7 @@ from scripts.eval.need_coverage_eval import (
     verdict_from_hits,
 )
 
-GOLD = os.path.join(os.path.dirname(__file__), '..', 'data', 'eval', 'need_gold.json')
+GOLD = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'eval', 'need_gold.json')
 
 
 def _gold():

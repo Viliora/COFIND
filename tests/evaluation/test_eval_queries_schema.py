@@ -6,7 +6,7 @@ import json
 import unittest
 from pathlib import Path
 
-EVAL_QUERIES = Path(__file__).resolve().parents[1] / 'data' / 'eval' / 'eval_queries.json'
+EVAL_QUERIES = Path(__file__).resolve().parents[2] / 'data' / 'eval' / 'eval_queries.json'
 
 
 class EvalQueriesSchemaTests(unittest.TestCase):
