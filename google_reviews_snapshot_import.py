@@ -323,7 +323,7 @@ def import_google_reviews_snapshot(
             if rid is not None:
                 old_review_ids.append(int(rid))
         if old_review_ids:
-            from review_embedding_store import embeddings_table
+            from retrieval.embedding_store import embeddings_table
 
             emb_ph = ','.join('?' * len(old_review_ids))
             # Tabel vektor aktif (mis. review_embeddings_gemini), bukan nama lama yang di-hard-code.
@@ -464,7 +464,7 @@ def import_google_reviews_snapshot(
 
     if embedding_pending:
         try:
-            from review_embedding_store import schedule_review_embedding_after_write
+            from retrieval.embedding_store import schedule_review_embedding_after_write
 
             for pending_id, pending_text in embedding_pending:
                 try:
@@ -475,7 +475,7 @@ def import_google_reviews_snapshot(
             logger.warning('embedding batch setelah commit gagal: %s', embed_import_err)
 
     if fts_pending_place_ids:
-        from shop_search_store import refresh_shop_search_document
+        from retrieval.search_store import refresh_shop_search_document
 
         for pid in fts_pending_place_ids:
             try:
@@ -608,7 +608,7 @@ def append_google_places_reviews(
 
     if embedding_pending:
         try:
-            from review_embedding_store import schedule_review_embedding_after_write
+            from retrieval.embedding_store import schedule_review_embedding_after_write
 
             for pending_id, pending_text in embedding_pending:
                 try:
@@ -620,7 +620,7 @@ def append_google_places_reviews(
 
     if inserted:
         try:
-            from shop_search_store import refresh_shop_search_document
+            from retrieval.search_store import refresh_shop_search_document
 
             refresh_shop_search_document(pid)
         except Exception as fts_err:

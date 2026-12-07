@@ -5,8 +5,8 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 
-import hybrid_retrieval as hr
-import review_embedding_store as store
+from retrieval import embedding_store as store
+from retrieval import hybrid as hr
 
 
 def _profiles():

@@ -7,7 +7,7 @@ from celery_app import celery_app
 def embed_review_task(review_id: int):
     """Backfill/update satu baris review_embeddings dari teks review di DB."""
     from core.db import get_connection
-    from review_embedding_store import upsert_review_embedding, use_pgvector_store
+    from retrieval.embedding_store import upsert_review_embedding, use_pgvector_store
 
     if not use_pgvector_store():
         return {'status': 'skipped', 'reason': 'not_pgvector'}

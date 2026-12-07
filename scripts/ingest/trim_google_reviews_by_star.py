@@ -28,10 +28,10 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / '.env')
 
 from core.db import dict_from_row, get_connection
-from review_embedding_store import embeddings_table
+from retrieval.embedding_store import embeddings_table
+from retrieval.search_store import refresh_shop_search_document
 from review_star_sampling import DEFAULT_MAX_REVIEWS_PER_SHOP, select_review_ids_to_keep
 from review_trim_archive import write_trim_archive
-from shop_search_store import refresh_shop_search_document
 
 GOOGLE_SOURCE = 'google_places'
 

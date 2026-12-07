@@ -68,7 +68,7 @@ def entry_evidence_texts(entry: Dict[str, Any]) -> List[str]:
 
 
 def activity_supported(texts: Sequence[str], activity_matcher: Optional[dict]) -> bool:
-    from hybrid_retrieval import text_has_activity_signal
+    from retrieval.hybrid import text_has_activity_signal
 
     if not activity_matcher:
         return False
@@ -83,8 +83,8 @@ def attribute_supported(
     opening_hours: str = '',
 ) -> List[str]:
     """Pill fasilitas yang punya bukti di `texts` (atau jam buka untuk 24 jam)."""
-    from hybrid_retrieval import _phrase_regex, attribute_phrases, review_supports_attribute
     from recommendation_coverage import hours_indicate_24_7
+    from retrieval.hybrid import _phrase_regex, attribute_phrases, review_supports_attribute
 
     supported: List[str] = []
     for pill in attribute_pills or []:

@@ -14,14 +14,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
 
-from hybrid_retrieval import (
+from query.expansion import pill_query_expansion_tokens
+from retrieval.hybrid import (
     activity_signal_tokens,
     build_dense_query_text,
     build_sparse_query_tokens,
     compile_activity_matcher,
     empty_activity_matcher,
 )
-from query.expansion import pill_query_expansion_tokens
 
 
 @dataclass(frozen=True)

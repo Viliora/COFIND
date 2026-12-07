@@ -10,7 +10,7 @@ from core.db import dict_from_row
 from preprocessing.review_text import (
     compute_review_text_normalized,
 )
-from review_embedding_store import (
+from retrieval.embedding_store import (
     delete_review_embedding,
     schedule_review_embedding_after_write,
 )

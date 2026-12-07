@@ -18,7 +18,7 @@ os.environ['COFIND_RRF_K'] = '60'
 os.environ['COFIND_RRF_POOL_SIZE'] = '50'
 os.environ['COFIND_BM25_UNIT'] = 'shop'
 
-from hybrid_retrieval import (  # noqa: E402
+from retrieval.hybrid import (  # noqa: E402
     _hybrid_retrieve_rrf_core,
     _rrf_ranked_place_ids,
     activity_signal_tokens,
@@ -77,10 +77,10 @@ def _patch_bm25_dense(bm25_scores: dict, dense_scores: dict):
         return (place_ids, None, None)
 
     return (
-        patch('hybrid_retrieval.build_bm25_index', side_effect=fake_build),
-        patch('hybrid_retrieval.score_shops_bm25', return_value=bm25_scores),
+        patch('retrieval.hybrid.build_bm25_index', side_effect=fake_build),
+        patch('retrieval.hybrid.score_shops_bm25', return_value=bm25_scores),
         patch(
-            'hybrid_retrieval.score_shops_dense',
+            'retrieval.hybrid.score_shops_dense',
             return_value=(dense_scores, {'pool': 'mock', 'store': 'test'}),
         ),
     )
@@ -200,9 +200,9 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
             activity_matcher=matcher if activity_pills else None,
         ), telemetry
 
-    @patch('hybrid_retrieval.score_shops_dense')
-    @patch('hybrid_retrieval.score_shops_bm25')
-    @patch('hybrid_retrieval.build_bm25_index')
+    @patch('retrieval.hybrid.score_shops_dense')
+    @patch('retrieval.hybrid.score_shops_bm25')
+    @patch('retrieval.hybrid.build_bm25_index')
     def test_score_detail_rrf_norm_in_unit_interval(
         self, mock_bm25_index, mock_bm25_score, mock_dense
     ):
@@ -223,9 +223,9 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
             self.assertGreaterEqual(detail['rrf_norm'], 0.0)
             self.assertLessEqual(detail['rrf_norm'], 1.0)
 
-    @patch('hybrid_retrieval.score_shops_dense')
-    @patch('hybrid_retrieval.score_shops_bm25')
-    @patch('hybrid_retrieval.build_bm25_index')
+    @patch('retrieval.hybrid.score_shops_dense')
+    @patch('retrieval.hybrid.score_shops_bm25')
+    @patch('retrieval.hybrid.build_bm25_index')
     def test_activity_list_boosts_without_dropping(
         self, mock_bm25_index, mock_bm25_score, mock_dense
     ):
@@ -270,9 +270,9 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
         self.assertEqual(int(telemetry.get('activity_lex_matched') or 0), 1)
         self.assertTrue(telemetry.get('activity_rrf'))
 
-    @patch('hybrid_retrieval.score_shops_dense')
-    @patch('hybrid_retrieval.score_shops_bm25')
-    @patch('hybrid_retrieval.build_bm25_index')
+    @patch('retrieval.hybrid.score_shops_dense')
+    @patch('retrieval.hybrid.score_shops_bm25')
+    @patch('retrieval.hybrid.build_bm25_index')
     def test_free_text_path_allows_shop_without_activity_signal(
         self, mock_bm25_index, mock_bm25_score, mock_dense
     ):
@@ -289,9 +289,9 @@ class TestHybridRetrieveRrfCoreMocked(unittest.TestCase):
         self.assertEqual(len(result['candidates']), 1)
         self.assertEqual(result['candidates'][0]['place_id'], 'shop-b')
 
-    @patch('hybrid_retrieval.score_shops_dense')
-    @patch('hybrid_retrieval.score_shops_bm25')
-    @patch('hybrid_retrieval.build_bm25_index')
+    @patch('retrieval.hybrid.score_shops_dense')
+    @patch('retrieval.hybrid.score_shops_bm25')
+    @patch('retrieval.hybrid.build_bm25_index')
     def test_candidates_sorted_by_descending_score(
         self, mock_bm25_index, mock_bm25_score, mock_dense
     ):
@@ -345,9 +345,9 @@ class TestActivityGate(unittest.TestCase):
 
 
 class TestRetrieveTopKEntrypointsMocked(unittest.TestCase):
-    @patch('hybrid_retrieval.score_shops_dense')
-    @patch('hybrid_retrieval.score_shops_bm25')
-    @patch('hybrid_retrieval.build_bm25_index')
+    @patch('retrieval.hybrid.score_shops_dense')
+    @patch('retrieval.hybrid.score_shops_bm25')
+    @patch('retrieval.hybrid.build_bm25_index')
     def test_retrieve_top_k_enables_activity_rrf(
         self, mock_bm25_index, mock_bm25_score, mock_dense
     ):
@@ -368,9 +368,9 @@ class TestRetrieveTopKEntrypointsMocked(unittest.TestCase):
         self.assertGreaterEqual(int(result['telemetry'].get('activity_lex_matched') or 0), 1)
         self.assertTrue(result['telemetry'].get('pill_retrieval_unified'))
 
-    @patch('hybrid_retrieval.score_shops_dense')
-    @patch('hybrid_retrieval.score_shops_bm25')
-    @patch('hybrid_retrieval.build_bm25_index')
+    @patch('retrieval.hybrid.score_shops_dense')
+    @patch('retrieval.hybrid.score_shops_bm25')
+    @patch('retrieval.hybrid.build_bm25_index')
     def test_retrieve_top_k_by_text_has_no_metadata_gate(
         self, mock_bm25_index, mock_bm25_score, mock_dense
     ):

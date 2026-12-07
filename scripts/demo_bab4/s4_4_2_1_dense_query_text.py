@@ -24,9 +24,9 @@ from _common import (
 
 
 def main() -> int:
-    from hybrid_retrieval import build_dense_query_text
     from query.pills import PILL_LABELS, PILL_MAPPING
-    from semantic_match import _embedding_encode_text, _uses_e5_prefix
+    from retrieval.dense import _embedding_encode_text, _uses_e5_prefix
+    from retrieval.hybrid import build_dense_query_text
 
     parser = argparse.ArgumentParser(description='Inspeksi sub bab 4.4.2.1.')
     add_route_args(parser)

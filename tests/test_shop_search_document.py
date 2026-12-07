@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bm25_utils import coffee_shop_search_document_text, shop_document_text
+from retrieval.bm25 import coffee_shop_search_document_text, shop_document_text
 
 
 def test_coffee_shop_search_document_includes_metadata_and_reviews():

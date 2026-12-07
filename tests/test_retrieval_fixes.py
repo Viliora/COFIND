@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
 
-from hybrid_retrieval import (
+from retrieval.hybrid import (
     _phrase_regex,
     attribute_evidence_scores,
     attribute_phrases,
@@ -51,7 +51,7 @@ class AttributePhraseTests(unittest.TestCase):
 
 class AttributePillsInTextTests(unittest.TestCase):
     def test_detects_facilities_and_respects_negation(self):
-        from hybrid_retrieval import attribute_pills_in_text
+        from retrieval.hybrid import attribute_pills_in_text
 
         mapping = dict(MAPPING, ramah_anak={'review_keywords': ['anak', 'kids']})
         with patch('query.expansion.pill_expansion_phrases', return_value=[]):
@@ -88,7 +88,7 @@ class AttributeScoreTests(unittest.TestCase):
         self.assertEqual(hits['jam-review'], 2)
 
     def test_lane_promotes_shop_with_attribute_evidence(self):
-        from hybrid_retrieval import _hybrid_retrieve_rrf_core
+        from retrieval.hybrid import _hybrid_retrieve_rrf_core
 
         profiles = list(self.profiles.values())
         common = dict(
@@ -110,7 +110,7 @@ class AttributeScoreTests(unittest.TestCase):
         )
         bm25 = {'none': 3.0, 'music': 2.0, 'jam-review': 1.0, 'jam-profile': 0.5}
         with (
-            patch('hybrid_retrieval.score_bm25_for_hybrid_retrieval', return_value=(bm25, {})),
+            patch('retrieval.hybrid.score_bm25_for_hybrid_retrieval', return_value=(bm25, {})),
             patch('query.expansion.pill_expansion_phrases', return_value=[]),
         ):
             without = _hybrid_retrieve_rrf_core(
@@ -168,7 +168,7 @@ class ShortQuoteTests(unittest.TestCase):
 
 class EmbeddingMemoTests(unittest.TestCase):
     def setUp(self):
-        import review_embedding_store as store
+        from retrieval import embedding_store as store
 
         self.store = store
         store.clear_embedding_memo()

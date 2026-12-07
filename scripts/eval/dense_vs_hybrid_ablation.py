@@ -48,8 +48,8 @@ def _load_judgments(path: Path) -> Dict[str, Dict[str, float]]:
 
 
 def _sparse_tokens_for_cache(cache: dict) -> List[str]:
-    from hybrid_retrieval import build_sparse_query_tokens, compile_activity_matcher
     from query.pills import PILL_LABELS, PILL_MAPPING
+    from retrieval.hybrid import build_sparse_query_tokens, compile_activity_matcher
 
     route = cache.get('route')
     inp = cache.get('input') or {}
@@ -70,14 +70,14 @@ def _sparse_tokens_for_cache(cache: dict) -> List[str]:
             pill_labels=PILL_LABELS,
             pill_mapping=PILL_MAPPING,
         )
-    from hybrid_retrieval import sparse_tokens_from_keywords
+    from retrieval.hybrid import sparse_tokens_from_keywords
 
     raw = [str(t).strip() for t in (inp.get('keywords_mock') or []) if str(t or '').strip()]
     return sparse_tokens_from_keywords(raw)
 
 
 def _shop_lexical_hit(profile: dict, tokens: Sequence[str]) -> bool:
-    from hybrid_retrieval import review_text, text_matches_tokens
+    from retrieval.hybrid import review_text, text_matches_tokens
 
     if not tokens:
         return False

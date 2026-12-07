@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List, Literal, Optional, Sequence
 
-from metadata_prior import _phrase_unnegated
+from retrieval.metadata_prior import _phrase_unnegated
 from review_weakness import (
     normalize_keyword_phrase,
     review_has_weakness_near_preference_keywords,

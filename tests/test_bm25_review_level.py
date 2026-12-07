@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import unittest
 
-from bm25_utils import (
+from retrieval.bm25 import (
     aggregate_review_bm25_scores,
     score_shops_bm25,
     score_shops_bm25_review_level,
 )
-from hybrid_retrieval import tokenize_for_match
+from retrieval.hybrid import tokenize_for_match
 
 
 def _profile(pid: str, review_texts: list[str]) -> dict:

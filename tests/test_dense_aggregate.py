@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 
-from hybrid_retrieval import aggregate_shop_similarities
+from retrieval.hybrid import aggregate_shop_similarities
 
 LUCKY = 'satu_ulasan_kebetulan'  # satu ulasan sangat cocok, sisanya tidak relevan
 CONSISTENT = 'banyak_ulasan_pendukung'
@@ -51,7 +51,7 @@ def test_topk_decay_order_of_input_does_not_matter():
 
 
 def test_ann_per_place_k_uses_exact_per_shop_ranking():
-    import review_embedding_store as store
+    from retrieval import embedding_store as store
 
     cursor = MagicMock()
     cursor.fetchall.return_value = [(11, 'A', 0.2), (12, 'A', 0.3), (21, 'B', 0.25)]

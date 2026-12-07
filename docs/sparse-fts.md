@@ -15,7 +15,7 @@ Lihat juga [`.env.example`](../.env.example).
 
 - `coffee_shops.review_document_text` — **metadata toko** (nama, alamat, jam, snapshot Google, fasilitas) **+ gabungan seluruh teks ulasan**
 - `coffee_shops.review_tsv` — `tsvector` + indeks GIN (`idx_coffee_shops_review_tsv`)
-- Isi: [`shop_search_store.refresh_shop_search_document`](../shop_search_store.py)
+- Isi: [`retrieval.search_store.refresh_shop_search_document`](../shop_search_store.py)
 
 ## Backfill
 
@@ -42,7 +42,7 @@ Telemetry rekomendasi Fase 2: `bm25_backend: postgres` (bukan `bm25_postgres_ski
 
 ## Query expansion (sinonim)
 
-Bila `COFIND_QUERY_EXPANSION=true`, token expansion (maks **5 frasa per pill**: standard + typo + english + local, `data/lexicon/query_expansion.json` skema v2) digabung ke `tsquery`: `(inti & ...) | (syn1 | syn2 | ...)`. Lihat [`postgres_fts.build_fts_tsquery`](../postgres_fts.py) dan [`query/pill_lexicon.py`](../pill_lexicon.py).
+Bila `COFIND_QUERY_EXPANSION=true`, token expansion (maks **5 frasa per pill**: standard + typo + english + local, `data/lexicon/query_expansion.json` skema v2) digabung ke `tsquery`: `(inti & ...) | (syn1 | syn2 | ...)`. Lihat [`retrieval.fts.build_fts_tsquery`](../postgres_fts.py) dan [`query/pill_lexicon.py`](../pill_lexicon.py).
 
 ## Batasan
 - Tokenizer FTS: konfigurasi `simple` + normalisasi slang di refresh (bukan `tokenize_for_match` penuh di query SQL).

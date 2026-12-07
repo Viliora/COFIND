@@ -55,21 +55,6 @@ from evidence_verifier import (
     verify_quotes as verify_evidence_quotes,
 )
 from facilities_store import load_facilities_index
-from hybrid_retrieval import (
-    build_sparse_query_tokens,
-    compile_activity_matcher,
-    compute_pill_coverage,
-    extract_activity_support_text,
-    rank_reviews_for_query,
-    retrieval_top_k,
-    retrieve_top_k,
-    retrieve_top_k_by_text,
-    review_text,
-    shop_has_activity_signal,
-    text_has_activity_signal,
-    text_matches_tokens,
-    text_rejects_requested_activity,
-)
 from llm_backend import (
     GEMINI_SUMMARY_MAX_TOKENS,
     HF_MODEL,
@@ -94,7 +79,6 @@ from llm_recommender import (
 from llm_recommender import (
     grounding_check_enabled as llm_grounding_check_enabled,
 )
-from metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
 from pill_aspect_sentiment import aggregate_reviews_sentiment
 from preprocessing.normalize import normalize_text_with_slang, tokenize_normalized
 from preprocessing.review_text import shop_match_corpus_text
@@ -124,32 +108,48 @@ from recommendation.quote_snippet import (
 from recommendation.stats import _score_shop_by_user_reviews, build_evidence_keyword_detail
 from recommendation_coverage import merge_pill_coverage, supplemental_coverage_lines
 from recommendation_feedback_utils import preferences_key_from_pills
-from review_utils import get_reviews_for_recommendation_batch
-from semantic_match import (
+from retrieval.dense import (
     begin_encode_budget as begin_semantic_encode_budget,
 )
-from semantic_match import (
+from retrieval.dense import (
     encode_budget_state as semantic_encode_budget_state,
 )
-from semantic_match import (
+from retrieval.dense import (
     flush_cache as flush_semantic_cache,
 )
-from semantic_match import (
+from retrieval.dense import (
     gate_config as semantic_gate_config,
 )
-from semantic_match import (
+from retrieval.dense import (
     match_reviews as semantic_match_reviews,
 )
-from semantic_match import (
+from retrieval.dense import (
     model_available as semantic_model_available,
 )
-from semantic_match import (
+from retrieval.dense import (
     reset_encode_budget as reset_semantic_encode_budget,
 )
-from semantic_match import (
+from retrieval.dense import (
     semantic_gate_enabled,
     semantic_score_cap,
 )
+from retrieval.hybrid import (
+    build_sparse_query_tokens,
+    compile_activity_matcher,
+    compute_pill_coverage,
+    extract_activity_support_text,
+    rank_reviews_for_query,
+    retrieval_top_k,
+    retrieve_top_k,
+    retrieve_top_k_by_text,
+    review_text,
+    shop_has_activity_signal,
+    text_has_activity_signal,
+    text_matches_tokens,
+    text_rejects_requested_activity,
+)
+from retrieval.metadata_prior import _NEGATION_PREFIXES, _phrase_unnegated
+from review_utils import get_reviews_for_recommendation_batch
 from vote_utils import get_vote_summaries_batch
 
 LOG_RECOMMEND = get_logger('recommend')

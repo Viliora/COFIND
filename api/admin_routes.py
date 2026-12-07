@@ -27,7 +27,7 @@ from facilities_store import (
 )
 from llm_backend import HF_MODEL, llm_is_available
 from recommendation_feedback_utils import ensure_recommendation_feedback_table
-from review_embedding_store import fetch_embedding_coverage_stats
+from retrieval.embedding_store import fetch_embedding_coverage_stats
 
 REVIEW_AUTHOR_COALESCE_SQL = """
     COALESCE(
@@ -48,7 +48,7 @@ def _review_author_display(row: dict) -> str:
 
 
 from pros_cons_utils import fetch_pros_cons_stats_batch, refresh_pros_cons
-from semantic_match import semantic_embedding_cache_stats
+from retrieval.dense import semantic_embedding_cache_stats
 
 bp = Blueprint('admin', __name__)
 LOG_API = get_logger('api')

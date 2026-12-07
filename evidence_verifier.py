@@ -70,13 +70,13 @@ def min_similarity() -> float:
             return float(raw)
         except ValueError:
             pass
-    from semantic_match import similarity_threshold
+    from retrieval.dense import similarity_threshold
 
     return similarity_threshold()
 
 
 def verifier_config() -> Dict[str, object]:
-    from semantic_match import model_name
+    from retrieval.dense import model_name
 
     model, threshold = model_name(), min_similarity()
     return {
@@ -228,7 +228,7 @@ def _relevance_scores(
     started = time.perf_counter()
     scores: List[float] = []
     try:
-        from semantic_match import score_documents
+        from retrieval.dense import score_documents
 
         scores, meta = score_documents(need, quotes)
         if meta.get('skipped') or not int(meta.get('encoded') or 0):

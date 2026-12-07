@@ -69,7 +69,7 @@ def _scrub(value):
 
 def _install_stubs(counters: dict) -> None:
     import llm_backend
-    import review_embedding_store
+    from retrieval import embedding_store
 
     def _llm_unavailable(*_args, **_kwargs):
         counters['llm_calls'] += 1
@@ -80,7 +80,7 @@ def _install_stubs(counters: dict) -> None:
         return False
 
     llm_backend._chat_with_fallback = _llm_unavailable
-    review_embedding_store.upsert_review_embedding = _no_upsert
+    embedding_store.upsert_review_embedding = _no_upsert
 
 
 def _install_pipeline_stubs(counters: dict) -> None:

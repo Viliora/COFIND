@@ -145,7 +145,7 @@ class IdempotencyTests(unittest.TestCase):
         self.assertEqual(normalize_for_embedding(out), out)
 
     def test_clean_clause_for_embedding_idempotent_when_truncated(self):
-        from semantic_match import clean_clause_for_embedding
+        from retrieval.dense import clean_clause_for_embedding
 
         text = ('kopinya enak sekali dan tempatnya nyaman. ' * 20) + 'antrian mengular.'
         once = clean_clause_for_embedding(text)

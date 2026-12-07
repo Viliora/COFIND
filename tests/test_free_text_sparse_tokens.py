@@ -8,8 +8,8 @@ import pytest
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
 
-from bm25_utils import score_shops_bm25_review_level
-from hybrid_retrieval import sparse_tokens_from_keywords, tokenize_for_match
+from retrieval.bm25 import score_shops_bm25_review_level
+from retrieval.hybrid import sparse_tokens_from_keywords, tokenize_for_match
 
 
 def test_sparse_tokens_from_keywords_normalizes_slang():

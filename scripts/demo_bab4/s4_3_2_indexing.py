@@ -18,10 +18,10 @@ from _common import DEFAULT_PLACE_ID, banner, block, clip, kv, line, load_profil
 
 
 def show_text_normalization(profile: dict, limit: int) -> None:
-    from hybrid_retrieval import _usable_reviews, review_text, tokenize_for_match
     from preprocessing.normalize import normalize_text_with_slang
-    from review_embedding_store import canonical_embedding_text
-    from semantic_match import split_clauses
+    from retrieval.dense import split_clauses
+    from retrieval.embedding_store import canonical_embedding_text
+    from retrieval.hybrid import _usable_reviews, review_text, tokenize_for_match
 
     section('A. Normalisasi & tokenisasi ulasan (jalur sparse dan dense)')
     reviews = profile.get('reviews') or []
@@ -46,8 +46,8 @@ def show_text_normalization(profile: dict, limit: int) -> None:
 
 
 def show_sparse_index(profiles: list, place_id: str) -> None:
-    from bm25_utils import build_bm25_review_index
-    from hybrid_retrieval import tokenize_for_match
+    from retrieval.bm25 import build_bm25_review_index
+    from retrieval.hybrid import tokenize_for_match
 
     section('B. Indeks sparse BM25Okapi per ulasan (dibangun in-memory dari profil Fase 1)')
     doc_pids, _model, corpus = build_bm25_review_index(profiles, tokenize_for_match)
@@ -65,7 +65,7 @@ def show_dense_index(profile: dict, limit: int) -> None:
     import numpy as np
 
     from core.db import get_connection
-    from review_embedding_store import (
+    from retrieval.embedding_store import (
         PGVECTOR_DIM,
         canonical_embedding_text,
         embedding_store_mode,
@@ -86,7 +86,7 @@ def show_dense_index(profile: dict, limit: int) -> None:
     conn = get_connection()
     try:
         cur = conn.cursor()
-        from review_embedding_store import chunk_embeddings_table, embeddings_table
+        from retrieval.embedding_store import chunk_embeddings_table, embeddings_table
 
         cur.execute(
             'SELECT indexname, indexdef FROM pg_indexes '

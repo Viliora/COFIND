@@ -6,7 +6,7 @@ import re
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from llm_recommender import extract_quoted_spans, normalize_for_grounding, text_is_grounded
-from semantic_match import split_clauses
+from retrieval.dense import split_clauses
 
 _MIN_PHRASE_CHARS = 12
 _MIN_PHRASE_WORDS = 3

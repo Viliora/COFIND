@@ -74,7 +74,7 @@ def _grade_pill_shop(
     pill_labels,
     pill_mapping,
 ) -> Tuple[int, str]:
-    from hybrid_retrieval import (
+    from retrieval.hybrid import (
         build_sparse_query_tokens,
         compile_activity_matcher,
         extract_activity_support_text,
@@ -163,13 +163,13 @@ def main() -> int:
     load_dotenv(ROOT / '.env')
 
     from facilities_store import load_facilities_index
-    from hybrid_retrieval import (
-        score_bm25_for_hybrid_retrieval,
-        score_shops_dense,
-    )
     from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
     from recommendation.pipeline import _split_preference_pills
+    from retrieval.hybrid import (
+        score_bm25_for_hybrid_retrieval,
+        score_shops_dense,
+    )
 
     _eval_dir = ROOT / 'scripts' / 'eval'
     if str(_eval_dir) not in sys.path:
@@ -218,7 +218,7 @@ def main() -> int:
                     }
                 )
         elif route == 'free_text':
-            from hybrid_retrieval import sparse_tokens_from_keywords
+            from retrieval.hybrid import sparse_tokens_from_keywords
 
             keywords = inp.get('keywords_mock') or []
             dense = inp.get('dense_query_mock') or inp.get('query_text') or ''

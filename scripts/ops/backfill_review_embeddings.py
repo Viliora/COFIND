@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 
 from core.db import get_connection  # noqa: E402
-from review_embedding_store import (  # noqa: E402
+from retrieval.dense import model_name  # noqa: E402
+from retrieval.embedding_store import (  # noqa: E402
     canonical_embedding_text,
     chunk_embeddings_table,
     embeddings_table,
@@ -40,7 +41,6 @@ from review_embedding_store import (  # noqa: E402
     upsert_review_embedding,
     use_pgvector_store,
 )
-from semantic_match import model_name  # noqa: E402
 
 
 def _fetch_targets(

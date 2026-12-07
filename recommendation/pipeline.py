@@ -314,8 +314,8 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
 
         # --- Fase 1: hard filter (min review pipeline; bukan exclude not_helpful) ---
         # Profil seluruh korpus di-cache di memori selama data sumber (ulasan, vote, toko)
-        # tidak berubah; lihat profile_cache.py.
-        from profile_cache import cached_profiles
+        # tidak berubah; lihat retrieval/profile_cache.py.
+        from retrieval.profile_cache import cached_profiles
 
         profile_fetch_t0 = time.perf_counter()
         loaded = cached_profiles(
@@ -360,7 +360,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 )
             # Pill fasilitas untuk lajur atribut: petunjuk orkestrator + intent LLM + frasa
             # fasilitas yang muncul di kueri / kata kunci (deteksi leksikal, sadar negasi).
-            from hybrid_retrieval import attribute_pills_in_text
+            from retrieval.hybrid import attribute_pills_in_text
 
             free_text_attribute_pills = list(
                 dict.fromkeys(
@@ -407,7 +407,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         )
         search_keywords = query_tokens
         # Satu query pgvector + satu mget Redis untuk semua kandidat (bukan per toko).
-        from semantic_match import prefetch_review_vectors
+        from retrieval.dense import prefetch_review_vectors
 
         prefetch_t0 = time.perf_counter()
         try:

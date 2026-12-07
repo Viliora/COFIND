@@ -1,6 +1,6 @@
 # BAB 4 HASIL DAN IMPLEMENTASI
 
-> **Catatan penulisan.** Seluruh nilai pada tabel bertanda *(ilustrasi)* adalah contoh representatif yang disusun dari struktur data dan parameter nyata sistem (`query/pills.py`, `hybrid_retrieval.py`, `rerank_blend.py`, `docs/kalibrasi-parameter.md`) agar alur transformasi data dapat ditelusuri pembaca. Nilai metrik evaluasi pada Subbab 4.9 **harus diisi** dari hasil eksekusi skrip evaluasi sebelum laporan diserahkan.
+> **Catatan penulisan.** Seluruh nilai pada tabel bertanda *(ilustrasi)* adalah contoh representatif yang disusun dari struktur data dan parameter nyata sistem (`query/pills.py`, `retrieval/hybrid.py`, `rerank_blend.py`, `docs/kalibrasi-parameter.md`) agar alur transformasi data dapat ditelusuri pembaca. Nilai metrik evaluasi pada Subbab 4.9 **harus diisi** dari hasil eksekusi skrip evaluasi sebelum laporan diserahkan.
 
 ---
 

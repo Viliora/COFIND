@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
 
 import llm_backend
-import profile_cache
+from retrieval import profile_cache as profile_cache
 
 
 class ProfileCacheTests(unittest.TestCase):
@@ -72,7 +72,10 @@ class ProfileCacheTests(unittest.TestCase):
         self._run(lambda: 'v1')
         with (
             patch.dict(os.environ, {'COFIND_PROFILE_CACHE_MAX_AGE': '1'}),
-            patch('profile_cache.time.time', return_value=profile_cache._entry['stored_at'] + 5),
+            patch(
+                'retrieval.profile_cache.time.time',
+                return_value=profile_cache._entry['stored_at'] + 5,
+            ),
         ):
             self.assertEqual(self._run(lambda: 'v1')['cache'], 'miss')
 

@@ -68,7 +68,7 @@ def api_create_review():
 
         if result['success']:
             try:
-                from shop_search_store import refresh_shop_search_document
+                from retrieval.search_store import refresh_shop_search_document
 
                 refresh_shop_search_document(place_id)
             except Exception:
@@ -122,7 +122,7 @@ def api_update_review(review_id):
         if result['success']:
             review = result.get('review') or {}
             try:
-                from shop_search_store import refresh_shop_search_document
+                from retrieval.search_store import refresh_shop_search_document
 
                 refresh_shop_search_document(review.get('place_id'))
             except Exception:

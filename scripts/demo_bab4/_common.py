@@ -166,10 +166,10 @@ def extract_intent(query: str) -> Tuple[str, dict, dict]:
 
 def build_query_bundle(pills: Sequence[str], query: str) -> QueryBundle:
     """Hasil pre-retrieval (token BM25, token expansion, teks dense) untuk satu kueri."""
-    from hybrid_retrieval import retrieve_top_k, retrieve_top_k_by_text
     from query.expansion import free_text_expansion_tokens
     from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.pipeline import _split_preference_pills
+    from retrieval.hybrid import retrieve_top_k, retrieve_top_k_by_text
 
     if pills:
         valid = [p for p in pills if p in PILL_MAPPING]
@@ -253,8 +253,8 @@ def run_retrieval_for_bundle(
     profiles: Sequence[dict], bundle: QueryBundle, top_k: Optional[int] = None
 ) -> dict:
     """Fase 2 sungguhan (BM25 + dense -> RRF) untuk bundel kueri."""
-    from hybrid_retrieval import retrieval_top_k, retrieve_top_k, retrieve_top_k_by_text
     from query.pills import PILL_LABELS, PILL_MAPPING
+    from retrieval.hybrid import retrieval_top_k, retrieve_top_k, retrieve_top_k_by_text
 
     limit = top_k if top_k is not None else retrieval_top_k()
     if bundle.route == 'pill':

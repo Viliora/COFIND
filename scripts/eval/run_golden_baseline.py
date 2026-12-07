@@ -51,9 +51,9 @@ def main() -> int:
     except FileNotFoundError as err:
         print(err, file=sys.stderr)
         return 1
-    from hybrid_retrieval import retrieval_top_k
-    from postgres_fts import bm25_backend
-    from semantic_match import model_name
+    from retrieval.dense import model_name
+    from retrieval.fts import bm25_backend
+    from retrieval.hybrid import retrieval_top_k
 
     rows = []
     for item in query_items:

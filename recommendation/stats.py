@@ -51,7 +51,7 @@ def build_evidence_keyword_detail(
 
     ensure_recommendation_wiring()
     from recommendation.helpers import _quote_is_caveat  # after wiring
-    from semantic_match import semantic_gate_enabled
+    from retrieval.dense import semantic_gate_enabled
 
     _PROMPT_EVIDENCE_CHAR_LIMIT = 320
 

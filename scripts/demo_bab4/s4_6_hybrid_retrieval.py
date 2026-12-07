@@ -27,7 +27,7 @@ from _common import (
 
 
 def main() -> int:
-    from hybrid_retrieval import retrieval_quality_blend_weight
+    from retrieval.hybrid import retrieval_quality_blend_weight
 
     parser = argparse.ArgumentParser(description='Inspeksi sub bab 4.6.')
     add_route_args(parser)

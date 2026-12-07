@@ -205,7 +205,7 @@ def expansion_stop_terms() -> FrozenSet[str]:
 
 
 def _tokenize(text: str) -> List[str]:
-    from hybrid_retrieval import tokenize_for_match
+    from retrieval.hybrid import tokenize_for_match
 
     return tokenize_for_match(text)
 

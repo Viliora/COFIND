@@ -326,7 +326,7 @@ def _lexical_hits(reviews: Sequence[dict], terms: Sequence[str]) -> List[int]:
 
 
 def _best_lexical_clause(text: str, terms: Sequence[str]) -> str:
-    from semantic_match import split_clauses
+    from retrieval.dense import split_clauses
 
     patterns = _term_patterns(terms)
     for clause in split_clauses(text):
@@ -387,7 +387,7 @@ def collect_need_evidence(
     `clause_threshold` / `keep_all` untuk evaluasi: kumpulkan sekali pada ambang rendah
     dengan semua hit (`all_hits`), lalu verdict dihitung ulang per ambang secara offline.
     """
-    from semantic_match import match_reviews, model_available, score_reviews_by_id
+    from retrieval.dense import match_reviews, model_available, score_reviews_by_id
 
     reviews = [r for r in (reviews or []) if _review_text(r)]
     texts = [_review_text(r) for r in reviews]
@@ -1288,7 +1288,7 @@ def check_sentence_citations(
         ok_embed = False
         if use_embedding:
             try:
-                from semantic_match import model_available, score_documents
+                from retrieval.dense import model_available, score_documents
 
                 ok_embed = model_available()
             except Exception:

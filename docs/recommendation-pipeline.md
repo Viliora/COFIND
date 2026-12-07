@@ -22,7 +22,7 @@ Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re
 | HTTP + SSE | `app.py` → `_recommendation_pipeline_events` |
 | Intent free text | `query/intent.py` |
 | Query aneh / PVQR | `query/edge_cases.py` |
-| Retrieval RRF (hybrid; sparse/dense hanya untuk ablasi) | `hybrid_retrieval.py`, konstanta mode di `query_intent_classifier.py` |
+| Retrieval RRF (hybrid; sparse/dense hanya untuk ablasi) | `retrieval/hybrid.py`, konstanta mode di `retrieval/modes.py` |
 | Bukti & kutipan | `recommendation/evidence.py`, `recommendation/helpers.py` |
 | Evidence Verifier Fase 2b | `evidence_verifier.py` |
 | Bukti per kebutuhan, cek sitasi | `need_evidence.py` |
@@ -113,10 +113,10 @@ Akibatnya token bocor seperti `wifi` dari hint pill atau `stop`/`kontak` yang te
 
 | Pintu | Tahap | Dipakai oleh |
 |---|---|---|
-| `normalize_for_embedding` | 1 bersihkan format non-teks (HTML/URL/emoji/simbol), 2 rapikan whitespace dan tanda baca (angka dilindungi), 3 huruf kecil + buang aksen, 4 huruf berulang (maks 2, lalu cocokkan ke kosakata berfrekuensi) | `semantic_match.clean_clause_for_embedding`: teks ulasan, chunk, dan kueri yang di-embed (simetris) |
+| `normalize_for_embedding` | 1 bersihkan format non-teks (HTML/URL/emoji/simbol), 2 rapikan whitespace dan tanda baca (angka dilindungi), 3 huruf kecil + buang aksen, 4 huruf berulang (maks 2, lalu cocokkan ke kosakata berfrekuensi) | `retrieval.dense.clean_clause_for_embedding`: teks ulasan, chunk, dan kueri yang di-embed (simetris) |
 | `normalize_for_sparse` | tahap 1–4 + 5 kamus (domain > Melayu Pontianak > slang) + 6 negasi/kontras (`ga/gak/ngga/...` → `tidak`, `banget/bgt` → `sangat`, `tp/namun` → `tapi`) | kolom `reviews.review_text_normalized`, BM25 |
 
-BM25 menambah token gabungan `tidak_<kata>` (`add_negation_tokens`): "ga berisik" → `tidak berisik tidak_berisik`, "berisik banget" → `berisik sangat`. Lingkup negasi berhenti di tanda baca dan `tapi`. Stopword tidak dihapus dan angka dipertahankan. `normalize_text_with_slang` tetap ada sebagai versi sparse tanpa token tanda baca untuk pencocokan frasa. Daftar penanda negasi satu sumber: `preprocessing.normalize.NEGATOR_FORMS` (dipakai juga oleh `hybrid_retrieval` dan `need_evidence`). Kosakata korpus untuk tahap 4: `python scripts/ops/build_review_vocab.py` → `data/review_vocab.txt`.
+BM25 menambah token gabungan `tidak_<kata>` (`add_negation_tokens`): "ga berisik" → `tidak berisik tidak_berisik`, "berisik banget" → `berisik sangat`. Lingkup negasi berhenti di tanda baca dan `tapi`. Stopword tidak dihapus dan angka dipertahankan. `normalize_text_with_slang` tetap ada sebagai versi sparse tanpa token tanda baca untuk pencocokan frasa. Daftar penanda negasi satu sumber: `preprocessing.normalize.NEGATOR_FORMS` (dipakai juga oleh `retrieval.hybrid` dan `need_evidence`). Kosakata korpus untuk tahap 4: `python scripts/ops/build_review_vocab.py` → `data/review_vocab.txt`.
 
 Setelah aturan normalisasi berubah, jalankan ulang `python scripts/ops/backfill_review_text_normalized.py --all` dan `python scripts/ops/backfill_review_embeddings.py --chunks --refresh-stale` (hash teks berubah, semua chunk dianggap basi).
 

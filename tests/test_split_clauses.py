@@ -1,6 +1,6 @@
 """Pemisah klausa: angka/rupiah utuh, tanpa emoji, tanpa kata sambung di awal."""
 
-from semantic_match import split_clauses
+from retrieval.dense import split_clauses
 
 
 def test_thousand_separator_does_not_split_sentence():

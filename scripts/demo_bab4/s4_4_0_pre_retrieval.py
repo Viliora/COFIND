@@ -24,7 +24,7 @@ from _common import (
 
 
 def main() -> int:
-    from hybrid_retrieval import (
+    from retrieval.hybrid import (
         reciprocal_rank_fusion,
         retrieval_top_k,
         rrf_k_constant,

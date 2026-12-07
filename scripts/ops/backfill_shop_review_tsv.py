@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / '.env')
 
-from shop_search_store import (  # noqa: E402
+from retrieval.search_store import (  # noqa: E402
     backfill_shop_review_tsv,
     list_coffee_shop_place_ids,
 )

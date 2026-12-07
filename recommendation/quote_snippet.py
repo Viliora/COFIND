@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 from typing import List, Optional, Sequence
 
-from hybrid_retrieval import (
+from retrieval.dense import split_clauses
+from retrieval.hybrid import (
     _sentence_has_rejection_phrase,
     extract_activity_support_text,
     lexical_review_score,
     text_has_activity_signal,
 )
-from semantic_match import split_clauses
 
 # Sama dengan frontend-cofind/src/constants/evidenceQuotes.js
 MODAL_QUOTE_CHAR_LIMIT = 280

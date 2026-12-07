@@ -9,8 +9,8 @@ import pytest
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
 
-from bm25_utils import build_bm25_review_index, score_shops_bm25_review_level
-from hybrid_retrieval import score_bm25_for_hybrid_retrieval, tokenize_for_match
+from retrieval.bm25 import build_bm25_review_index, score_shops_bm25_review_level
+from retrieval.hybrid import score_bm25_for_hybrid_retrieval, tokenize_for_match
 
 
 def _profile(pid: str, reviews: list[tuple[int, str]]) -> dict:

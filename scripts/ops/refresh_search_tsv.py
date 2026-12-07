@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from core.db import get_connection
-from shop_search_store import refresh_shop_search_document
+from retrieval.search_store import refresh_shop_search_document
 
 
 def main() -> int:

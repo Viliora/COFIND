@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from postgres_fts import build_fts_tsquery
+from retrieval.fts import build_fts_tsquery
 
 
 def test_build_fts_tsquery_core_and_expansion():
@@ -105,8 +105,8 @@ def test_postgres_fts_passes_expansion(monkeypatch):
         seen['exp'] = list(expansion_tokens or [])
         return {'p1': 0.5}
 
-    monkeypatch.setattr('postgres_fts.score_shops_fts', fake_fts)
-    from hybrid_retrieval import score_bm25_for_hybrid_retrieval
+    monkeypatch.setattr('retrieval.fts.score_shops_fts', fake_fts)
+    from retrieval.hybrid import score_bm25_for_hybrid_retrieval
 
     profiles = [{'place_id': 'p1', 'reviews': [{'id': 1, 'text': 'wifi'}]}]
     scores, meta = score_bm25_for_hybrid_retrieval(

@@ -32,13 +32,13 @@ from llm_backend import (
 from recommendation_feedback_utils import (
     ensure_recommendation_feedback_table,
 )
-from semantic_match import (
+from retrieval.dense import (
     gate_config as semantic_gate_config,
 )
-from semantic_match import (
+from retrieval.dense import (
     model_available as semantic_model_available,
 )
-from semantic_match import (
+from retrieval.dense import (
     semantic_gate_enabled,
 )
 
@@ -157,8 +157,8 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
     from core.db import get_connection
     from google_places_sync import ensure_coffee_shop_google_columns
     from google_reviews_snapshot_import import ensure_reviews_unified_schema
-    from review_embedding_store import ensure_review_embedding_vector_dim
-    from shop_search_store import ensure_coffee_shop_search_columns
+    from retrieval.embedding_store import ensure_review_embedding_vector_dim
+    from retrieval.search_store import ensure_coffee_shop_search_columns
 
     fb_ok = fts_ok = places_ok = False
     for attempt in range(max(1, rounds)):

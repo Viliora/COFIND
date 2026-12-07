@@ -139,7 +139,7 @@ python import_google_reviews_from_snapshot.py --path data/google_reviews_snapsho
 **Prasyarat:** `COFIND_BM25_BACKEND=postgres` dan `COFIND_BM25_UNIT=shop`.
 
 **Skrip:** `scripts/ops/backfill_shop_review_tsv.py`  
-**Modul:** `shop_search_store.backfill_shop_review_tsv`
+**Modul:** `retrieval.search_store.backfill_shop_review_tsv`
 
 Jalankan setelah impor batch atau migrasi pertama ke Postgres FTS (impor snapshot sudah refresh otomatis, tetapi backfill penuh disarankan sekali).
 

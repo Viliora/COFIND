@@ -53,7 +53,7 @@ flowchart TB
   Flask --> Pipe[Pipeline rekomendasi di app.py]
   BP --> DB[(PostgreSQL Supabase)]
   Pipe --> DB
-  Pipe --> Hybrid[hybrid_retrieval.py]
+  Pipe --> Hybrid[retrieval/hybrid.py]
   Pipe --> LLMMod[llm_recommender.py]
   LLMMod --> HF[Hugging Face / Llama]
   Pipe --> Fac[facilities.json]
@@ -92,7 +92,7 @@ File ini panjang (~5.000 baris). Jangan dibaca linier. Pakai peta ini.
 Urutan di bagian atas file:
 
 1. **`load_dotenv()`** — baca `.env` (token HF, `DATABASE_URL`, flag pipeline).
-2. Import modul berat (`llm_backend`, `hybrid_retrieval`, `semantic_match`, …).
+2. Import modul berat (`llm_backend`, `retrieval.hybrid`, `retrieval.dense`, …).
 3. **`configure_logging()`** — log ke stdout, nama logger `cofind.*`.
 4. **`app = Flask(__name__)`** lalu **`register_blueprints(app)`**.
 5. Flag lingkungan: preload embedding, mode ketat, dsb.
@@ -190,7 +190,7 @@ Yang terjadi:
 
 #### Fase 2 — Hybrid retrieval
 
-Dipanggil: `retrieve_top_k(...)` dari `hybrid_retrieval.py`.
+Dipanggil: `retrieve_top_k(...)` dari `retrieval/hybrid.py`.
 
 Query **dibangun dari kamus pill**, bukan dari kalimat bebas user:
 
@@ -318,13 +318,13 @@ Kalau caveat: kutipan masuk “catatan dari ulasan”, **bukan** alasan merekome
 
 Setelah rerank, `_apply_llm_extracted_quotes` mengisi `modal_display_quotes` dengan mengutamakan ulasan **aktivitas** (bukan hanya “wifi kencang” padahal user pilih aktivitas belajar). `_collect_modal_quote_groups` memisahkan supporting vs caveat untuk UI.
 
-`_attach_pill_coverage` menandai pill mana yang benar-benar terbukti di kutipan yang dikirim ke layar (`compute_pill_coverage` di `hybrid_retrieval.py`).
+`_attach_pill_coverage` menandai pill mana yang benar-benar terbukti di kutipan yang dikirim ke layar (`compute_pill_coverage` di `retrieval/hybrid.py`).
 
 ### 6.5 Fungsi scoring lama yang masih di file
 
 Anda akan bertemu `_score_shop_by_user_reviews` (bobot 70% BM25 + 20% Overall Experience + 10% rating) dan `_build_review_based_evidence`.
 
-**Pipeline hidup tidak memanggil fungsi itu.** Fase 2 sekarang sepenuhnya di `hybrid_retrieval.retrieve_top_k` (bobot default 45% BM25 + 45% dense + 10% kualitas).
+**Pipeline hidup tidak memanggil fungsi itu.** Fase 2 sekarang sepenuhnya di `retrieval.hybrid.retrieve_top_k` (bobot default 45% BM25 + 45% dense + 10% kualitas).
 
 Kenapa masih ada? Sisa jalur sebelumnya; masih berguna sebagai referensi rumus dan sebagai sumber helper yang *dipakai* (keyword match, caveat, sample quotes). Kalau Anda debug ranking hari ini, jangan mengira angka 70/20/10 itu yang menentukan urutan kandidat.
 
@@ -437,13 +437,13 @@ Di `finally` pipeline: reset budget embedding, flush cache vektor & clause senti
 | File | Diminta `app.py` untuk |
 |---|---|
 | `api/` | HTTP non-rekomendasi |
-| `hybrid_retrieval.py` | Fase 2: BM25 + dense + gerbang aktivitas |
+| `retrieval/hybrid.py` | Fase 2: BM25 + dense + gerbang aktivitas |
 | `llm_recommender.py` | Grounding kutipan, konteks aktivitas untuk prompt |
 | `response_curation.py` | Fase 3: seleksi 1–3 toko berbasis bukti (bertahap dari pool RRF) |
 | `claim_verifier.py` | Membuang klaim ringkasan yang tidak didukung kutipan |
 | `llm_backend.py` | Panggilan chat completion ke Hugging Face |
-| `semantic_match.py` | Embedding, budget encode, gerbang makna |
-| `bm25_utils.py` | Indeks dan skor BM25 |
+| `retrieval/dense.py` | Embedding, budget encode, gerbang makna |
+| `retrieval/bm25.py` | Indeks dan skor BM25 |
 | `preprocessing/normalize.py` | Normalisasi slang sebelum match |
 | `review_utils.py` | Ambil review batch untuk ranking |
 | `facilities_store.py` | Baca `frontend-cofind/src/data/facilities.json` |
@@ -459,7 +459,7 @@ Alur belajar yang disarankan setelah dokumen ini:
 
 1. `PILL_MAPPING` di `app.py` (hapal lapis 1 vs lapis 2)
 2. `_recommendation_pipeline_events` dari atas ke bawah
-3. `retrieve_top_k` di `hybrid_retrieval.py`
+3. `retrieve_top_k` di `retrieval/hybrid.py`
 4. `run_batched_curation` di `response_curation.py`
 5. `_generate_llm_review_summary` + `verify_summary` (`claim_verifier.py`)
 
@@ -509,4 +509,4 @@ python app.py
 
 ---
 
-*Dokumen ini mengikuti kode `app.py` saat ditulis. Jika pipeline berubah, utamakan docstring `_recommendation_pipeline_events` dan `hybrid_retrieval.py` sebagai sumber kebenaran ranking.*
+*Dokumen ini mengikuti kode `app.py` saat ditulis. Jika pipeline berubah, utamakan docstring `_recommendation_pipeline_events` dan `retrieval/hybrid.py` sebagai sumber kebenaran ranking.*

@@ -291,7 +291,7 @@ def check_decomposition(gold: dict) -> dict:
     from query.intent import extract_search_intent
     from query.pills import PILL_LABELS, PILL_MAPPING
     from recommendation.wiring import ensure_recommendation_wiring
-    from semantic_match import embed_texts
+    from retrieval.dense import embed_texts
 
     ensure_recommendation_wiring()
     import recommendation.helpers as h

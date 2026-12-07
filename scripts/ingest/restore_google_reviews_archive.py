@@ -26,8 +26,8 @@ from google_reviews_snapshot_import import (  # noqa: E402
     ensure_reviews_unified_schema,
 )
 from preprocessing.review_text import compute_review_text_normalized  # noqa: E402
+from retrieval.search_store import refresh_shop_search_document  # noqa: E402
 from review_trim_archive import load_trim_archive  # noqa: E402
-from shop_search_store import refresh_shop_search_document  # noqa: E402
 
 REVIEW_COLS = (
     'user_id',
@@ -152,7 +152,7 @@ def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
 
     if not dry_run and embedding_pending:
         # Ulasan hasil restore harus ikut lajur dense (ANN hanya melihat ulasan bervektor).
-        from review_embedding_store import schedule_review_embedding_after_write
+        from retrieval.embedding_store import schedule_review_embedding_after_write
 
         for review_id, review_text in embedding_pending:
             try:

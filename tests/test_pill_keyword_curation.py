@@ -7,9 +7,9 @@ import unittest
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
 
-from hybrid_retrieval import tokenize_for_match
 from query.activity_lexicon import ACTIVITY_PILL_KEYS, activity_terms
 from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_MAPPING
+from retrieval.hybrid import tokenize_for_match
 
 MAX_KEYWORDS_ACTIVITY = 8
 MAX_KEYWORDS_ATTRIBUTE = 7

@@ -91,24 +91,24 @@ def full_pipeline_config() -> Dict[str, object]:
     """Gabungan flag env pipeline rekomendasi (audit / respons API)."""
     import os
 
-    from hybrid_retrieval import (
-        ann_top_k,
-        dense_use_ann_enabled,
-        retrieval_top_k,
-    )
     from llm_recommender import pipeline_config as llm_core_config
-    from query_intent_classifier import intent_min_candidates
-    from review_embedding_store import (
+    from retrieval.dense import (
+        gate_config as semantic_gate_config,
+    )
+    from retrieval.dense import (
+        model_name as embedding_model_name,
+    )
+    from retrieval.embedding_store import (
         PGVECTOR_DIM,
         embedding_store_mode,
         use_pgvector_store,
     )
-    from semantic_match import (
-        gate_config as semantic_gate_config,
+    from retrieval.hybrid import (
+        ann_top_k,
+        dense_use_ann_enabled,
+        retrieval_top_k,
     )
-    from semantic_match import (
-        model_name as embedding_model_name,
-    )
+    from retrieval.modes import intent_min_candidates
 
     def _flag(name: str, default: bool = False) -> bool:
         raw = (os.getenv(name) or '').strip().lower()

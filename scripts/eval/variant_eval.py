@@ -44,7 +44,7 @@ def env_overrides(overrides: Mapping[str, str]) -> Iterator[None]:
 
 def _clear_embedding_memo() -> None:
     try:
-        from review_embedding_store import clear_embedding_memo
+        from retrieval.embedding_store import clear_embedding_memo
 
         clear_embedding_memo()
     except Exception:

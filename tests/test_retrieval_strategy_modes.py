@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import hybrid_retrieval  # noqa: E402
+from retrieval import hybrid as hybrid_retrieval  # noqa: E402
 
 PROFILES = [
     {'place_id': f'p{i}', 'name': f'Kopi {i}', 'reviews': [{'text': 'kopi enak'}]}

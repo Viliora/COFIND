@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import need_evidence as ne
-import semantic_match
+from retrieval import dense as semantic_match
 
 REVIEWS = [
     {'id': 1, 'rating': 5, 'text': 'Tempatnya nyaman buat nugas, mushollanya bagus dan bersih.'},
@@ -333,7 +333,7 @@ def test_vector_lookup_uses_unflattened_review_text(monkeypatch):
     dense memakai `reviews.review_text` apa adanya. Hash tidak cocok sehingga tiap request
     meng-embed ulang dan menimpa vektor tersimpan.
     """
-    import hybrid_retrieval
+    from retrieval import hybrid
 
     review = {
         'id': 9,
@@ -355,4 +355,4 @@ def test_vector_lookup_uses_unflattened_review_text(monkeypatch):
     )
 
     assert sent == [(9, review['text'])]
-    assert sent[0][1] == hybrid_retrieval.review_text(review)
+    assert sent[0][1] == hybrid.review_text(review)

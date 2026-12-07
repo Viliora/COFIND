@@ -2,7 +2,7 @@
 
 import unittest
 
-from postgres_fts import score_shops_fts
+from retrieval.fts import score_shops_fts
 
 
 class TestPostgresFtsQuery(unittest.TestCase):

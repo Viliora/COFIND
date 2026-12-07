@@ -54,7 +54,7 @@ def main() -> int:
     os.environ['COFIND_RETRIEVAL_TOP_K'] = '30'
     top_k = 30
 
-    import hybrid_retrieval as _hr
+    from retrieval import hybrid as _hr
 
     # Sweep N untuk sum_top; "all" = jumlah semua ulasan toko (patch di sini
     # agar batas max_value=10 pada env produksi tidak berubah).

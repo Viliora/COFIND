@@ -48,7 +48,7 @@ VARIANTS = {
 
 def _query_view(item, pill_labels, pill_mapping):
     """Teks yang ditampilkan ke penilai + token/teks untuk memilih kutipan."""
-    from hybrid_retrieval import build_dense_query_text, build_sparse_query_tokens
+    from retrieval.hybrid import build_dense_query_text, build_sparse_query_tokens
 
     inp = item.get('input') or {}
     if item.get('route') == 'pill':
@@ -78,8 +78,8 @@ def _keyword_hits(reviews, tokens) -> int:
 
 
 def _quotes(reviews, tokens, dense_text):
-    from hybrid_retrieval import rank_reviews_for_query, review_text
     from recommendation.quote_snippet import snippet_for_modal_quote
+    from retrieval.hybrid import rank_reviews_for_query, review_text
 
     ranked = rank_reviews_for_query(reviews, query_text=dense_text, query_tokens=tokens, limit=3)
     out = []

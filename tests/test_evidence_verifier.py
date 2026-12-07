@@ -23,7 +23,7 @@ OFF = 'Pelayannya ramah dan harganya cukup terjangkau untuk mahasiswa.'
 
 
 class EvidenceVerifierTests(unittest.TestCase):
-    @patch('semantic_match.score_documents', return_value=([], {'skipped': 'model_unavailable'}))
+    @patch('retrieval.dense.score_documents', return_value=([], {'skipped': 'model_unavailable'}))
     def test_lexical_only_when_model_unavailable(self, _emb):
         verdicts, tel = verify_quotes(
             [POS, NEG, OFF], need_text='Wi-Fi cepat', pills=['wifi_kencang']
@@ -35,7 +35,7 @@ class EvidenceVerifierTests(unittest.TestCase):
         self.assertEqual(tel['quotes'], 3)
 
     @patch.dict(os.environ, {'COFIND_EVIDENCE_MIN_SIMILARITY': '0.8'})
-    @patch('semantic_match.score_documents')
+    @patch('retrieval.dense.score_documents')
     def test_embedding_marks_semantic_match_relevant(self, emb):
         semantic = 'Tempatnya bikin betah buka laptop berjam-jam.'
         emb.return_value = ([0.91, 0.62], {'encoded': 2, 'skipped': None})
@@ -49,7 +49,7 @@ class EvidenceVerifierTests(unittest.TestCase):
         self.assertEqual(verdicts[quote_key(OFF)]['label'], LABEL_IRRELEVANT)
         self.assertEqual(tel['relevance_source'], 'embedding')
 
-    @patch('semantic_match.score_documents', return_value=([], {'skipped': 'no_input'}))
+    @patch('retrieval.dense.score_documents', return_value=([], {'skipped': 'no_input'}))
     def test_free_text_keywords_produce_verdicts(self, _emb):
         verdicts, _ = verify_quotes([NEG], need_text='wifi kencang', keywords=['wifi'])
         self.assertEqual(verdicts[quote_key(NEG)]['label'], LABEL_CAVEAT)

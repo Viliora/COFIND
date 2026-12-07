@@ -36,7 +36,7 @@ def _entry(pid, quotes, summary='Ringkasan terverifikasi.', contexts=None):
 
 
 def _matcher(pills=('kerja',)):
-    from hybrid_retrieval import compile_activity_matcher
+    from retrieval.hybrid import compile_activity_matcher
 
     labels = {p: p for p in pills}
     return compile_activity_matcher(list(pills), pill_labels=labels, pill_mapping=MAPPING)

@@ -53,7 +53,7 @@ def load_corpus() -> Dict[str, dict]:
     ensure_recommendation_wiring()
     import recommendation.helpers as h
     from preprocessing.review_text import review_display_text
-    from shop_search_store import list_coffee_shop_place_ids, load_coffee_shop_profile
+    from retrieval.search_store import list_coffee_shop_place_ids, load_coffee_shop_profile
 
     ids = list_coffee_shop_place_ids()
     by_place = h.get_reviews_for_recommendation_batch(ids).get('by_place') or {}
@@ -83,7 +83,7 @@ def _system_needs(query: dict) -> List[dict]:
 def select_shops(gold: dict, corpus: Dict[str, dict]) -> int:
     import need_evidence as ne
     from preprocessing.review_text import review_display_text
-    from semantic_match import score_reviews_by_id
+    from retrieval.dense import score_reviews_by_id
 
     rng = random.Random(int(gold.get('seed') or 42))
     changed = 0
@@ -197,7 +197,7 @@ def write_candidates(gold: dict, corpus: Dict[str, dict], path: str) -> None:
     """Kandidat recall luas per sel untuk drafting verdict."""
     import need_evidence as ne
     from preprocessing.review_text import review_display_text
-    from semantic_match import match_reviews, score_reviews_by_id
+    from retrieval.dense import match_reviews, score_reviews_by_id
 
     lines = []
     for query in gold['queries']:

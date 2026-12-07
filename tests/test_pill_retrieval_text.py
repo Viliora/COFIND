@@ -7,14 +7,14 @@ import unittest
 
 os.environ.setdefault('COFIND_SEMANTIC_GATE', 'false')
 
-from hybrid_retrieval import (
+from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+from retrieval.hybrid import (
     activity_text_score,
     build_dense_query_text,
     build_sparse_query_tokens,
     compile_activity_matcher,
     text_matches_tokens,
 )
-from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
 
 MAX_DENSE_QUERY_CHARS = 150
 # Negasi diembed buruk: "bukan bar" justru mendekatkan vektor ke "bar".

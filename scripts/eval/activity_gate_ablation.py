@@ -69,16 +69,16 @@ def _precompute_query_caches(
     query_items: Sequence[dict],
 ) -> Tuple[Dict[str, dict], dict]:
     """Satu kali BM25+dense per query; dipakai ulang untuk semua varian ablation."""
-    from hybrid_retrieval import (
+    from query.expansion import free_text_expansion_tokens, pill_query_expansion_tokens
+    from query.pills import PILL_LABELS, PILL_MAPPING
+    from recommendation.pipeline import _split_preference_pills
+    from retrieval.hybrid import (
         build_dense_query_text,
         build_sparse_query_tokens,
         compile_activity_matcher,
         score_bm25_for_hybrid_retrieval,
         score_shops_dense,
     )
-    from query.expansion import free_text_expansion_tokens, pill_query_expansion_tokens
-    from query.pills import PILL_LABELS, PILL_MAPPING
-    from recommendation.pipeline import _split_preference_pills
 
     caches: Dict[str, dict] = {}
     all_scores: List[float] = []
@@ -134,7 +134,7 @@ def _precompute_query_caches(
             )
             dense_tokens = query_tokens
         else:
-            from hybrid_retrieval import sparse_tokens_from_keywords
+            from retrieval.hybrid import sparse_tokens_from_keywords
 
             raw_kw = [
                 str(t).strip() for t in (inp.get('keywords_mock') or []) if str(t or '').strip()
@@ -219,10 +219,10 @@ def _patch_retrieval_scores(cache: dict):
 
     return (
         patch(
-            'hybrid_retrieval.score_bm25_for_hybrid_retrieval',
+            'retrieval.hybrid.score_bm25_for_hybrid_retrieval',
             side_effect=fake_bm25_retrieval,
         ),
-        patch('hybrid_retrieval.score_shops_dense', side_effect=fake_dense),
+        patch('retrieval.hybrid.score_shops_dense', side_effect=fake_dense),
     )
 
 
@@ -235,8 +235,8 @@ def _run_variant(
     k_values: Sequence[int],
     top_k_retrieval: int,
 ) -> dict:
-    from hybrid_retrieval import retrieve_top_k, retrieve_top_k_by_text
     from query.pills import PILL_LABELS, PILL_MAPPING
+    from retrieval.hybrid import retrieve_top_k, retrieve_top_k_by_text
 
     quality = {str(p.get('place_id')): 0.5 for p in profiles if p.get('place_id')}
 

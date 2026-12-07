@@ -30,8 +30,8 @@ from _common import (
 
 
 def show_tokens(bundle) -> None:
-    from hybrid_retrieval import build_sparse_query_tokens, tokenize_for_match
     from query.pills import PILL_LABELS, PILL_MAPPING
+    from retrieval.hybrid import build_sparse_query_tokens, tokenize_for_match
 
     section('A. Pembentukan token sparse (build_sparse_query_tokens / sparse_tokens_from_keywords)')
     kv('rute', bundle.route)
@@ -50,13 +50,13 @@ def show_tokens(bundle) -> None:
 
 
 def show_bm25_config() -> None:
-    from bm25_utils import BM25Okapi
-    from hybrid_retrieval import (
+    from retrieval.bm25 import BM25Okapi
+    from retrieval.fts import postgres_fts_enabled
+    from retrieval.hybrid import (
         bm25_document_unit,
         bm25_review_aggregate,
         bm25_review_top_n,
     )
-    from postgres_fts import postgres_fts_enabled
 
     section('B. Konfigurasi BM25 Fase 2')
     defaults = {
@@ -74,7 +74,7 @@ def show_bm25_config() -> None:
 
 
 def show_live_scores(profiles, bundle, top: int) -> None:
-    from hybrid_retrieval import score_bm25_for_hybrid_retrieval
+    from retrieval.hybrid import score_bm25_for_hybrid_retrieval
 
     section('C. Skor BM25 mentah per toko (score_bm25_for_hybrid_retrieval)')
     raw, meta = score_bm25_for_hybrid_retrieval(

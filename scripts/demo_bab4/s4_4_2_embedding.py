@@ -15,16 +15,16 @@ from _common import DEFAULT_PLACE_ID, banner, kv, line, load_profiles, section
 
 
 def main() -> int:
-    from hybrid_retrieval import ann_top_k, dense_max_reviews, dense_use_ann_enabled
-    from review_embedding_store import (
+    from retrieval.dense import embed_query_vector, model_name
+    from retrieval.embedding_store import (
         PGVECTOR_DIM,
         fetch_embedding_coverage_stats,
         fetch_embeddings,
     )
-    from review_embedding_store import (
+    from retrieval.embedding_store import (
         model_name as store_model,
     )
-    from semantic_match import embed_query_vector, model_name
+    from retrieval.hybrid import ann_top_k, dense_max_reviews, dense_use_ann_enabled
 
     parser = argparse.ArgumentParser(description='Inspeksi sub bab 4.4.2.')
     parser.add_argument('place_id', nargs='?', default=DEFAULT_PLACE_ID)
