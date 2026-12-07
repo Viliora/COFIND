@@ -165,7 +165,7 @@ Contoh berikut memakai toko **Haruna Cafe**, `place_id = ChIJhx6zl0BZHS4RGNla_oP
 | `highlights` | good_coffee, good_desserts, good_tea_selection |
 | `atmosphere` | nyaman, santai, trendi |
 
-Keluaran riil Fase 1 untuk `place_id` yang sama disajikan pada **Tabel 4.12–4.17**. Nilai diambil langsung dari tuple `_build_profiles_for_recommendation` (Oktober 2026). Inspeksi terminal: `python scripts/inspect_build_profile_tuple.py`.
+Keluaran riil Fase 1 untuk `place_id` yang sama disajikan pada **Tabel 4.12–4.17**. Nilai diambil langsung dari tuple `_build_profiles_for_recommendation` (Oktober 2026).
 
 **Tabel 4.12 Keluaran fungsi `_build_profiles_for_recommendation` — ringkasan**
 

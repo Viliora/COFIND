@@ -44,4 +44,4 @@ Toko dengan ≥1 ulasan: **20**
 
 ---
 
-Regenerate: `python scripts/export_review_star_tables.py`
+Tabel di atas adalah snapshot; skrip ekspornya sudah dihapus saat perapian repo (ada di tag `skripsi-bab4`).

@@ -17,7 +17,7 @@ See also [cache-and-persistence.md](cache-and-persistence.md).
 2. Sparse (jika `COFIND_BM25_BACKEND=postgres`): `python scripts/ops/backfill_shop_review_tsv.py` — lihat [sparse-fts.md](sparse-fts.md)
 3. Backfill dense: `set COFIND_EMBEDDING_STORE=pgvector` then `python scripts/ops/backfill_review_embeddings.py` (jika skrip ada) atau jadwal embedding saat impor
 4. Enable in production (Railway): `COFIND_EMBEDDING_STORE=pgvector`, `COFIND_DENSE_USE_ANN=true` (default when pgvector).
-5. Verify: `python scripts/verify_embedding_parity.py`, `python scripts/smoke_ann_search.py`
+5. Verify: `python scripts/ops/backfill_review_embeddings.py --dry-run --refresh-stale` (tanpa vektor & basi = 0)
 6. Admin dashboard: coverage % on `/api/admin/dashboard` → `charts.embedding_stats`.
 
 ## ANN (scoped)
