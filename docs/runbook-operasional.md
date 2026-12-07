@@ -265,7 +265,7 @@ Menghapus toko sudah ikut menghapus ulasan dan vektornya (`ON DELETE CASCADE`), 
 | 2 | Vektor chunk (lajur dense) | `python scripts/ops/backfill_review_embeddings.py --chunks --refresh-stale` |
 | 3 | Vektor per ulasan (need evidence) | `python scripts/ops/backfill_review_embeddings.py --refresh-stale` |
 | 4 | Pros/cons toko (LLM) | `python scripts/ops/refresh_all_pros_cons.py` |
-| 5 | Cache file | hapus `cache/semantic_embeddings.json` dan `cache/clause_sentiment.json` (terisi ulang otomatis) |
+| 5 | Cache file | hapus `cache/semantic_embeddings.json` (terisi ulang otomatis; cache sentimen klausa sudah tidak ada) |
 | 6 | Cache profil (memori proses) | restart backend; sidik jari cache kini ikut memantau kolom ternormalisasi |
 | 7 | Pemeliharaan indeks | `VACUUM ANALYZE reviews, review_embeddings_gemini, review_embeddings_gemini_chunks` |
 

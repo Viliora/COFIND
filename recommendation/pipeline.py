@@ -776,9 +776,8 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
 
       Fase 1 — Hard filter: wajib minimal 1 ulasan pipeline (Cofind + Google Places,
                get_reviews_for_recommendation_batch / REVIEW_BASED_MIN_REVIEWS=1).
-      Query Intent Classifier — pilih strategi sparse / dense / hybrid per kueri.
-      Fase 2 — Retrieval sesuai strategi (BM25 dan/atau dense/ANN → RRF pada
-               place_id) + evidence keyword/semantic + Evidence Verifier kutipan
+      Fase 2 — Retrieval hybrid (BM25 + dense/ANN → RRF pada place_id; router
+               strategi per kueri sudah dihapus, lihat retrieval/modes.py) + evidence keyword/semantic + Evidence Verifier kutipan
                (relevansi embedding + polaritas leksikal).
                Ranking kandidat = skor RRF; bukan total_score legacy.
                Top COFIND_RETRIEVAL_TOP_K toko; aktivitas+fasilitas query unified (daftar leksikal aktivitas ikut RRF).

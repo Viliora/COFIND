@@ -12,7 +12,7 @@ diperiksa terhadap kutipan ulasan.
 | Endpoint | `api/` | `recommendation_routes.py` (`POST /api/recommend-by-preferences`, versi SSE) |
 | Orkestrasi pipeline | `recommendation/` | `pipeline.py` (`recommendation_pipeline_events`) |
 | Prapemrosesan teks | `preprocessing/` | `normalize.py` (slang + dialek Pontianak), `review_text.py` |
-| Pemahaman kueri | `query/` | `intent.py` (intent teks bebas), `guardrails.py`, `edge_cases.py`, `expansion.py`, `pills.py` |
+| Pemahaman kueri | `query/` | `orchestrator.py` (vibe, persona, dialek), `intent.py` (intent teks bebas), `guardrails.py`, `edge_cases.py`, `expansion.py`, `pills.py` |
 | Fase 1: profil toko | `recommendation/`, `retrieval/` | `profiles._build_profiles_for_recommendation`, `profile_cache.py` |
 | Fase 2: sparse | `retrieval/` | `bm25.py` (BM25 per ulasan), `fts.py` (opsi Postgres FTS) |
 | Fase 2: dense | `retrieval/` | `dense.py`, `embedding.py` (Gemini), `embedding_store.py` (pgvector) |
@@ -46,7 +46,8 @@ scripts/
   ops/            backfill, migrasi, refresh
   eval/           evaluasi Bab 4 (relevansi, ablation, RAGAS, kesepakatan juri)
   demo_bab4/      mencetak tiap tahap metode per subbab Bab 4
-tests/            tes unit + karakterisasi API
+tests/            tes per tahap metode: preprocessing/, query/, retrieval/, generation/,
+                  evaluation/, app/ (lihat tests/README.md)
 data/             leksikon, kamus slang, label relevansi, hasil evaluasi
 docs/             dokumentasi teknis (arsitektur, runbook, kalibrasi, Bab 4)
 frontend-cofind/  React + Vite
@@ -54,6 +55,36 @@ frontend-cofind/  React + Vite
 
 Nama file sebelum refactor (yang dikutip di laporan) dipetakan ke lokasi baru di
 [`docs/refactor/peta-nama-file.md`](docs/refactor/peta-nama-file.md).
+
+## Peta folder frontend
+
+Setiap halaman besar hanya *merakit*: state dan pemanggilan API ada di hook, tampilan
+dipecah per bagian halaman.
+
+```
+frontend-cofind/src/
+  App.jsx                 routing (beranda, detail, favorit, rencana kunjungan, profil, admin)
+  pages/
+    ShopList.jsx          Beranda: katalog + panel preferensi rekomendasi
+    home/
+      catalog.js            fungsi murni: urutan, Featured, Top Rated, statistik, radius
+      useCatalog.js         muat katalog (cache lokal lalu API)
+      useUserLocation.js    geolokasi + persetujuan lokasi
+      useRecommendationFlow.js   pill/kata kunci -> OK -> stream rekomendasi -> modal
+      sections/, modals/    blok tampilan Beranda
+    ShopDetail.jsx        detail coffee shop
+    detail/
+      normalizeShop.js      fungsi murni: payload backend -> objek shop
+      useShopDetail.js, useSavedToggles.js, useShopRatings.js, useNotification.js
+      sections/, modals/
+    Admin.jsx             panel admin
+    admin/                hook per area (dashboard, user, toko, ulasan) + sections/, modals/
+    *.test.jsx            tes karakterisasi halaman (snapshot DOM + urutan panggilan API)
+  components/             komponen bersama (kartu toko, peta, modal rekomendasi, ui/, admin/)
+  services/               klien API: auth, admin, stream SSE rekomendasi, cache katalog
+  context/                AuthContext (sesi login)
+  constants/, config/, utils/   pill, label fasilitas, alamat API, utilitas tampilan
+```
 
 ## Menjalankan
 
@@ -74,13 +105,13 @@ Langkah operasional lengkap ada di [`docs/runbook-operasional.md`](docs/runbook-
 
 ```powershell
 pip install -r requirements-dev.txt
-python -m pytest tests/ -q                 # tes unit + karakterisasi
+python -m pytest tests/ -q                 # tes per tahap metode (tests/README.md)
 python scripts/eval/check_golden.py        # peringkat retrieval sama dengan baseline
 python scripts/eval/check_golden.py --full # + respons pipeline penuh (LLM di-stub)
 
 cd frontend-cofind
 npm run build
-npx vitest run
+npx vitest run                             # termasuk snapshot halaman Admin, Beranda, Detail
 ```
 
 ## Dokumen
