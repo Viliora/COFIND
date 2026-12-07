@@ -445,61 +445,61 @@ def _pick_semantic_matched_reviews(reviews, reference_terms, limit=3):
     return rows[:limit], telemetry
 
 
-def _build_review_based_evidence(profile, score_detail, pills, search_keywords=None):
-    """
-    Bangun supporting_evidence hanya dari review user.
-    Key utama: review_quotes, pill_stats, category_ratings,
-    avg_user_rating, review_count.
-    """
-    per_pill_stats = (score_detail or {}).get('per_pill_stats') or {}
-    category_detail = (score_detail or {}).get('category_detail') or {}
-    expanded_keyword_matches = (score_detail or {}).get('expanded_keyword_matches') or []
-    search_keywords = _light_keyword_phrase_list(
-        search_keywords or (score_detail or {}).get('search_keywords') or [],
-    )
+class _QuoteCollector:
+    """Kutipan ulasan untuk satu toko, tanpa duplikat (kunci: 120 karakter awal)."""
 
+    def __init__(self):
+        self.quotes = []
+        self._seen_keys = set()
+
+    def add(self, quote_text, row):
+        key = _normalize_whitespace(quote_text).lower()[:120]
+        if key in self._seen_keys:
+            return
+        self._seen_keys.add(key)
+        self.quotes.append(row)
+
+
+def _pill_stats_row(pill, stats, category_detail):
+    """Statistik satu pill: jumlah ulasan yang menyebut keyword pill dan rasionya."""
+    keyword_hits = stats['keyword_review_hits']
+    total_reviews = stats['review_count']
+    return {
+        'pill': pill,
+        'pill_label': stats['pill_label'],
+        'keyword_review_hits': keyword_hits,
+        'review_count': total_reviews,
+        'keyword_ratio': round(keyword_hits / total_reviews, 3) if total_reviews else 0,
+        'category_avg': (category_detail.get(pill) or {}).get('avg'),
+        'category_field': (category_detail.get(pill) or {}).get('field'),
+        'sample_quote': (stats.get('sample_quotes') or [{}])[0].get('quote')
+        if stats.get('sample_quotes')
+        else None,
+    }
+
+
+def _pill_evidence(pills, per_pill_stats, category_detail, quotes):
+    """Statistik per pill dan kutipan contohnya (dimasukkan ke `quotes`)."""
     pill_stats_out = []
-    review_quotes_out = []
-    seen_quote_keys = set()
-
     for pill in pills:
         stats = per_pill_stats.get(pill)
         if not stats:
             continue
         pill_label = stats['pill_label']
-        keyword_hits = stats['keyword_review_hits']
-        total_reviews = stats['review_count']
-
-        pill_stats_out.append(
-            {
-                'pill': pill,
-                'pill_label': pill_label,
-                'keyword_review_hits': keyword_hits,
-                'review_count': total_reviews,
-                'keyword_ratio': round(keyword_hits / total_reviews, 3) if total_reviews else 0,
-                'category_avg': (category_detail.get(pill) or {}).get('avg'),
-                'category_field': (category_detail.get(pill) or {}).get('field'),
-                'sample_quote': (stats.get('sample_quotes') or [{}])[0].get('quote')
-                if stats.get('sample_quotes')
-                else None,
-            }
-        )
+        pill_stats_out.append(_pill_stats_row(pill, stats, category_detail))
 
         for sq in stats.get('sample_quotes') or []:
             quote_text = sq.get('quote')
             if not quote_text:
                 continue
-            key = _normalize_whitespace(quote_text).lower()[:120]
-            if key in seen_quote_keys:
-                continue
-            seen_quote_keys.add(key)
             if sq.get('matched_terms'):
                 reason = ', '.join(
                     str(t).strip() for t in sq['matched_terms'][:3] if str(t).strip()
                 )
             else:
                 reason = f'terkait {pill_label.lower()}'
-            review_quotes_out.append(
+            quotes.add(
+                quote_text,
                 {
                     'pill': pill,
                     'pill_label': pill_label,
@@ -508,31 +508,35 @@ def _build_review_based_evidence(profile, score_detail, pills, search_keywords=N
                     'rating': sq.get('rating'),
                     'username': sq.get('username'),
                     **_quote_ui_extras(sq),
-                }
+                },
             )
+    return pill_stats_out
 
+
+def _clean_matched_terms(match):
+    return [str(t).strip() for t in (match.get('matched_terms') or []) if str(t).strip()]
+
+
+def _keyword_match_evidence(expanded_keyword_matches, quotes):
+    """Kutipan yang memuat kata kunci pencarian (termasuk hasil expansion)."""
     search_keyword_matches_out = []
     for match in expanded_keyword_matches[:3]:
         quote_text = match.get('quote')
-        matched_terms = [
-            str(t).strip() for t in (match.get('matched_terms') or []) if str(t).strip()
-        ]
+        matched_terms = _clean_matched_terms(match)
         if not quote_text or not matched_terms:
             continue
-        key = _normalize_whitespace(quote_text).lower()[:120]
-        if key not in seen_quote_keys:
-            seen_quote_keys.add(key)
-            review_quotes_out.append(
-                {
-                    'pill': 'search_keywords',
-                    'pill_label': 'kata kunci target',
-                    'quote': quote_text,
-                    'reason': ', '.join(matched_terms[:3]),
-                    'rating': match.get('rating'),
-                    'username': match.get('username'),
-                    **_quote_ui_extras(match),
-                }
-            )
+        quotes.add(
+            quote_text,
+            {
+                'pill': 'search_keywords',
+                'pill_label': 'kata kunci target',
+                'quote': quote_text,
+                'reason': ', '.join(matched_terms[:3]),
+                'rating': match.get('rating'),
+                'username': match.get('username'),
+                **_quote_ui_extras(match),
+            },
+        )
         search_keyword_matches_out.append(
             {
                 'matched_terms': matched_terms[:6],
@@ -542,33 +546,33 @@ def _build_review_based_evidence(profile, score_detail, pills, search_keywords=N
                 **_quote_ui_extras(match),
             }
         )
+    return search_keyword_matches_out
 
-    # Kutipan hasil gerbang makna: tidak memuat kata kunci persis, tapi maknanya
-    # dekat dengan preferensi. Ditandai supaya bisa dibedakan di UI/telemetry.
+
+def _semantic_match_evidence(semantic_matches, quotes):
+    """Kutipan hasil gerbang makna (mirip makna, tanpa kata kunci persis)."""
+    # Tidak memuat kata kunci persis, tapi maknanya dekat dengan preferensi. Ditandai
+    # supaya bisa dibedakan di UI/telemetry.
     semantic_matches_out = []
-    for match in ((score_detail or {}).get('semantic_matches') or [])[:3]:
+    for match in semantic_matches[:3]:
         quote_text = match.get('quote')
-        matched_terms = [
-            str(t).strip() for t in (match.get('matched_terms') or []) if str(t).strip()
-        ]
+        matched_terms = _clean_matched_terms(match)
         if not quote_text or not matched_terms:
             continue
-        key = _normalize_whitespace(quote_text).lower()[:120]
-        if key not in seen_quote_keys:
-            seen_quote_keys.add(key)
-            review_quotes_out.append(
-                {
-                    'pill': 'semantic_match',
-                    'pill_label': 'Makna serupa',
-                    'quote': quote_text,
-                    'reason': f'mirip makna: {matched_terms[0]}',
-                    'rating': match.get('rating'),
-                    'username': match.get('username'),
-                    'match_source': 'semantic',
-                    'semantic_score': match.get('semantic_score'),
-                    **_quote_ui_extras(match),
-                }
-            )
+        quotes.add(
+            quote_text,
+            {
+                'pill': 'semantic_match',
+                'pill_label': 'Makna serupa',
+                'quote': quote_text,
+                'reason': f'mirip makna: {matched_terms[0]}',
+                'rating': match.get('rating'),
+                'username': match.get('username'),
+                'match_source': 'semantic',
+                'semantic_score': match.get('semantic_score'),
+                **_quote_ui_extras(match),
+            },
+        )
         semantic_matches_out.append(
             {
                 'matched_terms': matched_terms[:4],
@@ -580,7 +584,11 @@ def _build_review_based_evidence(profile, score_detail, pills, search_keywords=N
                 **_quote_ui_extras(match),
             }
         )
+    return semantic_matches_out
 
+
+def _facilities_evidence(profile, pills, search_keywords):
+    """Tab fasilitas Google: versi lengkap, versi yang selaras intent, dan ringkasannya."""
     facilities_tab_full = profile.get('facilities_tab') or {
         'popular_for': [],
         'highlights': [],
@@ -590,9 +598,43 @@ def _build_review_based_evidence(profile, score_detail, pills, search_keywords=N
     facilities_tab_display, facilities_intent_aligned = _facilities_tab_display_for_intent(
         facilities_tab_full, intent_blob
     )
-    facilities_evidence_summary = _build_facilities_evidence_summary(
-        facilities_tab_display, facilities_intent_aligned
+    return {
+        'facilities_tab': facilities_tab_full,
+        'facilities_tab_intent': facilities_tab_display,
+        'facilities_intent_aligned': facilities_intent_aligned,
+        'facilities_evidence_summary': _build_facilities_evidence_summary(
+            facilities_tab_display, facilities_intent_aligned
+        ),
+    }
+
+
+def _build_review_based_evidence(profile, score_detail, pills, search_keywords=None):
+    """
+    Bangun supporting_evidence hanya dari review user.
+    Key utama: review_quotes, pill_stats, category_ratings,
+    avg_user_rating, review_count.
+    """
+    score_detail = score_detail or {}
+    search_keywords = _light_keyword_phrase_list(
+        search_keywords or score_detail.get('search_keywords') or [],
     )
+
+    # Urutan kutipan: contoh per pill → kata kunci pencarian → mirip makna.
+    quotes = _QuoteCollector()
+    pill_stats_out = _pill_evidence(
+        pills,
+        score_detail.get('per_pill_stats') or {},
+        score_detail.get('category_detail') or {},
+        quotes,
+    )
+    search_keyword_matches_out = _keyword_match_evidence(
+        score_detail.get('expanded_keyword_matches') or [], quotes
+    )
+    semantic_matches_out = _semantic_match_evidence(
+        score_detail.get('semantic_matches') or [], quotes
+    )
+
+    facilities = _facilities_evidence(profile, pills, search_keywords)
     positive_quotes, negative_quotes = _pick_sentiment_review_quotes(
         profile.get('reviews') or [],
         pills,
@@ -603,17 +645,14 @@ def _build_review_based_evidence(profile, score_detail, pills, search_keywords=N
 
     return {
         'facilities': [],  # tidak dipakai: ranking hanya dari review user
-        'facilities_tab': facilities_tab_full,
-        'facilities_tab_intent': facilities_tab_display,
-        'facilities_intent_aligned': facilities_intent_aligned,
-        'facilities_evidence_summary': facilities_evidence_summary,
-        'review_quotes': review_quotes_out[:12],
+        **facilities,
+        'review_quotes': quotes.quotes[:12],
         'positive_review_quotes': positive_quotes,
         'negative_review_quotes': negative_quotes,
         'search_keywords': search_keywords,
         'search_keyword_matches': search_keyword_matches_out,
         'semantic_matches': semantic_matches_out,
-        'semantic_score': (score_detail or {}).get('semantic_score', 0.0),
+        'semantic_score': score_detail.get('semantic_score', 0.0),
         'pill_stats': pill_stats_out,
         'category_ratings': _category_ratings_from_reviews(profile.get('reviews') or []),
         'avg_user_rating': profile.get('avg_user_rating'),
