@@ -263,7 +263,7 @@ def merge_query_classification(
     }
 
     if query_class == QUERY_CLASS_POLICY:
-        # Guardrail regex (free_text_guardrails) menangkap pola yang jelas sebelum LLM;
+        # Guardrail regex (query.guardrails) menangkap pola yang jelas sebelum LLM;
         # cabang ini untuk pelanggaran yang hanya dikenali LLM. Impor lokal: modul
         # guardrails mengimpor modul ini, jadi impor di tingkat atas akan melingkar.
         from query.guardrails import REFUSAL_MESSAGES, RISK_HARMFUL_REQUEST

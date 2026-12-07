@@ -1,4 +1,4 @@
-"""LLM / embedding judge RAGAS via Gemini (kredensial sama dengan llm_backend)."""
+"""LLM / embedding judge RAGAS via Gemini (kredensial sama dengan generation.llm)."""
 
 from __future__ import annotations
 

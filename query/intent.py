@@ -14,7 +14,7 @@ routing pipeline tidak lagi meng-upgrade request ke jalur pill.
 Fallback (LLM nonaktif / gagal / output tidak valid): tokenisasi deterministik
 atas teks mentah sebagai keyword, tanpa pill match. Pipeline tetap jalan
 (degradasi, bukan error) — konsisten dengan filosofi modul lain di app.py
-(llm_recommender, evidence_verifier) yang selalu punya jalur fallback.
+(generation.grounding, generation.evidence_verifier) yang selalu punya jalur fallback.
 
 Env:
   COFIND_FREE_TEXT_INTENT   aktifkan deteksi intent via LLM (default: true)

@@ -20,8 +20,8 @@ Jalankan semua perintah dari **root repositori** (`cofind/`).
 
 ```mermaid
 flowchart LR
-  A[sync_google_places_to_db] --> B[fetch_google_places_reviews]
-  B --> C[import_google_reviews_from_snapshot]
+  A[ingest.sync_places] --> B[ingest.places_reviews]
+  B --> C[ingest.import_snapshot]
   C --> C2[backfill_shop_review_tsv]
   C2 --> E[backfill_review_embeddings pgvector]
   E --> G[Restart backend]
@@ -192,7 +192,7 @@ python scripts/ops/backfill_review_embeddings.py --chunks                    # t
 - **Lokasi server:** database ada di Supabase ap-southeast-1 (Singapura). Dari mesin lokal, satu round-trip `SELECT 1` ≈ 97 ms, dan itu mendominasi query dense (≈105 ms, kerja DB hanya ≈6,5 ms). Cek region service di Railway (service → Settings → Region) dan pilih Asia Tenggara bila berbeda. Ukur dari shell Railway:
 
 ```bash
-python -c "import time;from dotenv import load_dotenv;load_dotenv();from db_backend import get_connection as g;c=g();c.cursor().execute('SELECT 1');t=time.perf_counter();[c.cursor().execute('SELECT 1') for _ in range(10)];print((time.perf_counter()-t)*100,'ms')"
+python -c "import time;from dotenv import load_dotenv;load_dotenv();from core.db import get_connection as g;c=g();c.cursor().execute('SELECT 1');t=time.perf_counter();[c.cursor().execute('SELECT 1') for _ in range(10)];print((time.perf_counter()-t)*100,'ms')"
 ```
 
 Target: beberapa milidetik per round-trip bila satu region.

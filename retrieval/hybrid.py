@@ -22,7 +22,7 @@ Env (RRF aktif):
   COFIND_DENSE_TOP_K               k ulasan teratas per toko untuk topk_decay (default: 5)
   COFIND_RETRIEVAL_PARALLEL        jalankan lajur BM25 dan dense bersamaan pada hybrid (default: true)
   COFIND_DENSE_MIN_SIM             ambang skor dense per toko untuk daftar peringkat dense (default: 0 = mati)
-  COFIND_DENSE_CHUNKS              lajur dense memakai vektor per klausa (review_embedding_store; default: false)
+  COFIND_DENSE_CHUNKS              lajur dense memakai vektor per klausa (retrieval.embedding_store; default: false)
   COFIND_PROMPT_REVIEW_SCAN        ulasan yang di-scan saat pilih kutipan LLM (default: 60)
   COFIND_ACTIVITY_LEXICON_PATH     path JSON leksikon (default: data/lexicon/activity_lexicon.json)
   COFIND_RETRIEVAL_QUALITY_WEIGHT  blend RRF norm + quality (0..1, default: 0 = RRF murni)

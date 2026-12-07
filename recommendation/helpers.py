@@ -604,7 +604,7 @@ def _llm_model_id():
 
 
 def _llm_chat_for_pipeline(*, messages, max_tokens, temperature, usage_stage=None, **kwargs):
-    """Adapter chat completion untuk tahap keputusan LLM di llm_recommender."""
+    """Adapter chat completion untuk tahap keputusan LLM di generation.grounding."""
     route = get_llm_run_route()
     use_hf_only = route is not None and route.mode == 'hf'
     return llm_chat_completions_create(
@@ -1025,7 +1025,7 @@ def _merge_caveat_quote_rows(*groups, limit=2):
 
 def _facility_pill_review_sentiment(reviews, pill, *, score_detail=None):
     """
-    Sentimen ulasan terhadap pill fasilitas — delegasi ke pill_aspect_sentiment.
+    Sentimen ulasan terhadap pill fasilitas — delegasi ke generation.aspect_sentiment.
     """
     extra = []
     detail = score_detail if isinstance(score_detail, dict) else {}

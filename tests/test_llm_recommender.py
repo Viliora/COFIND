@@ -1,4 +1,4 @@
-"""Uji guardrail llm_recommender dengan LLM palsu (tanpa panggilan API)."""
+"""Uji guardrail generation.grounding dengan LLM palsu (tanpa panggilan API)."""
 
 from generation import grounding as lr
 

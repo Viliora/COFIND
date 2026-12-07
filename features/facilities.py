@@ -14,7 +14,7 @@ logger = get_logger('facilities')
 _REPO_ROOT = __import__('os').path.dirname(
     __import__('os').path.dirname(__import__('os').path.abspath(__file__))
 )  # features/ -> root repo
-# Opsional: impor one-off lewat google_places_sync (file tidak wajib ada).
+# Opsional: impor one-off lewat ingest.places_sync (file tidak wajib ada).
 FACILITIES_PATH = __import__('os').path.join(_REPO_ROOT, 'data', 'facilities.json')
 
 

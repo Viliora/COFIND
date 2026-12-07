@@ -1,4 +1,4 @@
-"""Normalisasi dialek Melayu Pontianak (Wikipedia → slang_normalize)."""
+"""Normalisasi dialek Melayu Pontianak (Wikipedia → preprocessing.normalize)."""
 
 from __future__ import annotations
 

@@ -1,35 +1,86 @@
 # Cofind
 
-Coffee shop discovery and pill-based recommendation (Pontianak).
+Rekomendasi coffee shop di Pontianak berbasis ulasan. Pengguna memilih *pill* (mis. "kerja/WFC",
+"tempat tenang") atau mengetik teks bebas; sistem mencari toko lewat **hybrid retrieval**
+(BM25 + embedding Gemini, digabung dengan RRF), lalu LLM menulis ringkasan yang setiap klaimnya
+diperiksa terhadap kutipan ulasan.
 
-## Backend tests
+## Alur metode → folder
 
-From repo root with venv active:
+| Tahap | Folder | File kunci |
+|---|---|---|
+| Endpoint | `api/` | `recommendation_routes.py` (`POST /api/recommend-by-preferences`, versi SSE) |
+| Orkestrasi pipeline | `recommendation/` | `pipeline.py` (`recommendation_pipeline_events`), `helpers.py` |
+| Prapemrosesan teks | `preprocessing/` | `normalize.py` (slang + dialek Pontianak), `review_text.py` |
+| Pemahaman kueri | `query/` | `intent.py` (intent teks bebas), `guardrails.py`, `edge_cases.py`, `expansion.py`, `pills.py` |
+| Fase 1: profil toko | `recommendation/`, `retrieval/` | `helpers._build_profiles_for_recommendation`, `profile_cache.py` |
+| Fase 2: sparse | `retrieval/` | `bm25.py` (BM25 per ulasan), `fts.py` (opsi Postgres FTS) |
+| Fase 2: dense | `retrieval/` | `dense.py`, `embedding.py` (Gemini), `embedding_store.py` (pgvector) |
+| Fase 2: hybrid | `retrieval/` | `hybrid.py` (`retrieve_top_k`, `reciprocal_rank_fusion`, k = 60) |
+| Fase 3: bukti | `generation/` | `need_evidence.py`, `evidence_verifier.py` |
+| Fase 3: ringkasan | `generation/`, `recommendation/` | `llm.py` (Gemini/HF), `helpers._generate_llm_review_summary` |
+| Fase 3: verifikasi klaim | `generation/` | `claim_verifier.py` (`verify_summary`) |
+| Fase 3: kurasi respons | `generation/` | `curation.py` |
 
-```powershell
-pip install -r requirements-dev.txt
-python scripts/eval/run_all_tests.py
+## Peta folder
+
+```
+app.py, tasks.py, celery_app.py   titik masuk (Flask, tugas Celery)
+api/              endpoint Flask per area (rekomendasi, toko, ulasan, akun, admin)
+recommendation/   orkestrasi pipeline rekomendasi
+preprocessing/    normalisasi teks
+query/            pemahaman kueri dan leksikon pill
+retrieval/        BM25, embedding, hybrid RRF
+generation/       LLM, bukti, verifikasi klaim, kurasi
+features/         fitur aplikasi: akun, favorit, vote, ulasan, fasilitas, katalog
+ingest/           pengambilan data: Google Places API, scraper Google Maps, SearchApi/SerpApi
+core/             infrastruktur: env, logging, DB, Redis, cache vektor, telemetri
+scripts/
+  ingest/         menjalankan pengambilan data
+  ops/            backfill, migrasi, refresh
+  eval/           evaluasi Bab 4 (relevansi, ablation, RAGAS, kesepakatan juri)
+  demo_bab4/      mencetak tiap tahap metode per subbab Bab 4
+tests/            tes unit + karakterisasi API
+data/             leksikon, kamus slang, label relevansi, hasil evaluasi
+docs/             dokumentasi teknis (arsitektur, runbook, kalibrasi, Bab 4)
+frontend-cofind/  React + Vite
 ```
 
-Runs, in order:
+Nama file sebelum refactor (yang dikutip di laporan) dipetakan ke lokasi baru di
+[`docs/refactor/peta-nama-file.md`](docs/refactor/peta-nama-file.md).
 
-1. `tests/integration/*_checks.py` (unittest)
-2. `tests/unit/test_*.py` (unittest)
-3. `tests/` (pytest, includes unit + integration + smoke modules pytest collects)
-
-Optional smoke (manual): `python tests/smoke/smoke_pills.py`
-
-Eval / ablation: see [`evals/README.md`](evals/README.md).
-
-Static analysis (optional): `python scripts/eval/run_static_checks.py` (ruff + vulture on core backend).
-
-Maintainability batches: [`docs/maintainability-plan.md`](docs/maintainability-plan.md).
-
-## Run app
+## Menjalankan
 
 ```powershell
 pip install -r requirements.txt
-python app.py
+copy .env.example .env      # isi kredensial; jangan commit .env
+python app.py               # backend di http://localhost:5000
+
+cd frontend-cofind
+npm install
+npm run dev                 # frontend di http://localhost:5173
 ```
 
-Copy `.env.example` to `.env` and fill secrets locally (never commit `.env`).
+Modul pengambilan data dijalankan sebagai modul, mis. `python -m ingest.sync_places --limit 10`.
+Langkah operasional lengkap ada di [`docs/runbook-operasional.md`](docs/runbook-operasional.md).
+
+## Tes
+
+```powershell
+pip install -r requirements-dev.txt
+python -m pytest tests/ -q                 # tes unit + karakterisasi
+python scripts/eval/check_golden.py        # peringkat retrieval sama dengan baseline
+python scripts/eval/check_golden.py --full # + respons pipeline penuh (LLM di-stub)
+
+cd frontend-cofind
+npm run build
+npx vitest run
+```
+
+## Dokumen
+
+- [`PANDUAN_APP_PY.md`](PANDUAN_APP_PY.md): penjelasan alur dari request sampai respons
+- [`docs/arsitektur-rekomendasi.md`](docs/arsitektur-rekomendasi.md): arsitektur pipeline
+- [`docs/BAB-4-hasil-dan-implementasi.md`](docs/BAB-4-hasil-dan-implementasi.md): hasil dan implementasi
+- [`docs/kalibrasi-parameter.md`](docs/kalibrasi-parameter.md): dasar nilai parameter
+- [`scripts/eval/README.md`](scripts/eval/README.md): cara mereproduksi angka evaluasi

@@ -7,7 +7,7 @@ Export case RAGAS dari pipeline rekomendasi (Gemini-only): query pill atau free 
   python scripts/eval/export_ragas_dataset.py --include-free-text --per-query 2 --out data/eval/ragas_cases_40.jsonl
 
 Konteks = kutipan ulasan yang dilihat LLM ringkasan + kutipan modal (lihat
-claim_verifier.faithfulness_context_quotes), sama dengan yang diperiksa Claim Verifier.
+generation.claim_verifier.faithfulness_context_quotes), sama dengan yang diperiksa Claim Verifier.
 Setiap kutipan konteks diawali nama toko ("[Nama Toko] kutipan"), sama seperti blok data
 yang dilihat LLM ringkasan. Tanpa ini penilai Faithfulness menolak setiap klaim yang
 menyebut nama toko karena nama itu tidak ada di konteks.
@@ -25,7 +25,7 @@ from typing import Any, Dict, List
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / 'data' / 'eval' / 'ragas_cases.jsonl'
 
-MAX_CONTEXT_CHUNKS = 12  # panjang per kutipan: claim_verifier.CONTEXT_CHUNK_CHARS (280)
+MAX_CONTEXT_CHUNKS = 12  # panjang per kutipan: generation.claim_verifier.CONTEXT_CHUNK_CHARS (280)
 
 
 def _configure_gemini_only_env() -> None:

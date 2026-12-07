@@ -87,7 +87,7 @@ backup_task.xml
 *.txt
 !requirements.txt
 !requirements-*.txt
-# Kosakata koreksi elongasi (slang_normalize.py), dibaca runtime: harus ikut deploy
+# Kosakata koreksi elongasi (preprocessing/normalize.py), dibaca runtime: harus ikut deploy
 !data/review_vocab.txt
 
 # Semua isi scripts/ di-track (ingest, ops, eval, demo_bab4, git hooks).

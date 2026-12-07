@@ -1,7 +1,7 @@
 """Konfigurasi pytest: taruh root repo di sys.path.
 
-Modul backend (app, llm_recommender, semantic_match, ...) ada di root repo,
-sementara test hidup di tests/. Tanpa ini `import llm_recommender` gagal saat
+Paket backend (core/, retrieval/, generation/, ...) dan app.py ada di root repo,
+sementara test hidup di tests/. Tanpa ini `from retrieval import hybrid` gagal saat
 pytest dijalankan dari root.
 """
 

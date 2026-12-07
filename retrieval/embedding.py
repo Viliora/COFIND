@@ -1,7 +1,7 @@
 """
 Encoder embedding Gemini (gemini-embedding-001) dengan antarmuka mirip SentenceTransformer.
 
-Dipakai semantic_match.load_model() bila COFIND_EMBEDDING_PROVIDER=gemini.
+Dipakai retrieval.dense.load_model() bila COFIND_EMBEDDING_PROVIDER=gemini.
 Vektor dipotong ke COFIND_PGVECTOR_DIM (Matryoshka, mis. 768) lalu di-L2-normalize,
 karena keluaran gemini-embedding-001 di bawah 3072 dimensi tidak ter-normalisasi.
 
@@ -43,7 +43,7 @@ def _env_int(name: str, default: int, lo: int, hi: int) -> int:
 
 
 class GeminiEmbedder:
-    """Subset antarmuka SentenceTransformer yang dipakai semantic_match (encode)."""
+    """Subset antarmuka SentenceTransformer yang dipakai retrieval.dense (encode)."""
 
     is_remote = True
 

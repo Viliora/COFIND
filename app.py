@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
 
-# Wajib sebelum import llm_backend: variabel HF_* dibaca saat modul dimuat.
+# Wajib sebelum import generation.llm: variabel HF_* dibaca saat modul dimuat.
 load_dotenv()
 
 import importlib

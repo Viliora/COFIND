@@ -329,7 +329,7 @@ def test_citation_check_drops_overgeneralized_claim_on_thin_evidence(monkeypatch
 def test_vector_lookup_uses_unflattened_review_text(monkeypatch):
     """Regresi T9: teks untuk lookup vektor harus sama dengan teks yang di-hash backfill.
 
-    need_evidence dulu mengirim teks yang spasinya diratakan, sedangkan backfill dan lajur
+    generation.need_evidence dulu mengirim teks yang spasinya diratakan, sedangkan backfill dan lajur
     dense memakai `reviews.review_text` apa adanya. Hash tidak cocok sehingga tiap request
     meng-embed ulang dan menimpa vektor tersimpan.
     """

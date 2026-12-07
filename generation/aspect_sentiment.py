@@ -6,7 +6,7 @@ aturan yang sama, bukan dict frasa terpisah per insiden.
 
 Prioritas deteksi NEGATIF (cukup salah satu):
   1. Frasa eksplisit pill (PILL_MAPPING.contradiction_phrases + supplement global)
-  2. Kata kunci pill + fragmen lemah dalam jendela token (review_weakness)
+  2. Kata kunci pill + fragmen lemah dalam jendela token (generation.weakness)
   3. Penyangkalan "tidak ada …" dekat keyword pill
 
 POSITIF: menyebut keyword pill tanpa sinyal negatif di atas.

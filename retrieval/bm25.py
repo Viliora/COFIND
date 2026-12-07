@@ -289,7 +289,7 @@ def score_shops_bm25_review_level(
 
     Default env ``COFIND_BM25_REVIEW_AGGREGATE=sum_top``: jumlah N ulasan teratas
     per toko. Mode ``max`` = skor ulasan tertinggi saja. Dense lane memakai max
-    cosine (lihat hybrid_retrieval.score_shops_dense).
+    cosine (lihat retrieval.hybrid.score_shops_dense).
 
     Query expansion: skor(review) = BM25(query) + expansion_weight * BM25(expansion),
     sehingga sinonim/slang hasil LLM tidak mengalahkan token asli user.

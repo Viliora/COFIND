@@ -6,7 +6,7 @@ Masalah yang diselesaikan: cakupan kebutuhan sebelumnya murni leksikal, jadi keb
 terlalu ribut" berubah menjadi token "ribut". Modul ini memahami kebutuhan lewat makna:
 
   1. Kebutuhan (need) = {label bahasa pengguna, query deskripsi makna, terms leksikal}.
-     Jalur free text: diekstrak intent LLM (`free_text_intent`), jalur pill: dari
+     Jalur free text: diekstrak intent LLM (`query.intent`), jalur pill: dari
      `PILL_MAPPING[p]['dense_query']`.
   2. Saring ulasan per need dengan vektor ulasan pgvector (`score_reviews_by_id`),
      lalu lokalisasi klausa paling mirip (`match_reviews`, embedding per klausa).
@@ -257,7 +257,7 @@ def _embedding_source_text(review: object) -> str:
     """Teks ulasan apa adanya (tanpa meratakan spasi) untuk lookup vektor tersimpan.
 
     Harus sama dengan teks yang di-hash saat backfill (`reviews.review_text`) dan yang
-    dikirim lajur dense `hybrid_retrieval`; bila berbeda, hash tidak cocok dan setiap
+    dikirim lajur dense `retrieval.hybrid`; bila berbeda, hash tidak cocok dan setiap
     request memicu embed ulang + upsert vektor.
     """
     from preprocessing.review_text import review_display_text

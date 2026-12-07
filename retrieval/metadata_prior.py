@@ -5,7 +5,7 @@ Metadata resmi (Google / owner / tab fasilitas) hanya penguat lemah: bisa jadi
 self-claim. Skor tertinggi tetap dari ulasan relevan. Jika ulasan menentang
 klaim itu, prior dibatalkan dan skor dipotong, lalu kutipan masuk caveat.
 
-Kontradiksi ulasan dinilai lewat pill_aspect_sentiment (keyword + keluhan
+Kontradiksi ulasan dinilai lewat generation.aspect_sentiment (keyword + keluhan
 dekat aspek), bukan daftar frasa terpisah per insiden.
 
 Env:
@@ -135,7 +135,7 @@ def facility_pill_negative_in_review(
     pill: str,
     pill_mapping: Optional[Dict[str, dict]] = None,
 ) -> bool:
-    """True jika ulasan menentang klaim pill (lihat pill_aspect_sentiment)."""
+    """True jika ulasan menentang klaim pill (lihat generation.aspect_sentiment)."""
     from generation.aspect_sentiment import review_negates_pill
 
     return review_negates_pill(text, pill, pill_mapping or {})

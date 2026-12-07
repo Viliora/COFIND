@@ -36,7 +36,7 @@ python scripts/ingest/fetch_gmaps_scraper_reviews.py --apply-metadata
 if ($LASTEXITCODE -ne 0) { Log "METADATA gagal"; exit $LASTEXITCODE }
 
 Log "5/5 import reviews ke DB"
-python import_google_reviews_from_snapshot.py --path data/google_reviews_snapshot.json
+python -m ingest.import_snapshot --path data/google_reviews_snapshot.json
 if ($LASTEXITCODE -ne 0) { Log "IMPORT gagal"; exit $LASTEXITCODE }
 
 Log "=== Selesai ==="

@@ -1,4 +1,4 @@
-"""Token matching & affix variants (Bahasa Indonesia) — dipakai bersama helpers & review_weakness."""
+"""Token matching & affix variants (Bahasa Indonesia) — dipakai bersama helpers & generation.weakness."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 """
 Statistik keyword / semantic untuk evidence UI — bukan skor ranking (RRF).
 
-Ranking Fase 2 hanya dari hybrid_retrieval (BM25 + dense → RRF).
+Ranking Fase 2 hanya dari retrieval.hybrid (BM25 + dense → RRF).
 """
 
 from __future__ import annotations

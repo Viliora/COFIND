@@ -2,9 +2,9 @@
 Satu pintu masuk lookup leksikon pill di RAM (tanpa LLM / DB saat request).
 
 Menggabungkan:
-  - pill_config.PILL_MAPPING (dense_query, review_keywords)
-  - activity_lexicon (via compile_activity_matcher / sparse tokens)
-  - query_expansion RAM lookup (~5 string/pill, O(1) via lookup_pill_expansion_phrases)
+  - query.pills.PILL_MAPPING (dense_query, review_keywords)
+  - query.activity_lexicon (via compile_activity_matcher / sparse tokens)
+  - query.expansion RAM lookup (~5 string/pill, O(1) via lookup_pill_expansion_phrases)
 
 Panggil `lookup_pill_retrieval` dari hybrid retrieval jalur pill.
 """

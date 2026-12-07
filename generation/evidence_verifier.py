@@ -7,8 +7,8 @@ Pengganti clause aspect sentiment (ABSA IndoBERT per klausa × pill), dengan dua
    kunci preferensi: cosine embedding (kebutuhan, kutipan) memakai model dan cache vektor
    yang sama dengan gerbang makna; satu panggilan batch per request. Kebutuhan bisa berupa label pill atau teks bebas, jadi jalur teks bebas ikut terlayani.
 2. **Polaritas** (apakah kutipan memuji atau mengeluhkan aspek itu). Sumbernya aturan
-   leksikal yang sudah teruji: `pill_aspect_sentiment.review_sentiment_for_pill` untuk
-   pill, dan `review_weakness` (keluhan dekat kata kunci) untuk teks bebas.
+   leksikal yang sudah teruji: `generation.aspect_sentiment.review_sentiment_for_pill` untuk
+   pill, dan `generation.weakness` (keluhan dekat kata kunci) untuk teks bebas.
 
 Keputusan per kutipan:
   - keluhan terhadap aspek yang diminta → ``caveat``

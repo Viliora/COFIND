@@ -1,5 +1,5 @@
 """
-Authentication utilities — SQLite lokal atau PostgreSQL (Supabase) lewat db_backend.
+Authentication utilities — SQLite lokal atau PostgreSQL (Supabase) lewat core.db.
 """
 
 import hashlib

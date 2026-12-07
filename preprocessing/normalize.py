@@ -58,7 +58,7 @@ DOMAIN_CANONICAL_REPLACEMENTS: Dict[str, str] = {
 }
 
 # Bentuk mentah penanda negasi (slang/dialek) -> satu bentuk kanonik. Daftar ini juga
-# dipakai modul lain (hybrid_retrieval, need_evidence) supaya definisi negasi hanya satu.
+# dipakai modul lain (retrieval.hybrid, generation.need_evidence) supaya definisi negasi hanya satu.
 CANONICAL_NEGATOR = 'tidak'
 NEGATOR_FORMS: FrozenSet[str] = frozenset(
     {
@@ -81,7 +81,7 @@ NEGATOR_FORMS: FrozenSet[str] = frozenset(
 )
 # Penguat -> "sangat". Posisi kata tidak diubah: "berisik banget" -> "berisik sangat".
 INTENSIFIER_FORMS: FrozenSet[str] = frozenset({'banget', 'bgt', 'bngt', 'bgd', 'amat', 'nian'})
-# Konjungsi kontras -> "tapi" (selaras dengan pemecah klausa di semantic_match).
+# Konjungsi kontras -> "tapi" (selaras dengan pemecah klausa di retrieval.dense).
 CONTRAST_FORMS: FrozenSet[str] = frozenset({'tp', 'tpi', 'tetapi', 'namun'})
 
 for _form in NEGATOR_FORMS:
