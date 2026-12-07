@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass, field
 
 from core.telemetry import (
     begin_llm_usage_collection,
@@ -94,6 +95,214 @@ def _recommendation_progress(stage, **extra):
     return ('progress', payload)
 
 
+def _result(body, status):
+    """Event akhir generator: ('result', (body, status_code))."""
+    return ('result', (body, status))
+
+
+@dataclass
+class ParsedQuery:
+    """Hasil memahami input pengguna (jalur pill atau teks bebas), dipakai Fase 1-3."""
+
+    valid_pills: list
+    user_needs: list
+    user_intent_line: str = ''
+    keywords: list = field(default_factory=list)
+    expansion: list = field(default_factory=list)
+    dense_query: str = ''
+    telemetry: dict = field(default_factory=dict)
+    orchestrated: object = None
+    orchestration: dict | None = None
+    query_handling: dict = field(default_factory=dict)
+    response_message: str | None = None
+    summary_framing: str | None = None
+
+
+def _validate_input(has_pills_input, has_query_text):
+    """Pill dan teks bebas saling eksklusif; salah satunya wajib ada."""
+    if not has_pills_input and not has_query_text:
+        return _result(
+            {
+                'status': 'error',
+                'message': 'Pilih pill preferensi atau isi kata kunci pencarian.',
+            },
+            400,
+        )
+    if has_pills_input and has_query_text:
+        # Frontend menjaga eksklusivitas pill vs free text; ini jaring kedua
+        # defensif di backend bila klien lama/custom mengirim keduanya.
+        return _result(
+            {
+                'status': 'error',
+                'message': 'Kirim salah satu: pill preferensi atau kata kunci pencarian, tidak keduanya.',
+            },
+            400,
+        )
+    return None
+
+
+def _parse_pill_query(prefs):
+    """Jalur pill: normalisasi kunci pill, lalu turunkan kebutuhan pengguna per pill."""
+    from query.pill_aliases import normalize_pill_keys
+
+    prefs = normalize_pill_keys(prefs)
+    valid_pills = [p for p in prefs if p in PILL_MAPPING]
+    if not valid_pills:
+        return None, _result(
+            {
+                'status': 'error',
+                'message': f'Preferensi tidak dikenali: {", ".join(prefs)}',
+            },
+            400,
+        )
+    from generation.need_evidence import needs_from_pills
+
+    user_needs = needs_from_pills(
+        valid_pills,
+        pill_labels=PILL_LABELS,
+        pill_mapping=PILL_MAPPING,
+    )
+    return ParsedQuery(valid_pills=valid_pills, user_needs=user_needs), None
+
+
+def _parse_free_text_query(query_text, stage_ms):
+    """Jalur teks bebas: guardrail, intent LLM + kelas kueri, lalu kata kunci retrieval."""
+    guard_decision = evaluate_input_guardrails(query_text)
+    if guard_decision.blocked:
+        handling = policy_handling_from_guardrail(guard_decision)
+        return None, _result(
+            {
+                'status': 'success',
+                'message': guard_decision.response_message,
+                'recommendations': [],
+                'query_handling': query_handling_for_api(handling),
+            },
+            200,
+        )
+
+    intent_result, telemetry, handling = _classify_free_text(query_text, stage_ms)
+    if handling.get('early_exit'):
+        return None, _result(
+            {
+                'status': 'success',
+                'message': handling.get('response_message'),
+                'recommendations': [],
+                'query_handling': query_handling_for_api(handling),
+            },
+            200,
+        )
+
+    query = _free_text_search_terms(query_text, intent_result, telemetry, handling)
+    if not query.keywords:
+        return None, _result(
+            {
+                'status': 'success',
+                'message': 'Kata kunci terlalu umum, coba kata kunci lain atau pilih pill preferensi.',
+                'recommendations': [],
+            },
+            200,
+        )
+    return query, None
+
+
+def _classify_free_text(query_text, stage_ms):
+    """Intent LLM (kata kunci, kebutuhan, petunjuk pill) + kelas kueri (normal/negatif/PVQR)."""
+    intent_t0 = time.perf_counter()
+    intent_result = extract_search_intent(
+        query_text,
+        pill_labels=PILL_LABELS,
+        pill_mapping=PILL_MAPPING,
+        chat_fn=_llm_chat_for_pipeline,
+        parse_json_fn=_parse_llm_json_with_repair,
+        max_tokens=700,
+    )
+    stage_ms['intent_ms'] = round((time.perf_counter() - intent_t0) * 1000, 1)
+    telemetry = intent_result.get('telemetry') or {}
+    telemetry['intent_hint_pill'] = intent_result.get('matched_pill')
+    telemetry['intent_hint_attributes'] = intent_result.get('matched_attribute_pills') or []
+    intent_backend = (intent_result.get('telemetry') or {}).get('backend')
+    llm_class_trusted = intent_backend == 'llm'
+    handling = merge_query_classification(
+        query_text,
+        llm_query_class=intent_result.get('query_class'),
+        llm_classification_trusted=llm_class_trusted,
+        impossible_detail=intent_result.get('impossible_detail'),
+        alternative_keywords=intent_result.get('alternative_keywords'),
+    )
+    telemetry['query_class'] = handling.get('query_class')
+    telemetry['query_class_source'] = handling.get('query_class_source')
+    LOG_RECOMMEND.info(
+        f'Free text intent: query={query_text!r} backend={telemetry.get("backend")} '
+        f'hint_pill={intent_result.get("matched_pill")} '
+        f'keywords={intent_result.get("keywords")} '
+        f'query_class={telemetry.get("query_class")}'
+    )
+    return intent_result, telemetry, handling
+
+
+def _free_text_search_terms(query_text, intent_result, telemetry, handling):
+    """Orkestrasi kueri -> kata kunci BM25, teks dense, ekspansi, dan kebutuhan pengguna."""
+    from generation.need_evidence import needs_from_intent
+    from query.expansion import free_text_expansion_tokens
+    from query.orchestrator import orchestrate_free_text_search
+
+    intent_needs_raw = list(intent_result.get('needs') or [])
+    orchestrated = orchestrate_free_text_search(query_text, intent_result)
+    intent_result = orchestrated.intent or intent_result
+    telemetry.update(orchestrated.telemetry or {})
+
+    keywords = list(orchestrated.keywords or [])
+    dense_query = str(orchestrated.dense_query or '').strip() or query_text
+    orchestration = {
+        'patterns': list(orchestrated.patterns or ()),
+        'attribute_pill_hints': list(orchestrated.attribute_pill_hints or ()),
+        'activity_pill_hints': list(orchestrated.activity_pill_hints or ()),
+        'min_google_rating': orchestrated.min_google_rating,
+    }
+    telemetry['query_orchestration'] = orchestration
+
+    if handling.get('query_class') == QUERY_CLASS_FALSE_PRESUP:
+        adjusted = apply_false_presupposition_retrieval(
+            raw_query=query_text,
+            keywords=keywords,
+            dense_query=dense_query,
+            alternative_keywords=handling.get('alternative_keywords') or [],
+        )
+        keywords = adjusted['keywords']
+        dense_query = adjusted['dense_query']
+
+    expansion = free_text_expansion_tokens(intent_result, original_tokens=keywords)
+    orch_exp = [
+        str(t).strip() for t in (orchestrated.keyword_expansions or []) if str(t or '').strip()
+    ]
+    if orch_exp:
+        seen_exp = {t.lower() for t in expansion}
+        for token in orch_exp:
+            low = token.lower()
+            if low in seen_exp:
+                continue
+            seen_exp.add(low)
+            expansion.append(token)
+    telemetry['keyword_expansions'] = expansion
+    # Kebutuhan bermakna user (bukan token retrieval) untuk bukti per need + ringkasan.
+    user_needs = needs_from_intent(intent_needs_raw, fallback_keywords=keywords)
+    telemetry['needs'] = [{'label': n['label'], 'query': n['query']} for n in user_needs]
+    return ParsedQuery(
+        valid_pills=[],
+        user_needs=user_needs,
+        user_intent_line=query_text,
+        keywords=keywords,
+        expansion=expansion,
+        dense_query=dense_query,
+        telemetry=telemetry,
+        orchestrated=orchestrated,
+        orchestration=orchestration,
+        query_handling=handling,
+        response_message=handling.get('response_message'),
+        summary_framing=handling.get('summary_framing'),
+    )
+
+
 def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
     """
     Pipeline RAG 3 fase. Dua jalur input SALING EKSKLUSIF per request:
@@ -138,225 +347,37 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         llm_usage_token = begin_llm_usage_collection()
         llm_route_token = begin_llm_run_route()
 
-        from query.expansion import free_text_expansion_tokens
         from query.intent import normalize_free_text_query
 
         query_text = normalize_free_text_query(query_text)
         has_pills_input = bool(prefs)
-        has_query_text = bool(query_text)
-
-        if not has_pills_input and not has_query_text:
-            yield (
-                'result',
-                (
-                    {
-                        'status': 'error',
-                        'message': 'Pilih pill preferensi atau isi kata kunci pencarian.',
-                    },
-                    400,
-                ),
-            )
+        invalid = _validate_input(has_pills_input, bool(query_text))
+        if invalid:
+            yield invalid
             return
-        if has_pills_input and has_query_text:
-            # Frontend menjaga eksklusivitas pill vs free text; ini jaring kedua
-            # defensif di backend bila klien lama/custom mengirim keduanya.
-            yield (
-                'result',
-                (
-                    {
-                        'status': 'error',
-                        'message': 'Kirim salah satu: pill preferensi atau kata kunci pencarian, tidak keduanya.',
-                    },
-                    400,
-                ),
-            )
-            return
-
-        free_text_keywords = []
-        free_text_expansion = []
-        free_text_dense_query = ''
-        free_text_telemetry = {}
-        orchestrated = None
-        user_intent_line = ''
-        free_text_query_handling = {}
-        free_text_response_message = None
-        free_text_summary_framing = None
-        user_needs = []
-        intent_needs_raw = []
 
         if has_pills_input:
-            from query.pill_aliases import normalize_pill_keys
-
-            prefs = normalize_pill_keys(prefs)
-            valid_pills = [p for p in prefs if p in PILL_MAPPING]
-            if not valid_pills:
-                yield (
-                    'result',
-                    (
-                        {
-                            'status': 'error',
-                            'message': f'Preferensi tidak dikenali: {", ".join(prefs)}',
-                        },
-                        400,
-                    ),
-                )
-                return
-            from generation.need_evidence import needs_from_pills
-
-            user_needs = needs_from_pills(
-                valid_pills,
-                pill_labels=PILL_LABELS,
-                pill_mapping=PILL_MAPPING,
-            )
+            query, early_exit = _parse_pill_query(prefs)
         else:
             # --- Jalur free text: deteksi intent via LLM sebelum Fase 2 ---
             yield _recommendation_progress('intent')
-            guard_decision = evaluate_input_guardrails(query_text)
-            if guard_decision.blocked:
-                free_text_query_handling = policy_handling_from_guardrail(guard_decision)
-                free_text_telemetry = {
-                    'backend': 'guardrail',
-                    'query_class': free_text_query_handling.get('query_class'),
-                    'query_class_source': 'guardrail',
-                    'guardrail_risk': guard_decision.risk,
-                }
-                yield (
-                    'result',
-                    (
-                        {
-                            'status': 'success',
-                            'message': guard_decision.response_message,
-                            'recommendations': [],
-                            'query_handling': query_handling_for_api(free_text_query_handling),
-                        },
-                        200,
-                    ),
-                )
-                return
+            query, early_exit = _parse_free_text_query(query_text, stage_ms)
+        if early_exit:
+            yield early_exit
+            return
 
-            intent_t0 = time.perf_counter()
-            intent_result = extract_search_intent(
-                query_text,
-                pill_labels=PILL_LABELS,
-                pill_mapping=PILL_MAPPING,
-                chat_fn=_llm_chat_for_pipeline,
-                parse_json_fn=_parse_llm_json_with_repair,
-                max_tokens=700,
-            )
-            intent_needs_raw = list(intent_result.get('needs') or [])
-            stage_ms['intent_ms'] = round((time.perf_counter() - intent_t0) * 1000, 1)
-            free_text_telemetry = intent_result.get('telemetry') or {}
-            free_text_telemetry['intent_hint_pill'] = intent_result.get('matched_pill')
-            free_text_telemetry['intent_hint_attributes'] = (
-                intent_result.get('matched_attribute_pills') or []
-            )
-            intent_backend = (intent_result.get('telemetry') or {}).get('backend')
-            llm_class_trusted = intent_backend == 'llm'
-            free_text_query_handling = merge_query_classification(
-                query_text,
-                llm_query_class=intent_result.get('query_class'),
-                llm_classification_trusted=llm_class_trusted,
-                impossible_detail=intent_result.get('impossible_detail'),
-                alternative_keywords=intent_result.get('alternative_keywords'),
-            )
-            free_text_telemetry['query_class'] = free_text_query_handling.get('query_class')
-            free_text_telemetry['query_class_source'] = free_text_query_handling.get(
-                'query_class_source',
-            )
-            free_text_response_message = free_text_query_handling.get('response_message')
-            free_text_summary_framing = free_text_query_handling.get('summary_framing')
-            LOG_RECOMMEND.info(
-                f'Free text intent: query={query_text!r} backend={free_text_telemetry.get("backend")} '
-                f'hint_pill={intent_result.get("matched_pill")} '
-                f'keywords={intent_result.get("keywords")} '
-                f'query_class={free_text_telemetry.get("query_class")}'
-            )
-
-            if free_text_query_handling.get('early_exit'):
-                yield (
-                    'result',
-                    (
-                        {
-                            'status': 'success',
-                            'message': free_text_response_message,
-                            'recommendations': [],
-                            'query_handling': query_handling_for_api(free_text_query_handling),
-                        },
-                        200,
-                    ),
-                )
-                return
-
-            from query.orchestrator import orchestrate_free_text_search
-
-            orchestrated = orchestrate_free_text_search(query_text, intent_result)
-            intent_result = orchestrated.intent or intent_result
-            free_text_telemetry.update(orchestrated.telemetry or {})
-
-            valid_pills = []
-            user_intent_line = query_text
-            free_text_keywords = list(orchestrated.keywords or [])
-            free_text_dense_query = str(orchestrated.dense_query or '').strip() or query_text
-            free_text_orchestration = {
-                'patterns': list(orchestrated.patterns or ()),
-                'attribute_pill_hints': list(orchestrated.attribute_pill_hints or ()),
-                'activity_pill_hints': list(orchestrated.activity_pill_hints or ()),
-                'min_google_rating': orchestrated.min_google_rating,
-            }
-            free_text_telemetry['query_orchestration'] = free_text_orchestration
-
-            if free_text_query_handling.get('query_class') == QUERY_CLASS_FALSE_PRESUP:
-                adjusted = apply_false_presupposition_retrieval(
-                    raw_query=query_text,
-                    keywords=free_text_keywords,
-                    dense_query=free_text_dense_query,
-                    alternative_keywords=free_text_query_handling.get('alternative_keywords') or [],
-                )
-                free_text_keywords = adjusted['keywords']
-                free_text_dense_query = adjusted['dense_query']
-
-            free_text_expansion = free_text_expansion_tokens(
-                intent_result,
-                original_tokens=free_text_keywords,
-            )
-            orch_exp = [
-                str(t).strip()
-                for t in (orchestrated.keyword_expansions or [])
-                if str(t or '').strip()
-            ]
-            if orch_exp:
-                seen_exp = {t.lower() for t in free_text_expansion}
-                for token in orch_exp:
-                    low = token.lower()
-                    if low in seen_exp:
-                        continue
-                    seen_exp.add(low)
-                    free_text_expansion.append(token)
-            free_text_telemetry['keyword_expansions'] = free_text_expansion
-            # Kebutuhan bermakna user (bukan token retrieval) untuk bukti per need + ringkasan.
-            from generation.need_evidence import needs_from_intent
-
-            user_needs = needs_from_intent(
-                intent_needs_raw,
-                fallback_keywords=free_text_keywords,
-            )
-            free_text_telemetry['needs'] = [
-                {'label': n['label'], 'query': n['query']} for n in user_needs
-            ]
-
-            if not free_text_keywords:
-                yield (
-                    'result',
-                    (
-                        {
-                            'status': 'success',
-                            'message': 'Kata kunci terlalu umum, coba kata kunci lain atau pilih pill preferensi.',
-                            'recommendations': [],
-                        },
-                        200,
-                    ),
-                )
-                return
+        valid_pills = query.valid_pills
+        user_needs = query.user_needs
+        user_intent_line = query.user_intent_line
+        free_text_keywords = query.keywords
+        free_text_expansion = query.expansion
+        free_text_dense_query = query.dense_query
+        free_text_telemetry = query.telemetry
+        orchestrated = query.orchestrated
+        free_text_orchestration = query.orchestration
+        free_text_query_handling = query.query_handling
+        free_text_response_message = query.response_message
+        free_text_summary_framing = query.summary_framing
 
         if COFIND_DEV_LLM_STRICT and not llm_is_available():
             yield (
