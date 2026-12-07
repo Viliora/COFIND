@@ -343,15 +343,6 @@ function ShopDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newReview, placeIdForApi]);
 
-  const openVoteModal = () => {
-    if (!isAuthenticated || !user?.id) {
-      setPendingAction('vote');
-      setShowLoginModal(true);
-      return;
-    }
-    setIsVoteModalOpen(true);
-  };
-
   const handleSubmitVote = async (voteData) => {
     const pid = placeIdForApi;
     if (!pid || !user?.id) return;

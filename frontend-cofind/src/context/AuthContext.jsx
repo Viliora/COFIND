@@ -237,7 +237,7 @@ function AuthProvider({ children }) {
   }, []);
 
   // Reset password (placeholder - needs backend implementation)
-  const resetPassword = useCallback(async (username) => {
+  const resetPassword = useCallback(async (_username) => {
     console.warn('[Auth] Password reset not implemented yet');
     return { error: { message: 'Password reset not available' } };
   }, []);
