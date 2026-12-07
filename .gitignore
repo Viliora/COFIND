@@ -87,6 +87,8 @@ backup_task.xml
 *.txt
 !requirements.txt
 !requirements-*.txt
+# Kosakata koreksi elongasi (slang_normalize.py), dibaca runtime: harus ikut deploy
+!data/review_vocab.txt
 
 # Scripts, tests, migrasi one-shot (kecuali scripts/eval untuk golden snapshot CI)
 scripts/*
@@ -139,3 +141,18 @@ data/annotation/
 
 # Baseline golden refactor (memuat kutipan ulasan; lokal saja)
 data/refactor/
+
+# Konfigurasi alat AI/editor (bukan bagian aplikasi; tetap di disk lokal)
+.cursor/
+.agents/
+.codex/
+.impeccable/
+.claude/
+.github/skills/
+.github/agents/
+.github/hooks/
+skills-lock.json
+
+# Bytecode Python (ditaruh paling akhir: mengalahkan !tests/** dan !scripts/eval/** di atas)
+**/__pycache__/
+*.py[cod]
