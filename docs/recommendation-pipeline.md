@@ -1,17 +1,13 @@
 # Pipeline rekomendasi Cofind
 
-Dokumen ini menjelaskan alur rekomendasi produksi setelah penyederhanaan untuk skripsi: **Query Intent Classifier → retrieval sparse/dense/hybrid (RRF) → bukti kutipan → Evidence Verifier → urutan RRF → bukti per kebutuhan (need evidence) → summary LLM bersitasi → cek sitasi deterministik → guard cakupan need → Response Curation**. Tanpa reranker: urutan akhir = skor RRF. Metadata fasilitas dan LLM rerank **tidak** memengaruhi ranking.
+Dokumen ini menjelaskan alur rekomendasi produksi setelah penyederhanaan untuk skripsi: **retrieval hybrid (BM25 + dense → RRF) → bukti kutipan → Evidence Verifier → urutan RRF → bukti per kebutuhan (need evidence) → summary LLM bersitasi → cek sitasi deterministik → guard cakupan need → Response Curation**. Tanpa reranker: urutan akhir = skor RRF. Metadata fasilitas dan LLM rerank **tidak** memengaruhi ranking.
 
 ## Ringkasan arsitektur
 
 1. **Input:** pill **atau** free text (saling eksklusif di UI dan API).
 2. **Free text:** `extract_search_intent` → `keywords` + `dense_query` → hybrid retrieval.
-3. **Query Intent Classifier** (`query_intent_classifier.py`, deterministik, < 5 ms): memilih strategi penelusuran per kueri.
-   - `sparse` (BM25 saja): kueri kaku/pasti, yaitu fasilitas, jam buka, nama toko, atau lokasi nyata tanpa ekspektasi suasana.
-   - `hybrid` (BM25 + dense → RRF): ada ekspektasi suasana/aktivitas, termasuk tempat nyata + suasana, dan kasus ragu.
-   - `dense` (embedding saja): kueri tanpa jangkar leksikal (token BM25 kosong).
-   - Lajur tunggal dengan kandidat < `COFIND_INTENT_MIN_CANDIDATES` otomatis dilengkapi lajur lain (fallback hybrid).
-4. **Fase 2:** retrieval sesuai strategi → **RRF**; jalur pill aktivitas menambah daftar leksikal aktivitas.
+3. **Tanpa routing strategi:** Query Intent Classifier sudah dihapus. Setelah Fase 1, setiap kueri (pill maupun teks bebas) langsung masuk retrieval hybrid; mode `sparse`/`dense` hanya tersedia eksplisit lewat parameter `retrieval_mode` untuk ablasi.
+4. **Fase 2:** retrieval hybrid (BM25 + dense/ANN) → **RRF**; jalur pill aktivitas menambah daftar leksikal aktivitas.
 5. **Fase 2b: Evidence Verifier** (`evidence_verifier.py`): relevansi kutipan memakai cosine embedding (kebutuhan, kutipan) dari model + cache gerbang makna; polaritas memakai aturan leksikal (`pill_aspect_sentiment`, `review_weakness`) → supporting / caveat / irrelevant. Berlaku untuk pill dan teks bebas; tanpa LLM dan tanpa tabel offline. Menggantikan ABSA IndoBERT per klausa.
 6. **Fase 3: Response Curation** (`response_curation.py`): urutan kandidat = skor RRF. Pool teratas (`COFIND_CURATION_POOL`, default 5) diproses bertahap: precheck penolakan aktivitas (leksikal) → bukti per need (`need_evidence.py`) → summary LLM bersitasi (verdict per need + kalimat yang merujuk ID klausa, satu panggilan) → **cek sitasi deterministik** (`need_evidence.check_sentence_citations`, membuang kalimat tanpa klausa pendukung) → validasi verdict + guard cakupan need → seleksi: toko lolos bila ringkasan akhir masih ada dan ada need yang didukung/campuran, atau kutipan mendukung kebutuhan pill (aktivitas, fasilitas), atau kutipan bukti untuk teks bebas umum. Claim Verifier LLM (`claim_verifier.py`) hanya opsional untuk evaluasi (`COFIND_CLAIM_VERIFIER=false` di produksi). Batch berikutnya mengisi kekurangan sampai 3 toko, sehingga hasil **1 sampai 3 toko**.
 7. **Respons:** `recommendations` (skema tidak berubah) + telemetri `llm_pipeline.curation` (toko yang disaring dan alasannya).
@@ -26,8 +22,7 @@ Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re
 | HTTP + SSE | `app.py` → `_recommendation_pipeline_events` |
 | Intent free text | `free_text_intent.py` |
 | Query aneh / PVQR | `free_text_query_handling.py` |
-| Query Intent Classifier | `query_intent_classifier.py` |
-| Retrieval RRF (sparse/dense/hybrid) | `hybrid_retrieval.py` |
+| Retrieval RRF (hybrid; sparse/dense hanya untuk ablasi) | `hybrid_retrieval.py`, konstanta mode di `query_intent_classifier.py` |
 | Bukti & kutipan | `recommendation/evidence.py`, `recommendation/helpers.py` |
 | Evidence Verifier Fase 2b | `evidence_verifier.py` |
 | Bukti per kebutuhan, cek sitasi | `need_evidence.py` |
@@ -41,7 +36,7 @@ Orkestrasi utama: [`recommendation/pipeline.py`](recommendation/pipeline.py) (re
 | `COFIND_RRF_K`, `COFIND_RRF_POOL_SIZE`, `COFIND_RETRIEVAL_TOP_K` | Retrieval |
 | `COFIND_CURATION_POOL`, `COFIND_CLAIM_VERIFIER`, `COFIND_MIN_QUOTE_WORDS` | Fase 3 Response Curation |
 | `COFIND_NEED_TOPK`, `COFIND_NEED_CLAUSE_MIN_SIM`, `COFIND_NEED_STRONG_SIM`, `COFIND_NEED_MAX`, `COFIND_CITATION_MIN_SIM` | Need evidence + cek sitasi |
-| `COFIND_QUERY_INTENT_ROUTING`, `COFIND_INTENT_MIN_CANDIDATES` | Query Intent Classifier |
+| `COFIND_INTENT_MIN_CANDIDATES` | Fallback lajur tunggal (ablasi sparse/dense) |
 | `COFIND_EVIDENCE_VERIFIER`, `COFIND_EVIDENCE_POOL`, `COFIND_EVIDENCE_MIN_SIMILARITY` | Evidence Verifier |
 | `COFIND_FREE_TEXT_INTENT` | Intent LLM |
 | `COFIND_BM25_BACKEND`, `COFIND_EMBEDDING_MODEL` | Dense + BM25 |
@@ -55,13 +50,8 @@ Daftar lengkap: [`.env.example`](../.env.example).
 ```mermaid
 flowchart TD
   input[Pill atau free_text] --> f1[Fase1 profil ulasan]
-  f1 --> qic{Query Intent Classifier}
-  qic -->|kaku/pasti| sp[Sparse BM25]
-  qic -->|suasana/aktivitas| hy[Hybrid BM25 plus dense RRF]
-  qic -->|tanpa jangkar leksikal| de[Dense ANN]
-  sp --> ev[Evidence kutipan ulasan]
-  hy --> ev
-  de --> ev
+  f1 --> hy[Hybrid BM25 plus dense RRF]
+  hy --> ev[Evidence kutipan ulasan]
   ev --> ver[Fase2b Evidence Verifier embedding plus polaritas]
   ver --> rrf[Urutan skor RRF]
   rrf --> need[Bukti per need: embedding klausa + frasa leksikal]
@@ -106,6 +96,8 @@ Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`n
 
 ## Need evidence, aturan pemisahan, dan cek sitasi
 
+**Skor dense per toko.** Lajur dense mengambil *k* ulasan terdekat per toko (`COFIND_DENSE_TOP_K`=5, jarak eksak, bukan HNSW + filter yang bisa melewatkan toko), lalu menghitung rata-rata berbobot 1/*i* (`COFIND_DENSE_AGGREGATE=topk_decay`). Satu ulasan kebetulan cocok tidak lagi cukup mengangkat toko. Di ringkasan, jumlah ulasan pendukung dilaporkan jujur: kalimat guard menyebut "baru satu ulasan" atau "setidaknya N ulasan", dan cek sitasi membuang kalimat generalisasi ("umumnya", "banyak pengunjung") bila kebutuhan yang dirujuk hanya didukung kurang dari 2 ulasan (alasan `overgeneralized`). Ablation: `data/eval/dense_aggregate_ablation.json`.
+
 **Aturan pemisahan.** Token retrieval (`query_tokens`, ekspansi kueri, token hint pill) hanya dipakai untuk menjaring kandidat (BM25 / dense / RRF). Semua yang dilihat LLM ringkasan atau pengguna berasal dari **needs** (`{id, label, query, terms}`; dari intent LLM untuk teks bebas, dari `dense_query` pill untuk jalur pill):
 
 | Yang dilihat | Sumber |
@@ -116,6 +108,17 @@ Free text: `MAX_FREE_TEXT_CHARS = 100` (validasi di intent/API). Kelas query (`n
 | Fallback tanpa LLM | verdict data per need (`deterministic_need_paragraph`) |
 
 Akibatnya token bocor seperti `wifi` dari hint pill atau `stop`/`kontak` yang terpecah (kini dinormalisasi jadi `stopkontak`) tidak pernah muncul sebagai topik jawaban.
+
+**Normalisasi teks (`slang_normalize.py`).** Dua pintu dengan tahap bersama:
+
+| Pintu | Tahap | Dipakai oleh |
+|---|---|---|
+| `normalize_for_embedding` | 1 bersihkan format non-teks (HTML/URL/emoji/simbol), 2 rapikan whitespace dan tanda baca (angka dilindungi), 3 huruf kecil + buang aksen, 4 huruf berulang (maks 2, lalu cocokkan ke kosakata berfrekuensi) | `semantic_match.clean_clause_for_embedding`: teks ulasan, chunk, dan kueri yang di-embed (simetris) |
+| `normalize_for_sparse` | tahap 1–4 + 5 kamus (domain > Melayu Pontianak > slang) + 6 negasi/kontras (`ga/gak/ngga/...` → `tidak`, `banget/bgt` → `sangat`, `tp/namun` → `tapi`) | kolom `reviews.review_text_normalized`, BM25 |
+
+BM25 menambah token gabungan `tidak_<kata>` (`add_negation_tokens`): "ga berisik" → `tidak berisik tidak_berisik`, "berisik banget" → `berisik sangat`. Lingkup negasi berhenti di tanda baca dan `tapi`. Stopword tidak dihapus dan angka dipertahankan. `normalize_text_with_slang` tetap ada sebagai versi sparse tanpa token tanda baca untuk pencocokan frasa. Daftar penanda negasi satu sumber: `slang_normalize.NEGATOR_FORMS` (dipakai juga oleh `hybrid_retrieval` dan `need_evidence`). Kosakata korpus untuk tahap 4: `python scripts/build_review_vocab.py` → `data/review_vocab.txt`.
+
+Setelah aturan normalisasi berubah, jalankan ulang `python scripts/backfill_review_text_normalized.py --all` dan `python scripts/backfill_review_embeddings.py --chunks --refresh-stale` (hash teks berubah, semua chunk dianggap basi).
 
 **Bukti per need.** Ulasan disaring dengan vektor ulasan, lalu klausa paling mirip dilokalisasi (ambang `COFIND_NEED_CLAUSE_MIN_SIM=0.85`) dan digabung dengan pencocokan **frasa** leksikal (bukan kantong kata). Polaritas per klausa leksikal (keluhan/ketiadaan, negasi ganda seperti "jarang ribut"); need ternegasi ("tidak banyak anak kecil", "tanpa live music") membalik makna kemunculan kata.
 

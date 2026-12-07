@@ -192,7 +192,7 @@ PILL_MAPPING = {
         # Varian "buka 24 jam"/"open 24 hours"/"operasional 24 jam" melipat ke token yang sama.
         # "malam"/"buka" sengaja tidak masuk: terlalu umum ("malam minggu", "buka jam 9").
         'review_keywords': [
-            '24 jam', '24 hours', '24/7', 'nonstop',
+            '24 jam', '24 hours', 'nonstop',
         ],
     },
     'musholla': {

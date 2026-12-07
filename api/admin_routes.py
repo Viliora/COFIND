@@ -578,7 +578,7 @@ def admin_delete_user(user_id):
             return jsonify({'status': 'error', 'message': 'User tidak ditemukan.'}), 404
 
         cursor.execute('DELETE FROM sessions WHERE user_id = ?', (user_id,))
-        cursor.execute('DELETE FROM review_likes WHERE user_id = ?', (user_id,))
+        cursor.execute('UPDATE reviews SET liked_by = array_remove(liked_by, ?::bigint) WHERE ? = ANY(liked_by)', (user_id, user_id))
         cursor.execute('DELETE FROM favorites WHERE user_id = ?', (user_id,))
         cursor.execute('DELETE FROM want_to_visit WHERE user_id = ?', (user_id,))
         cursor.execute('DELETE FROM review_reports WHERE reported_by_user_id = ?', (user_id,))
@@ -908,7 +908,6 @@ def admin_delete_shop(place_id):
         review_ids = [row[0] for row in review_rows]
         if review_ids:
             placeholders = ','.join('?' * len(review_ids))
-            cursor.execute(f'DELETE FROM review_likes WHERE review_id IN ({placeholders})', review_ids)
             cursor.execute(f'DELETE FROM review_reports WHERE review_id IN ({placeholders})', review_ids)
             cursor.execute(f'DELETE FROM reviews WHERE id IN ({placeholders})', review_ids)
 
@@ -989,7 +988,7 @@ def admin_get_reviews():
 
         items = []
         for rd in row_dicts:
-            like_count = cursor.execute('SELECT COUNT(*) FROM review_likes WHERE review_id = ?', (rd['id'],)).fetchone()[0]
+            like_count = cursor.execute('SELECT COALESCE(cardinality(liked_by), 0) FROM reviews WHERE id = ?', (rd['id'],)).fetchone()[0]
             author = _review_author_display(rd)
             items.append({
                 'id': rd['id'],
@@ -1147,7 +1146,6 @@ def admin_delete_review(review_id):
         conn = get_connection()
         cursor = conn.cursor()
 
-        cursor.execute('DELETE FROM review_likes WHERE review_id = ?', (review_id,))
         cursor.execute('DELETE FROM review_reports WHERE review_id = ?', (review_id,))
         cursor.execute('DELETE FROM reviews WHERE id = ?', (review_id,))
 

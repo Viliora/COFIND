@@ -1,0 +1,774 @@
+{
+  "judgments": "data\\eval\\relevance_judgments_manual.json",
+  "k": 7,
+  "agreement_auto_vs_manual": {
+    "pairs_overlap": 139,
+    "manual_pairs": 169,
+    "manual_pairs_without_auto_label": 30,
+    "exact_agreement": 0.3741,
+    "within_1": 0.741,
+    "binary_agreement_ge1": 0.8993,
+    "spearman": 0.1165,
+    "weighted_kappa_quadratic": 0.1026,
+    "mean_auto": 2.338,
+    "mean_manual": 2.058,
+    "confusion": {
+      "auto0": {
+        "manual0": 0,
+        "manual1": 0,
+        "manual2": 0,
+        "manual3": 0
+      },
+      "auto1": {
+        "manual0": 3,
+        "manual1": 6,
+        "manual2": 8,
+        "manual3": 14
+      },
+      "auto2": {
+        "manual0": 7,
+        "manual1": 5,
+        "manual2": 10,
+        "manual3": 8
+      },
+      "auto3": {
+        "manual0": 4,
+        "manual1": 11,
+        "manual2": 27,
+        "manual3": 36
+      }
+    }
+  },
+  "variants_manual": [
+    {
+      "variant": "baseline",
+      "ndcg@7": 0.809,
+      "recall@7": 0.8239,
+      "mrr@7": 0.9737,
+      "unjudged_in_topk": 0,
+      "vs_baseline": null,
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.7034,
+        "gq-pill-kerja-wfc-01": 0.8768,
+        "gq-ft-wifi-17": 0.4993,
+        "gq-pill-multi-11": 0.9766,
+        "gq-ft-game-15": 0.6309,
+        "gq-ft-hidden-gem-14": 0.7424,
+        "gq-pill-meeting-06": 0.8967,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.4014,
+        "gq-pill-keluarga-05": 0.9221,
+        "gq-ft-parkir-30": 0.9344,
+        "gq-ft-wfc-12": 0.8694,
+        "gq-ft-estetik-31": 0.9962,
+        "gq-ft-umum-18": 0.8076,
+        "gq-ft-meeting-32": 0.6134,
+        "gq-ft-murah-musholla-13": 0.9842,
+        "gq-pill-parkir-08": 0.7429,
+        "gq-pill-belajar-03": 0.8821,
+        "gq-pill-ig-07": 0.8917
+      }
+    },
+    {
+      "variant": "chunks",
+      "ndcg@7": 0.8218,
+      "recall@7": 0.8363,
+      "mrr@7": 0.9605,
+      "unjudged_in_topk": 0,
+      "vs_baseline": {
+        "mean": 0.0128,
+        "wins": 12,
+        "losses": 6,
+        "ties": 1,
+        "ci_low": -0.0353,
+        "ci_high": 0.0653
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.7457,
+        "gq-pill-kerja-wfc-01": 0.9321,
+        "gq-ft-wifi-17": 0.3991,
+        "gq-pill-multi-11": 0.9782,
+        "gq-ft-game-15": 0.4307,
+        "gq-ft-hidden-gem-14": 0.8283,
+        "gq-pill-meeting-06": 0.9034,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.7094,
+        "gq-pill-keluarga-05": 0.8161,
+        "gq-ft-parkir-30": 0.9553,
+        "gq-ft-wfc-12": 0.8307,
+        "gq-ft-estetik-31": 0.8895,
+        "gq-ft-umum-18": 0.9147,
+        "gq-ft-meeting-32": 0.7968,
+        "gq-ft-murah-musholla-13": 0.8633,
+        "gq-pill-parkir-08": 0.769,
+        "gq-pill-belajar-03": 0.9311,
+        "gq-pill-ig-07": 0.9215
+      }
+    },
+    {
+      "variant": "rrf_k_5",
+      "ndcg@7": 0.8224,
+      "recall@7": 0.8314,
+      "mrr@7": 0.9737,
+      "unjudged_in_topk": 0,
+      "vs_baseline": {
+        "mean": 0.0134,
+        "wins": 9,
+        "losses": 3,
+        "ties": 7,
+        "ci_low": -0.0078,
+        "ci_high": 0.0346
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.8469,
+        "gq-pill-kerja-wfc-01": 0.941,
+        "gq-ft-wifi-17": 0.4993,
+        "gq-pill-multi-11": 0.9902,
+        "gq-ft-game-15": 0.6309,
+        "gq-ft-hidden-gem-14": 0.7424,
+        "gq-pill-meeting-06": 0.937,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.4014,
+        "gq-pill-keluarga-05": 0.9291,
+        "gq-ft-parkir-30": 0.8333,
+        "gq-ft-wfc-12": 0.8725,
+        "gq-ft-estetik-31": 0.9911,
+        "gq-ft-umum-18": 0.8076,
+        "gq-ft-meeting-32": 0.6134,
+        "gq-ft-murah-musholla-13": 0.9913,
+        "gq-pill-parkir-08": 0.8102,
+        "gq-pill-belajar-03": 0.8406,
+        "gq-pill-ig-07": 0.9476
+      }
+    },
+    {
+      "variant": "rrf_k_10",
+      "ndcg@7": 0.8205,
+      "recall@7": 0.8239,
+      "mrr@7": 0.9737,
+      "unjudged_in_topk": 0,
+      "vs_baseline": {
+        "mean": 0.0115,
+        "wins": 7,
+        "losses": 4,
+        "ties": 8,
+        "ci_low": -0.003,
+        "ci_high": 0.0297
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.8469,
+        "gq-pill-kerja-wfc-01": 0.9321,
+        "gq-ft-wifi-17": 0.4993,
+        "gq-pill-multi-11": 0.9902,
+        "gq-ft-game-15": 0.6309,
+        "gq-ft-hidden-gem-14": 0.7424,
+        "gq-pill-meeting-06": 0.8796,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.4014,
+        "gq-pill-keluarga-05": 0.9259,
+        "gq-ft-parkir-30": 0.9344,
+        "gq-ft-wfc-12": 0.8684,
+        "gq-ft-estetik-31": 0.9911,
+        "gq-ft-umum-18": 0.8076,
+        "gq-ft-meeting-32": 0.6134,
+        "gq-ft-murah-musholla-13": 0.9913,
+        "gq-pill-parkir-08": 0.7472,
+        "gq-pill-belajar-03": 0.8406,
+        "gq-pill-ig-07": 0.9476
+      }
+    },
+    {
+      "variant": "rrf_k_20",
+      "ndcg@7": 0.8103,
+      "recall@7": 0.8239,
+      "mrr@7": 0.9737,
+      "unjudged_in_topk": 0,
+      "vs_baseline": {
+        "mean": 0.0013,
+        "wins": 4,
+        "losses": 2,
+        "ties": 13,
+        "ci_low": -0.0012,
+        "ci_high": 0.0047
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.7034,
+        "gq-pill-kerja-wfc-01": 0.8768,
+        "gq-ft-wifi-17": 0.4993,
+        "gq-pill-multi-11": 0.9766,
+        "gq-ft-game-15": 0.6309,
+        "gq-ft-hidden-gem-14": 0.7424,
+        "gq-pill-meeting-06": 0.8867,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.4014,
+        "gq-pill-keluarga-05": 0.9491,
+        "gq-ft-parkir-30": 0.9344,
+        "gq-ft-wfc-12": 0.8711,
+        "gq-ft-estetik-31": 0.9911,
+        "gq-ft-umum-18": 0.8076,
+        "gq-ft-meeting-32": 0.6134,
+        "gq-ft-murah-musholla-13": 0.9913,
+        "gq-pill-parkir-08": 0.7472,
+        "gq-pill-belajar-03": 0.8821,
+        "gq-pill-ig-07": 0.8917
+      }
+    },
+    {
+      "variant": "rrf_k_40",
+      "ndcg@7": 0.8101,
+      "recall@7": 0.8239,
+      "mrr@7": 0.9737,
+      "unjudged_in_topk": 0,
+      "vs_baseline": {
+        "mean": 0.0011,
+        "wins": 1,
+        "losses": 1,
+        "ties": 17,
+        "ci_low": -0.001,
+        "ci_high": 0.0043
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.7034,
+        "gq-pill-kerja-wfc-01": 0.8768,
+        "gq-ft-wifi-17": 0.4993,
+        "gq-pill-multi-11": 0.9766,
+        "gq-ft-game-15": 0.6309,
+        "gq-ft-hidden-gem-14": 0.7424,
+        "gq-pill-meeting-06": 0.8967,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.4014,
+        "gq-pill-keluarga-05": 0.9491,
+        "gq-ft-parkir-30": 0.9344,
+        "gq-ft-wfc-12": 0.8634,
+        "gq-ft-estetik-31": 0.9962,
+        "gq-ft-umum-18": 0.8076,
+        "gq-ft-meeting-32": 0.6134,
+        "gq-ft-murah-musholla-13": 0.9842,
+        "gq-pill-parkir-08": 0.7429,
+        "gq-pill-belajar-03": 0.8821,
+        "gq-pill-ig-07": 0.8917
+      }
+    },
+    {
+      "variant": "rrf_k_100",
+      "ndcg@7": 0.809,
+      "recall@7": 0.8239,
+      "mrr@7": 0.9737,
+      "unjudged_in_topk": 0,
+      "vs_baseline": {
+        "mean": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "ties": 19,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.7034,
+        "gq-pill-kerja-wfc-01": 0.8768,
+        "gq-ft-wifi-17": 0.4993,
+        "gq-pill-multi-11": 0.9766,
+        "gq-ft-game-15": 0.6309,
+        "gq-ft-hidden-gem-14": 0.7424,
+        "gq-pill-meeting-06": 0.8967,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.4014,
+        "gq-pill-keluarga-05": 0.9221,
+        "gq-ft-parkir-30": 0.9344,
+        "gq-ft-wfc-12": 0.8694,
+        "gq-ft-estetik-31": 0.9962,
+        "gq-ft-umum-18": 0.8076,
+        "gq-ft-meeting-32": 0.6134,
+        "gq-ft-murah-musholla-13": 0.9842,
+        "gq-pill-parkir-08": 0.7429,
+        "gq-pill-belajar-03": 0.8821,
+        "gq-pill-ig-07": 0.8917
+      }
+    },
+    {
+      "variant": "chunks+rrf_k_5",
+      "ndcg@7": 0.823,
+      "recall@7": 0.8135,
+      "mrr@7": 0.9605,
+      "unjudged_in_topk": 3,
+      "vs_baseline": {
+        "mean": 0.014,
+        "wins": 9,
+        "losses": 9,
+        "ties": 1,
+        "ci_low": -0.0407,
+        "ci_high": 0.0712
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.9292,
+        "gq-pill-kerja-wfc-01": 0.9359,
+        "gq-ft-wifi-17": 0.3991,
+        "gq-pill-multi-11": 0.9144,
+        "gq-ft-game-15": 0.4307,
+        "gq-ft-hidden-gem-14": 0.8283,
+        "gq-pill-meeting-06": 0.8513,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.7094,
+        "gq-pill-keluarga-05": 0.823,
+        "gq-ft-parkir-30": 0.9731,
+        "gq-ft-wfc-12": 0.8717,
+        "gq-ft-estetik-31": 0.8895,
+        "gq-ft-umum-18": 0.9319,
+        "gq-ft-meeting-32": 0.7968,
+        "gq-ft-murah-musholla-13": 0.8678,
+        "gq-pill-parkir-08": 0.7055,
+        "gq-pill-belajar-03": 0.8406,
+        "gq-pill-ig-07": 0.9392
+      }
+    },
+    {
+      "variant": "chunks+rrf_k_10",
+      "ndcg@7": 0.827,
+      "recall@7": 0.8298,
+      "mrr@7": 0.9605,
+      "unjudged_in_topk": 1,
+      "vs_baseline": {
+        "mean": 0.0179,
+        "wins": 11,
+        "losses": 6,
+        "ties": 2,
+        "ci_low": -0.0319,
+        "ci_high": 0.0711
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.8442,
+        "gq-pill-kerja-wfc-01": 0.9321,
+        "gq-ft-wifi-17": 0.3991,
+        "gq-pill-multi-11": 0.9954,
+        "gq-ft-game-15": 0.4307,
+        "gq-ft-hidden-gem-14": 0.8283,
+        "gq-pill-meeting-06": 0.9087,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.7094,
+        "gq-pill-keluarga-05": 0.8185,
+        "gq-ft-parkir-30": 0.9623,
+        "gq-ft-wfc-12": 0.8894,
+        "gq-ft-estetik-31": 0.8895,
+        "gq-ft-umum-18": 0.9187,
+        "gq-ft-meeting-32": 0.7968,
+        "gq-ft-murah-musholla-13": 0.8728,
+        "gq-pill-parkir-08": 0.7131,
+        "gq-pill-belajar-03": 0.8821,
+        "gq-pill-ig-07": 0.9215
+      }
+    },
+    {
+      "variant": "chunks+rrf_k_20",
+      "ndcg@7": 0.8174,
+      "recall@7": 0.8298,
+      "mrr@7": 0.9605,
+      "unjudged_in_topk": 1,
+      "vs_baseline": {
+        "mean": 0.0084,
+        "wins": 10,
+        "losses": 7,
+        "ties": 2,
+        "ci_low": -0.0391,
+        "ci_high": 0.0611
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.7457,
+        "gq-pill-kerja-wfc-01": 0.9321,
+        "gq-ft-wifi-17": 0.3991,
+        "gq-pill-multi-11": 0.9782,
+        "gq-ft-game-15": 0.4307,
+        "gq-ft-hidden-gem-14": 0.8283,
+        "gq-pill-meeting-06": 0.9034,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.7094,
+        "gq-pill-keluarga-05": 0.8185,
+        "gq-ft-parkir-30": 0.9553,
+        "gq-ft-wfc-12": 0.8307,
+        "gq-ft-estetik-31": 0.8895,
+        "gq-ft-umum-18": 0.9147,
+        "gq-ft-meeting-32": 0.7968,
+        "gq-ft-murah-musholla-13": 0.8728,
+        "gq-pill-parkir-08": 0.7218,
+        "gq-pill-belajar-03": 0.8821,
+        "gq-pill-ig-07": 0.9215
+      }
+    },
+    {
+      "variant": "chunks+rrf_k_40",
+      "ndcg@7": 0.8198,
+      "recall@7": 0.8363,
+      "mrr@7": 0.9605,
+      "unjudged_in_topk": 0,
+      "vs_baseline": {
+        "mean": 0.0107,
+        "wins": 11,
+        "losses": 6,
+        "ties": 2,
+        "ci_low": -0.0367,
+        "ci_high": 0.063
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.7457,
+        "gq-pill-kerja-wfc-01": 0.9321,
+        "gq-ft-wifi-17": 0.3991,
+        "gq-pill-multi-11": 0.9782,
+        "gq-ft-game-15": 0.4307,
+        "gq-ft-hidden-gem-14": 0.8283,
+        "gq-pill-meeting-06": 0.9034,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.7094,
+        "gq-pill-keluarga-05": 0.8161,
+        "gq-ft-parkir-30": 0.9553,
+        "gq-ft-wfc-12": 0.8307,
+        "gq-ft-estetik-31": 0.8895,
+        "gq-ft-umum-18": 0.9147,
+        "gq-ft-meeting-32": 0.7968,
+        "gq-ft-murah-musholla-13": 0.8728,
+        "gq-pill-parkir-08": 0.769,
+        "gq-pill-belajar-03": 0.8821,
+        "gq-pill-ig-07": 0.9215
+      }
+    },
+    {
+      "variant": "chunks+rrf_k_100",
+      "ndcg@7": 0.8217,
+      "recall@7": 0.8363,
+      "mrr@7": 0.9605,
+      "unjudged_in_topk": 0,
+      "vs_baseline": {
+        "mean": 0.0126,
+        "wins": 12,
+        "losses": 6,
+        "ties": 1,
+        "ci_low": -0.0354,
+        "ci_high": 0.0653
+      },
+      "per_query_ndcg": {
+        "gq-pill-nongkrong-21": 0.7457,
+        "gq-pill-kerja-wfc-01": 0.9321,
+        "gq-ft-wifi-17": 0.3991,
+        "gq-pill-multi-11": 0.9782,
+        "gq-ft-game-15": 0.4307,
+        "gq-ft-hidden-gem-14": 0.8283,
+        "gq-pill-meeting-06": 0.9034,
+        "gq-pill-musholla-09": 1.0,
+        "gq-ft-tenang-16": 0.7094,
+        "gq-pill-keluarga-05": 0.813,
+        "gq-ft-parkir-30": 0.9553,
+        "gq-ft-wfc-12": 0.8307,
+        "gq-ft-estetik-31": 0.8895,
+        "gq-ft-umum-18": 0.9147,
+        "gq-ft-meeting-32": 0.7968,
+        "gq-ft-murah-musholla-13": 0.8633,
+        "gq-pill-parkir-08": 0.769,
+        "gq-pill-belajar-03": 0.9311,
+        "gq-pill-ig-07": 0.9215
+      }
+    }
+  ],
+  "variants_auto": [
+    {
+      "variant": "baseline",
+      "ndcg@7": 0.6996,
+      "recall@7": 0.4547,
+      "mrr@7": 0.9228,
+      "unjudged_in_topk": 20,
+      "vs_baseline": null,
+      "per_query_ndcg": {
+        "gq-pill-kerja-wfc-01": 0.9476,
+        "gq-pill-belajar-03": 1.0,
+        "gq-pill-keluarga-05": 0.6395,
+        "gq-pill-meeting-06": 0.8339,
+        "gq-pill-ig-07": 0.6729,
+        "gq-pill-parkir-08": 1.0,
+        "gq-pill-musholla-09": 0.7062,
+        "gq-pill-multi-11": 0.8529,
+        "gq-ft-wfc-12": 0.6998,
+        "gq-ft-murah-musholla-13": 0.7142,
+        "gq-ft-hidden-gem-14": 0.6715,
+        "gq-ft-game-15": 0.3179,
+        "gq-ft-tenang-16": 0.2207,
+        "gq-ft-wifi-17": 0.5437,
+        "gq-ft-umum-18": 0.76,
+        "gq-pill-nongkrong-21": 0.9215,
+        "gq-ft-parkir-30": 0.8127,
+        "gq-ft-estetik-31": 0.7787,
+        "gq-ft-meeting-32": 0.1982
+      }
+    },
+    {
+      "variant": "chunks",
+      "ndcg@7": 0.7402,
+      "recall@7": 0.4709,
+      "mrr@7": 0.9579,
+      "unjudged_in_topk": 18,
+      "vs_baseline": {
+        "mean": 0.0407,
+        "wins": 12,
+        "losses": 4,
+        "ties": 3,
+        "ci_low": -0.0113,
+        "ci_high": 0.1017
+      },
+      "per_query_ndcg": {
+        "gq-pill-kerja-wfc-01": 1.0,
+        "gq-pill-belajar-03": 1.0,
+        "gq-pill-keluarga-05": 0.5481,
+        "gq-pill-meeting-06": 0.8464,
+        "gq-pill-ig-07": 0.787,
+        "gq-pill-parkir-08": 1.0,
+        "gq-pill-musholla-09": 0.7043,
+        "gq-pill-multi-11": 0.8607,
+        "gq-ft-wfc-12": 0.7055,
+        "gq-ft-murah-musholla-13": 0.8633,
+        "gq-ft-hidden-gem-14": 0.7657,
+        "gq-ft-game-15": 0.7619,
+        "gq-ft-tenang-16": 0.2893,
+        "gq-ft-wifi-17": 0.5495,
+        "gq-ft-umum-18": 0.9319,
+        "gq-pill-nongkrong-21": 0.9215,
+        "gq-ft-parkir-30": 0.6006,
+        "gq-ft-estetik-31": 0.7818,
+        "gq-ft-meeting-32": 0.1469
+      }
+    }
+  ],
+  "dense_floor": {
+    "baseline": {
+      "distribution": {
+        "grade_0": {
+          "n": 24,
+          "min": 0.654,
+          "p10": 0.6631,
+          "median": 0.7239,
+          "p90": 0.7548,
+          "max": 0.7774
+        },
+        "grade_1": {
+          "n": 28,
+          "min": 0.6894,
+          "p10": 0.7132,
+          "median": 0.7383,
+          "p90": 0.7666,
+          "max": 0.7839
+        },
+        "grade_2": {
+          "n": 52,
+          "min": 0.6618,
+          "p10": 0.7055,
+          "median": 0.7378,
+          "p90": 0.7791,
+          "max": 0.8042
+        },
+        "grade_3": {
+          "n": 65,
+          "min": 0.6506,
+          "p10": 0.6984,
+          "median": 0.746,
+          "p90": 0.7831,
+          "max": 0.808
+        },
+        "grade_ge1": {
+          "n": 145,
+          "min": 0.6506,
+          "p10": 0.7071,
+          "median": 0.7421,
+          "p90": 0.7782,
+          "max": 0.808
+        },
+        "auc_ge1_vs_0": 0.7115
+      }
+    },
+    "chunks": {
+      "distribution": {
+        "grade_0": {
+          "n": 24,
+          "min": 0.7155,
+          "p10": 0.7163,
+          "median": 0.7403,
+          "p90": 0.7774,
+          "max": 0.7821
+        },
+        "grade_1": {
+          "n": 28,
+          "min": 0.6906,
+          "p10": 0.7474,
+          "median": 0.7685,
+          "p90": 0.8051,
+          "max": 0.8196
+        },
+        "grade_2": {
+          "n": 52,
+          "min": 0.6931,
+          "p10": 0.7294,
+          "median": 0.7758,
+          "p90": 0.8031,
+          "max": 0.8269
+        },
+        "grade_3": {
+          "n": 65,
+          "min": 0.6855,
+          "p10": 0.7396,
+          "median": 0.7794,
+          "p90": 0.8162,
+          "max": 0.8571
+        },
+        "grade_ge1": {
+          "n": 145,
+          "min": 0.6855,
+          "p10": 0.7412,
+          "median": 0.7744,
+          "p90": 0.8142,
+          "max": 0.8571
+        },
+        "auc_ge1_vs_0": 0.8092
+      }
+    },
+    "simulation": [
+      {
+        "variant": "dense_min_sim=0.6496",
+        "ndcg@7": 0.809,
+        "recall@7": 0.8239,
+        "mrr@7": 0.9737,
+        "unjudged_in_topk": 0,
+        "vs_baseline": {
+          "mean": 0.0,
+          "wins": 0,
+          "losses": 0,
+          "ties": 19,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "per_query_ndcg": {
+          "gq-pill-nongkrong-21": 0.7034,
+          "gq-pill-kerja-wfc-01": 0.8768,
+          "gq-ft-wifi-17": 0.4993,
+          "gq-pill-multi-11": 0.9766,
+          "gq-ft-game-15": 0.6309,
+          "gq-ft-hidden-gem-14": 0.7424,
+          "gq-pill-meeting-06": 0.8967,
+          "gq-pill-musholla-09": 1.0,
+          "gq-ft-tenang-16": 0.4014,
+          "gq-pill-keluarga-05": 0.9221,
+          "gq-ft-parkir-30": 0.9344,
+          "gq-ft-wfc-12": 0.8694,
+          "gq-ft-estetik-31": 0.9962,
+          "gq-ft-umum-18": 0.8076,
+          "gq-ft-meeting-32": 0.6134,
+          "gq-ft-murah-musholla-13": 0.9842,
+          "gq-pill-parkir-08": 0.7429,
+          "gq-pill-belajar-03": 0.8821,
+          "gq-pill-ig-07": 0.8917
+        }
+      },
+      {
+        "variant": "dense_min_sim=0.6846",
+        "ndcg@7": 0.8012,
+        "recall@7": 0.8239,
+        "mrr@7": 0.9737,
+        "unjudged_in_topk": 0,
+        "vs_baseline": {
+          "mean": -0.0079,
+          "wins": 0,
+          "losses": 1,
+          "ties": 18,
+          "ci_low": -0.0236,
+          "ci_high": 0.0
+        },
+        "per_query_ndcg": {
+          "gq-pill-nongkrong-21": 0.7034,
+          "gq-pill-kerja-wfc-01": 0.8768,
+          "gq-ft-wifi-17": 0.4993,
+          "gq-pill-multi-11": 0.9766,
+          "gq-ft-game-15": 0.6309,
+          "gq-ft-hidden-gem-14": 0.7424,
+          "gq-pill-meeting-06": 0.8967,
+          "gq-pill-musholla-09": 1.0,
+          "gq-ft-tenang-16": 0.4014,
+          "gq-pill-keluarga-05": 0.9221,
+          "gq-ft-parkir-30": 0.9344,
+          "gq-ft-wfc-12": 0.7199,
+          "gq-ft-estetik-31": 0.9962,
+          "gq-ft-umum-18": 0.8076,
+          "gq-ft-meeting-32": 0.6134,
+          "gq-ft-murah-musholla-13": 0.9842,
+          "gq-pill-parkir-08": 0.7429,
+          "gq-pill-belajar-03": 0.8821,
+          "gq-pill-ig-07": 0.8917
+        }
+      },
+      {
+        "variant": "dense_min_sim=0.7239",
+        "ndcg@7": 0.7588,
+        "recall@7": 0.7448,
+        "mrr@7": 0.9474,
+        "unjudged_in_topk": 4,
+        "vs_baseline": {
+          "mean": -0.0503,
+          "wins": 2,
+          "losses": 6,
+          "ties": 11,
+          "ci_low": -0.1224,
+          "ci_high": -0.0076
+        },
+        "per_query_ndcg": {
+          "gq-pill-nongkrong-21": 0.7034,
+          "gq-pill-kerja-wfc-01": 0.8768,
+          "gq-ft-wifi-17": 0.4993,
+          "gq-pill-multi-11": 0.9766,
+          "gq-ft-game-15": 0.0,
+          "gq-ft-hidden-gem-14": 0.675,
+          "gq-pill-meeting-06": 0.8967,
+          "gq-pill-musholla-09": 0.9084,
+          "gq-ft-tenang-16": 0.4014,
+          "gq-pill-keluarga-05": 0.8332,
+          "gq-ft-parkir-30": 0.9344,
+          "gq-ft-wfc-12": 0.8878,
+          "gq-ft-estetik-31": 1.0,
+          "gq-ft-umum-18": 0.7636,
+          "gq-ft-meeting-32": 0.6134,
+          "gq-ft-murah-musholla-13": 0.9299,
+          "gq-pill-parkir-08": 0.7429,
+          "gq-pill-belajar-03": 0.8821,
+          "gq-pill-ig-07": 0.8917
+        }
+      },
+      {
+        "variant": "dense_min_sim=0.7451",
+        "ndcg@7": 0.7373,
+        "recall@7": 0.6598,
+        "mrr@7": 0.9474,
+        "unjudged_in_topk": 6,
+        "vs_baseline": {
+          "mean": -0.0718,
+          "wins": 5,
+          "losses": 11,
+          "ties": 3,
+          "ci_low": -0.1506,
+          "ci_high": -0.0081
+        },
+        "per_query_ndcg": {
+          "gq-pill-nongkrong-21": 0.8063,
+          "gq-pill-kerja-wfc-01": 0.8768,
+          "gq-ft-wifi-17": 0.5161,
+          "gq-pill-multi-11": 0.9766,
+          "gq-ft-game-15": 0.0,
+          "gq-ft-hidden-gem-14": 0.4967,
+          "gq-pill-meeting-06": 0.7366,
+          "gq-pill-musholla-09": 0.9084,
+          "gq-ft-tenang-16": 0.3238,
+          "gq-pill-keluarga-05": 0.8792,
+          "gq-ft-parkir-30": 0.9326,
+          "gq-ft-wfc-12": 0.8878,
+          "gq-ft-estetik-31": 0.8895,
+          "gq-ft-umum-18": 0.8307,
+          "gq-ft-meeting-32": 0.4174,
+          "gq-ft-murah-musholla-13": 0.877,
+          "gq-pill-parkir-08": 0.9205,
+          "gq-pill-belajar-03": 0.8406,
+          "gq-pill-ig-07": 0.8917
+        }
+      }
+    ]
+  }
+}

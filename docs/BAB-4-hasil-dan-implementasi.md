@@ -15,11 +15,11 @@ Sistem Cofind diimplementasikan sebagai aplikasi web rekomendasi kedai kopi di K
 | Akuisisi korpus | 4.2.1 | Kandidat toko hasil pencarian Places API | Berkas *staging* toko beserta ulasan |
 | Prapemrosesan ulasan | 4.2.2 | Teks ulasan mentah | Ulasan bersih, ternormalisasi, dan terpecah per klausa |
 | Profil toko (Fase 1) | 4.2.3 | Ulasan bersih per toko | Profil toko dengan skor kualitas |
-| Representasi vektor | 4.2.4 | Klausa/ulasan bersih | Vektor 384 dimensi per ulasan |
+| Representasi vektor | 4.2.4 | Klausa/ulasan bersih | Vektor 768 dimensi per potongan (klausa) ulasan |
 | Preferensi pill | 4.3.2 | Kode pill terpilih | Token sparse dan teks *dense query* |
 | Preferensi teks bebas | 4.3.3 | Kalimat bebas pengguna | `keywords`, `dense_query`, kelas kueri |
 | Retrieval hibrida (Fase 2) | 4.4 | Token sparse, teks dense, profil toko | Daftar kandidat top-7 beserta skor |
-| Pembentukan bukti | 4.5 | Kandidat dan ulasannya | Kutipan terurut dengan verdict sentimen |
+| Pembentukan bukti | 4.5 | Kandidat dan ulasannya | Kutipan terurut dengan verdict polaritas dan verdict per kebutuhan |
 | *Response Curation* (Fase 3) | 4.6 | Kandidat RRF + kutipan | Satu sampai tiga toko |
 | Ringkasan | 4.7 | Toko terpilih dan kutipan | Ringkasan tergrounding |
 
@@ -42,14 +42,27 @@ Korpus penelitian dibangun dari Google Places API dengan cakupan geografis Kota 
 
 ### 4.2.2 Prapemrosesan Teks Ulasan
 
-Ulasan berbahasa Indonesia informal memuat variasi ejaan, singkatan, dan istilah gaul sehingga pencocokan leksikal menjadi tidak konsisten. Oleh karena itu dilakukan serangkaian transformasi yang mencakup penyaringan ulasan terlalu pendek (kurang dari 6 karakter), penghapusan duplikasi teks, pengubahan huruf menjadi huruf kecil, penghilangan diakritik dan tanda baca, normalisasi slang berbasis kamus, serta pemecahan ulasan menjadi klausa pada tanda baca kuat dan konjungsi kontras (misalnya *tapi*, *namun*). Kamus domain kedai kopi diberi prioritas tertinggi atas kamus slang umum agar istilah seperti *wfc* dan *colokan* terpetakan secara konsisten. Pemecahan klausa diperlukan agar ulasan bernada campuran dapat dinilai bagian demi bagian.
+Ulasan berbahasa Indonesia informal memuat variasi ejaan, singkatan, dan istilah gaul sehingga pencocokan leksikal menjadi tidak konsisten. Oleh karena itu dilakukan serangkaian transformasi yang mencakup penyaringan ulasan terlalu pendek (kurang dari 6 karakter), penghapusan duplikasi teks, enam tahap normalisasi teks (Tabel 4.3a), serta pemecahan ulasan menjadi klausa pada tanda baca kuat dan konjungsi kontras (misalnya *tapi*, *namun*). Tahap 1–4 bersifat ringan dan dipakai bersama oleh lajur dense dan sparse; tahap 5–6 (kamus dan negasi) hanya dipakai lajur sparse karena model embedding sudah memahami slang dan dialek, sedangkan BM25 membutuhkan kata yang persis sama. Kamus domain kedai kopi diberi prioritas tertinggi atas kamus Melayu Pontianak dan kamus slang umum agar istilah seperti *wfc* dan *colokan* terpetakan secara konsisten. Pemecahan klausa diperlukan agar ulasan bernada campuran dapat dinilai bagian demi bagian. Stopword **tidak** dihapus (kata seperti *tapi*, *kurang*, *sangat* membawa sentimen) dan angka dipertahankan (*2 lantai*, *24 jam*, *15.000* adalah fakta).
+
+**Tabel 4.3a Tahap normalisasi teks**
+
+| Tahap | Aturan | Contoh (masukan → keluaran) | Dense | Sparse |
+|-------|--------|-----------------------------|:-----:|:------:|
+| 1. Bersihkan format non-teks | Emoji, URL, tag/entitas HTML, karakter *zero-width*, dan simbol dekoratif diganti spasi; teks di sekitarnya tetap | `enak 😍 banget` → `enak banget` | ✓ | ✓ |
+| 2. Rapikan whitespace dan tanda baca | Newline menjadi pemisah kalimat, spasi ganda menjadi satu, ulangan tanda baca menjadi satu; titik dan koma dipertahankan sebagai batas klausa; titik/koma di dalam angka dilindungi | `Enak!!!\nTempatnya` → `Enak! Tempatnya`; `15.000`, `4,5` tetap | ✓ | ✓ |
+| 3. Case folding | Huruf kecil dan penghilangan diakritik | `CAFÉ` → `cafe` | ✓ | ✓ |
+| 4. Huruf berulang | Maksimal 2 huruf berulang, lalu dicocokkan ke kosakata (kamus + korpus ulasan) dan dipilih bentuk yang lebih sering dikenal | `banyakkkk` → `banyak`; `saaat` → `saat` | ✓ | ✓ |
+| 5. Kamus | Prioritas domain > Melayu Pontianak > slang umum | `wfc` → `work from cafe`; `colokan` → `stopkontak`; `mushola` → `musholla` | – | ✓ |
+| 6. Negasi dan kontras | Penanda negasi diseragamkan ke `tidak`, penguat ke `sangat`, kontras ke `tapi`; BM25 menambah token gabungan `tidak_<kata>` pada kata isi pertama setelah negasi (berhenti di tanda baca dan *tapi*) | `ga berisik` → `tidak berisik tidak_berisik`; `berisik banget` → `berisik sangat` | – | ✓ |
 
 **Tabel 4.3 Masukan dan keluaran prapemrosesan ulasan**
 
 | Aspek | Bentuk data awal (masukan) *(ilustrasi)* | Bentuk keluaran |
 |-------|------------------------------------------|-----------------|
-| Teks ulasan | `"Wifinya ngebut, colokan banyak. Cocok buat WFC, tapi agak berisik pas weekend."` | `"wifinya ngebut stopkontak banyak cocok buat work from cafe tapi agak berisik pas weekend"` |
+| Teks untuk dense (tahap 1–4) | `"Wifinya ngebut, colokan banyak. Cocok buat WFC, tapi agak berisik pas weekend."` | `"wifinya ngebut, colokan banyak. cocok buat wfc, tapi agak berisik pas weekend."` |
+| Teks untuk sparse (tahap 1–6) | idem | `"wifinya ngebut , stopkontak banyak . cocok buat work from cafe , tapi agak berisik pas weekend ."` (tanda baca menjadi token batas klausa dan dibuang saat tokenisasi BM25) |
 | Pemetaan domain | `wfc`, `colokan`, `mushola` | `work from cafe`, `stopkontak`, `musholla` |
+| Negasi | `"Suasananya ga berisik banget, mantappp!!!"` | Token BM25: `suasananya tidak berisik tidak_berisik sangat mantap` |
 | Klausa | Satu string ulasan utuh | `["Wifinya ngebut", "colokan banyak", "Cocok buat WFC", "agak berisik pas weekend"]` |
 | Ulasan tidak layak | `"ok"` (kurang dari 6 karakter); ulasan identik berulang | Dibuang dari himpunan ulasan yang dapat digunakan |
 
@@ -63,8 +76,8 @@ Fase pertama memuat seluruh toko beserta ulasannya secara *batch* (`_build_profi
 |----|--------|----------------------------------|------------|
 | 1 | Daftar `place_id` katalog | `["ChIJ…", "ChIJ…", …]` | Semua toko aktif; opsional `excluded_place_ids` (pipeline rekomendasi biasanya kosong) |
 | 2 | Tabel `coffee_shops` | `place_id`, `name`, `rating`, `total_reviews`, `opening_hours_display` | Satu query `IN (place_id…)` |
-| 3 | Tabel `reviews` | `id`, `place_id`, `rating`, `review_text`, `review_source`, `author_display_name`, … | Batch lean via `get_reviews_for_recommendation_batch`; hanya sumber pipeline (Cofind + Google Places); tanpa foto/like |
-| 4 | Tabel `shop_votes` | `presence`, `rating` (love/like/…), `pelayanan`, `kebersihan`, `kenyamanan`, `harga`, `best_for` | Agregasi batch `get_vote_summaries_batch`; **bintang ulasan tidak** digabung ke `rating_counts` rekomendasi |
+| 3 | Tabel `reviews` | `id`, `place_id`, `rating`, `review_text`, `review_source`, `author_display_name`, … | Batch lean via `get_reviews_for_recommendation_batch`; hanya sumber pipeline (Cofind + Google Places) dan hanya ulasan yang bertulisan; tanpa foto/like |
+| 4 | Tabel `reviews` (entri Cofind) | `rating` (bintang 1–5; label love/like/… diturunkan), `review_text` (opsional) | Rating dan ulasan satu kesatuan: satu baris per pengguna per toko, rating wajib, teks opsional. Agregasi batch `get_vote_summaries_batch`; **bintang ulasan Google tidak** digabung ke `rating_counts` rekomendasi |
 | 5 | Indeks `facilities.json` | `facilities.popular_for`, `highlights`, `atmosphere`, … per `place_id` | `load_facilities_index()`; konteks profil, bukan bobot retrieval utama |
 
 **Tabel 4.5 Keluaran objek profil per toko (`profile`)**
@@ -78,9 +91,8 @@ Fase pertama memuat seluruh toko beserta ulasannya secara *batch* (`_build_profi
 | `google_rating`, `google_total_reviews` | `4.7`, `312` | Kolom `rating`, `total_reviews` toko |
 | `opening_hours_display` | `"Sen–Min 08:00–22:00"` | Kolom jam buka |
 | `facilities_tab`, `facilities_tab_text`, `facilities_raw` | Label populer/keunggulan/suasana + teks ringkas | `_format_facilities_tab_signals` dari indeks fasilitas |
-| `community_signals.vote.total_votes` | `15` | Jumlah baris `shop_votes` |
+| `community_signals.vote.total_votes` | `15` | Jumlah entri Cofind (pengguna yang memberi rating) di `reviews` |
 | `community_signals.vote.rating_counts` | `{ "love": 8, "like": 4, "ok": 2, … }` | Agregat reaksi; **tidak** memengaruhi ranking (konteks prompt/UI) |
-| `community_signals.vote.slider_averages` | `{ "pelayanan": 4.2, … }` | Rata-rata slider 1–5 (hanya konteks prompt jika env diaktifkan) |
 
 **Tabel 4.6 Keluaran fungsi build profile (tingkat pipeline)**
 
@@ -128,15 +140,15 @@ Contoh berikut memakai toko **Haruna Cafe**, `place_id = ChIJhx6zl0BZHS4RGNla_oP
 | Sumber | 5 Cofind + 5 Google Places |
 | Rata-rata bintang ulasan *(dihitung di profil)* | 4.8 |
 
-**Tabel 4.10 Masukan mentah — baris `shop_votes` dan agregat**
+**Tabel 4.10 Masukan mentah — entri penilaian Cofind di `reviews` dan agregat**
 
-| `presence` | `rating` (reaksi) | Slider `pelayanan` … `harga` |
-|------------|-------------------|--------------------------------|
-| been | love | *(null pada kelima baris)* |
-| been | like | *(null)* |
-| been | love | *(null)* |
-| been | love | *(null)* |
-| been | love | *(null)* |
+| `rating` (bintang) | Reaksi turunan |
+|--------------------|----------------|
+| 5 | love |
+| 4 | like |
+| 5 | love |
+| 5 | love |
+| 5 | love |
 
 | Agregat *(setelah `get_vote_summaries_batch`)* | Nilai |
 |------------------------------------------------|-------|
@@ -194,10 +206,6 @@ Keluaran riil Fase 1 untuk `place_id` yang sama disajikan pada **Tabel 4.12–4.
 | `rating_counts.ok` | 0 |
 | `rating_counts.dislike` | 0 |
 | `rating_counts.hate` | 0 |
-| `slider_averages.pelayanan` | — |
-| `slider_averages.kebersihan` | — |
-| `slider_averages.kenyamanan` | — |
-| `slider_averages.harga` | — |
 
 **Tabel 4.16 Keluaran profil — elemen `reviews[]` *(10 baris)*
 
@@ -241,7 +249,8 @@ flowchart LR
     CS["coffee_shops"]
     RV["reviews\n(batch lean)"]
     FJ["facilities.json"]
-    SV["shop_votes"]
+    SV["reviews
+(entri Cofind: rating + atribut)"]
   end
 
   subgraph PROC["Proses _build_profiles_for_recommendation"]
@@ -273,15 +282,15 @@ flowchart LR
 
 ### 4.2.4 Representasi Vektor Ulasan
 
-Pencocokan semantik membutuhkan representasi numerik yang mampu menangkap parafrase dan sinonim yang tidak terjangkau pencocokan kata. Setiap ulasan dikodekan menggunakan model `intfloat/multilingual-e5-small` menjadi vektor 384 dimensi ternormalisasi L2, sehingga kemiripan kosinus setara dengan hasil kali titik. Vektor disimpan pada tabel `review_embeddings` (pgvector) dengan indeks HNSW, dan sebuah *hash* sumber teks serta identitas model disimpan untuk mendeteksi vektor kedaluwarsa. Pengodean ulasan dilakukan saat ulasan ditulis atau melalui proses *backfill*, sedangkan pengodean kueri dilakukan pada saat permintaan.
+Pencocokan semantik membutuhkan representasi numerik yang mampu menangkap parafrase dan sinonim yang tidak terjangkau pencocokan kata. Setiap ulasan dipecah menjadi potongan (klausa) sepanjang paling banyak 350 karakter, dan setiap potongan dikodekan menggunakan model `gemini-embedding-001` menjadi vektor 768 dimensi ternormalisasi L2, sehingga kemiripan kosinus setara dengan hasil kali titik. Vektor disimpan pada tabel `review_embeddings_gemini_chunks` (pgvector), dan sebuah *hash* sumber teks serta identitas model disimpan untuk mendeteksi vektor kedaluwarsa. Pengodean ulasan dilakukan saat ulasan ditulis atau melalui proses *backfill*, sedangkan pengodean kueri dilakukan pada saat permintaan.
 
 **Tabel 4.14 Masukan dan keluaran representasi vektor**
 
 | Aspek | Bentuk data awal (masukan) *(ilustrasi)* | Bentuk keluaran |
 |-------|------------------------------------------|-----------------|
-| Teks | `"Wifinya ngebut, colokan banyak"` (setelah pembersihan klausa, maks. 350 karakter) | Vektor `float32[384]` |
-| Identitas | `review_id = 1021`, `model_id = multilingual-e5-small` | Baris `review_embeddings` + `source_text_hash` |
-| Kueri | `"wifinya kencang dan stabil, internetnya lancar"` | Vektor kueri `float32[384]` |
+| Teks | `"Wifinya ngebut, colokan banyak"` (setelah pembersihan klausa, maks. 350 karakter) | Vektor `float32[768]` per potongan |
+| Identitas | `review_id = 1021`, `model_id = gemini-embedding-001` | Baris `review_embeddings_gemini_chunks` + `source_text_hash` |
+| Kueri | `"wifinya kencang dan stabil, internetnya lancar"` | Vektor kueri `float32[768]` |
 
 ---
 
@@ -343,15 +352,30 @@ Cabang sparse menilai kecocokan leksikal antara token kueri dan seluruh ulasan s
 
 ### 4.4.2 Pencarian Dense Berbasis Embedding
 
-Cabang dense menilai kedekatan makna antara teks kueri dan ulasan. Kueri dikodekan satu kali menggunakan model E5 dengan awalan `query:` otomatis, lalu pencarian *Approximate Nearest Neighbor* (ANN) pada pgvector mengambil 300 ulasan terdekat yang dibatasi pada himpunan `place_id` dari Fase 1. Skor sebuah toko ditetapkan sebagai kemiripan tertinggi di antara ulasannya (*max-pooling*). Apabila ANN gagal atau tidak mengembalikan baris, sistem beralih ke jalur cadangan yang mengodekan paling banyak 20 ulasan per toko, dengan prioritas pada ulasan yang memuat bukti aktivitas dan tumpang tindih token.
+Cabang dense menilai kedekatan makna antara teks kueri dan ulasan. Kueri dikodekan satu kali dengan model `gemini-embedding-001` (768 dimensi, tipe tugas `RETRIEVAL_QUERY`), lalu jarak kosinus dihitung terhadap embedding potongan ulasan yang tersimpan di pgvector (`COFIND_DENSE_CHUNKS` = true), dibatasi pada himpunan `place_id` dari Fase 1. Skor sebuah ulasan adalah jarak potongan (klausa) yang paling dekat dengan kueri. Untuk setiap toko diambil *k* ulasan terdekat (`COFIND_DENSE_TOP_K` = 5) dengan jarak eksak dan `ROW_NUMBER()` per toko. Cara ini dipakai, bukan indeks HNSW dengan filter, karena pencarian HNSW hanya melihat sekitar `ef_search` = 40 tetangga global sebelum menyaring per toko, sehingga sebagian toko tidak mendapat baris sama sekali. Korpus berisi sekitar 1.000 ulasan, jadi pemindaian eksak tetap murah (sekitar 110 ms).
+
+Skor dense toko adalah **rata-rata berbobot *k* ulasan teratas** (`topk_decay`) dengan bobot 1/*i* (1; 0,5; 0,33; 0,25; 0,2), dibagi jumlah bobot *k* slot. Slot kosong, yaitu toko dengan ulasan kurang dari *k*, bernilai 0. Dengan cara ini satu ulasan yang kebetulan sangat cocok tetap bernilai, tetapi toko dengan beberapa ulasan pendukung unggul. Sebelumnya skor toko adalah kemiripan tertinggi saja (*max-pooling*), sehingga satu ulasan kebetulan dapat mengangkat toko yang ulasan lainnya tidak relevan. Apabila pgvector gagal, sistem beralih ke jalur cadangan yang mengodekan paling banyak 20 ulasan per toko dengan agregasi yang sama.
 
 **Tabel 4.19 Masukan dan keluaran pencarian dense**
 
 | Aspek | Bentuk data awal (masukan) *(ilustrasi)* | Bentuk keluaran |
 |-------|------------------------------------------|-----------------|
-| Kueri | `activity_query_text = 'cocok buat kerja dan wfc, laptopan berjam-jam, kerja remote'` | Vektor kueri 384 dimensi |
-| Ulasan terpilih | 300 baris hasil ANN, mis. `(review 1021, toko A, sim 0,78)`, `(review 2230, toko B, sim 0,81)` | `dense_raw`: A = 0,78; B = 0,81; C = 0,69 |
-| Daftar peringkat | `dense_raw` | `dense_rank_list = [B, A, C, ...]` |
+| Kueri | `activity_query_text = 'cocok buat kerja dan wfc, laptopan berjam-jam, kerja remote'` | Vektor kueri 768 dimensi |
+| Ulasan terdekat per toko | Toko A: 0,88; 0,65; 0,64; 0,62; 0,60 · Toko B: 0,81; 0,80; 0,79; 0,70; 0,60 | `dense_raw` (top-5 berbobot): A ≈ 0,74; B ≈ 0,77 |
+| Daftar peringkat | `dense_raw` | `dense_rank_list = [B, A, ...]` (dengan *max-pooling* urutannya terbalik: A = 0,88 > B = 0,81) |
+
+**Tabel 4.19a Ablation agregasi skor dense** (`scripts/eval/dense_aggregate_ablation.py`, 19 kueri, BM25 + dense → RRF; label relevansi dari rubrik otomatis, belum ditinjau manusia)
+
+| Agregasi | Recall@7 | nDCG@7 |
+|----------|----------|--------|
+| *max* (kemiripan tertinggi) | 0,406 | 0,677 |
+| top-2 berbobot | 0,422 | 0,687 |
+| top-3 berbobot | 0,414 | 0,687 |
+| **top-5 berbobot (dipakai)** | **0,414** | **0,694** |
+
+Metrik @30 tidak dilaporkan karena korpus hanya 20 toko: Recall@30 selalu 1,0 sehingga tidak informatif.
+
+Semua varian top-*k* mengungguli *max*. Selisih antarnilai *k* kecil (≤ 0,007 nDCG@7), sehingga hasil ini dibaca sebagai bukti arah perbaikan, bukan klaim *k* optimal.
 
 ### 4.4.3 Fusi Peringkat dan Pembobotan Kualitas
 
@@ -395,23 +419,28 @@ Setelah kandidat toko ditetapkan, sistem memilih ulasan yang paling relevan seba
 | Penanda | Ulasan memuat frasa aktivitas | `act_hit > 0` → bonus 0,45 dan posisi terjamin |
 | Hasil | 60 ulasan terpindai | `evidence.review_quotes` (maks. 8 kutipan) dengan `pill` dan `reason` |
 
-### 4.5.2 Analisis Sentimen Klausa dan Triase
+### 4.5.2 Verifikasi Bukti dan Polaritas Klausa
 
-Kutipan yang diperoleh perlu dibedakan antara yang mendukung preferensi (*supporting*) dan yang memuat keberatan (*caveat*). Sistem menerapkan model `damasukma/indobert-absa` untuk menilai pasangan aspek dan klausa, kemudian skor keyakinan dikelompokkan oleh triase berambang ganda (τ_low = 0,35 dan τ_high = 0,72) menjadi *accept*, *reject*, atau *needs_llm*. Pasangan pada pita ambigu diserahkan ke LLM bila tersedia. Keluaran tahap ini hanya memberi label pada kutipan dan tidak mengubah urutan toko hasil Fase 2.
+Kutipan yang diperoleh perlu dibedakan antara yang mendukung preferensi (*supporting*), yang memuat keberatan (*caveat*), dan yang tidak relevan (*irrelevant*). Sistem tidak memakai model *Aspect-Based Sentiment Analysis* (ABSA) berbasis jaringan saraf. Penilaian dilakukan oleh *Evidence Verifier* dengan dua sinyal yang murah dan dapat dijelaskan: (1) relevansi, yaitu kemiripan *cosine* antara embedding kebutuhan pengguna dan embedding klausa ulasan (`gemini-embedding-001`, ambang 0,85 untuk klausa); dan (2) polaritas, yaitu aturan leksikal yang memeriksa kata keluhan, ketiadaan (*"tidak ada colokan"*), negasi (*"tak berisik"*), dan idiom positif (*"jarang ribut"*) pada jendela pendek di sekitar frasa kebutuhan. Klausa relevan berpolaritas positif menjadi *supporting*, yang berpolaritas negatif menjadi *caveat*. Keluaran tahap ini hanya memberi label pada kutipan dan tidak mengubah urutan toko hasil Fase 2.
 
-**Tabel 4.23 Masukan dan keluaran analisis sentimen klausa**
+Untuk teks bebas, kebutuhan pengguna dipecah menjadi daftar kebutuhan (`needs`) oleh LLM intent. Bukti dikumpulkan per kebutuhan (`need_evidence.py`), lalu satu verdict per kebutuhan (*didukung*, *dikeluhkan*, *campuran*, atau *tidak_dibahas*) diusulkan LLM pada panggilan ringkasan yang sama, tanpa panggilan tambahan, dan divalidasi terhadap data. Verdict *tidak_dibahas* tidak pernah ditimpa oleh embedding untuk kebutuhan berbentuk negasi, karena embedding tidak dapat membedakan "ada anak kecil" dari "tidak ada anak kecil".
+
+**Tabel 4.23 Masukan dan keluaran verifikasi bukti dan polaritas klausa**
 
 | Aspek | Bentuk data awal (masukan) *(ilustrasi)* | Bentuk keluaran |
 |-------|------------------------------------------|-----------------|
-| Pasangan | (aspek `kerja`, klausa `"Cocok buat WFC"`) | Skor 0,86 ≥ 0,72 → *accept*, verdict *supporting* |
-| Pasangan | (aspek `suasana_tenang`, klausa `"agak berisik pas weekend"`) | Skor 0,20 < 0,35 → *reject*, verdict *caveat* |
-| Pasangan ambigu | (aspek `kerja`, klausa `"lumayan buat duduk lama"`) | Skor 0,50 → *needs_llm* |
+| Klausa relevan, positif | (kebutuhan `ada mushola`, klausa `"musholanya bersih"`) | Kemiripan 0,91 ≥ 0,85, polaritas positif → *supporting* |
+| Klausa relevan, negatif | (kebutuhan `suasana tenang`, klausa `"agak berisik pas weekend"`) | Kemiripan ≥ 0,85, kata keluhan → *caveat* |
+| Klausa tidak relevan | (kebutuhan `ada mushola`, klausa `"kopinya enak"`) | Kemiripan < 0,85 → *irrelevant* |
+| Kebutuhan tanpa bukti | (kebutuhan `ada mushola`, tidak ada klausa relevan) | Verdict *tidak_dibahas*, dilaporkan jujur pada ringkasan |
+
+Polaritas leksikal merupakan komponen yang paling lemah. Pada set gold 15 kueri (135 sel), galat terbesar adalah membedakan verdict *campuran* dari *didukung*. Akurasi polaritas tidak dievaluasi sebagai tugas ABSA (lihat `docs/evaluasi-rag-dan-batasan.md`).
 
 ---
 
 ## 4.6 Implementasi Seleksi Akhir dengan *Response Curation* (Fase 3)
 
-Sistem tidak memakai *reranker*: urutan akhir adalah skor RRF dari Fase 2. Tahap ini menentukan toko mana (satu sampai tiga) yang layak diberikan kepada pengguna berdasarkan bukti ulasan, tanpa model tambahan. Kandidat dari pool teratas RRF (`COFIND_CURATION_POOL` = 5) diproses bertahap: (1) *precheck* leksikal membuang toko yang kutipannya menolak aktivitas yang diminta, (2) ringkasan LLM dibuat per toko, (3) *Claim Verifier* membuang atau memangkas kalimat yang tidak didukung kutipan ulasan, (4) toko lolos bila ringkasan akhir masih ada dan kutipan yang selamat mendukung kebutuhan pengguna (aktivitas, fasilitas, atau kutipan bukti untuk teks bebas umum). Bila kurang dari tiga toko lolos, batch berikutnya mengisi kekurangan dari pool.
+Sistem tidak memakai *reranker*: urutan akhir adalah skor RRF dari Fase 2. Tahap ini menentukan toko mana (satu sampai tiga) yang layak diberikan kepada pengguna berdasarkan bukti ulasan, tanpa model tambahan. Kandidat dari pool teratas RRF (`COFIND_CURATION_POOL` = 5) diproses bertahap: (1) *precheck* leksikal membuang toko yang kutipannya menolak aktivitas yang diminta, (2) ringkasan LLM dibuat per toko, (3) pemeriksaan sitasi deterministik (`check_sentence_citations`) membuang kalimat yang tidak merujuk klausa ulasan, memuat fakta di luar klausa, atau mengklaim kebutuhan yang tidak dibahas ulasan (*Claim Verifier* berbasis LLM dinonaktifkan di produksi), (4) toko lolos bila ringkasan akhir masih ada dan kutipan yang selamat mendukung kebutuhan pengguna (aktivitas, fasilitas, atau kutipan bukti untuk teks bebas umum). Bila kurang dari tiga toko lolos, batch berikutnya mengisi kekurangan dari pool.
 
 Keluaran tahap ini adalah satu sampai tiga toko beserta ringkasan terverifikasi dan kutipan pendukung. Toko yang disaring beserta alasannya (`contradiction`, `no_need_evidence`, `no_quotes`, `no_summary`) dicatat pada `llm_pipeline.curation`.
 

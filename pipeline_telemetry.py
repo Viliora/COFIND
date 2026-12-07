@@ -94,14 +94,13 @@ def full_pipeline_config() -> Dict[str, object]:
         retrieval_top_k,
     )
     from llm_recommender import pipeline_config as llm_core_config
-    from query_intent_classifier import intent_min_candidates, query_intent_routing_enabled
+    from query_intent_classifier import intent_min_candidates
     from review_embedding_store import (
         PGVECTOR_DIM,
         embedding_store_mode,
         use_pgvector_store,
     )
     from semantic_match import gate_config as semantic_gate_config, model_name as embedding_model_name
-    from recommendation.flags import recommendation_overall_experience_enabled
 
     def _flag(name: str, default: bool = False) -> bool:
         raw = (os.getenv(name) or '').strip().lower()
@@ -117,7 +116,6 @@ def full_pipeline_config() -> Dict[str, object]:
     return {
         **core,
         'retrieval_top_k': retrieval_top_k(),
-        'query_intent_routing': query_intent_routing_enabled(),
         'intent_min_candidates': intent_min_candidates(),
         'evidence_verification': evidence,
         'semantic_gate': semantic,
@@ -130,7 +128,6 @@ def full_pipeline_config() -> Dict[str, object]:
         'dense_use_ann': dense_use_ann_enabled(),
         'ann_top_k': ann_top_k(),
         'embedding_async': _flag('COFIND_EMBEDDING_ASYNC', False),
-        'recommend_use_overall_experience': recommendation_overall_experience_enabled(),
     }
 
 

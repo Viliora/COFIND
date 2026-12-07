@@ -3,7 +3,7 @@ Cache profil toko untuk Fase 1 pipeline rekomendasi (seluruh korpus, di memori p
 
 Memuat 20 toko + ~1.000 ulasan + vote butuh beberapa kali bolak-balik ke Supabase di setiap
 request. Cache ini menyimpan hasil pemuatan dan hanya memakainya ulang bila "sidik jari data"
-(satu query agregat: jumlah dan waktu ubah terbaru di reviews, coffee_shops, shop_votes)
+(satu query agregat: jumlah dan waktu ubah terbaru di reviews, coffee_shops; penilaian pengguna ada di reviews)
 tidak berubah. Ulasan, vote, atau data toko baru langsung membuat cache dianggap usang,
 termasuk bila ditulis proses lain (admin, skrip ingest).
 
@@ -26,10 +26,9 @@ _FINGERPRINT_SQL = """
 SELECT
   (SELECT COUNT(*) FROM reviews),
   (SELECT MAX(COALESCE(updated_at, created_at)) FROM reviews),
+  (SELECT COALESCE(SUM(length(review_text_normalized)), 0) FROM reviews),
   (SELECT COUNT(*) FROM coffee_shops),
-  (SELECT MAX(updated_at) FROM coffee_shops),
-  (SELECT COUNT(*) FROM shop_votes),
-  (SELECT MAX(updated_at) FROM shop_votes)
+  (SELECT MAX(updated_at) FROM coffee_shops)
 """
 
 _lock = threading.Lock()

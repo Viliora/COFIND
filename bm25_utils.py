@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from slang_normalize import add_negation_tokens
+
 try:
     from rank_bm25 import BM25Okapi
 except Exception:  # pragma: no cover
@@ -55,6 +57,12 @@ def review_row_tokens_for_match(review: dict) -> List[str]:
     from review_text_normalize import tokenize_review_for_match
 
     return tokenize_review_for_match(review)
+
+
+def bm25_tokens_for_review(review: dict) -> List[str]:
+    from review_text_normalize import bm25_tokens_for_review as _tokens
+
+    return _tokens(review)
 
 
 def shop_document_text(reviews: Iterable[dict]) -> str:
@@ -220,7 +228,10 @@ def build_bm25_review_index(
         if not pid:
             continue
         for review in profile.get('reviews') or []:
-            tokens = review_row_tokens_for_match(review) or tokenize_fn(review_row_text(review))
+            tokens = (
+                bm25_tokens_for_review(review)
+                or add_negation_tokens(tokenize_fn(review_row_text(review)))
+            )
             if not tokens:
                 continue
             rid = _review_id(review)
@@ -297,7 +308,7 @@ def score_shops_bm25_review_level(
     doc_pids, model, _ = build_bm25_review_index(
         profiles, tokenize_fn, expansion_by_review_id=expansion_by_review_id,
     )
-    q = [t for t in (query_tokens or []) if t]
+    q = add_negation_tokens([t for t in (query_tokens or []) if t])
     q_set = set(q)
     exp = [t for t in dict.fromkeys(expansion_tokens or []) if t and t not in q_set]
     meta: Dict[str, object] = {

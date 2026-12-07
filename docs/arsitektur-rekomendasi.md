@@ -2,7 +2,7 @@
 
 ## Ringkasan
 
-Pipeline rekomendasi Cofind adalah RAG tiga fase (plus intent free-text, Query Intent Classifier, Evidence Verifier, dan ringkasan LLM) yang diekspos lewat `/api/recommend-by-preferences` dan versi streaming (`app.py:6032–6074`). Input pill dan free text **saling eksklusif** per request (`app.py:5469–5482`, `free_text_intent.py:4–8`).
+Pipeline rekomendasi Cofind adalah RAG tiga fase (plus intent free-text, Evidence Verifier, dan ringkasan LLM) yang diekspos lewat `/api/recommend-by-preferences` dan versi streaming (`app.py:6032–6074`). Input pill dan free text **saling eksklusif** per request (`app.py:5469–5482`, `free_text_intent.py:4–8`).
 
 ---
 
@@ -19,8 +19,7 @@ flowchart TD
   E -->|Ya| F[200 kosong]
   E -->|Tidak| G[Fase 1 profil]
   C --> G
-  G --> Q{Query Intent Classifier}
-  Q -->|sparse / dense / hybrid| H[Fase 2 retrieval RRF sesuai strategi]
+  G --> H[Fase 2 retrieval hybrid: BM25 + dense → RRF]
   H --> I[Evidence + scored_candidates]
   I --> J[Evidence Verifier: relevansi embedding + polaritas leksikal]
   J --> K[Fase 3 urutan skor RRF]
@@ -37,8 +36,7 @@ flowchart TD
 | LLM route probe | `probe_llm_for_recommendation_run`; mode `off` → fallback deterministik | `app.py:5543–5558` |
 | Fase 1 | Batch profil + ulasan; `review_count < REVIEW_BASED_MIN_REVIEWS` (1) → bukan kandidat | `app.py:5580–5591`, `1123`, `1231–1234` |
 | Sumber ulasan pipeline | `get_reviews_for_recommendation_batch` | `app.py:1210–1218`; sumber: `review_utils.py:172` |
-| Query Intent Classifier | `classify_retrieval_strategy` → `sparse` / `dense` / `hybrid` | `query_intent_classifier.py`, `recommendation/pipeline.py` |
-| Fase 2 | `retrieve_top_k` (pill) atau `retrieve_top_k_by_text`, parameter `retrieval_mode` | `hybrid_retrieval.py` (`_hybrid_retrieve_rrf_core`) |
+| Fase 2 | `retrieve_top_k` (pill) atau `retrieve_top_k_by_text`; selalu hybrid (parameter `retrieval_mode` hanya untuk ablasi) | `hybrid_retrieval.py` (`_hybrid_retrieve_rrf_core`) |
 | Quality map | `_quality_score_for_profile` per `place_id` | `app.py:5594–5597`, `2332–2342` |
 | Post-retrieval | Evidence, pill coverage, Evidence Verifier | `recommendation/helpers.py` (`_run_evidence_verification`), `evidence_verifier.py` |
 | Fase 3 | Urutan = skor RRF; `run_batched_curation` memproses pool teratas bertahap | `response_curation.py`, `recommendation/pipeline.py` |
@@ -61,7 +59,7 @@ flowchart TD
 | Konstanta `k` | Default **60**, env `COFIND_RRF_K` | `hybrid_retrieval.py:1008–1009`, `1025` |
 | Ukuran pool per daftar | Top-N per skor mentah, default **50**, env `COFIND_RRF_POOL_SIZE` | `hybrid_retrieval.py:1012–1013`, `1082`, `1041–1045` |
 | Daftar 1 — BM25 | Peringkat dari `score_shops_bm25` | `hybrid_retrieval.py:1087–1094`, `1120` |
-| Daftar 2 — Dense | ANN pgvector jika aktif, else max-pool ulasan | `hybrid_retrieval.py:1101–1107`, `835–862`, `232–240` |
+| Daftar 2 — Dense | pgvector: k ulasan terdekat per toko (jarak eksak) → rata-rata berbobot top-k (`COFIND_DENSE_AGGREGATE`); cadangan: encode ulasan | `hybrid_retrieval.py:1101–1107`, `835–862`, `232–240` |
 | Daftar 3 (kondisional) | Lex aktivitas, otomatis bila ada pill aktivitas + matcher; boost saja, tidak ada filter/ambang/env | `hybrid_retrieval.py` (`use_activity_rrf`) |
 | Jalur pill BM25 token | Utamakan token aktivitas bila ada pill aktivitas | `hybrid_retrieval.py:1332–1334`, `1358` |
 | Jalur free text | Tanpa pill aktivitas, jadi tanpa daftar lex ketiga / metadata pill | `retrieve_top_k_by_text` |

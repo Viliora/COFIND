@@ -1,0 +1,4245 @@
+{
+  "meta": {
+    "built_at": "2026-12-03T10:36:58.947447+00:00",
+    "pool_depth": 7,
+    "variants": [
+      "baseline",
+      "chunks",
+      "rrf_k_5",
+      "rrf_k_10",
+      "rrf_k_20",
+      "rrf_k_40",
+      "rrf_k_100"
+    ],
+    "seed": 20261203,
+    "pairs": 169,
+    "queries": 19
+  },
+  "items": [
+    {
+      "n": 1,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "Tempatnya cocok bgt buat ngumpul",
+          "rating": 4.0
+        },
+        {
+          "text": "layanannya pun sama(7.5) jika cari suasana nongkrong atau santai boleh lah(9.0)",
+          "rating": 4.0
+        },
+        {
+          "text": "suasana tenang dan santai",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 27,
+      "quotes": [
+        {
+          "text": "Lagi nyari tempat nongkrong yang menunya lengkap",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempat ini sangat comfy untuk org org yang ingin melakukan pekerjaan atau nugas bareng",
+          "rating": 5.0
+        },
+        {
+          "text": "Cocok untuk ngumpul atau nyantai bareng sahabat",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 22,
+      "quotes": [
+        {
+          "text": "Untuk tempat luas dan banyak spot yang bisa kamu pilih untuk duduk bersama teman sejawat",
+          "rating": 4.0
+        },
+        {
+          "text": "recommended buat nongkrong bareng teman",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya lumayan cozy buat nongkrong sama temen atau ngumpul bareng keluarga",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+      "shop_name": "NUTRICULA COFFEE",
+      "n_reviews": 38,
+      "keyword_hits": 12,
+      "quotes": [
+        {
+          "text": "bisa nongkrong sebentar ataupun lama dengan kawan ataupun keluarga",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempat santai sambil menikmati kopi",
+          "rating": 4.0
+        },
+        {
+          "text": "buat yg suka me time dan nugas diluar tuh ini tempatnya asik dan enak",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJp8-aIJdZHS4RntlOSrphQj8",
+      "shop_name": "Lokale KHW Hasyim",
+      "n_reviews": 55,
+      "keyword_hits": 17,
+      "quotes": [
+        {
+          "text": "Tempatnya enak buat santai dgn tmn2",
+          "rating": 5.0
+        },
+        {
+          "text": "tempat nya lumayan enak untuk sekedar nongkrong ataupun ngerjain tugas",
+          "rating": 4.0
+        },
+        {
+          "text": "Suka kesini buat kerjain tugas atau pun sembari ngopi ngopi santai",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "Sangat asik buat ngobrol santai",
+          "rating": 5.0
+        },
+        {
+          "text": "Cocok buat nongkrong, ngobrol santai, atau menikmati waktu bersama teman dan keluarga",
+          "rating": 5.0
+        },
+        {
+          "text": "tempatnya enak dan adem untuk nongkrong bersama teman dan keluarga the best",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJrRJTD5BZHS4RaITri8RlMXQ",
+      "shop_name": "House of Le Gita",
+      "n_reviews": 37,
+      "keyword_hits": 11,
+      "quotes": [
+        {
+          "text": "kumpul bareng teman Plus: Interior nyaman",
+          "rating": 4.0
+        },
+        {
+          "text": "cocok untuk arisan bareng temen",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok untuk datang bersama teman atau keluarga",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "Tempatnya bagus banget buat nongki sama temen ataupun sambil buat tugas kuliah lama2",
+          "rating": 5.0
+        },
+        {
+          "text": "tempat ngerjain tugas ketik",
+          "rating": 5.0
+        },
+        {
+          "text": "satu lg nongki skligus krj sm tmen + ada banyak spot foto/ desain tpt ddukny indoor outdoor ad khasnya sendiri gtu + ada photobox dong gaisssss",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 9,
+      "query_id": "gq-pill-nongkrong-21",
+      "route": "pill",
+      "query_display": "Pill: Nongkrong/Hangout",
+      "need_hint": "Kunjungan santai untuk ngobrol lama, nongkrong atau nongki bersama teman, tanpa agenda rapat formal, skripsi, atau kerja laptop berjam-jam.",
+      "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+      "shop_name": "Toko Diantara Kopi - Perdana",
+      "n_reviews": 49,
+      "keyword_hits": 26,
+      "quotes": [
+        {
+          "text": "menu yang ditawarkan cukup variatif untuk menemani waktu nongkrong yang lama: Minuman: Pilihan kopinya cukup lengkap",
+          "rating": 4.0
+        },
+        {
+          "text": "Cocok banget buat chill bareng teman atau sekadar me time",
+          "rating": 5.0
+        },
+        {
+          "text": "Cocok untuk nongkrong bersama pasangan",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 22,
+      "quotes": [
+        {
+          "text": "Untuk kalian yang mau wfc atau nugas",
+          "rating": 3.0
+        },
+        {
+          "text": "enak buat nongki dan wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "gk cocok klo ruang khusus di pakai rapat kerjaan pas malam hari",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "tempat jak bagus, kalo nda punya genset tu, kesini mau wfc, kalo mati listrik nda hidup2 sama jak huuuu",
+          "rating": 2.0
+        },
+        {
+          "text": "Langganan wfc an di lokale",
+          "rating": 3.0
+        },
+        {
+          "text": "makanannya enak, pelayanannya ramah, wfc recomended",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "Cocok utk wfc dan santai",
+          "rating": 5.0
+        },
+        {
+          "text": "andddd ada space yang emang for wfc bngttt meja panjang yg ada colokan jdi banyak option lah kalau disana kalau boringg dikit bs pindah space ajaaa minuman favorit aku matcha nyaa",
+          "rating": 5.0
+        },
+        {
+          "text": "Mushola WFC Cafe nya punya suasana yg relaxing",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJpeyzZQBZHS4RxeETIFi61AA",
+      "shop_name": "Tropic di Sepakat II",
+      "n_reviews": 46,
+      "keyword_hits": 15,
+      "quotes": [
+        {
+          "text": "cozy bgtt, enak buat wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "Jujur tempat nya enak dan pw bangget buat nugas dan wfc pelayanan juga ramah bangget",
+          "rating": 5.0
+        },
+        {
+          "text": "Itu aja sii kalau dari aku selebihnya udah oke untuk cafenya",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 14,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+      "shop_name": "Rice 'N Shine (RnS)",
+      "n_reviews": 39,
+      "keyword_hits": 13,
+      "quotes": [
+        {
+          "text": "Salah satu cafe yang bakal masuk list buat nongki nugas atau wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "di sini ada musholla yaa Bakalan sering ke sini sih buat wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "Enak buat ngumpul / work from anywhere",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 15,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 26,
+      "quotes": [
+        {
+          "text": "Sangat direkomendasikan untuk yg wfh",
+          "rating": 5.0
+        },
+        {
+          "text": "jadi g hawatir bagi kawan2 yang muslim untuk tetap beribadah saat nyantaia atau wfc disni",
+          "rating": 3.0
+        },
+        {
+          "text": "sampe jam 10 malam aja",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 16,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJp8-aIJdZHS4RntlOSrphQj8",
+      "shop_name": "Lokale KHW Hasyim",
+      "n_reviews": 55,
+      "keyword_hits": 14,
+      "quotes": [
+        {
+          "text": "para pekerja WFA, tempatnya rekomended banget gaes",
+          "rating": 5.0
+        },
+        {
+          "text": "enak utk nongkrong main internet",
+          "rating": 4.0
+        },
+        {
+          "text": "Karena lokasinya dekat dgn kantor jd sering sekali beli disini",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 17,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 22,
+      "quotes": [
+        {
+          "text": "cocok untuk nongkrong dan wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat ini sangat comfy untuk org org yang ingin melakukan pekerjaan atau nugas bareng",
+          "rating": 5.0
+        },
+        {
+          "text": "Cocok buat WFC atau",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 18,
+      "query_id": "gq-pill-kerja-wfc-01",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 35,
+      "quotes": [
+        {
+          "text": "room meeting dan outdoor indoor Bisa juga untuk WFC Wifi lancar Area parkir luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Mau kerja sendiri sampai bawa sekantor juga bisa disini",
+          "rating": 5.0
+        },
+        {
+          "text": "So far enak wfc di sini",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 19,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 6,
+      "quotes": [
+        {
+          "text": "Wifi-nya lumayan kenceng",
+          "rating": 4.0
+        },
+        {
+          "text": "Internet pasti kencang, bener2 memberikan kenyamanan buat yang mw nugas, pertemuan online, dll",
+          "rating": 5.0
+        },
+        {
+          "text": "Good free wifi",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 20,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+      "shop_name": "Franco’s Cafe",
+      "n_reviews": 41,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "wifi lancar dan minumanny oke",
+          "rating": 5.0
+        },
+        {
+          "text": "AC sejum, wifi kuat",
+          "rating": 5.0
+        },
+        {
+          "text": "Coffee House yang sesuai namanya Vibe nya enak dan outdoor yg simple",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 21,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "cocok untuk kaum wifi only",
+          "rating": 5.0
+        },
+        {
+          "text": "andddd ada space yang emang for wfc bngttt meja panjang yg ada colokan jdi banyak option lah kalau disana kalau boringg dikit bs pindah space ajaaa minuman favorit aku matcha nyaa",
+          "rating": 5.0
+        },
+        {
+          "text": "Wifi lancar, banyak colokan",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 22,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "tempat nya pw buat nugas, wifi kencang, makanan minuman enakkk, pelayanan ramah bintang 5, indoor ac dingin polll",
+          "rating": 5.0
+        },
+        {
+          "text": "Selalu ke sini, pelayanan ramah, runer dan barista nnyaa ramah gemesh2 🥰, tempatnya luas, bagus, ac dinging, wifi kenceng, harga terjangkau, liat sunset paling enak disinii, musolah dan toilet bersih",
+          "rating": 5.0
+        },
+        {
+          "text": "nugas (wifi nya lancar)",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 23,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 8,
+      "quotes": [
+        {
+          "text": "Tempat duduk banyak tersedia jadi jangan kebingungan yagesya Wifi ada di ruangan indoor Tersedia sarapan",
+          "rating": 5.0
+        },
+        {
+          "text": "Bagusnya lagi di sini ga ada wifi",
+          "rating": 5.0
+        },
+        {
+          "text": "No WiFi Not the best place to study and work Pelayan gak ramah",
+          "rating": 1.0
+        }
+      ]
+    },
+    {
+      "n": 24,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "wifi colokan smua oke",
+          "rating": 5.0
+        },
+        {
+          "text": "Wifi lancar",
+          "rating": 4.0
+        },
+        {
+          "text": "tempat ngerjain tugas ketik",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 25,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+      "shop_name": "Toko Diantara Kopi - Perdana",
+      "n_reviews": 49,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "Harganya sedikit di atas warung kopi konvensional, namun sangat sepadan dengan fasilitas ruangan ber-AC, Wi-Fi kencang, dan kenyamanan yang ditawarkan",
+          "rating": 4.0
+        },
+        {
+          "text": "Tolong lah min masing masing meja di kasi colokan buat ngecas",
+          "rating": 4.0
+        },
+        {
+          "text": "Pilihan minuman dan makanannya cukup beragam",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 26,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "Tempatnya bagus, adem karena full AC, wifi kencang",
+          "rating": 4.0
+        },
+        {
+          "text": "Mending no wifi aj kalo wifi sering lost connect",
+          "rating": 3.0
+        },
+        {
+          "text": "4 ⃣ Disini ada wifi",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 27,
+      "query_id": "gq-ft-wifi-17",
+      "route": "free_text",
+      "query_display": "Teks: \"wifi kencang colokan\"",
+      "need_hint": "wifi kencang banyak colokan coffee shop",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 10,
+      "quotes": [
+        {
+          "text": "Wifi ny kenceng jadi cocok untuk kalian yg maen game online",
+          "rating": 5.0
+        },
+        {
+          "text": "Harga standar, Wi-Fi kenceng, tempatnya nyaman buat nugas juga",
+          "rating": 5.0
+        },
+        {
+          "text": "wifi gratis dan kopi nya enak",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 28,
+      "query_id": "gq-pill-multi-11",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Parkir luas + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJpeyzZQBZHS4RxeETIFi61AA",
+      "shop_name": "Tropic di Sepakat II",
+      "n_reviews": 46,
+      "keyword_hits": 20,
+      "quotes": [
+        {
+          "text": "Jujur tempat nya enak dan pw bangget buat nugas dan wfc pelayanan juga ramah bangget",
+          "rating": 5.0
+        },
+        {
+          "text": "cozy bgtt, enak buat wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "Itu aja sii kalau dari aku selebihnya udah oke untuk cafenya",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 29,
+      "query_id": "gq-pill-multi-11",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Parkir luas + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 19,
+      "quotes": [
+        {
+          "text": "suasananya enak buat wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "Cafe yang bagus untuk sekadar nongkrong maupun mengerjakan tugas",
+          "rating": 5.0
+        },
+        {
+          "text": "Parkiran sedang",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 30,
+      "query_id": "gq-pill-multi-11",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Parkir luas + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 26,
+      "quotes": [
+        {
+          "text": "Cocok utk wfc dan santai",
+          "rating": 5.0
+        },
+        {
+          "text": "Mushola WFC Cafe nya punya suasana yg relaxing",
+          "rating": 4.0
+        },
+        {
+          "text": "Tersedia banyak stopkontak sehingga cocok untuk WFC atau bermain ponsel",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 31,
+      "query_id": "gq-pill-multi-11",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Parkir luas + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 24,
+      "quotes": [
+        {
+          "text": "ambience nyaman utk wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "tempat jak bagus, kalo nda punya genset tu, kesini mau wfc, kalo mati listrik nda hidup2 sama jak huuuu",
+          "rating": 2.0
+        },
+        {
+          "text": "Langganan wfc an di lokale",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 32,
+      "query_id": "gq-pill-multi-11",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Parkir luas + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 35,
+      "quotes": [
+        {
+          "text": "room meeting dan outdoor indoor Bisa juga untuk WFC Wifi lancar Area parkir luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Mau kerja sendiri sampai bawa sekantor juga bisa disini",
+          "rating": 5.0
+        },
+        {
+          "text": "jadi aman lah buat streaming atau kerja remote Aku pesen Fish Rice Bowl Black Pepper",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 33,
+      "query_id": "gq-pill-multi-11",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Parkir luas + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 15,
+      "quotes": [
+        {
+          "text": "ini cukup mengganggu untuk menjalankan pekerjaan",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempat duduk banyak tersedia jadi jangan kebingungan yagesya Wifi ada di ruangan indoor Tersedia sarapan",
+          "rating": 5.0
+        },
+        {
+          "text": "Kurang cocok untuk bekerja karna sinyal internetnya agak lelet",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 34,
+      "query_id": "gq-pill-multi-11",
+      "route": "pill",
+      "query_display": "Pill: Working Space/WFC + Parkir luas + Wi-Fi cepat",
+      "need_hint": "Aktivitas kerja jarak jauh (work from cafe/remote/WFA), produktif dengan laptop dalam durasi lama, rapat daring, atau menyelesaikan deadline profesional.",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 30,
+      "quotes": [
+        {
+          "text": "Sangat direkomendasikan untuk yg wfh",
+          "rating": 5.0
+        },
+        {
+          "text": "jadi g hawatir bagi kawan2 yang muslim untuk tetap beribadah saat nyantaia atau wfc disni",
+          "rating": 3.0
+        },
+        {
+          "text": "karna masih pagi jadi tenang sekali",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 35,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+      "shop_name": "NUTRICULA COFFEE",
+      "n_reviews": 38,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Nah tempat ini kebetulan berada di seberang jalan rumah aye punya mertua tempatnya nyaman pelataran parkir luas enak untuk Kongkow dengan friend",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempat santai sambil menikmati kopi",
+          "rating": 4.0
+        },
+        {
+          "text": "bisa nongkrong sebentar ataupun lama dengan kawan ataupun keluarga",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 36,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "kalo mati listrik nda hidup2 sama jak huuuu",
+          "rating": 2.0
+        },
+        {
+          "text": "Ada musholla Ada tempat parkir Banyak space",
+          "rating": 4.0
+        },
+        {
+          "text": "tempat yang bagus dan nyaman untuk santai dan mungkin diarea outdoor bisa di sedia kan astray untuk smoking",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 37,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+      "shop_name": "Segitiga Coffee",
+      "n_reviews": 50,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "T4 bersantai yg bagus",
+          "rating": 3.0
+        },
+        {
+          "text": "Gak ada wifinya tempatnya terlalu minim",
+          "rating": 3.0
+        },
+        {
+          "text": "Yh lumayan buat tongkrongan ngopi",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 38,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "tempat nya ok enak buat nyantai cocok buat nugas recomend bgt deh",
+          "rating": 5.0
+        },
+        {
+          "text": "tempatnya enak dan adem untuk nongkrong bersama teman dan keluarga the best",
+          "rating": 5.0
+        },
+        {
+          "text": "Cocok untuk nongkrong and vibes nya anak muda banget sih",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 39,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Fasilitas lengkap sedap dan recomend untuk majn game lagu lagunya selalu asik",
+          "rating": 4.0
+        },
+        {
+          "text": "Lumayan,tempat luas",
+          "rating": 3.0
+        },
+        {
+          "text": "cocok untuk nongkrong dan wfc",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 40,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Tempatnya nyaman,enak untuk bersantai ,semua makanannya enak,pelayanan sangat ramah",
+          "rating": 5.0
+        },
+        {
+          "text": "Asik buat nyantai sama ngerjain tugas",
+          "rating": 5.0
+        },
+        {
+          "text": "disini juga ada permainan mahjong yang bisa disewakan dg hitungan perjam dst",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 41,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJp8-aIJdZHS4RntlOSrphQj8",
+      "shop_name": "Lokale KHW Hasyim",
+      "n_reviews": 55,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "pelayanannya juga ramah ramah",
+          "rating": 5.0
+        },
+        {
+          "text": "tempatnya rekomended banget gaes",
+          "rating": 5.0
+        },
+        {
+          "text": "ada outdoor dan indoor",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 42,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJpeyzZQBZHS4RxeETIFi61AA",
+      "shop_name": "Tropic di Sepakat II",
+      "n_reviews": 46,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Mantap tempatnya",
+          "rating": 5.0
+        },
+        {
+          "text": "Temoat sangat luas, dan keren",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya enak buat nongkrong",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 43,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "sampe jam 10 malam aja",
+          "rating": 5.0
+        },
+        {
+          "text": "Sangat direkomendasikan untuk yg wfh",
+          "rating": 5.0
+        },
+        {
+          "text": "karna masih pagi jadi tenang sekali",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 44,
+      "query_id": "gq-ft-game-15",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat mabar ML\"",
+      "need_hint": "tempat mabar mobile legends game",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "makanan bervariasi dan ambience nya oke buat wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "tempat cocok untuk WFC ataupun kumpul bareng teman dan keluarga",
+          "rating": 5.0
+        },
+        {
+          "text": "Yg penting suasana sangat nyaman dan ada mushola",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 45,
+      "query_id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat ngopi hidden gem\"",
+      "need_hint": "coffee shop hidden gem tempat ngopi",
+      "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+      "shop_name": "Toko Diantara Kopi - Pattimura, 23",
+      "n_reviews": 56,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "kok buat kopinya sdh ngasal buat aja",
+          "rating": 3.0
+        },
+        {
+          "text": "Kopi enak tempat sempit pelayan tidak ramah",
+          "rating": 3.0
+        },
+        {
+          "text": "#kulinerpontianakmurah #coffeeshop #coffeeshoppontianak #coffeeshophunter #coffeeshophits #coffeeaddict #coffeelovers",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 46,
+      "query_id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat ngopi hidden gem\"",
+      "need_hint": "coffee shop hidden gem tempat ngopi",
+      "place_id": "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+      "shop_name": "Segitiga Coffee",
+      "n_reviews": 50,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Coffee shop yang terasa seperti rumah",
+          "rating": 5.0
+        },
+        {
+          "text": "Yh lumayan buat tongkrongan ngopi",
+          "rating": 3.0
+        },
+        {
+          "text": "para barista di Coffe shop yg senang berbagi dgn konsumen",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 47,
+      "query_id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat ngopi hidden gem\"",
+      "need_hint": "coffee shop hidden gem tempat ngopi",
+      "place_id": "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+      "shop_name": "Franco’s Cafe",
+      "n_reviews": 41,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "Found this gem for #numpangkerja and been working from here several times",
+          "rating": 5.0
+        },
+        {
+          "text": "katanya salah satu coffeeshop paling enak se-ponti yang ternyata underrated",
+          "rating": 5.0
+        },
+        {
+          "text": "Vibesnya juga cozy cocok buat nongki orang2 Buat yg mau ngelaundry sebelahnya boleh nunggu disini",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 48,
+      "query_id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat ngopi hidden gem\"",
+      "need_hint": "coffee shop hidden gem tempat ngopi",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "Rsanya ga banyak yg tau, tryta hidden gem",
+          "rating": 5.0
+        },
+        {
+          "text": "Kamar mandi dan setiap area yang dijumpai terlihat bersih (tidak dijumpai sampah terkecuali dedaunan yang jatuh)",
+          "rating": 5.0
+        },
+        {
+          "text": "Pencahayaan nya alami trus banyak taneman ijo ijo juga",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 49,
+      "query_id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat ngopi hidden gem\"",
+      "need_hint": "coffee shop hidden gem tempat ngopi",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Tempatnya cozy pilihan menu beragam",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat yg sangat luas dihalaman belakangnya seperti ngopi di tengah hutan dan terlihat kecil dr pintu masuk ternyata luas ketika masuknya",
+          "rating": 5.0
+        },
+        {
+          "text": "Beneran kayak relax bener di antara tanaman hijau",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 50,
+      "query_id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat ngopi hidden gem\"",
+      "need_hint": "coffee shop hidden gem tempat ngopi",
+      "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+      "shop_name": "NUTRICULA COFFEE",
+      "n_reviews": 38,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Tempat santai sambil menikmati kopi",
+          "rating": 4.0
+        },
+        {
+          "text": "Sambil ngopi kopi mana kopi hehehe",
+          "rating": 4.0
+        },
+        {
+          "text": "buat yg suka me time dan nugas diluar tuh ini tempatnya asik dan enak",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 51,
+      "query_id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat ngopi hidden gem\"",
+      "need_hint": "coffee shop hidden gem tempat ngopi",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "Cafe hidden gem yang sangat baik",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat ngopi dgn nuansa dan hidangan kekinian",
+          "rating": 5.0
+        },
+        {
+          "text": "ngopi disini enak,Tersedia indoor dan outdoor, tempatnya bersih dan nyaman,karyawannya ramah” utk makanan dan minuman disini juga lumayan enak",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 52,
+      "query_id": "gq-ft-hidden-gem-14",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat ngopi hidden gem\"",
+      "need_hint": "coffee shop hidden gem tempat ngopi",
+      "place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "shop_name": "Butu Kopi",
+      "n_reviews": 37,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "buat duduk santai ngopi dan ngemil",
+          "rating": 4.0
+        },
+        {
+          "text": "salah satu tempat coffieshop yang makanan dan minuman nya enak enak",
+          "rating": 5.0
+        },
+        {
+          "text": "Kopi srikayanya enak",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 53,
+      "query_id": "gq-pill-meeting-06",
+      "route": "pill",
+      "query_display": "Pill: Meeting/Rapat",
+      "need_hint": "Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja yang memadai untuk banyak orang.",
+      "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+      "shop_name": "Toko Diantara Kopi - Pattimura, 23",
+      "n_reviews": 56,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "ke sini adalah kali pertama untuk meeting dgn klien",
+          "rating": 4.0
+        },
+        {
+          "text": "Porsinya pas dan rasa makanan dengan minumannya enak",
+          "rating": 5.0
+        },
+        {
+          "text": "pas minta kursi masa orang lain yg di dulukan",
+          "rating": 2.0
+        }
+      ]
+    },
+    {
+      "n": 54,
+      "query_id": "gq-pill-meeting-06",
+      "route": "pill",
+      "query_display": "Pill: Meeting/Rapat",
+      "need_hint": "Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja yang memadai untuk banyak orang.",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 9,
+      "quotes": [
+        {
+          "text": "Saat saya kesini ada beberapa menu yang ternyata tidak tersedia tentunya rasany sedikit sedih smoga kedepannya dapat lebih prepare dalam ketersediaan bahan baku agar semua menu terlampir dapat diorder oleh customer",
+          "rating": 5.0
+        },
+        {
+          "text": "gk cocok klo ruang khusus di pakai rapat kerjaan pas malam hari",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya enak sih untuk santai dan bisa juga kalo mau kerja atau ngerjain tugas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 55,
+      "query_id": "gq-pill-meeting-06",
+      "route": "pill",
+      "query_display": "Pill: Meeting/Rapat",
+      "need_hint": "Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja yang memadai untuk banyak orang.",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 5,
+      "quotes": [
+        {
+          "text": "Ada meja untuk kerja",
+          "rating": 4.0
+        },
+        {
+          "text": "Datang kesini buat perpisahan bos bersama teman - teman kantor",
+          "rating": 5.0
+        },
+        {
+          "text": "terdapat banyak kursi yang bisa dipilih bahkan tersedia pula meeting room",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 56,
+      "query_id": "gq-pill-meeting-06",
+      "route": "pill",
+      "query_display": "Pill: Meeting/Rapat",
+      "need_hint": "Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja yang memadai untuk banyak orang.",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 7,
+      "quotes": [
+        {
+          "text": "Cocok untuk kumpul bersama teman dan bekerja sendiri menggunakan laptop Menu sederhana yang ditawarkan seperti teh dan kopi dan minuman kemasan lain nya Harga terjangkau tidak mahal Tersedia duduk diluar ruangan",
+          "rating": 3.0
+        },
+        {
+          "text": "Mau kerja, ngobrol sama temen, atau cuma mau me time sambil baca buku, di sini pasti betah",
+          "rating": 4.0
+        },
+        {
+          "text": "Salah satu cafe yang enak buat kerja lama-lama",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 57,
+      "query_id": "gq-pill-meeting-06",
+      "route": "pill",
+      "query_display": "Pill: Meeting/Rapat",
+      "need_hint": "Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja yang memadai untuk banyak orang.",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "Tempat nya nyaman bangeet, pas tuk pertemuan, ketemu temen, kumpul keluarga , tempat ngerjain tugas ketik, pelayanan ramah, perfect sih ini",
+          "rating": 5.0
+        },
+        {
+          "text": "enak untuk kerja dan pelananannya oke Abang yang tatoan murah senyum menjelaskan dengan detail menunya",
+          "rating": 5.0
+        },
+        {
+          "text": "Outdoornye sendiri mempunyai 2 pilihan di mana outdoor yang satu masih dilapisi dengan atap",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 58,
+      "query_id": "gq-pill-meeting-06",
+      "route": "pill",
+      "query_display": "Pill: Meeting/Rapat",
+      "need_hint": "Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja yang memadai untuk banyak orang.",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "Enak buat tugas atau meeting",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok buat ngumpul arisan bareng teman atau keluarga",
+          "rating": 5.0
+        },
+        {
+          "text": "recommended buat nongkrong bareng teman",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 59,
+      "query_id": "gq-pill-meeting-06",
+      "route": "pill",
+      "query_display": "Pill: Meeting/Rapat",
+      "need_hint": "Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja yang memadai untuk banyak orang.",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 13,
+      "quotes": [
+        {
+          "text": "Mau kerja sendiri sampai bawa sekantor juga bisa disini",
+          "rating": 5.0
+        },
+        {
+          "text": "Buat yang mengiginkan private room juga ada disini untuk keluarga atau untuk pertemuan bisnis",
+          "rating": 4.0
+        },
+        {
+          "text": "Room meeting juga ada",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 60,
+      "query_id": "gq-pill-meeting-06",
+      "route": "pill",
+      "query_display": "Pill: Meeting/Rapat",
+      "need_hint": "Pertemuan terencana kelompok seperti rapat kerja formal, diskusi tim/komunitas, arisan, presentasi bisnis, atau sesi jejaring yang membutuhkan tata ruang meja yang memadai untuk banyak orang.",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 5,
+      "quotes": [
+        {
+          "text": "sesuai juga dgn kualitas makanan nya yg enak dgn menu menu yg spesial Dan lumayan lengkap Utk Rapat",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya nyaman buat nongkrong maupun kerja",
+          "rating": 5.0
+        },
+        {
+          "text": "tempat cocok untuk WFC ataupun kumpul bareng teman dan keluarga",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 61,
+      "query_id": "gq-pill-musholla-09",
+      "route": "pill",
+      "query_display": "Pill: Ada musholla",
+      "need_hint": "",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 5,
+      "quotes": [
+        {
+          "text": "Mushola WFC Cafe nya punya suasana yg relaxing",
+          "rating": 4.0
+        },
+        {
+          "text": "pelayanan nya juga ramah dan suasana nya nyaman banget bisa untuk family atau sekedar nongki sama temen dan yg paling aku suka adalah ada musholla nya",
+          "rating": 4.0
+        },
+        {
+          "text": "disini ada mushola yang tempatnya adem banget dan tempat wudhu nya didalam",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 62,
+      "query_id": "gq-pill-musholla-09",
+      "route": "pill",
+      "query_display": "Pill: Ada musholla",
+      "need_hint": "",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "Tersedia meeting room dan mushola",
+          "rating": 3.0
+        },
+        {
+          "text": "Mushola lega",
+          "rating": 5.0
+        },
+        {
+          "text": "Sangat comfyy, mushollanya bagus, kopinya enakk",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 63,
+      "query_id": "gq-pill-musholla-09",
+      "route": "pill",
+      "query_display": "Pill: Ada musholla",
+      "need_hint": "",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "point pntingnya ada musholla",
+          "rating": 3.0
+        },
+        {
+          "text": "Kurang di tempat wudu aja harus ke wc dan agak ngantri",
+          "rating": 5.0
+        },
+        {
+          "text": "karna masih pagi jadi tenang sekali",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 64,
+      "query_id": "gq-pill-musholla-09",
+      "route": "pill",
+      "query_display": "Pill: Ada musholla",
+      "need_hint": "",
+      "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+      "shop_name": "Toko Diantara Kopi - Pattimura, 23",
+      "n_reviews": 56,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "The playlist were pretty viby but it gets overlapped with all the noise and chatter so might be a bit overstimulating for some",
+          "rating": 4.0
+        },
+        {
+          "text": "pas minta kursi masa orang lain yg di dulukan",
+          "rating": 2.0
+        },
+        {
+          "text": "Porsinya pas dan rasa makanan dengan minumannya enak",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 65,
+      "query_id": "gq-pill-musholla-09",
+      "route": "pill",
+      "query_display": "Pill: Ada musholla",
+      "need_hint": "",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "Ada musholla Ada tempat parkir Banyak space",
+          "rating": 4.0
+        },
+        {
+          "text": "Cuman saran untuk ada penambahan kipas angin di mushola dan outdor karne masih terase panas",
+          "rating": 5.0
+        },
+        {
+          "text": "runer dan barista nnyaa ramah gemesh2",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 66,
+      "query_id": "gq-pill-musholla-09",
+      "route": "pill",
+      "query_display": "Pill: Ada musholla",
+      "need_hint": "",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 3,
+      "quotes": [
+        {
+          "text": "Yg penting suasana sangat nyaman dan ada mushola",
+          "rating": 5.0
+        },
+        {
+          "text": "ada tempat sholat yg nyaman plus kursinya juga enak buat laptopan",
+          "rating": 4.0
+        },
+        {
+          "text": "sesuai juga dgn kualitas makanan nya yg enak dgn menu menu yg spesial Dan lumayan lengkap Utk Rapat",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 67,
+      "query_id": "gq-pill-musholla-09",
+      "route": "pill",
+      "query_display": "Pill: Ada musholla",
+      "need_hint": "",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "Ada mushola juga dilantai atas",
+          "rating": 5.0
+        },
+        {
+          "text": "Pelayanan nya bagus banget sangat ramah dan helpfull dibantuin buka pintu karna lagi pegang byk barang",
+          "rating": 5.0
+        },
+        {
+          "text": "Utk indoorny sendri sejuk dan nyaman tempatnya juga bersih",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 68,
+      "query_id": "gq-pill-musholla-09",
+      "route": "pill",
+      "query_display": "Pill: Ada musholla",
+      "need_hint": "",
+      "place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "shop_name": "Butu Kopi",
+      "n_reviews": 37,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "Ada babychair dan mushola",
+          "rating": 5.0
+        },
+        {
+          "text": "Kopi srikayanya enak",
+          "rating": 5.0
+        },
+        {
+          "text": "PELAYANANNN NYAAA BESTTTT BGTTTT",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 69,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "tempatnya cozy dan lumayan tenang untuk ngobrol",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat yang nyaman Menu jg variatif",
+          "rating": 5.0
+        },
+        {
+          "text": "Untuk minuman dan makanan seharga ini harusnya AC nya bisa terasa sejuk",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 70,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "tenang aja didepan ad yg jualan nasi goreng",
+          "rating": 5.0
+        },
+        {
+          "text": "Salah satu cafe yang enak buat kerja lama-lama",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok bgt buat nugas ataupun wfh ataupun sekedar nongki saja",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 71,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+      "shop_name": "Toko Diantara Kopi - Pattimura, 23",
+      "n_reviews": 56,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "Kalau kamu pengen ngopi atau makan enak sambil menikmati suasana yang tenang dan classy",
+          "rating": 5.0
+        },
+        {
+          "text": "#kulinerpontianakmurah #coffeeshop #coffeeshoppontianak #coffeeshophunter #coffeeshophits #coffeeaddict #coffeelovers",
+          "rating": 5.0
+        },
+        {
+          "text": "di sini kemarin sy order minuman segar seperti passion fruits *lupa deh apa namanya kalo gak salah campuran nanas dan apaaa gt",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 72,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 3,
+      "quotes": [
+        {
+          "text": "karna masih pagi jadi tenang sekali",
+          "rating": 5.0
+        },
+        {
+          "text": "Perginya pas weekday siang hari, gak gitu rame, suasananya tenang",
+          "rating": 5.0
+        },
+        {
+          "text": "Suasana cukup tenang ssat jumlah pengunjung sedang - ramai",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 73,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJp8-aIJdZHS4RntlOSrphQj8",
+      "shop_name": "Lokale KHW Hasyim",
+      "n_reviews": 55,
+      "keyword_hits": 3,
+      "quotes": [
+        {
+          "text": "ke depannya mohon sediakan ruangan khusus ibadah (mushola) biar lebih tenang lagi kalo lagi nyantai",
+          "rating": 5.0
+        },
+        {
+          "text": "Pelayanannya ramah sekali dan suasananya tenang",
+          "rating": 4.0
+        },
+        {
+          "text": "Sering ade anak kecil perempuan 2 orang suka ganggu kadang kita mau tenang tidak bisa",
+          "rating": 1.0
+        }
+      ]
+    },
+    {
+      "n": 74,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 5,
+      "quotes": [
+        {
+          "text": "suasana tenang dan santai",
+          "rating": 4.0
+        },
+        {
+          "text": "Kami memilih upz space yg mana ada meeting room dan tempat belajar yang lebih tenang",
+          "rating": 5.0
+        },
+        {
+          "text": "creamy butterscotchnya enak banget suasananya tenang & tersedia berbagai jenis meja",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 75,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJpeyzZQBZHS4RxeETIFi61AA",
+      "shop_name": "Tropic di Sepakat II",
+      "n_reviews": 46,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Jujur tempat nya enak dan pw bangget buat nugas dan wfc pelayanan juga ramah bangget",
+          "rating": 5.0
+        },
+        {
+          "text": "cozy bgtt, enak buat wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya enak buat nongkrong",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 76,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "Suasananya tenang, cocok buat meeting atau sekedar me time",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat yang cocok buat ngobrol santai sama temen atau keluarga dan bisa juga buat jadi tempat wfc yang tenang",
+          "rating": 5.0
+        },
+        {
+          "text": "Yg penting suasana sangat nyaman dan ada mushola",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 77,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "suka banget kesini karna tempatnya yg outdoor / indoor yg enak nyaman",
+          "rating": 5.0
+        },
+        {
+          "text": "Asik buat nyantai sama ngerjain tugas",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya enak sih untuk santai dan bisa juga kalo mau kerja atau ngerjain tugas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 78,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJlTEux2RZHS4RX8AWGzvzh2c",
+      "shop_name": "Mero Cafe",
+      "n_reviews": 44,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "Klo mau cari cafe yg tenang",
+          "rating": 5.0
+        },
+        {
+          "text": "suasananya tenang dan nyaman",
+          "rating": 4.0
+        },
+        {
+          "text": "Cocok untuk me time atau kerja tugas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 79,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+      "shop_name": "Segitiga Coffee",
+      "n_reviews": 50,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "banyak spot bagus buat foto dan ada area baca buku",
+          "rating": 5.0
+        },
+        {
+          "text": "untuk nongkrong di area outdoor sangat menjadi pilihan",
+          "rating": 5.0
+        },
+        {
+          "text": "Yh lumayan buat tongkrongan ngopi",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 80,
+      "query_id": "gq-ft-tenang-16",
+      "route": "free_text",
+      "query_display": "Teks: \"tenang buat ngoding\"",
+      "need_hint": "coffee shop tenang untuk ngoding kerja laptop",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 3,
+      "quotes": [
+        {
+          "text": "Suasana tenang, cocok buat bersantai sambil ngopi dan makan cemilan, pelayanan ramah",
+          "rating": 5.0
+        },
+        {
+          "text": "Beneran kayak relax bener di antara tanaman hijau",
+          "rating": 5.0
+        },
+        {
+          "text": "Tumbuh tempatnya nyaman dengan suasana yang tenang dan modern",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 81,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "shop_name": "Butu Kopi",
+      "n_reviews": 37,
+      "keyword_hits": 13,
+      "quotes": [
+        {
+          "text": "Kakak2 dan abang2nya ramah banget",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok buat people watching + menikmati suasana Pontianak",
+          "rating": 5.0
+        },
+        {
+          "text": "Wifi kencang gak leled cocok untuk kamu kerjain tugas kuliah disini",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 82,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 20,
+      "quotes": [
+        {
+          "text": "Buat yang mengiginkan private room juga ada disini untuk keluarga atau untuk pertemuan bisnis",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempatnya cocok bgt buat ngumpul",
+          "rating": 4.0
+        },
+        {
+          "text": "saye di dlm kakak e ndk mao bukak kn anak saye pintu knrne anak saye sorang takot ade motor Kate nye masok lah anak saye agik ke dlm die blng kakak itu larang die keluar makaseh ye min saye tk tau lah ape yg bakal terjadi kalo",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 83,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 17,
+      "quotes": [
+        {
+          "text": "Bawa bayi Aman, karena ga terlalu berisik",
+          "rating": 5.0
+        },
+        {
+          "text": "pelayanan nya juga ramah dan suasana nya nyaman banget bisa untuk family atau sekedar nongki sama temen dan yg paling aku suka adalah ada musholla nya",
+          "rating": 4.0
+        },
+        {
+          "text": "terdapat banyak kursi yang bisa dipilih bahkan tersedia pula meeting room",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 84,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 19,
+      "quotes": [
+        {
+          "text": "Point plus buat yang bawa anak kecil",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok buat nongkrong santai",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok bgt buat nugas ataupun wfh ataupun sekedar nongki saja",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 85,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "tempat cocok untuk WFC ataupun kumpul bareng teman dan keluarga",
+          "rating": 5.0
+        },
+        {
+          "text": "yg pertama gak kebagian tempat duduk indoor soalnya bawa 1 balita dan 1 newborn jadi nyari tempat duduk indoor",
+          "rating": 2.0
+        },
+        {
+          "text": "Tempat yang cocok buat ngobrol santai sama temen atau keluarga dan bisa juga buat jadi tempat wfc yang tenang",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 86,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 21,
+      "quotes": [
+        {
+          "text": "Pelayanannya ramah dan overall pengalaman berkunjung cukup memuaskan",
+          "rating": 5.0
+        },
+        {
+          "text": "ramah dan ada bubur goreng saat pagi",
+          "rating": 4.0
+        },
+        {
+          "text": "tempatnya enak dan adem untuk nongkrong bersama teman dan keluarga the best",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 87,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 19,
+      "quotes": [
+        {
+          "text": "Tempat nya nyaman bangeet, pas tuk pertemuan, ketemu temen, kumpul keluarga , tempat ngerjain tugas ketik, pelayanan ramah, perfect sih ini",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok untuk proposed someone atau booking untuk acara private middle class ala milenials kota pontianak",
+          "rating": 4.0
+        },
+        {
+          "text": "aplg yg tinggal dr cabang ayani kyk purnama serdam dkk - wc ny d luar/ beda gedung jd kl hujan/ gerimis antisipasi bw/ ponjam payung -yg outdoor siap2 kucing jalanan suka lewat :v Duh pengen balik lagi n ajak tmen dtg saking cantik tpt nya…",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 88,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 16,
+      "quotes": [
+        {
+          "text": "jadi kalau mau nongki bawa anak kecil sudah jadi tidak masalah",
+          "rating": 5.0
+        },
+        {
+          "text": "kereta bayi susah dibawa masuk dan Blindspot yang disebabkan parkiran di pertigaan berbahaya",
+          "rating": 3.0
+        },
+        {
+          "text": "cocok untuk acara keluarga atau nongkrong bersama teman",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 89,
+      "query_id": "gq-pill-keluarga-05",
+      "route": "pill",
+      "query_display": "Pill: Ramah Keluarga",
+      "need_hint": "Kunjungan santai bersama anggota keluarga lintas usia (anak-anak, orang tua) yang membutuhkan tempat makan dan minum yang aman untuk anak, nyaman, dan ramah keluarga.",
+      "place_id": "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+      "shop_name": "Rice 'N Shine (RnS)",
+      "n_reviews": 39,
+      "keyword_hits": 13,
+      "quotes": [
+        {
+          "text": "Tempat cocok untuk tempat santai berdua maupun keluarga",
+          "rating": 5.0
+        },
+        {
+          "text": "dimana menu nya menurut saya enak-enak semua & ramah anak",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok bnget buat anak genZ",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 90,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 8,
+      "quotes": [
+        {
+          "text": "harganya murah, kopinya enak, ada tmpt makannya, parkiran cukup luas, lengkap lah",
+          "rating": 5.0
+        },
+        {
+          "text": "Lumayan,tempat luas",
+          "rating": 3.0
+        },
+        {
+          "text": "Tempatnya luas dan bersih",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 91,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 10,
+      "quotes": [
+        {
+          "text": "Terdapat parkir yang cukup luas untuk mobil dan motor",
+          "rating": 5.0
+        },
+        {
+          "text": "parkiran ga terlalu banyak untuk mobil",
+          "rating": 5.0
+        },
+        {
+          "text": "Yang pasti cukuplah utk mtor sama mobil",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 92,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+      "shop_name": "Toko Diantara Kopi - Pattimura, 23",
+      "n_reviews": 56,
+      "keyword_hits": 6,
+      "quotes": [
+        {
+          "text": "Disini juga tersedia makanan berat seperti : salad atau pizza ataupun paketan nasi (b ᵔ▽ᵔ)b Parkiran motor di depan ruko cafe",
+          "rating": 4.0
+        },
+        {
+          "text": "parkir agak susah untuk mobil ya",
+          "rating": 5.0
+        },
+        {
+          "text": "Lagi lagi saya perlu sarankan lebih baik naik motor karena jika menggunakan mobil parkirnya cukup sulit",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 93,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 7,
+      "quotes": [
+        {
+          "text": "Untuk tempat parkir motor cukup luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Parkir luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Ada musholla Ada tempat parkir Banyak space",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 94,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+      "shop_name": "Toko Diantara Kopi - Perdana",
+      "n_reviews": 49,
+      "keyword_hits": 13,
+      "quotes": [
+        {
+          "text": "Tempat parkiran luas, aman untuk mobil dan motor",
+          "rating": 4.0
+        },
+        {
+          "text": "fasilitas parkir cukup memadai untuk pengendara mobil dan motor",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempat parkir cukup luas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 95,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 13,
+      "quotes": [
+        {
+          "text": "lumayan comfort Parkiran cukup untuk 5 mobil di dalamnya",
+          "rating": 4.0
+        },
+        {
+          "text": "kursinya yg nyaman bikin betah berlama-lama di sini Luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya luas, parkiran juga luas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 96,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 20,
+      "quotes": [
+        {
+          "text": "kcil ya kalo bawa mobil agak sdikit PR cari space parkir hny muat 10-15 mobil",
+          "rating": 4.0
+        },
+        {
+          "text": "Kayaknya ini salah satu cafe terluas di Pontianak",
+          "rating": 4.0
+        },
+        {
+          "text": "Parkiran di sekitar perumahan",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 97,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+      "shop_name": "NUTRICULA COFFEE",
+      "n_reviews": 38,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "Nah tempat ini kebetulan berada di seberang jalan rumah aye punya mertua tempatnya nyaman pelataran parkir luas enak untuk Kongkow dengan friend",
+          "rating": 4.0
+        },
+        {
+          "text": "Parkiran luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat santai sambil menikmati kopi",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 98,
+      "query_id": "gq-ft-parkir-30",
+      "route": "free_text",
+      "query_display": "Teks: \"parkir luas buat mobil\"",
+      "need_hint": "coffee shop parkir luas nyaman mobil",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 12,
+      "quotes": [
+        {
+          "text": "Parkiran luass",
+          "rating": 5.0
+        },
+        {
+          "text": "aplg tmpt parkirnya jg gede luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat parkirannya juga luas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 99,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 13,
+      "quotes": [
+        {
+          "text": "terutama buat aku yang suka wfc",
+          "rating": 4.0
+        },
+        {
+          "text": "makanan bervariasi dan ambience nya oke buat wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "The place is still homey and great for WFC",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 100,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 14,
+      "quotes": [
+        {
+          "text": "Kalo mw cari cafe yg worker and student friendly ya UPZ COFFEE",
+          "rating": 5.0
+        },
+        {
+          "text": "room meeting dan outdoor indoor Bisa juga untuk WFC Wifi lancar Area parkir luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Meskipun sebagian menu di sini mulai dari rentang 25K ke atas, tetapi suasana dan layanan yang diberikan, cocok untuk WFC, meeting, maupun me time (dengan ada ruangan private study room)",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 101,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+      "shop_name": "NUTRICULA COFFEE",
+      "n_reviews": 38,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "Tempat ngopi kekinian atau disebut cafe",
+          "rating": 4.0
+        },
+        {
+          "text": "untuk wfc krg cocok ya karena dikit area indoornya dan kafenya agak gelap gitu",
+          "rating": 5.0
+        },
+        {
+          "text": "just great Coffee and cold brew coffee mocktails",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 102,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 5,
+      "quotes": [
+        {
+          "text": "Salah satu cafe yang enak buat kerja lama-lama",
+          "rating": 5.0
+        },
+        {
+          "text": "cocok untuk nongkrong dan wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "Biasanya di café lain udah dimatiin jam segitu",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 103,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 11,
+      "quotes": [
+        {
+          "text": "andddd ada space yang emang for wfc bngttt meja panjang yg ada colokan jdi banyak option lah kalau disana kalau boringg dikit bs pindah space ajaaa minuman favorit aku matcha nyaa",
+          "rating": 5.0
+        },
+        {
+          "text": "Cocok utk wfc dan santai",
+          "rating": 5.0
+        },
+        {
+          "text": "Area untuk WFC atau nugas juga banyak",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 104,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+      "shop_name": "Franco’s Cafe",
+      "n_reviews": 41,
+      "keyword_hits": 5,
+      "quotes": [
+        {
+          "text": "di weekdays ini jadi #1 spot buat wfc/nugas di pontianak menurut aku",
+          "rating": 5.0
+        },
+        {
+          "text": "This cafe has many various of beverage",
+          "rating": 4.0
+        },
+        {
+          "text": "Cafe yang terletak di komplek pontianak mall dengan berbagai varian minuman kopi",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 105,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 9,
+      "quotes": [
+        {
+          "text": "tempat jak bagus, kalo nda punya genset tu, kesini mau wfc, kalo mati listrik nda hidup2 sama jak huuuu",
+          "rating": 2.0
+        },
+        {
+          "text": "view nya juga ga kalah kerennn kok ga kalah sama cafe lain",
+          "rating": 5.0
+        },
+        {
+          "text": "Untuk suasana yang diberikan sudah cukup nyaman dan mendukung untuk WFC",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 106,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJlTEux2RZHS4RX8AWGzvzh2c",
+      "shop_name": "Mero Cafe",
+      "n_reviews": 44,
+      "keyword_hits": 10,
+      "quotes": [
+        {
+          "text": "Tempatnya cozy buat wfc",
+          "rating": 5.0
+        },
+        {
+          "text": "smooties nya juga aku sukaaa buat wfc disini nyaman",
+          "rating": 5.0
+        },
+        {
+          "text": "mero is one of the calm cafe i've ever visited",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 107,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "shop_name": "Butu Kopi",
+      "n_reviews": 37,
+      "keyword_hits": 7,
+      "quotes": [
+        {
+          "text": "Salah satu coffee shop yang bakal aku rekomendasiin kalau ada yang nanya \"wfc dimana",
+          "rating": 5.0
+        },
+        {
+          "text": "Singkat saja cafe ini paket lengkap",
+          "rating": 5.0
+        },
+        {
+          "text": "untuk harga masi oke untuk ukuran kafe cozy bua hangout dan wfc",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 108,
+      "query_id": "gq-ft-wfc-12",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe buat WFC\"",
+      "need_hint": "coffee shop work from cafe wifi laptop",
+      "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+      "shop_name": "Toko Diantara Kopi - Perdana",
+      "n_reviews": 49,
+      "keyword_hits": 10,
+      "quotes": [
+        {
+          "text": "Daya tarik utama dari Diantara Perdana adalah desainnya yang sangat memprioritaskan kenyamanan bagi pengunjung yang ingin bekerja atau belajar (Work From Cafe / WFC): Fasilitas Produktivitas: Meja-mejanya dirancang nyaman dengan stopkontak…",
+          "rating": 4.0
+        },
+        {
+          "text": "Lokasi cafe juga bisa dipakai untuk kerja dan belajar kelompok bersama",
+          "rating": 5.0
+        },
+        {
+          "text": "Pengalaman yang menyenangkan hangout dan WFC di Toko Diantara Kopi cabang Perdana Nyobain beberapa menu",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 109,
+      "query_id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe estetik buat foto\"",
+      "need_hint": "coffee shop estetik instagrammable buat foto",
+      "place_id": "ChIJrRJTD5BZHS4RaITri8RlMXQ",
+      "shop_name": "House of Le Gita",
+      "n_reviews": 37,
+      "keyword_hits": 3,
+      "quotes": [
+        {
+          "text": "cocok untuk yg suka foto2 cantik",
+          "rating": 5.0
+        },
+        {
+          "text": "Banyak spot foto juga jadi bisa narsis sepuasnya",
+          "rating": 5.0
+        },
+        {
+          "text": "Toko kue ini berkesan estetik dengan suasana cat putih dan jendela ala jaman Belanda",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 110,
+      "query_id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe estetik buat foto\"",
+      "need_hint": "coffee shop estetik instagrammable buat foto",
+      "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+      "shop_name": "Toko Diantara Kopi - Perdana",
+      "n_reviews": 49,
+      "keyword_hits": 9,
+      "quotes": [
+        {
+          "text": "bagus untuk foto-foto",
+          "rating": 4.0
+        },
+        {
+          "text": "plus banyak spot bagus buat foto",
+          "rating": 5.0
+        },
+        {
+          "text": "yg belum nyoba kesini kalian harus coba kalo mau cari tempat yang enak buat foto” cantik dan estetik terus bisa buat makan atau sekedar sharing ini pilihan yang tepat bangeettttt",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 111,
+      "query_id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe estetik buat foto\"",
+      "need_hint": "coffee shop estetik instagrammable buat foto",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "area ini sangat bagus dan estetik untuk dijadikan tempat bersantai maupun berfoto",
+          "rating": 2.0
+        },
+        {
+          "text": "tempatnya nyaman untuk nongkrong dan sangat bagus untuk spot foto",
+          "rating": 4.0
+        },
+        {
+          "text": "apelagi pelayanan kakak yang foto same kami ramah banget",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 112,
+      "query_id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe estetik buat foto\"",
+      "need_hint": "coffee shop estetik instagrammable buat foto",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 3,
+      "quotes": [
+        {
+          "text": "Tempatnya estetik, ngga ribut juga",
+          "rating": 5.0
+        },
+        {
+          "text": "yg bener ajaa cmn foto foto ramean doang di teriakin \"norakkk\" sm karyawan sana pdhal kita lagi ngerayain ultah temen",
+          "rating": 2.0
+        },
+        {
+          "text": "ada indoor outdoor banyak spot foto",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 113,
+      "query_id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe estetik buat foto\"",
+      "need_hint": "coffee shop estetik instagrammable buat foto",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 9,
+      "quotes": [
+        {
+          "text": "banyak spot buat foto² cantik",
+          "rating": 5.0
+        },
+        {
+          "text": "Ada booth buat foto sama teman-teman",
+          "rating": 4.0
+        },
+        {
+          "text": "Bisa foto2 estetik",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 114,
+      "query_id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe estetik buat foto\"",
+      "need_hint": "coffee shop estetik instagrammable buat foto",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "cocok juga buat kamu yang suka foto-foto karena tempatnya sangat estetik bangett",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya cozy & estetik",
+          "rating": 5.0
+        },
+        {
+          "text": "Harga boleh aj tinggi asalkan lebih banyak keunggulan",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 115,
+      "query_id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe estetik buat foto\"",
+      "need_hint": "coffee shop estetik instagrammable buat foto",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 8,
+      "quotes": [
+        {
+          "text": "Salah satu kafe estetik dan cozy banget di pontianak",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempatnya bagus banget dan estetik lumayan luas juga",
+          "rating": 5.0
+        },
+        {
+          "text": "banyak spot\" untuk foto",
+          "rating": 2.0
+        }
+      ]
+    },
+    {
+      "n": 116,
+      "query_id": "gq-ft-estetik-31",
+      "route": "free_text",
+      "query_display": "Teks: \"cafe estetik buat foto\"",
+      "need_hint": "coffee shop estetik instagrammable buat foto",
+      "place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "shop_name": "Butu Kopi",
+      "n_reviews": 37,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "foto random aja bisa estetik wkwk",
+          "rating": 5.0
+        },
+        {
+          "text": "desain kafenya estetik, futuristik dan minimalis",
+          "rating": 4.0
+        },
+        {
+          "text": "Area indoor dan outdoor sama -sama ademm + banyak spot foto",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 117,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+      "shop_name": "NUTRICULA COFFEE",
+      "n_reviews": 38,
+      "keyword_hits": 18,
+      "quotes": [
+        {
+          "text": "kopinya enak, baristanya ramah, servicenya baikkkk, tempatnya asik",
+          "rating": 5.0
+        },
+        {
+          "text": "Selalu ke sini buat cari kopi enak",
+          "rating": 5.0
+        },
+        {
+          "text": "Nah tempat ini kebetulan berada di seberang jalan rumah aye punya mertua tempatnya nyaman pelataran parkir luas enak untuk Kongkow dengan friend",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 118,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+      "shop_name": "Segitiga Coffee",
+      "n_reviews": 50,
+      "keyword_hits": 29,
+      "quotes": [
+        {
+          "text": "Kopi nya enak tempatnya ok",
+          "rating": 5.0
+        },
+        {
+          "text": "semoga coffeeshop-nya panjang umur biar bisa beli kopi di sini terus",
+          "rating": 5.0
+        },
+        {
+          "text": "Buat aku yang gak bisa minum kopi pun pesen Choco Hazelnut",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 119,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+      "shop_name": "Toko Diantara Kopi - Pattimura, 23",
+      "n_reviews": 56,
+      "keyword_hits": 32,
+      "quotes": [
+        {
+          "text": "Kopi enak tempat sempit pelayan tidak ramah",
+          "rating": 3.0
+        },
+        {
+          "text": "Kopinya lumayan enak",
+          "rating": 3.0
+        },
+        {
+          "text": "Milky con hielonya enak kopinya strong berasa",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 120,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+      "shop_name": "Franco’s Cafe",
+      "n_reviews": 41,
+      "keyword_hits": 17,
+      "quotes": [
+        {
+          "text": "Suasananya enak buat nongkrong dan santai dengan segelas kopi yg rasanya enak",
+          "rating": 4.0
+        },
+        {
+          "text": "Enak sih kopinya, tp snack sering gak ada",
+          "rating": 4.0
+        },
+        {
+          "text": "kopinya terasa dan as request less sugarnya pas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 121,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "Kopinya enak",
+          "rating": 5.0
+        },
+        {
+          "text": "kopinya enak, suasananya juga enak, tapi sayang, pas dibagian kasirnya, yang pakai hijab, entah siapa namanya, mukanya jutek, gak ada senyum, dan seenak2nya sama costumer",
+          "rating": 3.0
+        },
+        {
+          "text": "Kopinya enak, suasanya enak, cuma terkadang kalau cuaca lagi panas aja bikin bete, boleh next time ditambah kipas dinding, kadanh kipas cuma ke satu arah aja🙏🏻 pelayanan juga oke kok",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 122,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 22,
+      "quotes": [
+        {
+          "text": "harganya murah, kopinya enak, ada tmpt makannya, parkiran cukup luas, lengkap lah",
+          "rating": 5.0
+        },
+        {
+          "text": "enak buat santai dan ngopi",
+          "rating": 5.0
+        },
+        {
+          "text": "wifi gratis dan kopi nya enak",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 123,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "shop_name": "Butu Kopi",
+      "n_reviews": 37,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "salah satu tempat coffieshop yang makanan dan minuman nya enak enak",
+          "rating": 5.0
+        },
+        {
+          "text": "Kopi srikayanya enak",
+          "rating": 5.0
+        },
+        {
+          "text": "kopi nya enak dan strong banget dan bolu pisang nya okelah",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 124,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 22,
+      "quotes": [
+        {
+          "text": "Kopi enak dan banyak rasa",
+          "rating": 5.0
+        },
+        {
+          "text": "kopinya dan snack jg enak",
+          "rating": 5.0
+        },
+        {
+          "text": "makanan enak pizza ny oke banget suasana oke pelayanannya ramah",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 125,
+      "query_id": "gq-ft-umum-18",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi enak\"",
+      "need_hint": "coffee shop kopi enak",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 23,
+      "quotes": [
+        {
+          "text": "bahkan td ada kopi susu yg hrganya cma 15k (koreksi jika saya salah",
+          "rating": 4.0
+        },
+        {
+          "text": "untuk kopi makanan dll jujur enak yg nd enak tu layanan nye",
+          "rating": 1.0
+        },
+        {
+          "text": "Kopinya enak dan murah",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 126,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "sesuai juga dgn kualitas makanan nya yg enak dgn menu menu yg spesial Dan lumayan lengkap Utk Rapat",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya nyaman buat nongkrong maupun kerja",
+          "rating": 5.0
+        },
+        {
+          "text": "harga worth it dengan rasa dan suasana yang kita dapat",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 127,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Cocok untuk kumpul bersama teman dan bekerja sendiri menggunakan laptop Menu sederhana yang ditawarkan seperti teh dan kopi dan minuman kemasan lain nya Harga terjangkau tidak mahal Tersedia duduk diluar ruangan",
+          "rating": 3.0
+        },
+        {
+          "text": "Tempat saya ketemu sama temen-temen",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempat lumayan lega gx sempit2an",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 128,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "karna masih pagi jadi tenang sekali",
+          "rating": 5.0
+        },
+        {
+          "text": "sampe jam 10 malam aja",
+          "rating": 5.0
+        },
+        {
+          "text": "Sangat direkomendasikan untuk yg wfh",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 129,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "tempat ngerjain tugas ketik",
+          "rating": 5.0
+        },
+        {
+          "text": "Cafe satu ini tempat yg udah jadi list aku kalo mau catch up sama team di Pontianak",
+          "rating": 4.0
+        },
+        {
+          "text": "enak untuk kerja dan pelananannya oke Abang yang tatoan murah senyum menjelaskan dengan detail menunya",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 130,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJp8-aIJdZHS4RntlOSrphQj8",
+      "shop_name": "Lokale KHW Hasyim",
+      "n_reviews": 55,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Suara pelanggan dan musik beradu",
+          "rating": 3.0
+        },
+        {
+          "text": "harga masih sesuai standar suasananya terbilang cukup ramai dan bebas asap rokok",
+          "rating": 5.0
+        },
+        {
+          "text": "tempatnya rekomended banget gaes",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 131,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "Sangat pas buat nyantai dan hangout bersama teman atau keluarga",
+          "rating": 5.0
+        },
+        {
+          "text": "Untungnya di sini ada ruang out door yg luas dan gada nyamuk samsek Bagi yang suka nongkrong mungkin bakal betah",
+          "rating": 3.0
+        },
+        {
+          "text": "Tempatnya cozy pilihan menu beragam",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 132,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 2,
+      "quotes": [
+        {
+          "text": "gk cocok klo ruang khusus di pakai rapat kerjaan pas malam hari",
+          "rating": 5.0
+        },
+        {
+          "text": "cari lah cup yg tutupnya lebih rapat kayak coffeshop2 lain",
+          "rating": 1.0
+        },
+        {
+          "text": "Saat saya kesini ada beberapa menu yang ternyata tidak tersedia tentunya rasany sedikit sedih smoga kedepannya dapat lebih prepare dalam ketersediaan bahan baku agar semua menu terlampir dapat diorder oleh customer",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 133,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJQaiE-XBZHS4RziD64BSUOBM",
+      "shop_name": "Toko Diantara Kopi - Pattimura, 23",
+      "n_reviews": 56,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "di sini kemarin sy order minuman segar seperti passion fruits *lupa deh apa namanya kalo gak salah campuran nanas dan apaaa gt",
+          "rating": 4.0
+        },
+        {
+          "text": "#kulinerpontianakmurah #coffeeshop #coffeeshoppontianak #coffeeshophunter #coffeeshophits #coffeeaddict #coffeelovers",
+          "rating": 5.0
+        },
+        {
+          "text": "Kopi enak tempat sempit pelayan tidak ramah",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 134,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "ada lokasi co working space buat mahasiswa maupun pengusaha yg mau buat agenda rapat² kecil",
+          "rating": 4.0
+        },
+        {
+          "text": "Buat yang mengiginkan private room juga ada disini untuk keluarga atau untuk pertemuan bisnis",
+          "rating": 4.0
+        },
+        {
+          "text": "Kalo mw cari cafe yg worker and student friendly ya UPZ COFFEE",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 135,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJnZIEEABZHS4RBs_9Iy6wESM",
+      "shop_name": "Butu Kopi",
+      "n_reviews": 37,
+      "keyword_hits": 0,
+      "quotes": [
+        {
+          "text": "buat duduk santai ngopi dan ngemil",
+          "rating": 4.0
+        },
+        {
+          "text": "Salah satu coffee shop yang bakal aku rekomendasiin kalau ada yang nanya \"wfc dimana",
+          "rating": 5.0
+        },
+        {
+          "text": "Kopi srikayanya enak",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 136,
+      "query_id": "gq-ft-meeting-32",
+      "route": "free_text",
+      "query_display": "Teks: \"tempat rapat tim kecil\"",
+      "need_hint": "coffee shop cocok rapat tim kecil meeting",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 1,
+      "quotes": [
+        {
+          "text": "Sudah ada tim yg mengevaluasi langsung berkaitan dengan kepuasan pelanggan",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat yang nyaman Menu jg variatif",
+          "rating": 5.0
+        },
+        {
+          "text": "tempatnya cozy dan lumayan tenang untuk ngobrol",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 137,
+      "query_id": "gq-ft-murah-musholla-13",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi murah ada musholla\"",
+      "need_hint": "coffee shop murah dengan musholla",
+      "place_id": "ChIJV7mtlzNZHS4R0rK_eHkd0LU",
+      "shop_name": "Rice 'N Shine (RnS)",
+      "n_reviews": 39,
+      "keyword_hits": 6,
+      "quotes": [
+        {
+          "text": "Untuk kopinya enak, tapi semoga bisa improve lagi ya",
+          "rating": 5.0
+        },
+        {
+          "text": "Menunya beragam dari kopi - non kopi",
+          "rating": 5.0
+        },
+        {
+          "text": "yang terpenting ada musholla",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 138,
+      "query_id": "gq-ft-murah-musholla-13",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi murah ada musholla\"",
+      "need_hint": "coffee shop murah dengan musholla",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 7,
+      "quotes": [
+        {
+          "text": "point pntingnya ada musholla",
+          "rating": 3.0
+        },
+        {
+          "text": "ngopi disini enak,Tersedia indoor dan outdoor, tempatnya bersih dan nyaman,karyawannya ramah” utk makanan dan minuman disini juga lumayan enak",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat ngopi dgn nuansa dan hidangan kekinian",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 139,
+      "query_id": "gq-ft-murah-musholla-13",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi murah ada musholla\"",
+      "need_hint": "coffee shop murah dengan musholla",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 14,
+      "quotes": [
+        {
+          "text": "harganya murah, kopinya enak, ada tmpt makannya, parkiran cukup luas, lengkap lah",
+          "rating": 5.0
+        },
+        {
+          "text": "rasa kopinya enak seperti pada umumnya",
+          "rating": 5.0
+        },
+        {
+          "text": "Kopi NonKopi Makan Berat Snack Mushola 24 Jam Ruangan full AC Smoking Area yang adem Zona outdoor Lengkap",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 140,
+      "query_id": "gq-ft-murah-musholla-13",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi murah ada musholla\"",
+      "need_hint": "coffee shop murah dengan musholla",
+      "place_id": "ChIJp8-aIJdZHS4RntlOSrphQj8",
+      "shop_name": "Lokale KHW Hasyim",
+      "n_reviews": 55,
+      "keyword_hits": 10,
+      "quotes": [
+        {
+          "text": "ke depannya mohon sediakan ruangan khusus ibadah (mushola) biar lebih tenang lagi kalo lagi nyantai",
+          "rating": 5.0
+        },
+        {
+          "text": "harga mnumannya relate murah mulai dari harga 16.000 - seterusnya (sesuai pilihan anda)",
+          "rating": 4.0
+        },
+        {
+          "text": "Kopinya cukup enak, tempatnya cukup oke",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 141,
+      "query_id": "gq-ft-murah-musholla-13",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi murah ada musholla\"",
+      "need_hint": "coffee shop murah dengan musholla",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 13,
+      "quotes": [
+        {
+          "text": "Sangat comfyy, mushollanya bagus, kopinya enakk",
+          "rating": 4.0
+        },
+        {
+          "text": "Kopinya enak dan murah",
+          "rating": 4.0
+        },
+        {
+          "text": "toilet cukup bersih dan ada musholla juga buat yang mau ibadah",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 142,
+      "query_id": "gq-ft-murah-musholla-13",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi murah ada musholla\"",
+      "need_hint": "coffee shop murah dengan musholla",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 9,
+      "quotes": [
+        {
+          "text": "enak untuk kerja dan pelananannya oke Abang yang tatoan murah senyum menjelaskan dengan detail menunya",
+          "rating": 5.0
+        },
+        {
+          "text": "senyumnya kurang lebar hehe) dan memberi opsi pilhan jenis kopi dan rasa (light/strong)",
+          "rating": 5.0
+        },
+        {
+          "text": "porsi dan rasa pas pula + paket chill hour ny murah affordable parah",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 143,
+      "query_id": "gq-ft-murah-musholla-13",
+      "route": "free_text",
+      "query_display": "Teks: \"kopi murah ada musholla\"",
+      "need_hint": "coffee shop murah dengan musholla",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 12,
+      "quotes": [
+        {
+          "text": "Mushola WFC Cafe nya punya suasana yg relaxing",
+          "rating": 4.0
+        },
+        {
+          "text": "ape lagi kopinye rekomendasi dr saye kotu atau slow atau kl mau nd non Coffee bise pesan coklat dan wajib cobe purin toppp sekalii",
+          "rating": 5.0
+        },
+        {
+          "text": "pelayanan nya juga ramah dan suasana nya nyaman banget bisa untuk family atau sekedar nongki sama temen dan yg paling aku suka adalah ada musholla nya",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 144,
+      "query_id": "gq-pill-parkir-08",
+      "route": "pill",
+      "query_display": "Pill: Parkir luas",
+      "need_hint": "",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "Area parkir sangat luas",
+          "rating": 3.0
+        },
+        {
+          "text": "persis depan parkiran luas gitu",
+          "rating": 4.0
+        },
+        {
+          "text": "room meeting dan outdoor indoor Bisa juga untuk WFC Wifi lancar Area parkir luas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 145,
+      "query_id": "gq-pill-parkir-08",
+      "route": "pill",
+      "query_display": "Pill: Parkir luas",
+      "need_hint": "",
+      "place_id": "ChIJpeyzZQBZHS4RxeETIFi61AA",
+      "shop_name": "Tropic di Sepakat II",
+      "n_reviews": 46,
+      "keyword_hits": 5,
+      "quotes": [
+        {
+          "text": "Parkiran luass banget jadi aman",
+          "rating": 4.0
+        },
+        {
+          "text": "Parkiran di belakang",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya bagus full kayu estetik banget parkiran luas ACnya adem Makanan enak pas buat nongkrong",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 146,
+      "query_id": "gq-pill-parkir-08",
+      "route": "pill",
+      "query_display": "Pill: Parkir luas",
+      "need_hint": "",
+      "place_id": "ChIJKw9wJpxZHS4RZefJ0o8VSA0",
+      "shop_name": "Franco’s Cafe",
+      "n_reviews": 41,
+      "keyword_hits": 3,
+      "quotes": [
+        {
+          "text": "muat parkir tank dsni hehe",
+          "rating": 5.0
+        },
+        {
+          "text": "Di komplek pontianak mall ternyata ada kedai kopi yang menurut saya paling kalem parkirnya luas banget karena bagian dari pontianak mall jadi enak kalau mau bawa orang sekampung",
+          "rating": 5.0
+        },
+        {
+          "text": "gk pk gula Parkir luas",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 147,
+      "query_id": "gq-pill-parkir-08",
+      "route": "pill",
+      "query_display": "Pill: Parkir luas",
+      "need_hint": "",
+      "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+      "shop_name": "Toko Diantara Kopi - Perdana",
+      "n_reviews": 49,
+      "keyword_hits": 9,
+      "quotes": [
+        {
+          "text": "apalagi tukang parkir nya behh ganteng banget yang badan berisi rambut pendek behh ituu ganteng banget",
+          "rating": 5.0
+        },
+        {
+          "text": "harusnya dari awal masuk di infokan jika tempat sudah kosong jadi tidak perlu keliling2 dan ujung2nya keluar hanya buat bayar parkir",
+          "rating": 2.0
+        },
+        {
+          "text": "portal parkir tidak jelas",
+          "rating": 1.0
+        }
+      ]
+    },
+    {
+      "n": 148,
+      "query_id": "gq-pill-parkir-08",
+      "route": "pill",
+      "query_display": "Pill: Parkir luas",
+      "need_hint": "",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 7,
+      "quotes": [
+        {
+          "text": "Parkiran sedang",
+          "rating": 4.0
+        },
+        {
+          "text": "ada yang jaga/ngerapihin parkiran motor juga",
+          "rating": 5.0
+        },
+        {
+          "text": "Terdapat parkir yang cukup luas untuk mobil dan motor",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 149,
+      "query_id": "gq-pill-parkir-08",
+      "route": "pill",
+      "query_display": "Pill: Parkir luas",
+      "need_hint": "",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 3,
+      "quotes": [
+        {
+          "text": "Untuk tempat parkir motor cukup luas",
+          "rating": 5.0
+        },
+        {
+          "text": "Ada musholla Ada tempat parkir Banyak space",
+          "rating": 4.0
+        },
+        {
+          "text": "Tukang parkirnya kasar ke Customer",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 150,
+      "query_id": "gq-pill-parkir-08",
+      "route": "pill",
+      "query_display": "Pill: Parkir luas",
+      "need_hint": "",
+      "place_id": "ChIJW0ypCwBZHS4RXZ7renLGdwo",
+      "shop_name": "Tropic di Suprapto",
+      "n_reviews": 60,
+      "keyword_hits": 6,
+      "quotes": [
+        {
+          "text": "Perbaiki parkirnya Didik lagi",
+          "rating": 1.0
+        },
+        {
+          "text": "bagus sih cmn masa parkir nya keluarin motor sendiri sie",
+          "rating": 2.0
+        },
+        {
+          "text": "Parkiran di sekitar perumahan",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 151,
+      "query_id": "gq-pill-parkir-08",
+      "route": "pill",
+      "query_display": "Pill: Parkir luas",
+      "need_hint": "",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 9,
+      "quotes": [
+        {
+          "text": "lumayan comfort Parkiran cukup untuk 5 mobil di dalamnya",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempatnya luas, parkiran juga luas",
+          "rating": 5.0
+        },
+        {
+          "text": "menunya beragam ada donat pastry & makanan beratnya juga",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 152,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 6,
+      "quotes": [
+        {
+          "text": "tempat nya ok enak buat nyantai cocok buat nugas recomend bgt deh",
+          "rating": 5.0
+        },
+        {
+          "text": "kalo yg datang mau nugas kek nya gabisa disini Krn ramee banget",
+          "rating": 3.0
+        },
+        {
+          "text": "Tempat duduk banyak tersedia jadi jangan kebingungan yagesya Wifi ada di ruangan indoor Tersedia sarapan",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 153,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 6,
+      "quotes": [
+        {
+          "text": "Nyaman untuk santai atau sambil nugas untuk anak kuliahan disini",
+          "rating": 5.0
+        },
+        {
+          "text": "Ada ruang VIP Ada beberapa buku yg bisa dibaca Parkiran luas AC banyak",
+          "rating": 4.0
+        },
+        {
+          "text": "Cocok buat nugas dan nyantai bareng teman",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 154,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 9,
+      "quotes": [
+        {
+          "text": "Cafe yang bagus untuk sekadar nongkrong maupun mengerjakan tugas",
+          "rating": 5.0
+        },
+        {
+          "text": "Cafe yang bagus untuk sekadar nongkrong maupun mengerjakan tugas",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempatnya bagus banget buat nongki sama temen ataupun sambil buat tugas kuliah lama2",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 155,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 7,
+      "quotes": [
+        {
+          "text": "Asik buat nyantai sama ngerjain tugas",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempatnya enak sih untuk santai dan bisa juga kalo mau kerja atau ngerjain tugas",
+          "rating": 5.0
+        },
+        {
+          "text": "Suasana cafe sangat nyaman untuk mengerjakan tugas",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 156,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 6,
+      "quotes": [
+        {
+          "text": "menjadi Salah satu kopi yang bisa menahan rasa antukan saya saat mengerjakan tugas Dan sebagainya",
+          "rating": 5.0
+        },
+        {
+          "text": "pas saya nanya pesanan mineral saya (sudah dipesan dan ada dalam struk) sama petugas nya malah disuruh ambil sendiri ke lantai satu",
+          "rating": 4.0
+        },
+        {
+          "text": "Bener-bener recommended buat yang mau cari tempat nyaman buat nugas sambil makan enak",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 157,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJl_N1TQBZHS4RxXxEX3Hc958",
+      "shop_name": "Tropic di Merdeka",
+      "n_reviews": 60,
+      "keyword_hits": 8,
+      "quotes": [
+        {
+          "text": "mau me time sambil baca buku",
+          "rating": 4.0
+        },
+        {
+          "text": "cocok banget disini outdoor dan indoor ada cuka kursi indoor terbatas makanannya agak terlalu sedikit variasi jadi masi ada ruang untuk improve main course nasi goreng lebihbanyak tpi saya harap",
+          "rating": 5.0
+        },
+        {
+          "text": "Cocok untuk kumpul bersama teman dan bekerja sendiri menggunakan laptop Menu sederhana yang ditawarkan seperti teh dan kopi dan minuman kemasan lain nya Harga terjangkau tidak mahal Tersedia duduk diluar ruangan",
+          "rating": 3.0
+        }
+      ]
+    },
+    {
+      "n": 158,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJ71m2hZZZHS4RrOgKJYP_7zw",
+      "shop_name": "NUTRICULA COFFEE",
+      "n_reviews": 38,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "buat yg suka me time dan nugas diluar tuh ini tempatnya asik dan enak",
+          "rating": 5.0
+        },
+        {
+          "text": "Ac indornya dingin pool cocok kalau mau kerja/nugas",
+          "rating": 5.0
+        },
+        {
+          "text": "Salah satu coffeeshop Pontianak yang enak buat nugas di siang hari",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 159,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 16,
+      "quotes": [
+        {
+          "text": "ADA RUANGAN KHUSUS BELAJAR MIN 50RB KALO NGAK SALAH",
+          "rating": 5.0
+        },
+        {
+          "text": "Cocok untuk orang-orang yang pengen produktif kerjain skripsi atau kerjaan",
+          "rating": 5.0
+        },
+        {
+          "text": "buat nugas enak berjam-jam pernah dari pagi sampe malem wkw",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 160,
+      "query_id": "gq-pill-belajar-03",
+      "route": "pill",
+      "query_display": "Pill: Belajar/Baca Buku",
+      "need_hint": "Aktivitas mandiri atau kelompok kecil seperti membaca buku, mengerjakan tugas, skripsi, atau belajar ujian yang menuntut suasana kondusif, tenang, dan tidak bising.",
+      "place_id": "ChIJp8-aIJdZHS4RntlOSrphQj8",
+      "shop_name": "Lokale KHW Hasyim",
+      "n_reviews": 55,
+      "keyword_hits": 10,
+      "quotes": [
+        {
+          "text": "bagus kalian yang lagi ngerjain tugas dan santai atau bermain sama kawan kawan",
+          "rating": 5.0
+        },
+        {
+          "text": "ke depannya mohon sediakan ruangan khusus ibadah (mushola) biar lebih tenang lagi kalo lagi nyantai",
+          "rating": 5.0
+        },
+        {
+          "text": "tempat nya lumayan enak untuk sekedar nongkrong ataupun ngerjain tugas",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 161,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+      "shop_name": "Upz Coffee Space",
+      "n_reviews": 60,
+      "keyword_hits": 12,
+      "quotes": [
+        {
+          "text": "photo booth nya nilai plus",
+          "rating": 5.0
+        },
+        {
+          "text": "Menurutku rasa makanan yang masi harus banyak perbaikan",
+          "rating": 3.0
+        },
+        {
+          "text": "suasana nyaman mendukung karena banyak yang nugas juga",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 162,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJI_MGWABZHS4RGQqgB7wNr_o",
+      "shop_name": "GOFFEE PONTIANAK",
+      "n_reviews": 53,
+      "keyword_hits": 16,
+      "quotes": [
+        {
+          "text": "cocok juga buat kamu yang suka foto-foto karena tempatnya sangat estetik bangett",
+          "rating": 5.0
+        },
+        {
+          "text": "Harga boleh aj tinggi asalkan lebih banyak keunggulan",
+          "rating": 3.0
+        },
+        {
+          "text": "Donatnya enak dan tersedia bnyk pilihan",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 163,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJBYqZVwBZHS4Rk3hdsQzoQSo",
+      "shop_name": "KOKOTUKU",
+      "n_reviews": 54,
+      "keyword_hits": 18,
+      "quotes": [
+        {
+          "text": "ad nya spot kek gitu juga buat ap klo bukan buat foto foto",
+          "rating": 2.0
+        },
+        {
+          "text": "ada indoor outdoor banyak spot foto",
+          "rating": 3.0
+        },
+        {
+          "text": "Tempatnya estetik, ngga ribut juga",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 164,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJuXs4d51ZHS4R-WXLVHSAO2M",
+      "shop_name": "Toko Diantara Kopi - Perdana",
+      "n_reviews": 49,
+      "keyword_hits": 17,
+      "quotes": [
+        {
+          "text": "plus banyak spot bagus buat foto",
+          "rating": 5.0
+        },
+        {
+          "text": "banyak spot cantik buat foto",
+          "rating": 5.0
+        },
+        {
+          "text": "yg belum nyoba kesini kalian harus coba kalo mau cari tempat yang enak buat foto” cantik dan estetik terus bisa buat makan atau sekedar sharing ini pilihan yang tepat bangeettttt",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 165,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+      "shop_name": "Haruna Cafe",
+      "n_reviews": 50,
+      "keyword_hits": 17,
+      "quotes": [
+        {
+          "text": "banyak spot buat foto² cantik",
+          "rating": 5.0
+        },
+        {
+          "text": "yang jadi area spot foto yang terbilang cakep (apalagi pas kesana sore-sore setelah hujan)",
+          "rating": 5.0
+        },
+        {
+          "text": "satu lg nongki skligus krj sm tmen + ada banyak spot foto/ desain tpt ddukny indoor outdoor ad khasnya sendiri gtu + ada photobox dong gaisssss",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 166,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+      "shop_name": "tumbuh",
+      "n_reviews": 55,
+      "keyword_hits": 12,
+      "quotes": [
+        {
+          "text": "sangat tidak rekomen duduk di outdoor pas siang terik Banyak spot bagus buat hunting foto",
+          "rating": 4.0
+        },
+        {
+          "text": "kekuranganya aja karena banyak tanaman jdinya banyak serangga juga",
+          "rating": 5.0
+        },
+        {
+          "text": "Tempat duduk banyak tersedia jadi jangan kebingungan yagesya Wifi ada di ruangan indoor Tersedia sarapan",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 167,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y",
+      "shop_name": "lokale select - M Sohor",
+      "n_reviews": 59,
+      "keyword_hits": 10,
+      "quotes": [
+        {
+          "text": "tempatnya nyaman untuk nongkrong dan sangat bagus untuk spot foto",
+          "rating": 4.0
+        },
+        {
+          "text": "ada spot yang instagrammable dekat jendela lantai 2",
+          "rating": 5.0
+        },
+        {
+          "text": "apelagi pelayanan kakak yang foto same kami ramah banget",
+          "rating": 5.0
+        }
+      ]
+    },
+    {
+      "n": 168,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJN85HBqJZHS4R7h6R0jSP2QE",
+      "shop_name": "Segitiga Coffee",
+      "n_reviews": 50,
+      "keyword_hits": 4,
+      "quotes": [
+        {
+          "text": "banyak spot bagus buat foto dan ada area baca buku",
+          "rating": 5.0
+        },
+        {
+          "text": "Kekurangan kecil menurut saya adalah kadang banyak kardus2 (kayanya isi biji kopi) yang bertumpuk di meja dekat barista atau sekitarnya",
+          "rating": 4.0
+        },
+        {
+          "text": "Tempat ini ada mini library jd makin bikin lupa waktu",
+          "rating": 4.0
+        }
+      ]
+    },
+    {
+      "n": 169,
+      "query_id": "gq-pill-ig-07",
+      "route": "pill",
+      "query_display": "Pill: Foto-foto",
+      "need_hint": "Kunjungan untuk berswafoto, konten visual, atau menikmati estetika interior dan arsitektur tempat yang unik, artistik, trendi, dan memiliki pencahayaan menarik.",
+      "place_id": "ChIJAc2rWgxZHS4Re-5WLXo_dro",
+      "shop_name": "Anomali Coffee & Kitchen - Pontianak",
+      "n_reviews": 46,
+      "keyword_hits": 11,
+      "quotes": [
+        {
+          "text": "Vibesnya calm dan estetik",
+          "rating": 5.0
+        },
+        {
+          "text": "Karna banyak varian kopi",
+          "rating": 5.0
+        },
+        {
+          "text": "Definitely recommended spot in Pontianak",
+          "rating": 5.0
+        }
+      ]
+    }
+  ]
+}

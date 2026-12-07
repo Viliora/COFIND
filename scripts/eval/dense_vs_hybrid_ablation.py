@@ -285,7 +285,6 @@ def main() -> int:
     os.environ["COFIND_RETRIEVAL_TOP_K"] = str(args.top_k)
     os.environ.setdefault("COFIND_DENSE_USE_ANN", "false")
     os.environ.setdefault("COFIND_BM25_BACKEND", "memory")
-    os.environ.setdefault("COFIND_REVIEW_ACTIVITY_INDEX", "false")
 
     from dotenv import load_dotenv
 
@@ -347,7 +346,7 @@ def main() -> int:
 
     payload = {
         "config": {
-            "judgments": str(args.judgments.relative_to(ROOT)).replace("\\", "/"),
+            "judgments": str(args.judgments.resolve().relative_to(ROOT)).replace("\\", "/"),
             "eval_queries": "data/eval/eval_queries.json",
             "query_count": len(query_items),
             "k_values": args.k,

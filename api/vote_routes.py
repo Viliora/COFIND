@@ -15,7 +15,7 @@ LOG_API = get_logger('api')
 
 @bp.route('/api/coffeeshops/<place_id>/votes/summary', methods=['GET'])
 def api_get_vote_summary(place_id):
-    """Aggregated vote summary (presence, rating, best_for, slider averages) for a coffee shop."""
+    """Ringkasan rating (love/like/ok/dislike/hate) dan distribusi bintang untuk satu coffee shop."""
     try:
         result = get_vote_summary(place_id)
         if result['success']:
@@ -56,7 +56,7 @@ def api_get_user_vote_for_shop(place_id, user_id):
 
 @bp.route('/api/coffeeshops/<place_id>/votes', methods=['POST'])
 def api_upsert_vote(place_id):
-    """Create or update the current user's vote for a coffee shop."""
+    """Simpan rating (wajib) + ulasan opsional + atribut penilaian user untuk satu coffee shop."""
     try:
         auth_user, auth_error = require_authenticated_user()
         if auth_error:
@@ -70,13 +70,8 @@ def api_upsert_vote(place_id):
         result = upsert_vote(
             auth_user['id'],
             place_id,
-            presence=data.get('presence'),
             rating=data.get('rating'),
-            best_for=data.get('best_for'),
-            pelayanan=data.get('pelayanan'),
-            kebersihan=data.get('kebersihan'),
-            kenyamanan=data.get('kenyamanan'),
-            harga=data.get('harga'),
+            text=data.get('text'),
         )
         if result['success']:
             return jsonify({'status': 'success'}), 200

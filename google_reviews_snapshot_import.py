@@ -87,6 +87,7 @@ def ensure_reviews_unified_schema(conn) -> None:
         "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS external_publish_time BIGINT",
         "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS ingested_at TIMESTAMPTZ",
         "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS review_text_normalized TEXT",
+        "ALTER TABLE reviews ADD COLUMN IF NOT EXISTS liked_by BIGINT[] NOT NULL DEFAULT '{}'",
     ]
     for sql in stmts:
         try:
@@ -129,6 +130,14 @@ def ensure_reviews_unified_schema(conn) -> None:
         """
         CREATE INDEX IF NOT EXISTS idx_reviews_place_source_created
         ON reviews (place_id, review_source, created_at DESC)
+        """
+    )
+    # Satu entri (rating + ulasan opsional) per pengguna per toko untuk sumber Cofind.
+    cur.execute(
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_cofind_user_place
+        ON reviews (user_id, place_id)
+        WHERE review_source = 'cofind' AND user_id IS NOT NULL
         """
     )
     conn.commit()
@@ -313,9 +322,12 @@ def import_google_reviews_snapshot(
             if rid is not None:
                 old_review_ids.append(int(rid))
         if old_review_ids:
+            from review_embedding_store import embeddings_table
+
             emb_ph = ",".join("?" * len(old_review_ids))
+            # Tabel vektor aktif (mis. review_embeddings_gemini), bukan nama lama yang di-hard-code.
             cur.execute(
-                f"DELETE FROM review_embeddings WHERE review_id IN ({emb_ph})",
+                f"DELETE FROM {embeddings_table()} WHERE review_id IN ({emb_ph})",
                 tuple(old_review_ids),
             )
 

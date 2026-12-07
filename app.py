@@ -34,7 +34,7 @@ from llm_backend import (
     reset_llm_run_route,
 )
 from review_utils import get_reviews_for_recommendation_batch
-from vote_utils import migrate_review_ratings_to_votes, get_vote_summaries_batch
+from vote_utils import get_vote_summaries_batch
 from recommendation_feedback_utils import (
     ensure_recommendation_feedback_table,
     upsert_recommendation_feedback,
@@ -182,12 +182,17 @@ except Exception as _expansion_warm_err:
     LOG_STARTUP.warning('Query expansion RAM warm gagal: %s', _expansion_warm_err)
 
 
-try:
-    _migrated_votes = migrate_review_ratings_to_votes()
-    if _migrated_votes:
-        LOG_STARTUP.info(f"Migrasi rating review -> shop_votes: {_migrated_votes} baris diperbarui/dibuat.")
-except Exception as _migrate_err:
-    LOG_STARTUP.warning(f"Migrasi rating review -> shop_votes gagal: {_migrate_err}")
+def _warm_catalog_cache() -> None:
+    """Isi cache katalog di background supaya request /api/coffeeshops pertama tidak menunggu DB."""
+    try:
+        from api.coffeeshop_routes import _build_catalog_body
+        from catalog_cache import get_catalog_payload
+
+        get_catalog_payload(_build_catalog_body)
+        LOG_STARTUP.info('Catalog cache hangat.')
+    except Exception as err:  # pragma: no cover - warm-up best effort
+        LOG_STARTUP.warning('Catalog warm gagal: %s', err)
+
 
 def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
     """Migrasi ringan idempotent; ulang bila DNS/jaringan ke Supabase belum siap."""
@@ -198,9 +203,8 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
     from google_reviews_snapshot_import import ensure_reviews_unified_schema
     from review_embedding_store import ensure_review_embedding_vector_dim
     from shop_search_store import ensure_coffee_shop_search_columns
-    from review_activity_index import ensure_review_activity_index_table
 
-    fb_ok = fts_ok = places_ok = activity_idx_ok = False
+    fb_ok = fts_ok = places_ok = False
     for attempt in range(max(1, rounds)):
         if not fb_ok:
             try:
@@ -223,11 +227,6 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
                     _places_conn.close()
             except Exception as err:
                 LOG_STARTUP.warning(f"Inisialisasi kolom Google Places gagal: {err}")
-        if not activity_idx_ok:
-            try:
-                activity_idx_ok = bool(ensure_review_activity_index_table())
-            except Exception as err:
-                LOG_STARTUP.warning(f"Inisialisasi review_activity_hits gagal: {err}")
         try:
             ensure_review_embedding_vector_dim()
         except Exception as err:
@@ -448,6 +447,10 @@ def health_check():
     code = 200 if health['llm_available'] else 503
     return jsonify(health), code
 
+
+import threading as _threading
+
+_threading.Thread(target=_warm_catalog_cache, name='cofind-catalog-warm', daemon=True).start()
 
 if __name__ == '__main__':
     # Jalankan app secara langsung untuk pengembangan

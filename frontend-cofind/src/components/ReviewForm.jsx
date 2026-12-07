@@ -4,6 +4,13 @@ import { Link } from 'react-router-dom';
 
 import { API_BASE } from '../config/apiBase.js';
 import { authService } from '../services/authService';
+import { RATING_META } from '../constants/shopVoteMeta';
+
+// Rating kategori -> bintang 1-5 (love=5 ... hate=1); sama dengan pemetaan di backend.
+const ratingKeyToStar = (key) => {
+  const index = RATING_META.findIndex((item) => item.key === key);
+  return index < 0 ? null : RATING_META.length - index;
+};
 
 const ReviewForm = ({
   placeId,
@@ -13,6 +20,7 @@ const ReviewForm = ({
 }) => {
   const { user, isAuthenticated } = useAuth();
   const [text, setText] = useState('');
+  const [rating, setRating] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -20,6 +28,7 @@ const ReviewForm = ({
 
   const resetForm = () => {
     setText('');
+    setRating(null);
     setError('');
   };
 
@@ -31,6 +40,12 @@ const ReviewForm = ({
       setError('Sesi Anda telah berakhir. Silakan login kembali.');
       return;
     }
+    // Rating wajib bila ingin menulis ulasan.
+    const star = ratingKeyToStar(rating);
+    if (!star) {
+      setError('Pilih rating terlebih dahulu sebelum menulis ulasan.');
+      return;
+    }
     if (!text.trim()) {
       setError('Silakan tulis pengalaman Anda.');
       return;
@@ -40,13 +55,14 @@ const ReviewForm = ({
       return;
     }
     const submittedText = text.trim();
+    const submittedRating = rating;
     const tempId = `optimistic-${Date.now()}`;
     const optimisticReview = {
       id: tempId,
       _pending: true,
       place_id: placeId,
       text: submittedText,
-      rating: 5,
+      rating: star,
       user_id: user.id,
       created_at: new Date().toISOString(),
       like_count: 0,
@@ -66,7 +82,7 @@ const ReviewForm = ({
       const payload = {
         user_id: user.id,
         place_id: placeId,
-        rating: 5,
+        rating: star,
         text: submittedText,
       };
       const response = await fetch(`${API_BASE}/api/reviews`, {
@@ -79,6 +95,7 @@ const ReviewForm = ({
         onReviewSubmitted?.(null, { rollbackTempId: tempId });
         setError(data.message || 'Gagal menyimpan review.');
         setText(submittedText);
+        setRating(submittedRating);
         return;
       }
       onReviewSubmitted?.(
@@ -93,6 +110,7 @@ const ReviewForm = ({
       onReviewSubmitted?.(null, { rollbackTempId: tempId });
       setError('Terjadi kesalahan: ' + (err.message || 'Unknown error'));
       setText(submittedText);
+      setRating(submittedRating);
     } finally {
       setLoading(false);
     }
@@ -144,6 +162,33 @@ const ReviewForm = ({
       >
         <div className={compact ? 'p-0' : 'p-5 sm:p-6'}>
           <form onSubmit={handleSubmit} className={compact ? 'space-y-2.5' : 'space-y-4'}>
+            <div role="radiogroup" aria-label="Rating (wajib)" className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-cofind-ink">
+                Rating <span className="text-red-500" aria-hidden="true">*</span>
+              </span>
+              {RATING_META.map((item) => {
+                const selected = rating === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setRating((prev) => (prev === item.key ? null : item.key))}
+                    disabled={loading}
+                    className={`inline-flex items-center gap-1 rounded-control border px-2.5 py-1 text-xs font-medium transition-colors ${
+                      selected
+                        ? 'border-cofind-primary bg-cofind-primary text-cofind-on-primary'
+                        : 'border-cofind-rule bg-cofind-surface text-cofind-muted hover:border-cofind-secondary'
+                    }`}
+                  >
+                    <span aria-hidden="true">{item.emoji}</span>
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
             <div>
               <textarea
                 value={text}

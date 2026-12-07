@@ -23,9 +23,26 @@ PGVECTOR_DIM = int(os.getenv("COFIND_PGVECTOR_DIM", "384"))
 
 
 def embeddings_table() -> str:
-    """Nama tabel vektor ulasan. Default review_embeddings (E5-384); Gemini: review_embeddings_gemini."""
+    """
+    Nama tabel vektor ulasan. Produksi: review_embeddings_gemini (set COFIND_REVIEW_EMBEDDINGS_TABLE
+    bersama COFIND_PGVECTOR_DIM=768). Default review_embeddings (E5-384) hanya untuk instalasi
+    baru tanpa env; tabel E5 lama di basis data produksi sudah dihapus.
+    """
     raw = (os.getenv("COFIND_REVIEW_EMBEDDINGS_TABLE") or "review_embeddings").strip()
     return raw if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", raw) else "review_embeddings"
+
+
+def chunk_embeddings_table() -> str:
+    """Tabel vektor per potongan (klausa) ulasan; dipakai lajur dense bila COFIND_DENSE_CHUNKS aktif."""
+    default = f"{embeddings_table()}_chunks"
+    raw = (os.getenv("COFIND_REVIEW_CHUNK_EMBEDDINGS_TABLE") or default).strip()
+    return raw if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", raw) else default
+
+
+def dense_chunks_enabled() -> bool:
+    """Lajur dense memakai vektor per klausa (skor ulasan = potongan terbaik). Default: mati."""
+    raw = (os.getenv("COFIND_DENSE_CHUNKS") or "false").strip().lower()
+    return raw in ("1", "true", "yes", "on")
 
 
 def ensure_review_embedding_vector_dim() -> bool:
@@ -136,10 +153,65 @@ def upsert_review_embedding(review_id: int, review_text: str) -> bool:
         cur.execute(sql, (review_id, literal, model_id, text_hash, now))
         conn.commit()
         _forget_embedding(review_id)
-        return True
     except Exception as err:
         conn.rollback()
         logger.warning("upsert_review_embedding(%s) gagal: %s", review_id, err)
+        return False
+    finally:
+        conn.close()
+    if dense_chunks_enabled():
+        upsert_review_chunk_embeddings(review_id, review_text)
+    return True
+
+
+def upsert_review_chunk_embeddings(review_id: int, review_text: str) -> bool:
+    """
+    Tulis ulang vektor per potongan satu ulasan (hapus lama → embed batch → insert).
+    Potongan = klausa dari split_clauses; ulasan tanpa klausa memakai teks kanoniknya.
+    """
+    if not use_pgvector_store():
+        return False
+    from semantic_match import review_embedding_chunks
+
+    canon = canonical_embedding_text(review_text)
+    chunks = review_embedding_chunks(review_text) if len(canon) >= 6 else []
+    keys = [clean_clause_for_embedding(c) for c in chunks]
+    keys = [k for k in keys if k]
+    vectors: Dict[str, Any] = {}
+    if keys:
+        for text, vec in embed_texts(keys).items():
+            vectors[text.lower()] = vec
+    rows = []
+    for idx, key in enumerate(keys):
+        vec = vectors.get(key.lower())
+        if vec is None:
+            logger.warning("chunk embedding review %s potongan %s gagal di-encode", review_id, idx)
+            return False
+        arr = np.asarray(vec, dtype=np.float32).reshape(-1)
+        if arr.size != PGVECTOR_DIM:
+            return False
+        rows.append((idx, _vector_literal(arr)))
+    text_hash = source_text_hash(canon)
+    model_id = model_name()
+    now = datetime.utcnow().isoformat()
+    table = chunk_embeddings_table()
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT place_id FROM reviews WHERE id = %s", (review_id,))
+        found = cur.fetchone()
+        cur.execute(f"DELETE FROM {table} WHERE review_id = %s", (review_id,))
+        if found and rows:
+            cur.executemany(
+                f"INSERT INTO {table} (review_id, chunk_idx, place_id, embedding, model_id, "
+                "source_text_hash, updated_at) VALUES (%s, %s, %s, %s::vector, %s, %s, %s)",
+                [(review_id, idx, str(found[0]), lit, model_id, text_hash, now) for idx, lit in rows],
+            )
+        conn.commit()
+        return bool(found)
+    except Exception as err:
+        conn.rollback()
+        logger.warning("upsert_review_chunk_embeddings(%s) gagal: %s", review_id, err)
         return False
     finally:
         conn.close()
@@ -159,6 +231,17 @@ def delete_review_embedding(review_id: int) -> None:
         logger.debug("delete_review_embedding(%s): %s", review_id, err)
     finally:
         conn.close()
+    if dense_chunks_enabled():
+        conn = get_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute(f"DELETE FROM {chunk_embeddings_table()} WHERE review_id = %s", (review_id,))
+            conn.commit()
+        except Exception as err:
+            conn.rollback()
+            logger.debug("delete chunk embeddings(%s): %s", review_id, err)
+        finally:
+            conn.close()
 
 
 # Cache vektor ulasan per proses. Aman dari data basi karena pemanggil selalu mencocokkan
@@ -296,15 +379,26 @@ def fetch_embedding_coverage_stats() -> Dict[str, Any]:
         row = cur.fetchone()
         if row and row[0] is not None:
             latest_updated_at = str(row[0])
-        cur.execute("SELECT review_text FROM reviews WHERE review_text IS NOT NULL")
+        cur.execute(
+            "SELECT r.review_text, e.source_text_hash, e.model_id FROM reviews r "
+            f"LEFT JOIN {embeddings_table()} e ON e.review_id = r.id "
+            "WHERE r.review_text IS NOT NULL"
+        )
         review_rows = cur.fetchall()
     finally:
         conn.close()
 
     embeddable_count = 0
-    for (text,) in review_rows:
-        if len(canonical_embedding_text(text or "")) >= 6:
-            embeddable_count += 1
+    stale_count = 0
+    for text, stored_hash, stored_model in review_rows:
+        canon = canonical_embedding_text(text or "")
+        if len(canon) < 6:
+            continue
+        embeddable_count += 1
+        if stored_hash is not None and (
+            stored_hash != source_text_hash(canon) or stored_model != model_id
+        ):
+            stale_count += 1
     ratio = (
         float(embedded_count) / float(embeddable_count)
         if embeddable_count > 0
@@ -316,6 +410,7 @@ def fetch_embedding_coverage_stats() -> Dict[str, Any]:
         "pgvector_dim": PGVECTOR_DIM,
         "embeddable_count": embeddable_count,
         "embedded_count": embedded_count,
+        "stale_count": stale_count,
         "coverage_ratio": round(ratio, 4) if ratio is not None else None,
         "coverage_percent": round(100.0 * ratio, 1) if ratio is not None else None,
         "latest_updated_at": latest_updated_at,
@@ -327,14 +422,21 @@ def ann_search_reviews(
     place_ids: Sequence[str],
     *,
     limit: int = 300,
+    per_place_k: Optional[int] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """
     ANN cosine scoped ke place_id (Fase 1). Butuh pgvector + index HNSW.
+
+    per_place_k=None: `limit` baris terdekat secara global (toko yang ulasan terbaiknya
+    di luar batas tidak muncul sama sekali).
+    per_place_k=k: k ulasan terdekat untuk SETIAP toko (jarak eksak + ROW_NUMBER per toko),
+    sehingga skor tiap toko dihitung dari ulasannya sendiri.
     """
     telemetry: Dict[str, Any] = {
         "rows_returned": 0,
         "ann_ms": 0.0,
         "ann_top_k": int(limit),
+        "per_place_k": int(per_place_k) if per_place_k else None,
         "error": None,
     }
     if not use_pgvector_store():
@@ -353,16 +455,61 @@ def ann_search_reviews(
 
     literal = _vector_literal(arr)
     cap = max(1, min(int(limit), 5000))
-    placeholders = ",".join(["%s"] * len(pids))
-    sql = (
-        "SELECT re.review_id, r.place_id, (re.embedding <=> %s::vector) AS distance "
-        f"FROM {embeddings_table()} re "
-        "INNER JOIN reviews r ON r.id = re.review_id "
-        f"WHERE r.place_id IN ({placeholders}) "
-        "ORDER BY re.embedding <=> %s::vector "
-        "LIMIT %s"
-    )
-    params: List[Any] = [literal, *pids, literal, cap]
+    # Vektor dari model lain (mis. sisa E5) tidak boleh ikut dibandingkan dengan kueri.
+    active_model = model_name()
+    use_chunks = dense_chunks_enabled()
+    telemetry["unit"] = "chunk" if use_chunks else "review"
+    if use_chunks:
+        # Skor ulasan = potongan (klausa) terdekat; lalu k ulasan terdekat per toko atau
+        # `limit` ulasan terdekat global. Scan eksak, sama alasannya dengan mode per ulasan.
+        per_review = (
+            "SELECT c.review_id, c.place_id, MIN(c.embedding <=> %s::vector) AS distance "
+            f"FROM {chunk_embeddings_table()} c "
+            "WHERE c.place_id = ANY(%s::text[]) AND c.model_id = %s "
+            "GROUP BY c.review_id, c.place_id"
+        )
+        if per_place_k:
+            k = max(1, min(int(per_place_k), 50))
+            sql = (
+                "SELECT review_id, place_id, distance FROM ("
+                "  SELECT review_id, place_id, distance, ROW_NUMBER() OVER ("
+                "    PARTITION BY place_id ORDER BY distance) AS rn "
+                f"  FROM ({per_review}) per_review"
+                ") ranked WHERE rn <= %s"
+            )
+            params: List[Any] = [literal, pids, active_model, k]
+        else:
+            sql = f"SELECT review_id, place_id, distance FROM ({per_review}) per_review ORDER BY distance LIMIT %s"
+            params = [literal, pids, active_model, cap]
+    elif per_place_k:
+        # Jarak EKSAK per toko (window function), bukan indeks HNSW: pencarian HNSW dengan
+        # filter place_id hanya melihat ~ef_search tetangga global lalu menyaring, sehingga
+        # toko yang ulasannya tidak masuk tetangga global bisa tidak mendapat baris sama sekali.
+        # Corpus kecil (~1.000 ulasan), jadi scan eksak tetap murah.
+        k = max(1, min(int(per_place_k), 50))
+        sql = (
+            "SELECT review_id, place_id, distance FROM ("
+            "  SELECT re.review_id, r.place_id, (re.embedding <=> %s::vector) AS distance, "
+            "         ROW_NUMBER() OVER ("
+            "           PARTITION BY r.place_id ORDER BY re.embedding <=> %s::vector"
+            "         ) AS rn "
+            f"  FROM {embeddings_table()} re "
+            "  INNER JOIN reviews r ON r.id = re.review_id "
+            "  WHERE r.place_id = ANY(%s::text[]) AND re.model_id = %s"
+            ") ranked WHERE rn <= %s"
+        )
+        params = [literal, literal, pids, active_model, k]
+    else:
+        placeholders = ",".join(["%s"] * len(pids))
+        sql = (
+            "SELECT re.review_id, r.place_id, (re.embedding <=> %s::vector) AS distance "
+            f"FROM {embeddings_table()} re "
+            "INNER JOIN reviews r ON r.id = re.review_id "
+            f"WHERE r.place_id IN ({placeholders}) AND re.model_id = %s "
+            "ORDER BY re.embedding <=> %s::vector "
+            "LIMIT %s"
+        )
+        params = [literal, *pids, active_model, literal, cap]
     t0 = time.perf_counter()
     conn = get_connection()
     try:

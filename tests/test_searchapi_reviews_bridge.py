@@ -70,7 +70,7 @@ def test_review_dedupe_key_prefers_review_id():
 
 
 def test_per_star_take_count_example_76():
-    assert per_star_take_count(76) == 20
+    assert per_star_take_count(76) == 76
     assert per_star_take_count(19) == 19
     assert per_star_take_count(0) == 0
 
@@ -83,8 +83,9 @@ def test_sample_stratified_caps_at_100():
             for i in range(40)
         ]
     sampled, telem = sample_reviews_stratified_by_rating(rows, cap=100)
-    for star in range(1, 6):
-        assert telem["per_star_selected"][str(star)] == 20
+    assert telem["per_star_selected"]["5"] == 40
+    assert telem["per_star_selected"]["4"] == 40
+    assert telem["per_star_selected"]["3"] == 20
     assert len(sampled) == 100
     assert all(_review_dedupe_key(r) for r in sampled)
 
@@ -94,7 +95,7 @@ def test_sample_stratified_small_star_takes_all():
     rows += [{"review_id": f"s2-{i}", "rating": 2, "text": str(i)} for i in range(50)]
     sampled, telem = sample_reviews_stratified_by_rating(rows, cap=100)
     assert telem["per_star_selected"]["1"] == 8
-    assert telem["per_star_selected"]["2"] == 20
+    assert telem["per_star_selected"]["2"] == 50
 
 
 def test_merge_reviews_low_then_high_order_and_cap():

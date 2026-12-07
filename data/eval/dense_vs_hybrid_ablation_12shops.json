@@ -1,0 +1,2010 @@
+{
+  "config": {
+    "judgments": "data/eval/relevance_judgments_manual.json",
+    "eval_queries": "data/eval/eval_queries.json",
+    "query_count": 19,
+    "k_values": [
+      7,
+      30
+    ],
+    "retrieval_top_k": 30,
+    "miss_analysis_k": 7,
+    "relevant_threshold": "grade >= 1"
+  },
+  "dense_score_distribution": {
+    "n_scores": 228,
+    "global_p5": 0.6774,
+    "global_p50": 0.7317,
+    "global_p95": 0.7747,
+    "per_query": [
+      {
+        "query_id": "gq-pill-kerja-wfc-01",
+        "min": 0.6811,
+        "p50": 0.7261,
+        "p95": 0.7559,
+        "max": 0.7622
+      },
+      {
+        "query_id": "gq-pill-belajar-03",
+        "min": 0.6872,
+        "p50": 0.758,
+        "p95": 0.7779,
+        "max": 0.7864
+      },
+      {
+        "query_id": "gq-pill-keluarga-05",
+        "min": 0.7091,
+        "p50": 0.7317,
+        "p95": 0.7421,
+        "max": 0.7581
+      },
+      {
+        "query_id": "gq-pill-meeting-06",
+        "min": 0.7182,
+        "p50": 0.7455,
+        "p95": 0.7606,
+        "max": 0.7703
+      },
+      {
+        "query_id": "gq-pill-ig-07",
+        "min": 0.7435,
+        "p50": 0.7673,
+        "p95": 0.7964,
+        "max": 0.805
+      },
+      {
+        "query_id": "gq-pill-parkir-08",
+        "min": 0.6899,
+        "p50": 0.7371,
+        "p95": 0.7511,
+        "max": 0.7528
+      },
+      {
+        "query_id": "gq-pill-musholla-09",
+        "min": 0.6938,
+        "p50": 0.7326,
+        "p95": 0.7571,
+        "max": 0.761
+      },
+      {
+        "query_id": "gq-pill-multi-11",
+        "min": 0.6811,
+        "p50": 0.7317,
+        "p95": 0.7559,
+        "max": 0.7622
+      },
+      {
+        "query_id": "gq-ft-wfc-12",
+        "min": 0.6506,
+        "p50": 0.6843,
+        "p95": 0.6895,
+        "max": 0.7226
+      },
+      {
+        "query_id": "gq-ft-murah-musholla-13",
+        "min": 0.7074,
+        "p50": 0.7291,
+        "p95": 0.7406,
+        "max": 0.7418
+      },
+      {
+        "query_id": "gq-ft-hidden-gem-14",
+        "min": 0.6936,
+        "p50": 0.7226,
+        "p95": 0.7324,
+        "max": 0.7333
+      },
+      {
+        "query_id": "gq-ft-game-15",
+        "min": 0.6616,
+        "p50": 0.6736,
+        "p95": 0.6866,
+        "max": 0.7007
+      },
+      {
+        "query_id": "gq-ft-tenang-16",
+        "min": 0.7135,
+        "p50": 0.7397,
+        "p95": 0.7576,
+        "max": 0.769
+      },
+      {
+        "query_id": "gq-ft-wifi-17",
+        "min": 0.7037,
+        "p50": 0.7526,
+        "p95": 0.7613,
+        "max": 0.7655
+      },
+      {
+        "query_id": "gq-ft-umum-18",
+        "min": 0.7114,
+        "p50": 0.7304,
+        "p95": 0.7406,
+        "max": 0.7526
+      },
+      {
+        "query_id": "gq-pill-nongkrong-21",
+        "min": 0.7515,
+        "p50": 0.7809,
+        "p95": 0.7946,
+        "max": 0.8051
+      },
+      {
+        "query_id": "gq-ft-parkir-30",
+        "min": 0.7299,
+        "p50": 0.7596,
+        "p95": 0.774,
+        "max": 0.7878
+      },
+      {
+        "query_id": "gq-ft-estetik-31",
+        "min": 0.7098,
+        "p50": 0.7309,
+        "p95": 0.7559,
+        "max": 0.7683
+      },
+      {
+        "query_id": "gq-ft-meeting-32",
+        "min": 0.6977,
+        "p50": 0.7237,
+        "p95": 0.7451,
+        "max": 0.7516
+      }
+    ]
+  },
+  "dense_miss_analysis": [
+    {
+      "relevant_count": 4,
+      "missed_at_k": 0,
+      "missed_with_lexical_in_reviews": 0,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [],
+      "query_id": "gq-pill-kerja-wfc-01",
+      "sparse_tokens_sample": [
+        "kerja",
+        "wfc",
+        "laptopan",
+        "wfh",
+        "ngantor",
+        "remote",
+        "dari",
+        "working",
+        "kerjaan",
+        "kantor"
+      ]
+    },
+    {
+      "relevant_count": 6,
+      "missed_at_k": 0,
+      "missed_with_lexical_in_reviews": 0,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [],
+      "query_id": "gq-pill-belajar-03",
+      "sparse_tokens_sample": [
+        "belajar",
+        "nugas",
+        "ngerjain",
+        "tugas",
+        "skripsi",
+        "mahasiswa",
+        "kuliah",
+        "fokus",
+        "ruang",
+        "mengerjakan"
+      ]
+    },
+    {
+      "relevant_count": 6,
+      "missed_at_k": 3,
+      "missed_with_lexical_in_reviews": 3,
+      "missed_in_bm25_top_k": 2,
+      "missed_place_ids": [
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0",
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJAc2rWgxZHS4Re-5WLXo_dro"
+      ],
+      "query_id": "gq-pill-keluarga-05",
+      "sparse_tokens_sample": [
+        "keluarga",
+        "family",
+        "ramah",
+        "anak",
+        "playground",
+        "kursi",
+        "bayi",
+        "babychair",
+        "bawa",
+        "friendly"
+      ]
+    },
+    {
+      "relevant_count": 4,
+      "missed_at_k": 0,
+      "missed_with_lexical_in_reviews": 0,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [],
+      "query_id": "gq-pill-meeting-06",
+      "sparse_tokens_sample": [
+        "meeting",
+        "pertemuan",
+        "rapat",
+        "diskusi",
+        "berdiskusi",
+        "arisan",
+        "kumpul",
+        "tim",
+        "kerja",
+        "networking"
+      ]
+    },
+    {
+      "relevant_count": 8,
+      "missed_at_k": 3,
+      "missed_with_lexical_in_reviews": 3,
+      "missed_in_bm25_top_k": 1,
+      "missed_place_ids": [
+        "ChIJadxvpWNZHS4ReuOoPA-QLqU",
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A",
+        "ChIJAc2rWgxZHS4Re-5WLXo_dro"
+      ],
+      "query_id": "gq-pill-ig-07",
+      "sparse_tokens_sample": [
+        "instagrammable",
+        "instagramable",
+        "spot",
+        "foto",
+        "estetik",
+        "aesthetic",
+        "fotogenik",
+        "selfie",
+        "photo",
+        "banyak"
+      ]
+    },
+    {
+      "relevant_count": 5,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [
+        "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A"
+      ],
+      "query_id": "gq-pill-parkir-08",
+      "sparse_tokens_sample": [
+        "parkir"
+      ]
+    },
+    {
+      "relevant_count": 5,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 1,
+      "missed_place_ids": [
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0"
+      ],
+      "query_id": "gq-pill-musholla-09",
+      "sparse_tokens_sample": [
+        "musholla",
+        "salat",
+        "mukena"
+      ]
+    },
+    {
+      "relevant_count": 4,
+      "missed_at_k": 0,
+      "missed_with_lexical_in_reviews": 0,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [],
+      "query_id": "gq-pill-multi-11",
+      "sparse_tokens_sample": [
+        "kerja",
+        "wfc",
+        "laptopan",
+        "wfh",
+        "ngantor",
+        "remote",
+        "dari",
+        "working",
+        "kerjaan",
+        "kantor"
+      ]
+    },
+    {
+      "relevant_count": 7,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M"
+      ],
+      "query_id": "gq-ft-wfc-12",
+      "sparse_tokens_sample": [
+        "cafe",
+        "work",
+        "from"
+      ]
+    },
+    {
+      "relevant_count": 4,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [
+        "ChIJhx6zl0BZHS4RGNla_oPoIJ0"
+      ],
+      "query_id": "gq-ft-murah-musholla-13",
+      "sparse_tokens_sample": [
+        "kopi",
+        "murah",
+        "musholla"
+      ]
+    },
+    {
+      "relevant_count": 2,
+      "missed_at_k": 0,
+      "missed_with_lexical_in_reviews": 0,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [],
+      "query_id": "gq-ft-hidden-gem-14",
+      "sparse_tokens_sample": [
+        "hidden",
+        "gem",
+        "minum",
+        "kopi"
+      ]
+    },
+    {
+      "relevant_count": 5,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 1,
+      "missed_place_ids": [
+        "ChIJlTEux2RZHS4RX8AWGzvzh2c"
+      ],
+      "query_id": "gq-ft-tenang-16",
+      "sparse_tokens_sample": [
+        "tenang",
+        "ngoding"
+      ]
+    },
+    {
+      "relevant_count": 5,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 1,
+      "missed_place_ids": [
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M"
+      ],
+      "query_id": "gq-ft-wifi-17",
+      "sparse_tokens_sample": [
+        "wifi",
+        "kencang",
+        "stopkontak"
+      ]
+    },
+    {
+      "relevant_count": 5,
+      "missed_at_k": 0,
+      "missed_with_lexical_in_reviews": 0,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [],
+      "query_id": "gq-ft-umum-18",
+      "sparse_tokens_sample": [
+        "kopi",
+        "enak"
+      ]
+    },
+    {
+      "relevant_count": 6,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 0,
+      "missed_place_ids": [
+        "ChIJuXs4d51ZHS4R-WXLVHSAO2M"
+      ],
+      "query_id": "gq-pill-nongkrong-21",
+      "sparse_tokens_sample": [
+        "nongkrong",
+        "hangout",
+        "ngobrol",
+        "ngumpul",
+        "bareng",
+        "teman",
+        "lama",
+        "nongki",
+        "santai",
+        "kumpul"
+      ]
+    },
+    {
+      "relevant_count": 5,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 1,
+      "missed_place_ids": [
+        "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y"
+      ],
+      "query_id": "gq-ft-parkir-30",
+      "sparse_tokens_sample": [
+        "parkir",
+        "luas",
+        "mobil"
+      ]
+    },
+    {
+      "relevant_count": 5,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 1,
+      "missed_place_ids": [
+        "ChIJrRJTD5BZHS4RaITri8RlMXQ"
+      ],
+      "query_id": "gq-ft-estetik-31",
+      "sparse_tokens_sample": [
+        "estetik",
+        "foto"
+      ]
+    },
+    {
+      "relevant_count": 5,
+      "missed_at_k": 1,
+      "missed_with_lexical_in_reviews": 1,
+      "missed_in_bm25_top_k": 1,
+      "missed_place_ids": [
+        "ChIJBYqZVwBZHS4Rk3hdsQzoQSo"
+      ],
+      "query_id": "gq-ft-meeting-32",
+      "sparse_tokens_sample": [
+        "rapat",
+        "tim"
+      ]
+    }
+  ],
+  "variants": {
+    "dense_only": {
+      "queries": 18,
+      "macro_recall@7": 0.8425,
+      "macro_ndcg@7": 0.7242,
+      "macro_recall@30": 1.0,
+      "macro_ndcg@30": 0.8015
+    },
+    "bm25_only": {
+      "queries": 18,
+      "macro_recall@7": 0.7384,
+      "macro_ndcg@7": 0.665,
+      "macro_recall@30": 1.0,
+      "macro_ndcg@30": 0.7697
+    },
+    "hybrid_rrf": {
+      "queries": 18,
+      "macro_recall@7": 0.8944,
+      "macro_ndcg@7": 0.7802,
+      "macro_recall@30": 1.0,
+      "macro_ndcg@30": 0.8289
+    }
+  },
+  "per_query": {
+    "dense_only": [
+      {
+        "query_id": "gq-pill-kerja-wfc-01",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.7226,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7226
+      },
+      {
+        "query_id": "gq-pill-belajar-03",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.9236,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9236
+      },
+      {
+        "query_id": "gq-pill-keluarga-05",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.5,
+        "ndcg@7": 0.368,
+        "recall@30": 1.0,
+        "ndcg@30": 0.6395
+      },
+      {
+        "query_id": "gq-pill-meeting-06",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.9074,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9074
+      },
+      {
+        "query_id": "gq-pill-ig-07",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.625,
+        "ndcg@7": 0.6889,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9002
+      },
+      {
+        "query_id": "gq-pill-parkir-08",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.7603,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8974
+      },
+      {
+        "query_id": "gq-pill-musholla-09",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.8052,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9073
+      },
+      {
+        "query_id": "gq-pill-multi-11",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.6762,
+        "recall@30": 1.0,
+        "ndcg@30": 0.6762
+      },
+      {
+        "query_id": "gq-ft-wfc-12",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8571,
+        "ndcg@7": 0.6513,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7436
+      },
+      {
+        "query_id": "gq-ft-murah-musholla-13",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.75,
+        "ndcg@7": 0.7898,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8641
+      },
+      {
+        "query_id": "gq-ft-hidden-gem-14",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.4573,
+        "recall@30": 1.0,
+        "ndcg@30": 0.4573
+      },
+      {
+        "query_id": "gq-ft-tenang-16",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.6949,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8125
+      },
+      {
+        "query_id": "gq-ft-wifi-17",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.6841,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7136
+      },
+      {
+        "query_id": "gq-ft-umum-18",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.7838,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7838
+      },
+      {
+        "query_id": "gq-pill-nongkrong-21",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.8333,
+        "ndcg@7": 0.7053,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7655
+      },
+      {
+        "query_id": "gq-ft-parkir-30",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.899,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9182
+      },
+      {
+        "query_id": "gq-ft-estetik-31",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.806,
+        "recall@30": 1.0,
+        "ndcg@30": 0.921
+      },
+      {
+        "query_id": "gq-ft-meeting-32",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.7121,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8729
+      }
+    ],
+    "bm25_only": [
+      {
+        "query_id": "gq-pill-kerja-wfc-01",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.75,
+        "ndcg@7": 0.5364,
+        "recall@30": 1.0,
+        "ndcg@30": 0.6595
+      },
+      {
+        "query_id": "gq-pill-belajar-03",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.5,
+        "ndcg@7": 0.6364,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7377
+      },
+      {
+        "query_id": "gq-pill-keluarga-05",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.6667,
+        "ndcg@7": 0.5149,
+        "recall@30": 1.0,
+        "ndcg@30": 0.6805
+      },
+      {
+        "query_id": "gq-pill-meeting-06",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.883,
+        "recall@30": 1.0,
+        "ndcg@30": 0.883
+      },
+      {
+        "query_id": "gq-pill-ig-07",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.75,
+        "ndcg@7": 0.8164,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9503
+      },
+      {
+        "query_id": "gq-pill-parkir-08",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.5765,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7136
+      },
+      {
+        "query_id": "gq-pill-musholla-09",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.9818,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9818
+      },
+      {
+        "query_id": "gq-pill-multi-11",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.5,
+        "ndcg@7": 0.5068,
+        "recall@30": 1.0,
+        "ndcg@30": 0.6194
+      },
+      {
+        "query_id": "gq-ft-wfc-12",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8571,
+        "ndcg@7": 0.8417,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9495
+      },
+      {
+        "query_id": "gq-ft-murah-musholla-13",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.5,
+        "ndcg@7": 0.4694,
+        "recall@30": 1.0,
+        "ndcg@30": 0.6277
+      },
+      {
+        "query_id": "gq-ft-hidden-gem-14",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.5,
+        "ndcg@7": 0.2754,
+        "recall@30": 1.0,
+        "ndcg@30": 0.5241
+      },
+      {
+        "query_id": "gq-ft-tenang-16",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.9189,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9357
+      },
+      {
+        "query_id": "gq-ft-wifi-17",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.4182,
+        "recall@30": 1.0,
+        "ndcg@30": 0.5031
+      },
+      {
+        "query_id": "gq-ft-umum-18",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.6,
+        "ndcg@7": 0.3939,
+        "recall@30": 1.0,
+        "ndcg@30": 0.6692
+      },
+      {
+        "query_id": "gq-pill-nongkrong-21",
+        "route": "pill",
+        "ranked_count": 12,
+        "recall@7": 0.6667,
+        "ndcg@7": 0.6168,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7945
+      },
+      {
+        "query_id": "gq-ft-parkir-30",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.949,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9673
+      },
+      {
+        "query_id": "gq-ft-estetik-31",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 1.0,
+        "ndcg@7": 0.9345,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9345
+      },
+      {
+        "query_id": "gq-ft-meeting-32",
+        "route": "free_text",
+        "ranked_count": 12,
+        "recall@7": 0.8,
+        "ndcg@7": 0.7008,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7227
+      }
+    ],
+    "hybrid_rrf": [
+      {
+        "query_id": "gq-pill-kerja-wfc-01",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 15,
+          "activity_tokens": 10,
+          "attribute_tokens": 2,
+          "dense_query": "cocok buat kerja dan wfc, laptopan berjam-jam, kerja remote. wifinya kencang dan stabil, internetnya lancar",
+          "query_expansion_tokens": 5,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": true,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "wfa",
+            "coworking",
+            "wifinya",
+            "hotspot",
+            "kencang"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 2,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.1,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.8,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "activity_lex_matched": 12,
+          "attribute_lane_matched": 10,
+          "rrf_candidates": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.8486,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8486
+      },
+      {
+        "query_id": "gq-pill-belajar-03",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 13,
+          "activity_tokens": 13,
+          "attribute_tokens": 0,
+          "dense_query": "enak buat belajar dan nugas, ngerjain tugas kuliah atau skripsi",
+          "query_expansion_tokens": 3,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": true,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "beljar",
+            "study",
+            "studying"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 3,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.6,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "activity_lex_matched": 11,
+          "rrf_candidates": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.9504,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9504
+      },
+      {
+        "query_id": "gq-pill-keluarga-05",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 13,
+          "activity_tokens": 12,
+          "attribute_tokens": 0,
+          "dense_query": "cocok buat bawa keluarga dan anak kecil, ramah anak, ada kursi bayi",
+          "query_expansion_tokens": 6,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": true,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "kids",
+            "frendly",
+            "kid",
+            "high",
+            "chair",
+            "bocil"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 6,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.6,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "activity_lex_matched": 12,
+          "rrf_candidates": 12
+        },
+        "recall@7": 0.8333,
+        "ndcg@7": 0.4878,
+        "recall@30": 1.0,
+        "ndcg@30": 0.6075
+      },
+      {
+        "query_id": "gq-pill-meeting-06",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 12,
+          "activity_tokens": 12,
+          "attribute_tokens": 0,
+          "dense_query": "nyaman buat meeting, rapat, atau pertemuan kelompok, mejanya muat banyak orang",
+          "query_expansion_tokens": 4,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": true,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "meting",
+            "room",
+            "gathering",
+            "ngumpul"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 4,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.8,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "activity_lex_matched": 7,
+          "rrf_candidates": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.9074,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9074
+      },
+      {
+        "query_id": "gq-pill-ig-07",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 10,
+          "activity_tokens": 10,
+          "attribute_tokens": 0,
+          "dense_query": "tempatnya estetik, banyak spot foto bagus buat feed instagram dan konten sosmed",
+          "query_expansion_tokens": 3,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": true,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "instagenic",
+            "photogenic",
+            "konten"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 3,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.8,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "activity_lex_matched": 12,
+          "rrf_candidates": 12
+        },
+        "recall@7": 0.625,
+        "ndcg@7": 0.7507,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9278
+      },
+      {
+        "query_id": "gq-pill-parkir-08",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 1,
+          "activity_tokens": 0,
+          "attribute_tokens": 1,
+          "dense_query": "parkirannya luas dan lega, gampang parkir motor dan mobil",
+          "query_expansion_tokens": 5,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "luas",
+            "parking",
+            "lot",
+            "ample",
+            "motor"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 5,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 1.0,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "attribute_lane_matched": 11,
+          "rrf_candidates": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.8075,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8075
+      },
+      {
+        "query_id": "gq-pill-musholla-09",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 3,
+          "activity_tokens": 0,
+          "attribute_tokens": 3,
+          "dense_query": "ada musholla yang bersih buat sholat, tersedia mukena",
+          "query_expansion_tokens": 4,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "prayer",
+            "room",
+            "mosque",
+            "corner"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 4,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.8,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 9,
+          "dense_matched": 12,
+          "attribute_lane_matched": 7,
+          "rrf_candidates": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.9818,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9818
+      },
+      {
+        "query_id": "gq-pill-multi-11",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 16,
+          "activity_tokens": 10,
+          "attribute_tokens": 3,
+          "dense_query": "cocok buat kerja dan wfc, laptopan berjam-jam, kerja remote. parkirannya luas dan lega, gampang parkir motor dan mobil. wifinya kencang dan stabil, internetnya lancar",
+          "query_expansion_tokens": 10,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": true,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "wfa",
+            "coworking",
+            "luas",
+            "parking",
+            "lot",
+            "ample",
+            "motor",
+            "wifinya",
+            "hotspot",
+            "kencang"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 2,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.8,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "activity_lex_matched": 12,
+          "attribute_lane_matched": 12,
+          "rrf_candidates": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.9255,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9255
+      },
+      {
+        "query_id": "gq-ft-wfc-12",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "cafe",
+            "wfc"
+          ],
+          "query_tokens": 3,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.7,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 0.8571,
+        "ndcg@7": 0.7363,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8391
+      },
+      {
+        "query_id": "gq-ft-murah-musholla-13",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "kopi",
+            "murah",
+            "musholla"
+          ],
+          "query_tokens": 3,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.4,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 0.75,
+        "ndcg@7": 0.7761,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8503
+      },
+      {
+        "query_id": "gq-ft-hidden-gem-14",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "hidden",
+            "gem",
+            "ngopi"
+          ],
+          "query_tokens": 4,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.4,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.5697,
+        "recall@30": 1.0,
+        "ndcg@30": 0.5697
+      },
+      {
+        "query_id": "gq-ft-tenang-16",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "tenang",
+            "ngoding"
+          ],
+          "query_tokens": 2,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.4,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 11,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 0.6,
+        "ndcg@7": 0.7783,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9141
+      },
+      {
+        "query_id": "gq-ft-wifi-17",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "wifi",
+            "kencang",
+            "colokan"
+          ],
+          "query_tokens": 3,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.4,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 10,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 0.8,
+        "ndcg@7": 0.4801,
+        "recall@30": 1.0,
+        "ndcg@30": 0.5728
+      },
+      {
+        "query_id": "gq-ft-umum-18",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "kopi",
+            "enak"
+          ],
+          "query_tokens": 2,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.4,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.7409,
+        "recall@30": 1.0,
+        "ndcg@30": 0.7409
+      },
+      {
+        "query_id": "gq-pill-nongkrong-21",
+        "route": "pill",
+        "ranked_count": 12,
+        "telemetry": {
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "kept_with_signal": 12,
+          "pill_retrieval_unified": true,
+          "query_tokens": 11,
+          "activity_tokens": 11,
+          "attribute_tokens": 0,
+          "dense_query": "cocok nongkrong dan nongki santai bareng teman, hangout lama ngobrol sambil ngopi",
+          "query_expansion_tokens": 2,
+          "mode": "hybrid_rrf",
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": true,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [
+            "chill",
+            "cangkruk"
+          ],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 2,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.6,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "activity_lex_matched": 12,
+          "rrf_candidates": 12
+        },
+        "recall@7": 0.8333,
+        "ndcg@7": 0.7915,
+        "recall@30": 1.0,
+        "ndcg@30": 0.8447
+      },
+      {
+        "query_id": "gq-ft-parkir-30",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "parkir",
+            "luas",
+            "mobil"
+          ],
+          "query_tokens": 3,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.7,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 12,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.9953,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9953
+      },
+      {
+        "query_id": "gq-ft-estetik-31",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "estetik",
+            "foto"
+          ],
+          "query_tokens": 2,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.4,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 11,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 0.8,
+        "ndcg@7": 0.8089,
+        "recall@30": 1.0,
+        "ndcg@30": 0.9295
+      },
+      {
+        "query_id": "gq-ft-meeting-32",
+        "route": "free_text",
+        "ranked_count": 12,
+        "telemetry": {
+          "mode": "free_text_rrf",
+          "profiles": 12,
+          "top_k": 30,
+          "bm25_shops": 12,
+          "dense": {
+            "shops": 12,
+            "reviews_embedded": 300,
+            "max_reviews_per_shop": 25,
+            "pool": "maxpool_topk",
+            "dense_aggregate": "topk_decay",
+            "dense_top_k": 5,
+            "documents": 300,
+            "encoded": 300,
+            "skipped": null,
+            "store": "pgvector"
+          },
+          "query_keywords_raw": [
+            "rapat",
+            "tim"
+          ],
+          "query_tokens": 2,
+          "rrf_k": 60,
+          "rrf_pool_size": 20,
+          "activity_rrf": false,
+          "retrieval_strategy_requested": "hybrid",
+          "bm25_query_expansion": [],
+          "bm25_unit": "shop",
+          "bm25_backend": "memory_review",
+          "bm25_review": {
+            "unit": "review",
+            "review_docs": 1101,
+            "aggregate": "sum_top",
+            "top_n": 3,
+            "query_expansion_terms": 0,
+            "doc_expansion_docs": 0
+          },
+          "bm25_ms": 0.0,
+          "dense_ms": 0.0,
+          "lanes_parallel": true,
+          "lanes_wall_ms": 0.9,
+          "retrieval_strategy": "hybrid",
+          "strategy_fallback": false,
+          "lanes_run": [
+            "bm25",
+            "dense"
+          ],
+          "strategy_min_candidates": 3,
+          "bm25_matched": 4,
+          "dense_matched": 12,
+          "rrf_candidates": 12,
+          "kept_with_signal": 12
+        },
+        "recall@7": 1.0,
+        "ndcg@7": 0.707,
+        "recall@30": 1.0,
+        "ndcg@30": 0.707
+      }
+    ]
+  },
+  "interpretation": "Recall@7: dense_only=0.8425, bm25_only=0.7384, hybrid_rrf=0.8944. Hybrid vs dense delta recall@7: 0.0519. Toko relevan (grade≥1) terlewat dense@7: 16 (dari 91 relevan per-query). Di antaranya 16 punya hit leksikal di ulasan; 9 masuk BM25 top-7. BM25/hybrid layak: miss dense sering disertai sinyal kata kunci di korpus."
+}

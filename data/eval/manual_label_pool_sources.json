@@ -1,0 +1,1327 @@
+{
+  "meta": {
+    "built_at": "2026-12-03T10:36:58.947447+00:00",
+    "pool_depth": 7,
+    "variants": [
+      "baseline",
+      "chunks",
+      "rrf_k_5",
+      "rrf_k_10",
+      "rrf_k_20",
+      "rrf_k_40",
+      "rrf_k_100"
+    ],
+    "seed": 20261203,
+    "pairs": 169,
+    "queries": 19
+  },
+  "sources": {
+    "gq-pill-kerja-wfc-01": {
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJpeyzZQBZHS4RxeETIFi61AA": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJp8-aIJdZHS4RntlOSrphQj8": [
+        "baseline",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJV7mtlzNZHS4R0rK_eHkd0LU": [
+        "chunks"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "rrf_k_5",
+        "rrf_k_10"
+      ]
+    },
+    "gq-pill-belajar-03": {
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJp8-aIJdZHS4RntlOSrphQj8": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "chunks"
+      ],
+      "ChIJ71m2hZZZHS4RrOgKJYP_7zw": [
+        "rrf_k_5",
+        "rrf_k_10"
+      ]
+    },
+    "gq-pill-keluarga-05": {
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJnZIEEABZHS4RBs_9Iy6wESM": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "chunks"
+      ],
+      "ChIJV7mtlzNZHS4R0rK_eHkd0LU": [
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10"
+      ]
+    },
+    "gq-pill-meeting-06": {
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "baseline",
+        "chunks",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJQaiE-XBZHS4RziD64BSUOBM": [
+        "chunks",
+        "rrf_k_5"
+      ]
+    },
+    "gq-pill-ig-07": {
+      "ChIJuXs4d51ZHS4R-WXLVHSAO2M": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJN85HBqJZHS4R7h6R0jSP2QE": [
+        "baseline",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "chunks"
+      ],
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10"
+      ]
+    },
+    "gq-pill-parkir-08": {
+      "ChIJuXs4d51ZHS4R-WXLVHSAO2M": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJpeyzZQBZHS4RxeETIFi61AA": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "chunks",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJKw9wJpxZHS4RZefJ0o8VSA0": [
+        "rrf_k_5"
+      ]
+    },
+    "gq-pill-musholla-09": {
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJQaiE-XBZHS4RziD64BSUOBM": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJnZIEEABZHS4RBs_9Iy6wESM": [
+        "baseline",
+        "chunks",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "rrf_k_5"
+      ]
+    },
+    "gq-pill-multi-11": {
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJpeyzZQBZHS4RxeETIFi61AA": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ]
+    },
+    "gq-ft-wfc-12": {
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJKw9wJpxZHS4RZefJ0o8VSA0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJnZIEEABZHS4RBs_9Iy6wESM": [
+        "baseline",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ71m2hZZZHS4RrOgKJYP_7zw": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJlTEux2RZHS4RX8AWGzvzh2c": [
+        "chunks"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "chunks"
+      ],
+      "ChIJuXs4d51ZHS4R-WXLVHSAO2M": [
+        "rrf_k_5",
+        "rrf_k_10"
+      ]
+    },
+    "gq-ft-murah-musholla-13": {
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJp8-aIJdZHS4RntlOSrphQj8": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJV7mtlzNZHS4R0rK_eHkd0LU": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ]
+    },
+    "gq-ft-hidden-gem-14": {
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ71m2hZZZHS4RrOgKJYP_7zw": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJN85HBqJZHS4R7h6R0jSP2QE": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJnZIEEABZHS4RBs_9Iy6wESM": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJKw9wJpxZHS4RZefJ0o8VSA0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJQaiE-XBZHS4RziD64BSUOBM": [
+        "chunks"
+      ]
+    },
+    "gq-ft-game-15": {
+      "ChIJpeyzZQBZHS4RxeETIFi61AA": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJp8-aIJdZHS4RntlOSrphQj8": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJN85HBqJZHS4R7h6R0jSP2QE": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ71m2hZZZHS4RrOgKJYP_7zw": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "chunks"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "chunks"
+      ],
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "chunks"
+      ]
+    },
+    "gq-ft-tenang-16": {
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJp8-aIJdZHS4RntlOSrphQj8": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJN85HBqJZHS4R7h6R0jSP2QE": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "chunks"
+      ],
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "chunks"
+      ],
+      "ChIJpeyzZQBZHS4RxeETIFi61AA": [
+        "chunks"
+      ],
+      "ChIJlTEux2RZHS4RX8AWGzvzh2c": [
+        "chunks"
+      ],
+      "ChIJQaiE-XBZHS4RziD64BSUOBM": [
+        "chunks"
+      ]
+    },
+    "gq-ft-wifi-17": {
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJuXs4d51ZHS4R-WXLVHSAO2M": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "chunks"
+      ],
+      "ChIJKw9wJpxZHS4RZefJ0o8VSA0": [
+        "chunks"
+      ]
+    },
+    "gq-ft-umum-18": {
+      "ChIJQaiE-XBZHS4RziD64BSUOBM": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJN85HBqJZHS4R7h6R0jSP2QE": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJnZIEEABZHS4RBs_9Iy6wESM": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ71m2hZZZHS4RrOgKJYP_7zw": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJKw9wJpxZHS4RZefJ0o8VSA0": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "chunks"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "chunks"
+      ]
+    },
+    "gq-pill-nongkrong-21": {
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJuXs4d51ZHS4R-WXLVHSAO2M": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJp8-aIJdZHS4RntlOSrphQj8": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJrRJTD5BZHS4RaITri8RlMXQ": [
+        "baseline",
+        "chunks",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "rrf_k_5",
+        "rrf_k_10"
+      ],
+      "ChIJ71m2hZZZHS4RrOgKJYP_7zw": [
+        "rrf_k_5",
+        "rrf_k_10"
+      ]
+    },
+    "gq-ft-parkir-30": {
+      "ChIJuXs4d51ZHS4R-WXLVHSAO2M": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "baseline",
+        "chunks",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJQaiE-XBZHS4RziD64BSUOBM": [
+        "chunks"
+      ],
+      "ChIJ71m2hZZZHS4RrOgKJYP_7zw": [
+        "rrf_k_5"
+      ]
+    },
+    "gq-ft-estetik-31": {
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJuXs4d51ZHS4R-WXLVHSAO2M": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJnZIEEABZHS4RBs_9Iy6wESM": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJrRJTD5BZHS4RaITri8RlMXQ": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJc2rVCdpZHS4Rt-_m1ezrp4Y": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "chunks"
+      ]
+    },
+    "gq-ft-meeting-32": {
+      "ChIJ2Xb_uKFZHS4R6PYxDLj5m_A": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJl_N1TQBZHS4RxXxEX3Hc958": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJAc2rWgxZHS4Re-5WLXo_dro": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJhx6zl0BZHS4RGNla_oPoIJ0": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJp8-aIJdZHS4RntlOSrphQj8": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJadxvpWNZHS4ReuOoPA-QLqU": [
+        "baseline",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJW0ypCwBZHS4RXZ7renLGdwo": [
+        "baseline",
+        "chunks",
+        "rrf_k_5",
+        "rrf_k_10",
+        "rrf_k_20",
+        "rrf_k_40",
+        "rrf_k_100"
+      ],
+      "ChIJnZIEEABZHS4RBs_9Iy6wESM": [
+        "chunks"
+      ],
+      "ChIJI_MGWABZHS4RGQqgB7wNr_o": [
+        "chunks"
+      ],
+      "ChIJQaiE-XBZHS4RziD64BSUOBM": [
+        "chunks"
+      ],
+      "ChIJBYqZVwBZHS4Rk3hdsQzoQSo": [
+        "chunks"
+      ]
+    }
+  }
+}

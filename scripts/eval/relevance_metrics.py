@@ -45,7 +45,12 @@ def _load_judgments(path: Path) -> Dict[str, Dict[str, float]]:
             rel[pid] = max(rel.get(pid, 0.0), grade)
         if rel:
             out[qid] = rel
-    return out
+    _eval = str(Path(__file__).resolve().parent)
+    if _eval not in sys.path:
+        sys.path.insert(0, _eval)
+    from active_shops import filter_judgments
+
+    return filter_judgments(out)
 
 
 def _dcg(relevances: Sequence[float]) -> float:
@@ -107,6 +112,14 @@ def _rankings_from_snapshot(path: Path) -> Dict[str, List[str]]:
 
 
 def _rankings_from_retrieval() -> Dict[str, List[str]]:
+    return {
+        qid: [str(c.get("place_id") or "") for c in cands if c.get("place_id")]
+        for qid, cands in _candidates_from_retrieval().items()
+    }
+
+
+def _candidates_from_retrieval() -> Dict[str, List[dict]]:
+    """Kandidat lengkap (place_id + score_detail) per query golden."""
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     os.environ.setdefault("COFIND_ABSA_ENABLED", "false")
@@ -138,7 +151,7 @@ def _rankings_from_retrieval() -> Dict[str, List[str]]:
     )
     quality_by_place = {str(p.get("place_id")): 0.5 for p in profiles if p.get("place_id")}
     top_k = retrieval_top_k()
-    out: Dict[str, List[str]] = {}
+    out: Dict[str, List[dict]] = {}
     for item in query_items:
         qid = str(item.get("id") or "")
         route = item.get("route")
@@ -168,8 +181,7 @@ def _rankings_from_retrieval() -> Dict[str, List[str]]:
             )
         else:
             continue
-        cands = result.get("candidates") or []
-        out[qid] = [str(c.get("place_id") or "") for c in cands if c.get("place_id")]
+        out[qid] = list(result.get("candidates") or [])
     return out
 
 
@@ -185,6 +197,9 @@ def main() -> int:
     parser.add_argument("--run-retrieval", action="store_true")
     parser.add_argument("--k", type=int, default=7)
     args = parser.parse_args()
+    if args.run_retrieval:
+        # Metrik @k butuh minimal k kandidat; .env produksi boleh lebih kecil (mis. 3).
+        os.environ["COFIND_RETRIEVAL_TOP_K"] = str(args.k)
 
     rel_by_query = _load_judgments(args.judgments)
     if not rel_by_query:

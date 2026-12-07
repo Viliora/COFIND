@@ -3,18 +3,42 @@ from __future__ import annotations
 
 from typing import Any, List, Optional, Sequence
 
-from slang_normalize import normalize_text_with_slang, tokenize_normalized
+from slang_normalize import (
+    add_negation_tokens,
+    normalize_for_sparse,
+    normalize_text_with_slang,
+    tokenize_normalized,
+)
+
+_BOUNDARY_TOKENS = frozenset({'.', ',', '!', '?', ';'})
 
 
 def compute_review_text_normalized(raw: object) -> str:
-    return normalize_text_with_slang(str(raw or ''))
+    """Teks tersimpan: normalisasi sparse penuh dengan tanda baca sebagai batas klausa."""
+    return normalize_for_sparse(str(raw or ''))
 
 
 def tokenize_precomputed_match_text(normalized: object) -> List[str]:
+    """Token kata dari teks ternormalisasi; tanda baca dibuang, angka 1 digit tetap."""
     text = str(normalized or '').strip()
     if not text:
         return []
-    return [t for t in text.split() if len(t) > 1]
+    return [
+        t for t in text.split()
+        if t not in _BOUNDARY_TOKENS and (len(t) > 1 or t.isdigit())
+    ]
+
+
+def bm25_tokens_for_review(review: object) -> List[str]:
+    """Token BM25 satu ulasan: token kata + token gabungan negasi (tidak_<kata>)."""
+    if isinstance(review, dict):
+        stored = str(review.get('review_text_normalized') or review.get('text_normalized') or '').strip()
+        if stored:
+            return add_negation_tokens(stored.split())
+    raw = review_display_text(review)
+    if not raw:
+        return []
+    return add_negation_tokens(normalize_for_sparse(raw).split())
 
 
 def ensure_review_text_normalized_schema(conn) -> None:

@@ -46,7 +46,6 @@ from pipeline_telemetry import (
 )
 from review_text_normalize import shop_match_corpus_text
 from slang_normalize import normalize_text_with_slang, tokenize_normalized
-from recommendation.flags import recommendation_overall_experience_enabled
 from hybrid_retrieval import (
     retrieve_top_k,
     retrieve_top_k_by_text,
@@ -591,7 +590,6 @@ def _build_profiles_for_recommendation(place_ids, facilities_index=None, exclude
                 'vote': {
                     'total_votes': vote.get('total_votes') or 0,
                     'rating_counts': rating_counts,
-                    'slider_averages': vote.get('slider_averages') or {},
                 },
             }
     return profiles, shops_without_reviews
@@ -920,28 +918,6 @@ def _safe_float(value):
         return float(value)
     except (TypeError, ValueError):
         return None
-def _overall_experience_score_from_signals(signals):
-    """
-    Skor 0..1 dari Overall Experience pengunjung:
-    rata-rata slider pelayanan, kebersihan, kenyamanan, harga (skala 1..5 → 0..1).
-    None jika belum ada data slider sama sekali.
-    """
-    if not recommendation_overall_experience_enabled():
-        return None
-    vote = ((signals or {}).get('vote') or {})
-    sliders = vote.get('slider_averages') or {}
-    slider_vals = []
-    for field in ('pelayanan', 'kebersihan', 'kenyamanan', 'harga'):
-        val = sliders.get(field)
-        if val is None:
-            continue
-        try:
-            slider_vals.append(max(0.0, min(1.0, (float(val) - 1.0) / 4.0)))
-        except (TypeError, ValueError):
-            continue
-    if not slider_vals:
-        return None
-    return round(sum(slider_vals) / len(slider_vals), 4)
 def _coffee_shop_rating_score(profile):
     """
     Skor 0..1 dari rating toko dengan Bayesian smoothing (prior 4.0 / 10 ulasan).
@@ -1022,16 +998,6 @@ def _community_prompt_lines(signals, pills=None, indent='  - '):
                 bits.append(f'{label} {count}')
         if bits:
             lines.append(f'{indent}Penilaian pengunjung: {", ".join(bits[:4])} (dari {total_rating} penilaian)')
-
-    if recommendation_overall_experience_enabled():
-        slider_bits = []
-        sliders = vote.get('slider_averages') or {}
-        for field, label in (('pelayanan', 'pelayanan'), ('kebersihan', 'kebersihan'), ('kenyamanan', 'kenyamanan'), ('harga', 'harga')):
-            val = sliders.get(field)
-            if val is not None:
-                slider_bits.append(f'{label} {float(val):.1f}/5')
-        if slider_bits:
-            lines.append(f'{indent}Pengalaman pengunjung: {", ".join(slider_bits)}')
 
     return lines
 def _shop_profile_lines_for_prompt(profile, evidence, pills=None):
@@ -2886,6 +2852,10 @@ def _summary_output_requirements_block(*, strict=False):
         'menyalin label data (ID, "didukung", "KELUHAN") ke dalam paragraf.',
         '- DILARANG kalimat generik seperti "X dinilai cocok" atau hanya menyebut nama toko '
         'tanpa detail ulasan.',
+        '- Jujur soal jumlah bukti: bila suatu kebutuhan hanya didukung 1 ulasan, tulis '
+        '"satu pengunjung menyebut..." dan JANGAN pakai kata generalisasi ("umumnya", '
+        '"banyak pengunjung", "kebanyakan", "selalu"). Kata generalisasi hanya boleh bila '
+        'data menyebut setidaknya 2 ulasan untuk kebutuhan itu.',
         '- WAJIB akhiri paragraf dengan tanda baca (. ! atau ?).',
     ]
     if strict:

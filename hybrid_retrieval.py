@@ -17,18 +17,24 @@ Env (RRF aktif):
   COFIND_BM25_REVIEW_TOP_N         untuk sum_top (default: 3)
   COFIND_DENSE_MAX_REVIEWS         ulasan per toko untuk max-pool dense fallback (default: 20)
   COFIND_DENSE_USE_ANN             ANN pgvector scoped place_id (default: on if pgvector)
-  COFIND_ANN_TOP_K                 review rows fetched by ANN (default: 300)
+  COFIND_ANN_TOP_K                 review rows fetched by ANN bila agregasi max (default: 300)
+  COFIND_DENSE_AGGREGATE           max | topk_decay (skor dense per toko; lihat aggregate_shop_similarities)
+  COFIND_DENSE_TOP_K               k ulasan teratas per toko untuk topk_decay (default: 5)
+  COFIND_RETRIEVAL_PARALLEL        jalankan lajur BM25 dan dense bersamaan pada hybrid (default: true)
+  COFIND_DENSE_MIN_SIM             ambang skor dense per toko untuk daftar peringkat dense (default: 0 = mati)
+  COFIND_DENSE_CHUNKS              lajur dense memakai vektor per klausa (review_embedding_store; default: false)
   COFIND_PROMPT_REVIEW_SCAN        ulasan yang di-scan saat pilih kutipan LLM (default: 60)
-  COFIND_REVIEW_ACTIVITY_INDEX     gunakan tabel review_activity_hits (default: true)
   COFIND_ACTIVITY_LEXICON_PATH     path JSON leksikon (default: data/lexicon/activity_lexicon.json)
   COFIND_RETRIEVAL_QUALITY_WEIGHT  blend RRF norm + quality (0..1, default: 0 = RRF murni)
 """
 
 from __future__ import annotations
 
+import contextvars
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from bm25_utils import (
@@ -41,7 +47,7 @@ from bm25_utils import (
 from logging_config import get_logger
 from semantic_match import score_documents, score_reviews_by_id
 from review_text_normalize import review_match_text, tokenize_review_for_match
-from slang_normalize import normalize_text_with_slang, tokenize_normalized
+from slang_normalize import NEGATOR_FORMS, normalize_text_with_slang, tokenize_normalized
 
 from activity_lexicon import (
     ACTIVITY_PILL_KEYS,
@@ -148,6 +154,19 @@ def _env_flag(name: str, default: bool) -> bool:
     return raw in ('1', 'true', 'yes', 'on')
 
 
+def dense_min_similarity() -> float:
+    """
+    Ambang skor dense per toko (0 = mati, default). Toko di bawah ambang keluar dari daftar
+    peringkat dense saja. Kalibrasi khusus model embedding aktif; persentil E5 lama tidak berlaku.
+    """
+    return _env_float('COFIND_DENSE_MIN_SIM', 0.0, min_value=0.0, max_value=1.0)
+
+
+def retrieval_parallel_enabled() -> bool:
+    """Lajur BM25 dan dense dijalankan paralel pada strategi hybrid (default: true)."""
+    return _env_flag('COFIND_RETRIEVAL_PARALLEL', True)
+
+
 def dense_use_ann_enabled() -> bool:
     from review_embedding_store import use_pgvector_store
 
@@ -161,6 +180,51 @@ def dense_use_ann_enabled() -> bool:
 
 def ann_top_k() -> int:
     return _env_int('COFIND_ANN_TOP_K', 300, min_value=10, max_value=5000)
+
+
+DENSE_AGGREGATE_MODES = ('max', 'topk_decay')
+
+
+def dense_aggregate_mode() -> str:
+    raw = (os.getenv('COFIND_DENSE_AGGREGATE') or 'topk_decay').strip().lower()
+    return raw if raw in DENSE_AGGREGATE_MODES else 'topk_decay'
+
+
+def dense_top_k() -> int:
+    # Default 5: terbaik pada data/eval/dense_aggregate_ablation.json (macro nDCG@7).
+    return _env_int('COFIND_DENSE_TOP_K', 5, min_value=1, max_value=10)
+
+
+def aggregate_shop_similarities(
+    sims_by_shop: Dict[str, Sequence[float]],
+    *,
+    mode: Optional[str] = None,
+    k: Optional[int] = None,
+) -> Dict[str, float]:
+    """
+    Skor dense per toko dari kemiripan ulasan-ulasannya.
+
+    - ``max``: kemiripan tertinggi saja (satu ulasan kebetulan cocok bisa mengangkat toko).
+    - ``topk_decay``: rata-rata berbobot k ulasan teratas, bobot 1/i (1; 0,5; 0,33; ...),
+      dibagi jumlah bobot k slot. Slot kosong (toko dengan ulasan < k) bernilai 0, sehingga
+      bukti tipis menurunkan skor. Satu ulasan kuat tetap bernilai, tetapi toko dengan
+      beberapa ulasan pendukung unggul.
+    """
+    mode = mode or dense_aggregate_mode()
+    k = max(1, int(k or dense_top_k()))
+    out: Dict[str, float] = {}
+    for pid, sims in (sims_by_shop or {}).items():
+        values = sorted((float(s) for s in sims or () if s is not None), reverse=True)
+        if not values:
+            out[pid] = 0.0
+            continue
+        if mode == 'max':
+            out[pid] = values[0]
+            continue
+        weights = [1.0 / (i + 1) for i in range(k)]
+        total = sum(w * v for w, v in zip(weights, values[:k]))
+        out[pid] = total / sum(weights)
+    return out
 
 
 def tokenize_simple(value: str) -> List[str]:
@@ -637,7 +701,8 @@ def _score_shops_dense_maxpool(
     activity_matcher: Optional[dict] = None,
 ) -> Tuple[Dict[str, float], Dict[str, object]]:
     """
-    Skor dense per toko = cosine tertinggi di antara ulasannya (max-pool).
+    Skor dense per toko dari cosine ulasan-ulasannya (fallback non-ANN), diagregasi
+    dengan aggregate_shop_similarities (max atau top-k berbobot).
     Paling banyak `dense_max_reviews` ulasan per toko yang di-encode.
     `primary_tokens` (biasanya token aktivitas) diutamakan saat memilih ulasan.
     """
@@ -679,11 +744,15 @@ def _score_shops_dense_maxpool(
             documents.append(kept)
             owner_review_ids.append(rid)
 
+    agg_mode = dense_aggregate_mode()
+    agg_k = dense_top_k()
     telemetry: Dict[str, object] = {
         'shops': len(reviews_per_shop),
         'reviews_embedded': len(documents),
         'max_reviews_per_shop': cap,
-        'pool': 'max',
+        'pool': 'maxpool' if agg_mode == 'max' else 'maxpool_topk',
+        'dense_aggregate': agg_mode,
+        'dense_top_k': agg_k,
     }
     if not documents:
         telemetry['skipped'] = 'no_reviews'
@@ -695,18 +764,21 @@ def _score_shops_dense_maxpool(
     raw_list, doc_telemetry = score_reviews_by_id(query_text, review_items)
     telemetry.update(doc_telemetry)
 
-    best: Dict[str, float] = {pid: 0.0 for pid in reviews_per_shop}
+    sims_by_shop: Dict[str, List[float]] = {pid: [] for pid in reviews_per_shop}
     for idx, pid in enumerate(owners):
         score = float(raw_list[idx]) if idx < len(raw_list) else 0.0
-        if score > best.get(pid, 0.0):
-            best[pid] = score
-    return best, telemetry
+        sims_by_shop.setdefault(pid, []).append(score)
+    return aggregate_shop_similarities(sims_by_shop, mode=agg_mode, k=agg_k), telemetry
 
 
 def _score_shops_dense_ann(
     profiles: Sequence[dict],
     query_text: str,
 ) -> Tuple[Dict[str, float], Dict[str, object]]:
+    """
+    Dense via pgvector: k ulasan terdekat PER TOKO (jarak eksak, bukan LIMIT global HNSW),
+    sehingga setiap toko kandidat dinilai dari ulasannya sendiri.
+    """
     from review_embedding_store import ann_search_reviews
     from semantic_match import embed_query_vector
 
@@ -715,12 +787,16 @@ def _score_shops_dense_ann(
         pid = str(profile.get('place_id') or '').strip()
         if pid:
             place_ids.append(pid)
+    agg_mode = dense_aggregate_mode()
+    agg_k = dense_top_k()
     best: Dict[str, float] = {pid: 0.0 for pid in place_ids}
     telemetry: Dict[str, object] = {
-        'pool': 'ann',
+        'pool': 'pgvector_per_shop',
         'store': 'pgvector',
         'shops': len(best),
         'ann_top_k': ann_top_k(),
+        'dense_aggregate': agg_mode,
+        'dense_top_k': agg_k,
         'reviews_embedded': 0,
         'ann_reviews': 0,
     }
@@ -731,18 +807,24 @@ def _score_shops_dense_ann(
     if q is None:
         telemetry['skipped'] = 'query_encode_failed'
         return best, telemetry
-    rows, ann_tel = ann_search_reviews(q, place_ids, limit=ann_top_k())
+    # Peringkat eksak per toko untuk kedua mode (max = k 1): ANN HNSW + filter place_id bisa
+    # melewatkan toko yang ulasannya tidak masuk ~ef_search tetangga global.
+    rows, ann_tel = ann_search_reviews(
+        q, place_ids, limit=ann_top_k(), per_place_k=1 if agg_mode == 'max' else agg_k,
+    )
     telemetry['ann_ms'] = ann_tel.get('ann_ms')
     if ann_tel.get('error'):
         telemetry['ann_error'] = ann_tel.get('error')
+    sims_by_shop: Dict[str, List[float]] = {pid: [] for pid in place_ids}
     for row in rows:
         pid = str(row.get('place_id') or '')
-        sim = float(row.get('similarity') or 0.0)
-        if pid and sim > best.get(pid, 0.0):
-            best[pid] = sim
+        if pid:
+            sims_by_shop.setdefault(pid, []).append(float(row.get('similarity') or 0.0))
+    best.update(aggregate_shop_similarities(sims_by_shop, mode=agg_mode, k=agg_k))
     n_rows = int(ann_tel.get('rows_returned') or len(rows))
     telemetry['reviews_embedded'] = n_rows
     telemetry['ann_reviews'] = n_rows
+    telemetry['shops_without_reviews'] = sum(1 for v in sims_by_shop.values() if not v)
     return best, telemetry
 
 
@@ -754,7 +836,7 @@ def score_shops_dense(
     primary_tokens: Optional[Sequence[str]] = None,
     activity_matcher: Optional[dict] = None,
 ) -> Tuple[Dict[str, float], Dict[str, object]]:
-    """Dense per toko: ANN pgvector (scoped) bila aktif, else max-pool legacy."""
+    """Dense per toko: ANN pgvector (scoped) bila aktif, else encode ulasan (fallback); agregasi per env."""
     if dense_use_ann_enabled():
         ann_best, ann_telemetry = _score_shops_dense_ann(profiles, query_text)
         ann_error = ann_telemetry.get('ann_error')
@@ -809,15 +891,6 @@ def shop_has_activity_signal(
     *,
     place_id: Optional[str] = None,
 ) -> bool:
-    if place_id and activity_matcher:
-        try:
-            from review_activity_index import place_has_activity_pills
-
-            pills = list(activity_matcher.get("pills") or [])
-            if pills and place_has_activity_pills(str(place_id), pills):
-                return True
-        except Exception:
-            pass
     matcher = activity_matcher
     if matcher:
         for row in reviews or []:
@@ -1127,22 +1200,50 @@ def _hybrid_retrieve_rrf_core(
     bm25_raw: Dict[str, float] = {}
     dense_raw: Dict[str, float] = {}
     lanes_run: List[str] = []
-    if mode in (MODE_SPARSE, MODE_HYBRID):
-        bm25_raw = _run_bm25()
-        lanes_run.append('bm25')
-    if mode in (MODE_DENSE, MODE_HYBRID):
-        dense_raw = _run_dense()
-        lanes_run.append('dense')
+    lanes_started = time.perf_counter()
+    if mode == MODE_HYBRID and retrieval_parallel_enabled():
+        # Kedua lajur hampir seluruhnya menunggu jaringan (DB / API embedding) dan tidak
+        # saling bergantung, jadi dijalankan bersamaan. Konteks disalin per tugas supaya
+        # budget encode per request (contextvar) tetap berlaku di thread pekerja.
+        with ThreadPoolExecutor(max_workers=2, thread_name_prefix='retrieval-lane') as pool:
+            bm25_future = pool.submit(contextvars.copy_context().run, _run_bm25)
+            dense_future = pool.submit(contextvars.copy_context().run, _run_dense)
+            bm25_raw = bm25_future.result()
+            dense_raw = dense_future.result()
+        lanes_run.extend(('bm25', 'dense'))
+        telemetry['lanes_parallel'] = True
+    else:
+        if mode in (MODE_SPARSE, MODE_HYBRID):
+            bm25_raw = _run_bm25()
+            lanes_run.append('bm25')
+        if mode in (MODE_DENSE, MODE_HYBRID):
+            dense_raw = _run_dense()
+            lanes_run.append('dense')
+        telemetry['lanes_parallel'] = False
+    telemetry['lanes_wall_ms'] = round((time.perf_counter() - lanes_started) * 1000.0, 1)
+
+    def _dense_ranked(raw: Dict[str, float]) -> List[str]:
+        # Ambang hanya menyaring daftar peringkat dense; skor mentah tetap dilaporkan di
+        # score_detail, dan lajur BM25/aktivitas/atribut tidak tersentuh.
+        floor = dense_min_similarity()
+        if floor > 0:
+            kept = {pid: s for pid, s in raw.items() if float(s or 0.0) >= floor}
+            telemetry['dense_min_sim'] = floor
+            telemetry['dense_below_floor'] = sum(
+                1 for s in raw.values() if 1e-9 < float(s or 0.0) < floor
+            )
+            raw = kept
+        return _rrf_ranked_place_ids(raw, profiles_by_pid, pool_size)
 
     bm25_rank_list = _rrf_ranked_place_ids(bm25_raw, profiles_by_pid, pool_size)
-    dense_rank_list = _rrf_ranked_place_ids(dense_raw, profiles_by_pid, pool_size)
+    dense_rank_list = _dense_ranked(dense_raw)
 
     # Pengaman akurasi: lajur tunggal yang terlalu sedikit kandidat → lengkapi lajur lain.
     min_candidates = min(intent_min_candidates(limit), len(profiles_by_pid) or 0)
     fallback = False
     if mode == MODE_SPARSE and len(bm25_rank_list) < min_candidates:
         dense_raw = _run_dense()
-        dense_rank_list = _rrf_ranked_place_ids(dense_raw, profiles_by_pid, pool_size)
+        dense_rank_list = _dense_ranked(dense_raw)
         lanes_run.append('dense')
         fallback = True
     elif mode == MODE_DENSE and len(dense_rank_list) < min_candidates:
@@ -1273,9 +1374,7 @@ def _hybrid_retrieve_rrf_core(
 # --------------------------------------------------------------------------
 
 ATTRIBUTE_HIT_CAP = 3  # 3 ulasan berbukti = cakupan penuh satu atribut
-_ATTR_NEGATORS = frozenset(
-    'tidak tdk gak ga nggak ngga enggak engga kurang belum tanpa bukan no not'.split()
-)
+_ATTR_NEGATORS = NEGATOR_FORMS | frozenset('kurang belum tanpa bukan no not'.split())
 _ATTR_NEG_WINDOW = 3
 
 

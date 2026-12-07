@@ -283,15 +283,31 @@ def model_available() -> bool:
 # Pemecahan klausa
 # --------------------------------------------------------------------------
 
+def review_embed_max_chars() -> int:
+    """
+    Batas karakter teks yang di-encode (vektor per ulasan dan kueri). Terpisah dari batas
+    klausa (_MAX_CLAUSE_CHARS) karena klausa sudah dipecah per kalimat/koma sebelum dipotong.
+    Default = batas klausa, jadi perilaku tidak berubah kecuali env diisi.
+    """
+    return _env_int('COFIND_REVIEW_EMBED_MAX_CHARS', _MAX_CLAUSE_CHARS, min_value=100, max_value=4000)
+
+
 def clean_clause_for_embedding(value: str) -> str:
-    return _clean_clause(value)
+    """
+    Teks yang di-embed (query dan chunk, simetris): normalisasi ringan (format, whitespace/
+    tanda baca, huruf kecil, huruf berulang) lalu dipotong. Tanpa kamus slang.
+    """
+    from slang_normalize import normalize_for_embedding
+
+    return _clean_clause(normalize_for_embedding(value), limit=review_embed_max_chars())
 
 
-def _clean_clause(value: str) -> str:
-    cleaned = re.sub(r'\s+', ' ', str(value or '')).strip(' \t-–—•·"\',:;.')
-    if len(cleaned) > _MAX_CLAUSE_CHARS:
-        cleaned = cleaned[:_MAX_CLAUSE_CHARS].rstrip()
-    return cleaned
+def _clean_clause(value: str, limit: Optional[int] = None) -> str:
+    cap = _MAX_CLAUSE_CHARS if limit is None else limit
+    # Potong dulu, baru buang tanda baca tepi: kebalikannya meninggalkan tanda baca di ujung
+    # potongan yang terbuang pada pemanggilan kedua (kunci vektor tidak cocok / tidak idempoten).
+    cleaned = re.sub(r'\s+', ' ', str(value or '')).strip()[:cap]
+    return cleaned.strip(' \t-–—•·"\',:;.')
 
 
 def _token_count(value: str) -> int:
@@ -356,6 +372,19 @@ def split_clauses(text: object, *, limit: Optional[int] = None) -> List[str]:
     return clauses
 
 
+def review_embedding_chunks(text: object) -> List[str]:
+    """
+    Potongan ulasan untuk vektor per klausa (COFIND_DENSE_CHUNKS): satu klausa = satu
+    potongan. Ulasan yang tidak menghasilkan klausa (mis. satu kata) memakai teks
+    kanoniknya bila minimal 6 karakter, supaya tiap ulasan embeddable punya vektor.
+    """
+    clauses = split_clauses(text)
+    if clauses:
+        return clauses
+    canon = clean_clause_for_embedding(str(text or ''))
+    return [canon] if len(canon) >= 6 else []
+
+
 # --------------------------------------------------------------------------
 # Embedding + cache
 # --------------------------------------------------------------------------
@@ -391,8 +420,9 @@ def embed_texts(texts: Sequence[str], *, role: str = 'passage') -> Dict[str, obj
     """
     unique: List[str] = []
     seen = set()
+    embed_cap = review_embed_max_chars()
     for text in texts or []:
-        cleaned = _clean_clause(text)
+        cleaned = _clean_clause(text, limit=embed_cap)
         if not cleaned:
             continue
         key = cleaned.lower()
@@ -559,7 +589,7 @@ def _embed_query_vector(query_text: str):
     import numpy as np
 
     vectors = embed_texts([query_text], role='query')
-    key = _clean_clause(query_text)
+    key = clean_clause_for_embedding(query_text)
     vec = vectors.get(key)
     if vec is None:
         return None, key
@@ -664,8 +694,8 @@ def score_documents(query_text: str, documents: Sequence[str]) -> Tuple[List[flo
 
     import numpy as np
 
-    cleaned_docs = [_clean_clause(doc) for doc in documents]
-    query_key = _clean_clause(query_text)
+    cleaned_docs = [clean_clause_for_embedding(doc) for doc in documents]
+    query_key = clean_clause_for_embedding(query_text)
     query_vec = embed_texts([query_text], role='query').get(query_key)
     if query_vec is None:
         telemetry['skipped'] = 'query_encode_failed'

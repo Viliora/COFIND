@@ -46,7 +46,12 @@ def _load_judgments(path: Path) -> Dict[str, Dict[str, float]]:
             rel[pid] = max(rel.get(pid, 0.0), grade)
         if rel:
             out[qid] = rel
-    return out
+    _eval = str(Path(__file__).resolve().parent)
+    if _eval not in sys.path:
+        sys.path.insert(0, _eval)
+    from active_shops import filter_judgments
+
+    return filter_judgments(out)
 
 
 def _import_metrics():
@@ -303,7 +308,6 @@ def main() -> int:
     os.environ["COFIND_RETRIEVAL_TOP_K"] = str(args.top_k)
     os.environ.setdefault("COFIND_DENSE_USE_ANN", "false")
     os.environ.setdefault("COFIND_BM25_BACKEND", "memory")
-    os.environ.setdefault("COFIND_REVIEW_ACTIVITY_INDEX", "false")
 
     from dotenv import load_dotenv
 

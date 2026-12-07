@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from pill_key_aliases import normalize_pill_key, normalize_pill_keys, normalize_vote_best_for_token
+from pill_key_aliases import normalize_pill_key, normalize_pill_keys
 
 
 class PillKeyAliasTests(unittest.TestCase):
@@ -12,8 +12,7 @@ class PillKeyAliasTests(unittest.TestCase):
             ["photogenic", "meeting"],
         )
 
-    def test_normalize_vote_tokens(self):
-        self.assertEqual(normalize_vote_best_for_token("instagrammable"), "photogenic")
+    def test_normalize_single_key(self):
         self.assertEqual(normalize_pill_key("nongkrong_hangout"), "hangout")
 
 

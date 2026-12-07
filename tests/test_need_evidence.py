@@ -245,3 +245,37 @@ def test_absence_sentence_with_membahas_and_negation_collision(monkeypatch):
     ]
     kept, stats = ne.check_sentence_citations(sentences, evidence, verdicts, use_embedding=False)
     assert len(kept) == 2 and stats['absence_sentences'] == 1
+
+
+def test_coverage_sentence_reports_number_of_supporting_reviews(monkeypatch):
+    evidence, verdicts = _evidence_and_verdicts(monkeypatch)
+    by_label = {e['label']: e for e in evidence}
+    verdict_by_id = {v['need_id']: v for v in verdicts}
+    musala = by_label['musala']                       # 1 ulasan positif
+    single = ne.coverage_sentence(musala, verdict_by_id[musala['need_id']])
+    assert 'baru satu ulasan' in single
+
+    many = dict(musala, n_pos=3)
+    plural = ne.coverage_sentence(many, verdict_by_id[musala['need_id']])
+    assert 'setidaknya 3 ulasan' in plural and 'baru satu' not in plural
+
+
+def test_citation_check_drops_overgeneralized_claim_on_thin_evidence(monkeypatch):
+    evidence, verdicts = _evidence_and_verdicts(monkeypatch)
+    musala = next(e for e in evidence if e['label'] == 'musala')
+    cid = musala['candidates'][0]['id']
+    sentence = [{'text': 'Pengunjung umumnya menyebut mushollanya bagus dan bersih.',
+                 'evidence': [cid], 'need': [musala['need_id']]}]
+
+    kept, stats = ne.check_sentence_citations(sentence, evidence, verdicts, use_embedding=False)
+    assert kept == [] and stats['reasons'] == {'overgeneralized': 1}
+
+    honest = [{'text': 'Satu pengunjung menyebut mushollanya bagus dan bersih.',
+               'evidence': [cid], 'need': [musala['need_id']]}]
+    kept, _ = ne.check_sentence_citations(honest, evidence, verdicts, use_embedding=False)
+    assert len(kept) == 1
+
+    # Dengan >= 2 ulasan pendukung, generalisasi diperbolehkan.
+    widened = [dict(e, n_pos=3) if e is musala else e for e in evidence]
+    kept, _ = ne.check_sentence_citations(sentence, widened, verdicts, use_embedding=False)
+    assert len(kept) == 1

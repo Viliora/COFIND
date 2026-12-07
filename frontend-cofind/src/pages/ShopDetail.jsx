@@ -336,7 +336,10 @@ function ShopDetail() {
 
   useEffect(() => {
     if (!placeIdForApi || !newReview) return;
+    // Rating + ulasan satu kesatuan: ulasan baru juga mengubah rating pengguna dan ringkasan vote.
     fetchReviewRatingSummary(placeIdForApi);
+    fetchVoteSummary(placeIdForApi);
+    fetchMyVote(placeIdForApi);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newReview, placeIdForApi]);
 
@@ -353,6 +356,13 @@ function ShopDetail() {
     const pid = placeIdForApi;
     if (!pid || !user?.id) return;
 
+    // Rating wajib; ulasan teks opsional.
+    if (!voteData?.rating) {
+      setNotification({ type: 'error', message: 'Pilih rating terlebih dahulu.' });
+      setIsVoteModalOpen(true);
+      return;
+    }
+
     setIsSubmittingVote(true);
     try {
       const response = await fetch(`${API_BASE}/api/coffeeshops/${encodeURIComponent(pid)}/votes`, {
@@ -362,10 +372,10 @@ function ShopDetail() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || payload?.status !== 'success') {
-        setNotification({ type: 'error', message: payload?.message || 'Gagal menyimpan vote' });
+        setNotification({ type: 'error', message: payload?.message || 'Gagal menyimpan rating' });
         return;
       }
-      setNotification({ type: 'added', message: 'Vote berhasil disimpan!' });
+      setNotification({ type: 'added', message: 'Rating dan ulasan berhasil disimpan!' });
       setIsVoteModalOpen(false);
       await Promise.all([fetchVoteSummary(pid), fetchMyVote(pid)]);
     } catch (err) {
@@ -663,7 +673,6 @@ function ShopDetail() {
           <ShopVotesSummary
             summary={reviewRatingVoteSummary}
             readOnly
-            hidePresence
           />
         </div>
         </LazyFadeIn>

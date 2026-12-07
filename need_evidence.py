@@ -45,8 +45,12 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from logging_config import get_logger
+from slang_normalize import NEGATOR_FORMS
 
 logger = get_logger('need_evidence')
+
+# Satu sumber daftar penanda negasi (slang_normalize.NEGATOR_FORMS) + kata ketiadaan lain.
+_NEGATOR_ALT = '|'.join(sorted(NEGATOR_FORMS, key=len, reverse=True))
 
 VERDICT_SUPPORTED = 'didukung'
 VERDICT_COMPLAINED = 'dikeluhkan'
@@ -57,7 +61,7 @@ VERDICTS = (VERDICT_SUPPORTED, VERDICT_COMPLAINED, VERDICT_MIXED, VERDICT_ABSENT
 MAX_CANDIDATES_PER_NEED = 3
 
 _ABSENCE_RE = re.compile(
-    r'\b(?:enggak|tidak|belum|tanpa|gak|ga|nggak|kurang|minim)\s+'
+    r'\b(?:' + _NEGATOR_ALT + r'|belum|tanpa|kurang|minim)\s+'
     r'(?:ada|tersedia|punya|nemu|menemukan|disediakan)\b',
 )
 _EXTRA_WEAKNESS = frozenset({'sedikit', 'terbatas', 'jarang', 'rusak', 'mati'})
@@ -464,13 +468,13 @@ def has_strong_evidence(entry: Dict[str, object]) -> bool:
 
 
 _NEGATED_NEED_RE = re.compile(
-    r'^(?:tidak|tak|ga|gak|ngga|nggak|enggak|bukan|tanpa|jangan|bebas|anti|non|no|not|without)\b'
+    r'^(?:' + _NEGATOR_ALT + r'|bukan|tanpa|jangan|bebas|anti|non|no|not|without)\b'
 )
 _NEGATION_WORD_RE = re.compile(
-    r'\b(?:tidak|tak|ga|gak|ngga|nggak|enggak|bukan|tanpa|jarang|minim|bebas|no|not|without)\b'
+    r'\b(?:' + _NEGATOR_ALT + r'|bukan|tanpa|jarang|minim|bebas|no|not|without)\b'
 )
-_NEGATION_TOKENS = frozenset({
-    'tidak', 'tak', 'ga', 'gak', 'ngga', 'nggak', 'enggak', 'bukan', 'tanpa', 'jangan', 'bebas',
+_NEGATION_TOKENS = NEGATOR_FORMS | frozenset({
+    'bukan', 'tanpa', 'jangan', 'bebas',
     'banyak', 'sedikit', 'kurang', 'terlalu', 'jarang', 'minim', 'not', 'without',
 })
 
@@ -627,10 +631,22 @@ def coverage_sentence(entry: Dict[str, object], verdict: Dict[str, object]) -> s
     neg = next((c for c in picked if c['polarity'] == 'negative'), None) or next(
         (c for c in entry.get('candidates') or [] if c['polarity'] == 'negative'), None)
     v = verdict['verdict']
+    n_pos = int(entry.get('n_pos') or 0)
+    n_neg = int(entry.get('n_neg') or 0)
     if v == VERDICT_SUPPORTED and pos:
-        return f'Soal {label}, pengunjung menyebut "{_short_clause(pos["clause"])}".'
+        if n_pos >= 2:
+            return (
+                f'Soal {label}, setidaknya {n_pos} ulasan menyebutnya, misalnya '
+                f'"{_short_clause(pos["clause"])}".'
+            )
+        return f'Soal {label}, baru satu ulasan yang menyebut "{_short_clause(pos["clause"])}".'
     if v == VERDICT_COMPLAINED and neg:
-        return f'Soal {label}, ada ulasan yang mengeluhkan: "{_short_clause(neg["clause"])}".'
+        if n_neg >= 2:
+            return (
+                f'Soal {label}, setidaknya {n_neg} ulasan mengeluhkannya, misalnya '
+                f'"{_short_clause(neg["clause"])}".'
+            )
+        return f'Soal {label}, ada satu ulasan yang mengeluhkan: "{_short_clause(neg["clause"])}".'
     if v == VERDICT_MIXED and pos and neg:
         return (
             f'Soal {label}, pendapat pengunjung terbelah: ada yang menyebut '
@@ -909,6 +925,21 @@ _ABSENCE_SENTENCE_RE = re.compile(
 # Kata fakta konkret (harga, jam/waktu, fasilitas) yang hanya boleh muncul bila ada di
 # klausa bukti, kebutuhan user, atau data profil toko. Ini menutup klaim bebas seperti
 # "datang sebelum sore" atau "harganya kurang sebanding".
+# Kata yang menyiratkan banyak ulasan; tidak jujur bila bukti need hanya satu ulasan.
+_GENERALIZING_RE = re.compile(
+    r'\b(?:pada umumnya|umumnya|kebanyakan|mayoritas|sebagian besar|rata-rata pengunjung'
+    r'|banyak (?:pengunjung|ulasan|orang|yang|reviewer)|beberapa (?:pengunjung|ulasan|orang|reviewer)'
+    r'|para pengunjung|selalu|sering disebut|banyak disebut)\b'
+)
+
+
+def _need_support_count(entry: Dict[str, object], cited_cands: Sequence[Dict[str, object]]) -> int:
+    """Jumlah ulasan pendukung need sesuai arah kalimat: keluhan bila semua klausa dirujuk negatif."""
+    if cited_cands and all(c.get('polarity') == 'negative' for c in cited_cands):
+        return int(entry.get('n_neg') or 0)
+    return int(entry.get('n_pos') or 0)
+
+
 _FACT_TOKENS = frozenset({
     'harga', 'murah', 'mahal', 'terjangkau', 'pricey', 'budget', 'promo', 'diskon',
     'jam', 'buka', 'tutup', 'pagi', 'siang', 'sore', 'malam', 'subuh', 'weekend',
@@ -965,7 +996,9 @@ def check_sentence_citations(
     dan tidak:
       - mengklaim hal positif/negatif tentang need yang tidak dibahas ulasan;
       - menyebut fakta konkret (harga, jam, fasilitas) yang tidak ada di klausa, kebutuhan
-        user, atau data profil.
+        user, atau data profil;
+      - menggeneralisasi ("umumnya", "banyak pengunjung", ...) padahal need yang dirujuk
+        hanya didukung kurang dari 2 ulasan (alasan: overgeneralized).
     """
     clauses: Dict[str, Tuple[Dict[str, object], Dict[str, object]]] = {}
     for entry in need_evidence or ():
@@ -1070,6 +1103,19 @@ def check_sentence_citations(
         if not cited:
             decisions[idx] = 'uncited'
             continue
+        if _GENERALIZING_RE.search(low):
+            by_need: Dict[str, List[Dict[str, object]]] = {n: [] for n in need_refs}
+            for cid in cited:
+                entry_c, cand_c = clauses[cid]
+                by_need.setdefault(entry_c['need_id'], []).append(cand_c)
+            thin = [
+                nid for nid, cands in by_need.items()
+                if nid in entry_by_need and _need_support_count(entry_by_need[nid], cands) < 2
+            ]
+            if thin:
+                decisions[idx] = 'overgeneralized'
+                details[idx] = ','.join(sorted(thin))
+                continue
         support = set()
         for cid in cited:
             entry, cand = clauses[cid]

@@ -196,11 +196,32 @@ python warm_semantic_cache.py --pgvector
 
 `warm_semantic_cache.py` memanggil `scripts/backfill_review_embeddings.py` bila ada.
 
-> **Catatan repo:** Folder `scripts/` / file `backfill_review_embeddings.py` mungkin belum ada — jika `--pgvector` gagal, backfill lewat:
-> - impor ulasan + `COFIND_EMBEDDING_ASYNC=true` + Celery worker, atau
-> - upsert manual lewat `review_embedding_store.upsert_review_embedding` (operasi dev).
+**Backfill langsung** (`scripts/backfill_review_embeddings.py`):
+
+```bash
+python scripts/backfill_review_embeddings.py --dry-run --refresh-stale   # laporkan: tanpa vektor & basi
+python scripts/backfill_review_embeddings.py --refresh-stale             # isi yang hilang + perbarui yang basi
+python scripts/backfill_review_embeddings.py --chunks                    # tabel vektor per klausa
+```
+
+- **Basi** = baris ada tetapi `source_text_hash` ≠ hash teks kanonik saat ini atau `model_id` ≠ model aktif. Jalur ANN tidak memeriksa hash (hanya `model_id`), jadi jalankan `--refresh-stale` setelah mengubah aturan perapian teks, batas karakter, atau model.
+- Admin `GET /api/admin/embedding-stats` kini juga melaporkan `stale_count`.
+- Ulasan hasil `scripts/restore_google_reviews_archive.py` kini dijadwalkan embedding otomatis; migrasi legacy Google Maps tidak, jadi jalankan backfill setelahnya.
+- **Vektor per klausa** (`COFIND_DENSE_CHUNKS`, default `false`): tabel `review_embeddings_gemini_chunks` (migrasi `scripts/migrations/005_review_chunk_embeddings_gemini.sql`). Isi dengan `--chunks` **sebelum** menyalakan flag; selama flag mati tabel tidak dibaca. Setelah flag menyala, tulis/edit ulasan otomatis memperbarui potongannya.
 
 **Verifikasi:** `COFIND_DENSE_USE_ANN=true`, telemetry `dense.pool=ann`, `ann_reviews` > 0 pada request rekomendasi.
+
+### 6.1 Pool koneksi DB dan lokasi server
+
+- **`COFIND_DB_POOL_SIZE`** (default kode 4, `.env` 6): batas koneksi *idle* per proses gunicorn, bukan batas total. Sejak lajur BM25 dan dense berjalan paralel (`COFIND_RETRIEVAL_PARALLEL=true`), satu pencarian bisa memakai dua koneksi bersamaan. Railway menjalankan 2 worker × 4 thread, jadi 6 per worker = 12 koneksi idle. Pastikan jumlah itu di bawah batas pool mode *session* di Supabase (Dashboard → Database → Connection pooling). Bila mendekati batas, turunkan nilai ini atau pindah ke port transaction (6543).
+- **Isi variabel yang sama di dashboard Railway** (env produksi diisi manual di sana, bukan dari `.env`).
+- **Lokasi server:** database ada di Supabase ap-southeast-1 (Singapura). Dari mesin lokal, satu round-trip `SELECT 1` ≈ 97 ms, dan itu mendominasi query dense (≈105 ms, kerja DB hanya ≈6,5 ms). Cek region service di Railway (service → Settings → Region) dan pilih Asia Tenggara bila berbeda. Ukur dari shell Railway:
+
+```bash
+python -c "import time;from dotenv import load_dotenv;load_dotenv();from db_backend import get_connection as g;c=g();c.cursor().execute('SELECT 1');t=time.perf_counter();[c.cursor().execute('SELECT 1') for _ in range(10)];print((time.perf_counter()-t)*100,'ms')"
+```
+
+Target: beberapa milidetik per round-trip bila satu region.
 
 ---
 
@@ -211,12 +232,7 @@ Evidence Verifier (`evidence_verifier.py`) menilai kutipan saat request memakai 
 cache yang perlu diisi sebelumnya. Skrip lama `warm_clause_sentiment_cache.py` dan
 `warm_review_absa_metadata.py` sudah dihapus; tabel `clause_aspect_sentiments` sudah di-drop.
 
-Cek akurasi Query Intent Classifier dan dampak routing:
-
-```bash
-python scripts/eval/intent_routing_ablation.py --classifier-only   # tanpa DB
-python scripts/eval/intent_routing_ablation.py --k 7               # retrieval nyata
-```
+Catatan: Query Intent Classifier dan skrip `intent_routing_ablation.py` sudah dihapus; retrieval selalu hybrid. Untuk membandingkan sparse/dense/hybrid gunakan `scripts/eval/dense_vs_hybrid_ablation.py`.
 
 ---
 
@@ -265,6 +281,23 @@ celery -A celery_app worker --loglevel=info
 | 5 | Backfill pgvector | Jika ANN | Setelah (4) atau impor |
 | 6 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
 
+### 9.1 Setelah impor ulasan besar, perubahan aturan normalisasi, atau penghapusan toko
+
+Menghapus toko sudah ikut menghapus ulasan dan vektornya (`ON DELETE CASCADE`), tetapi data turunan perlu disusun ulang. Urutan (jalankan dari root repo):
+
+| # | Langkah | Perintah |
+|---|---------|----------|
+| 0 | Pastikan data berhenti berubah | hitung `SELECT COUNT(*) FROM reviews` dua kali berjarak ±1 menit |
+| 1 | Kolom teks ternormalisasi | `python scripts/backfill_review_text_normalized.py` (tambah `--all` bila **aturan normalisasi berubah**) |
+| 2 | Vektor chunk (lajur dense) | `python scripts/backfill_review_embeddings.py --chunks --refresh-stale` |
+| 3 | Vektor per ulasan (need evidence) | `python scripts/backfill_review_embeddings.py --refresh-stale` |
+| 4 | Pros/cons toko (LLM) | `python scripts/refresh_all_pros_cons.py` |
+| 5 | Cache file | hapus `cache/semantic_embeddings.json` dan `cache/clause_sentiment.json` (terisi ulang otomatis) |
+| 6 | Cache profil (memori proses) | restart backend; sidik jari cache kini ikut memantau kolom ternormalisasi |
+| 7 | Pemeliharaan indeks | `VACUUM ANALYZE reviews, review_embeddings_gemini, review_embeddings_gemini_chunks` |
+
+Evaluasi: label relevansi di `data/eval/` memuat toko yang bisa sudah dihapus. Skrip evaluasi menyaringnya saat dimuat (`scripts/eval/active_shops.py`); set `COFIND_EVAL_KEEP_REMOVED_SHOPS=1` untuk mereproduksi angka lama. File label tidak diubah. `import_google_reviews_for_place` menolak toko yang tidak ada ("shop not found"), jadi snapshot lama yang masih memuat toko terhapus aman.
+
 ---
 
 ## 10. Troubleshooting singkat
@@ -283,3 +316,12 @@ celery -A celery_app worker --loglevel=info
 - [arsitektur-rekomendasi.md](./arsitektur-rekomendasi.md)
 - [kalibrasi-parameter.md](./kalibrasi-parameter.md)
 - `.env.example` (pipeline RRF, embedding, LLM)
+
+## Rating dan ulasan satu kesatuan (2026-12-03)
+
+- Satu baris `reviews` (`review_source = 'cofind'`) per pengguna per toko, dijamin oleh indeks unik `idx_reviews_cofind_user_place`.
+- `rating` (bintang 1–5) **wajib**; `review_text` **opsional** (kosong = hanya memberi rating).
+- Entri hanya memuat `rating` dan `review_text`. Kolom `presence`, `best_for`, `pelayanan`, `kebersihan`, `kenyamanan`, `harga` sudah dihapus dari `reviews` (juga dari kode, UI, dan flag `COFIND_RECOMMEND_USE_OVERALL_EXPERIENCE`).
+- Entri hanya-rating tidak tampil di daftar ulasan dan tidak masuk corpus teks pipeline (filter `_has_review_text_sql`).
+- Data rating lama dipindahkan satu kali dari `shop_votes` (36 entri). Skrip migrasinya sudah dihapus karena tugasnya selesai.
+- Tabel `shop_votes` sudah dihapus dari database (nilai lama presence/best_for/slider ikut hilang).

@@ -96,7 +96,7 @@ CREATE POLICY "delete_own" ON public.favorites
   USING ((select auth.uid()) = user_id);
 ```
 
-Ulangi per tabel: `favorites`, `want_to_visit`, `review_likes`, `recommendation_feedback`, `preference_suggestions`, `shop_votes`, dll.
+Ulangi per tabel: `favorites`, `want_to_visit`, `recommendation_feedback`, `preference_suggestions`, dll.
 
 **Admin:** policy terpisah dengan `auth.jwt() -> 'app_metadata' ->> 'role' = 'admin'` (hanya di **`app_metadata`**, bukan `user_metadata`).
 
@@ -121,7 +121,7 @@ Umumnya **tidak disarankan** untuk Cofind kecuali ada requirement khusus.
 ## Checklist cepat setelah perbaikan skema (003)
 
 - [ ] `users.is_admin` / `is_active` bertipe **boolean** di Supabase Table Editor
-- [ ] FK **`place_id`** ada di `reviews`, `shop_votes`, `shop_pros_cons`, `recommendation_feedback`
+- [ ] FK **`place_id`** ada di `reviews`, `shop_pros_cons`, `recommendation_feedback`
 - [ ] `review_embeddings.review_id` = **bigint**
 - [ ] `preference_suggestions` **tanpa** `preference_text` / `reason_text`
 - [ ] Deploy ulang **Railway** (backend) jika env tidak berubah — cukup restart setelah migrasi DB

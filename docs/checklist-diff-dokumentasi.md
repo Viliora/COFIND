@@ -16,7 +16,7 @@ Daftar periksa untuk menyelaraskan README, `docs/`, materi sidang, dan `.env.exa
 | HTTP API | `api/recommendation_routes.py` (JSON + SSE stream + feedback) |
 | Parse body | `recommendation/request_prefs.py` → `read_recommendation_preferences` |
 | Fase 1 | Min **1 ulasan pipeline**, `get_reviews_for_recommendation_batch` |
-| Query Intent Classifier | `query_intent_classifier.py`: sparse / dense / hybrid per kueri |
+| Query Intent Classifier | **Sudah dihapus**: pipeline langsung ke retrieval hybrid tanpa routing per kueri |
 | Fase 2 | BM25 + dense/ANN → **RRF**; lajur aktivitas dan lajur atribut (fasilitas) ikut RRF; Evidence Verifier (embedding + polaritas leksikal) |
 | Fase 3 | **Tanpa reranker**: urutan = skor RRF. `response_curation.py` memproses pool teratas bertahap: ringkasan LLM → Claim Verifier → seleksi bukti per kebutuhan |
 | LLM rerank / cross-encoder | **Sudah dihapus** dari kode |
@@ -34,7 +34,7 @@ Daftar periksa untuk menyelaraskan README, `docs/`, materi sidang, dan `.env.exa
 | Fase 3 (produksi default) | **`ce_rerank_candidates`** (Jina CE lokal) jika `COFIND_CE_RERANK=true` |
 | LLM rerank | `llm_rerank_candidates` **ada** di `llm_recommender.py` tetapi **tidak dipanggil** dari `recommendation/pipeline.py` |
 | Output ke user | Pool retrieval ~**7** (`COFIND_RETRIEVAL_TOP_K`); dikirim **≤3** (`MAX_REC=3`) |
-| LLM di pipeline | Intent (free text), ABSA/triase klausa (campuran), **Step 5 summary** |
+| LLM di pipeline | Intent (free text), Evidence Verifier (embedding + polaritas leksikal; tanpa ABSA/LLM klausa), **Step 5 summary** |
 | Fasilitas runtime | **`coffee_shops.facilities` (JSONB)** via `facilities_store.py`; `data/facilities.json` hanya impor opsional sync |
 | Env default deploy | `.env.example`: `COFIND_LLM_RERANK=false`, `COFIND_CE_RERANK=true` |
 
@@ -154,7 +154,7 @@ Daftar periksa untuk menyelaraskan README, `docs/`, materi sidang, dan `.env.exa
 | # | Prioritas | Elemen diagram lama | Ganti dengan | Selesai |
 |---|-----------|---------------------|--------------|---------|
 | G1 | P1 | Satu jalur pill saja | Pill **xor** free text (+ intent LLM) | [ ] |
-| G2 | P1 | Normalisasi → hybrid scoring → activity gate → top 7 | Fase 1 filter → **RRF** → gate/metadata (pill) → evidence + ABSA → pool ~7 | [ ] |
+| G2 | P1 | Normalisasi → hybrid scoring → activity gate → top 7 | Fase 1 filter → **RRF** → gate/metadata (pill) → evidence verifier (embedding + polaritas leksikal) → pool ~7 | [ ] |
 | G3 | P1 | Proses LLM: re-rank top 7 → grounding → evidence & summary | **CE rerank** top ~7 → filter kontradiksi → **≤3 toko** → **summary LLM** (evidence di Fase 2) | [ ] |
 | G4 | P2 | Google Places + facilities.json → DB (panah langsung ke runtime) | Sync **offline** → Supabase; request baca DB saja | [ ] |
 | G5 | P2 | Feedback loop ke “build profile” | Feedback → DB analitik; **tidak** exclude retrieval | [ ] |

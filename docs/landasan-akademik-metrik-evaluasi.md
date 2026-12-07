@@ -23,11 +23,9 @@ Setiap rujukan di bawah diperiksa lewat pencarian (judul, penulis, venue, tahun,
 | **Reciprocal Rank Fusion** | Cormack, Clarke & Büttcher (2009), SIGIR | Nilai k = 60 yang Anda pakai dilaporkan sebagai bawaan baik di literatur lanjutan; **periksa langsung di paper sebelum mengutip angkanya** |
 | **Cross-encoder reranking** | Nogueira & Cho (2019): BERT sebagai reranker tahap kedua | Hasilnya pada MS MARCO dan TREC-CAR (Inggris). Tidak membuktikan manfaat pada 20 toko berbahasa Indonesia, jadi ablation Anda sendiri tetap diperlukan |
 
-### C. Routing strategi pencarian (Query Intent Classifier)
+### C. Routing strategi pencarian (dihapus)
 
-| Metrik | Landasan | Batas klaim |
-|---|---|---|
-| **Akurasi routing** pada kueri berlabel; **latensi dan kualitas** routed vs selalu-hybrid | Jeong dkk. (2024), Adaptive-RAG (NAACL): memilih strategi retrieval menurut kerumitan kueri menghemat sumber daya tanpa mengorbankan akurasi | Adaptive-RAG memakai klasifier yang dilatih untuk kerumitan kueri pada QA; sistem Anda berbasis aturan dengan label buatan sendiri. Gagasan routing didukung, bukan metode atau angkanya |
+Query Intent Classifier sudah dihapus dari sistem; pipeline selalu memakai hybrid. Landasan Adaptive-RAG (Jeong dkk., 2024) tidak lagi dipakai sebagai dasar klaim. Perbandingan sparse/dense/hybrid tetap tercakup oleh ablasi retrieval.
 
 ### D. Kualitas jawaban RAG (reference-free)
 

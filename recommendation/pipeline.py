@@ -286,33 +286,9 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         stage_ms['profile_load_ms'] = round((time.perf_counter() - stage_t0) * 1000, 1)
         stage_t0 = time.perf_counter()
 
-        # --- Query Intent Classifier: pilih strategi penelusuran (sparse/dense/hybrid) ---
-        from hybrid_retrieval import sparse_tokens_from_keywords
-        from query_intent_classifier import classify_retrieval_strategy
-
-        intent_t0 = time.perf_counter()
-        if has_pills_input:
-            retrieval_strategy = classify_retrieval_strategy(
-                activity_pills=activity_pills,
-                attribute_pills=attribute_pills,
-                profiles=profiles,
-            )
-        else:
-            retrieval_strategy = classify_retrieval_strategy(
-                query_text=query_text,
-                sparse_tokens=sparse_tokens_from_keywords(free_text_keywords),
-                orchestration_patterns=(free_text_orchestration or {}).get('patterns') or (),
-                profiles=profiles,
-            )
-        stage_ms['query_intent_ms'] = round((time.perf_counter() - intent_t0) * 1000, 2)
-        LOG_RECOMMEND.info(
-            f"Query intent: strategi={retrieval_strategy.mode} "
-            f"alasan={retrieval_strategy.reason}"
-        )
         yield _recommendation_progress(
             'profiles',
             shops_with_reviews=len(profiles),
-            retrieval_strategy=retrieval_strategy.mode,
         )
 
         # --- Fase 2: Hybrid retrieval (BM25 + dense/ANN → RRF murni; quality opsional via env) ---
@@ -325,7 +301,6 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 top_k=retrieval_top_k(),
                 activity_pills=activity_pills,
                 attribute_pills=attribute_pills,
-                retrieval_mode=retrieval_strategy.mode,
             )
         else:
             from query_orchestrator import quality_by_place_for_orchestration
@@ -360,14 +335,12 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                 top_k=retrieval_top_k(),
                 expansion_tokens=free_text_expansion,
                 quality_by_place=orch_quality or None,
-                retrieval_mode=retrieval_strategy.mode,
                 attribute_pills=free_text_attribute_pills,
                 pill_mapping=PILL_MAPPING,
             )
         retrieval_telemetry = dict(
             retrieval.get('telemetry') or {},
             free_text=free_text_telemetry,
-            query_intent=retrieval_strategy.to_dict(),
         )
         query_tokens = retrieval.get('query_tokens') or []
         # NB: `query_text` di sini SENGAJA menimpa parameter free-text mentah di

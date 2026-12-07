@@ -1,104 +1,95 @@
 #!/usr/bin/env python
 """
-Grid search terbatas pada env yang memengaruhi ranking; pilih kombinasi terbaik di dev judgments.
+Tuning konstanta RRF k terhadap label relevansi; bandingkan tiap nilai dengan k acuan secara
+berpasangan (menang/kalah per query + CI95 bootstrap) supaya hasil 19 query tidak dibaca berlebihan.
 
 Usage:
-  python scripts/eval/threshold_tuning.py --judgments data/eval/relevance_judgments.json
+  python scripts/eval/threshold_tuning.py --judgments data/eval/relevance_judgments_manual.json
+  python scripts/eval/threshold_tuning.py --rrf-k 5,10,20,40,60,100 --set COFIND_DENSE_CHUNKS=true
   python scripts/eval/threshold_tuning.py --dry-run
+
+Hasil ditulis ke --out (default data/eval/rrf_k_tuning.json).
 """
 from __future__ import annotations
 
 import argparse
-import itertools
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts" / "eval"))
+
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(ROOT / ".env")
+
+import variant_eval as ve  # noqa: E402
+
 DEFAULT_JUDGMENTS = ROOT / "data" / "eval" / "relevance_judgments.json"
-METRICS = ROOT / "scripts" / "eval" / "relevance_metrics.py"
-
-
-def _grid() -> dict[str, list[str]]:
-    return {
-        "COFIND_RRF_K": ["40", "60", "80"],
-        "COFIND_TAU_LOW": ["0.30", "0.35", "0.40"],
-        "COFIND_TAU_HIGH": ["0.68", "0.72", "0.76"],
-    }
-
-
-def _run_combo(env_overrides: dict[str, str], judgments: Path, k: int) -> float | None:
-    env = os.environ.copy()
-    env.update(env_overrides)
-    proc = subprocess.run(
-        [
-            sys.executable,
-            str(METRICS),
-            "--judgments",
-            str(judgments),
-            "--run-retrieval",
-            "--k",
-            str(k),
-        ],
-        cwd=ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
-    if proc.returncode != 0:
-        return None
-    marker = "--- summary ---"
-    if marker not in proc.stdout:
-        return None
-    summary_json = proc.stdout.split(marker, 1)[1].strip()
-    try:
-        summary = json.loads(summary_json)
-    except json.JSONDecodeError:
-        return None
-    key = f"macro_ndcg@{k}"
-    val = summary.get(key)
-    return float(val) if val is not None else None
+DEFAULT_OUT = ROOT / "data" / "eval" / "rrf_k_tuning.json"
+DEFAULT_GRID = "5,10,20,40,60,100"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--judgments", type=Path, default=DEFAULT_JUDGMENTS)
-    parser.add_argument("--k", type=int, default=7)
+    parser.add_argument("--k", type=int, default=7, help="cutoff metrik (nDCG@k dst.)")
+    parser.add_argument("--rrf-k", default=DEFAULT_GRID, help="daftar nilai COFIND_RRF_K, dipisah koma")
+    parser.add_argument("--reference", default="60", help="nilai RRF k acuan untuk perbandingan")
+    parser.add_argument("--set", action="append", default=[], metavar="KEY=VAL",
+                        help="env tambahan untuk semua varian (boleh berulang)")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--max-combos", type=int, default=24)
     args = parser.parse_args()
 
-    keys = list(_grid().keys())
-    values = [_grid()[k] for k in keys]
-    combos = list(itertools.product(*values))[: args.max_combos]
-
+    grid = [v.strip() for v in args.rrf_k.split(",") if v.strip()]
+    if args.reference not in grid:
+        grid.append(args.reference)
+    extra = dict(item.split("=", 1) for item in args.set)
     if args.dry_run:
-        print(f"Grid: {len(list(itertools.product(*values)))} kombinasi penuh; akan uji {len(combos)}")
-        for c in combos[:5]:
-            print(dict(zip(keys, c)))
+        print(json.dumps({"rrf_k": grid, "reference": args.reference, "extra_env": extra}, indent=2))
         return 0
 
-    best_score = -1.0
-    best_env: dict[str, str] | None = None
-    for combo in combos:
-        overrides = dict(zip(keys, combo))
-        score = _run_combo(overrides, args.judgments, args.k)
-        if score is None:
-            continue
-        print(json.dumps({"score": score, "env": overrides}, ensure_ascii=False))
-        if score > best_score:
-            best_score = score
-            best_env = overrides
-
-    if best_env is None:
-        print("Tuning gagal — pastikan judgments berisi place_id nyata dan DATABASE_URL.", file=sys.stderr)
+    rel = ve.load_judgments(args.judgments)
+    if not rel:
+        print("Judgments kosong.", file=sys.stderr)
         return 1
+    judged = {q: list(m.keys()) for q, m in rel.items()}
 
-    print("--- best ---")
-    print(json.dumps({"macro_ndcg": best_score, "env": best_env}, ensure_ascii=False, indent=2))
+    per_value = {}
+    for value in grid:
+        rankings = ve.run_rankings({**extra, "COFIND_RRF_K": value})
+        pq = ve.per_query_metrics(rankings, rel, args.k)
+        per_value[value] = {
+            "rankings": rankings,
+            "per_query": pq,
+            "macro": ve.macro(pq),
+            "unjudged": ve.unjudged_at_k(rankings, judged, args.k),
+        }
+
+    ref = per_value[args.reference]["per_query"]
+    report = {"judgments": str(args.judgments), "k": args.k, "extra_env": extra,
+              "reference_rrf_k": args.reference, "results": []}
+    print(f"{'RRF k':>6} {'nDCG':>7} {'Recall':>7} {'MRR':>7}  dNDCG vs {args.reference:<4} "
+          f"menang/kalah  CI95            tak-berlabel")
+    for value in grid:
+        row = per_value[value]
+        cmp = ve.paired_compare(ref, row["per_query"])
+        n, r, m = row["macro"]
+        print(f"{value:>6} {n:7.4f} {r:7.4f} {m:7.4f}  {cmp['mean']:+.4f}      "
+              f"{cmp['wins']:>2}/{cmp['losses']:<2}        [{cmp['ci_low']:+.3f}, {cmp['ci_high']:+.3f}]  "
+              f"{row['unjudged']}")
+        report["results"].append({
+            "rrf_k": value,
+            f"ndcg@{args.k}": round(n, 4), f"recall@{args.k}": round(r, 4), f"mrr@{args.k}": round(m, 4),
+            "vs_reference": {key: (round(v, 4) if isinstance(v, float) else v) for key, v in cmp.items()},
+            "unjudged_in_topk": row["unjudged"],
+            "per_query_ndcg": {q: round(v[0], 4) for q, v in row["per_query"].items()},
+        })
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\nHasil: {args.out}")
     return 0
 
 

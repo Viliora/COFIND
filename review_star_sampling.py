@@ -5,10 +5,6 @@ from __future__ import annotations
 import os
 from typing import Any
 
-_STAR_MAX_1_THROUGH_4 = max(
-    1,
-    int(os.getenv("COFIND_STAR_MAX_PER_BUCKET_1_4", "20")),
-)
 DEFAULT_MAX_REVIEWS_PER_SHOP = max(
     1,
     int(os.getenv("COFIND_SEARCHAPI_MAX_REVIEWS_PER_SHOP", "100")),
@@ -19,11 +15,10 @@ def per_star_take_count(n: int, star: int | None = None) -> int:
     """
     Kuota ambil per bintang (pool size ``n``).
 
-    Bintang 1–5: maks 20 per bucket (atau semua jika pool < 20).
+    Tidak ada batas per bucket; batas hanya total ``cap`` per toko. Prioritas
+    pengisian bintang 5 → 1 diatur di ``sample_reviews_stratified_by_rating``.
     """
-    if n <= 0:
-        return 0
-    return min(n, _STAR_MAX_1_THROUGH_4)
+    return max(0, int(n))
 
 
 def review_has_text(row: dict[str, Any]) -> bool:
@@ -77,9 +72,8 @@ def sample_reviews_stratified_by_rating(
     fill_to_cap: bool = True,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """
-    Susun hingga ``cap`` ulasan (default 100): bintang 1→5 masing-masing maks 20.
-
-    Total ideal 100 (5×20); jika pool kurang, bucket bisa di bawah 20.
+    Susun hingga ``cap`` ulasan (default 100). Tanpa kuota per bintang: bintang 5
+    diisi dulu, lalu 4, 3, 2, 1 sampai total mencapai ``cap``.
     """
     cap = max(1, int(cap))
     buckets: dict[int, list[dict[str, Any]]] = {s: [] for s in range(1, 6)}
@@ -92,11 +86,14 @@ def sample_reviews_stratified_by_rating(
     for star in buckets:
         buckets[star] = sort_reviews_prefer_text(buckets[star])
 
-    telemetry: dict[str, Any] = {"per_star_pool": {}, "per_star_selected": {}}
+    telemetry: dict[str, Any] = {
+        "per_star_pool": {str(s): len(buckets[s]) for s in range(1, 6)},
+        "per_star_selected": {str(s): 0 for s in range(1, 6)},
+    }
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
 
-    for star in range(1, 6):
+    for star in range(5, 0, -1):
         pool = buckets[star]
         n = len(pool)
         telemetry["per_star_pool"][str(star)] = n
@@ -128,7 +125,7 @@ def sample_reviews_stratified_by_rating(
             pool_n = len(buckets[star])
             target = per_star_take_count(pool_n, star)
             deficits[star] = max(0, target - selected_by_star[star])
-        for star in range(1, 6):
+        for star in range(5, 0, -1):
             if deficits[star] <= 0:
                 continue
             taken_extra = 0

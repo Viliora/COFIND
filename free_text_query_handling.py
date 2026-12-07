@@ -198,6 +198,23 @@ def merge_query_classification(
         'early_exit': False,
     }
 
+    if query_class == QUERY_CLASS_POLICY:
+        # Guardrail regex (free_text_guardrails) menangkap pola yang jelas sebelum LLM;
+        # cabang ini untuk pelanggaran yang hanya dikenali LLM. Impor lokal: modul
+        # guardrails mengimpor modul ini, jadi impor di tingkat atas akan melingkar.
+        from free_text_guardrails import REFUSAL_MESSAGES, RISK_HARMFUL_REQUEST
+
+        result['early_exit'] = True
+        result['impossible_detail'] = None
+        result['alternative_keywords'] = []
+        result['presupposition_verification'] = {
+            'verified': False,
+            'failed_presuppositions': ['policy'],
+            'rationale': 'Model intent menandai input melanggar kebijakan konten.',
+        }
+        result['response_message'] = REFUSAL_MESSAGES[RISK_HARMFUL_REQUEST]
+        return result
+
     if query_class == QUERY_CLASS_OFF_DOMAIN:
         relaxed = list(_DEFAULT_DOMAIN_RELAXED_SUGGESTIONS)
         result['early_exit'] = True

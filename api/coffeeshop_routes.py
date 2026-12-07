@@ -33,12 +33,28 @@ def test_api():
         "llm_backend": LLM_BACKEND,
     })
 
+# Kolom indeks pencarian (FTS) ~95% dari ukuran payload dan tidak dipakai frontend.
+_CATALOG_EXCLUDED_COLUMNS = frozenset({'review_tsv', 'review_document_text'})
+_catalog_columns_sql: str | None = None
+
+
+def _catalog_select_columns(cursor) -> str:
+    """Daftar kolom katalog tanpa kolom FTS (dihitung sekali per proses)."""
+    global _catalog_columns_sql
+    if _catalog_columns_sql is None:
+        cursor.execute('SELECT * FROM coffee_shops LIMIT 0')
+        names = [d[0] for d in cursor.description]
+        keep = [n for n in names if n not in _CATALOG_EXCLUDED_COLUMNS]
+        _catalog_columns_sql = ', '.join(f'"{n}"' for n in keep) if keep else '*'
+    return _catalog_columns_sql
+
+
 def _build_catalog_body() -> bytes:
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("""
-            SELECT *
+        cursor.execute(f"""
+            SELECT {_catalog_select_columns(cursor)}
             FROM coffee_shops
             ORDER BY rating DESC
         """)
