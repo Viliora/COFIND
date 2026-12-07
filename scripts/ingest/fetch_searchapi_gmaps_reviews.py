@@ -27,7 +27,6 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 
 from google_reviews_snapshot_import import (  # noqa: E402
-    DEFAULT_SNAPSHOT_PATH,
     import_google_reviews_snapshot,
 )
 from searchapi_reviews_bridge import (  # noqa: E402

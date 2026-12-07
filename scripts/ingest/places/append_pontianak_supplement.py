@@ -20,7 +20,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Set
 
 import requests
 from dotenv import load_dotenv
@@ -44,12 +44,10 @@ from pontianak_selection import (  # noqa: E402
 )
 
 from places_api_client import (  # noqa: E402
-    GOOGLE_PLACE_ID_RE,
     LEGACY_DETAILS_FIELDS_FULL,
     iter_places_text_search_new,
     legacy_place_details,
     new_place_to_candidate,
-    normalize_reviews_legacy,
     resolve_api_key,
 )
 

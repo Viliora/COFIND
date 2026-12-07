@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from _common import DEFAULT_PLACE_ID, banner, clip, kv, line, load_profiles, section
+from _common import DEFAULT_PLACE_ID, banner, kv, line, load_profiles, section
 
 
 def main() -> int:

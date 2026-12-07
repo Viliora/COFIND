@@ -12,7 +12,7 @@ Presupposition Verification & Query Relaxation (PVQR):
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Sequence
 
 from hybrid_retrieval import review_text
 

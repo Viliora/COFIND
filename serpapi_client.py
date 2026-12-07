@@ -9,7 +9,6 @@ from typing import Any, Callable, Iterator
 
 import requests
 
-from searchapi_client import extract_data_id_from_maps_uri
 
 SERPAPI_BASE_URL = 'https://serpapi.com/search.json'
 

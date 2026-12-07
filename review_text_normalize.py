@@ -7,7 +7,6 @@ from typing import Any, List, Optional, Sequence
 from slang_normalize import (
     add_negation_tokens,
     normalize_for_sparse,
-    normalize_text_with_slang,
     tokenize_normalized,
 )
 

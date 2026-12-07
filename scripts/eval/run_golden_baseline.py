@@ -44,7 +44,7 @@ def main() -> int:
     _eval_dir = ROOT / 'scripts' / 'eval'
     if str(_eval_dir) not in sys.path:
         sys.path.insert(0, str(_eval_dir))
-    from eval_queries_io import DEFAULT_EVAL_QUERIES, load_eval_queries
+    from eval_queries_io import DEFAULT_EVAL_QUERIES, load_eval_queries  # noqa: F401 (temuan T11)
 
     try:
         query_items = load_eval_queries(args.queries)

@@ -44,7 +44,7 @@ from activity_lexicon import (
     hidden_gem_typo_re,
     rejection_phrases,
 )
-from bm25_utils import (
+from bm25_utils import (  # noqa: F401 build_bm25_index/score_shops_bm25: masih di-patch tes (temuan T14)
     build_bm25_index,
     build_query_tokens,
     normalize_bm25_scores,
@@ -53,7 +53,7 @@ from bm25_utils import (
 )
 from logging_config import get_logger
 from review_text_normalize import review_match_text, tokenize_review_for_match
-from semantic_match import score_documents, score_reviews_by_id
+from semantic_match import score_reviews_by_id
 from slang_normalize import NEGATOR_FORMS, normalize_text_with_slang, tokenize_normalized
 
 logger = get_logger('recommend')

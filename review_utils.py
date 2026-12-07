@@ -13,7 +13,6 @@ from review_embedding_store import (
 )
 from review_text_normalize import (
     compute_review_text_normalized,
-    ensure_review_text_normalized_schema,
 )
 
 

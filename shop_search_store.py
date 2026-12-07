@@ -70,7 +70,6 @@ def refresh_shop_search_document(place_id: str) -> bool:
     from bm25_utils import coffee_shop_search_document_text
     from hybrid_retrieval import tokenize_for_match
     from review_text_normalize import (
-        tokenize_precomputed_match_text,
         tokenize_review_for_match,
     )
     from slang_normalize import normalize_text_with_slang

@@ -14,7 +14,6 @@ Env:
 
 from __future__ import annotations
 
-import os
 from typing import Dict, List, Optional, Sequence
 
 from recommendation_coverage import hours_indicate_24_7

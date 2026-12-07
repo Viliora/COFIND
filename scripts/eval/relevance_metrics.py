@@ -16,7 +16,7 @@ import math
 import os
 import sys
 from pathlib import Path
-from typing import Dict, Iterable, List, Sequence, Tuple
+from typing import Dict, Iterable, List, Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_JUDGMENTS = ROOT / 'data' / 'eval' / 'relevance_judgments.json'

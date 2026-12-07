@@ -25,7 +25,6 @@ load_dotenv(ROOT / '.env')
 
 from db_backend import get_connection  # noqa: E402
 from google_reviews_snapshot_import import (  # noqa: E402
-    DEFAULT_SNAPSHOT_PATH,
     import_google_reviews_snapshot,
 )
 from searchapi_reviews_bridge import (  # noqa: E402

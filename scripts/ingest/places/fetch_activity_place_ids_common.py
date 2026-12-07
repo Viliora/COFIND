@@ -22,7 +22,6 @@ from places_api_client import (  # noqa: E402
     NEW_SEARCH_FIELD_MASK_ID_ONLY,
     PONTIANAK_LATITUDE,
     PONTIANAK_LONGITUDE,
-    PONTIANAK_SEARCH_RADIUS_METERS,
     activity_text_search_request_body,
     collect_place_ids_text_search_new,
     resolve_api_key,

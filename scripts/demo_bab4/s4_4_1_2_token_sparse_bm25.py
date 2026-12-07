@@ -55,7 +55,6 @@ def show_bm25_config() -> None:
         bm25_document_unit,
         bm25_review_aggregate,
         bm25_review_top_n,
-        score_bm25_for_hybrid_retrieval,
     )
     from postgres_fts import postgres_fts_enabled
 
