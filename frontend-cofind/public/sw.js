@@ -1,8 +1,8 @@
 // Service Worker untuk Cofind dengan Optimized Caching Strategy
 // UPDATE CACHE VERSION SETIAP KALI ADA PERUBAHAN PENTING
-const CACHE_VERSION = 'cofind-v9';
-const CACHE_SHELL = 'cofind-shell-v9';    // JS/CSS chunks (bukan HTML)
-const CACHE_STATIC = 'cofind-static-v9';  // Images, fonts, dll
+const CACHE_VERSION = 'cofind-v10';
+const CACHE_SHELL = 'cofind-shell-v10';    // JS/CSS chunks (bukan HTML)
+const CACHE_STATIC = 'cofind-static-v10';  // Images, fonts, dll
 // HTML, API, dan data dinamis: network only — tidak di-cache di klien.
 
 // Application Shell Assets - HANYA static assets, bukan HTML pages
@@ -142,6 +142,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   
+  // Sumber pihak ketiga (Google Fonts, Google Maps JS, dll.): biarkan browser menangani
+  // langsung. Request <link>/<script> lintas-origin bermode no-cors menghasilkan respons
+  // opaque (ok=false), sehingga networkOnlyStrategy menolaknya dan mengembalikan 503 palsu.
+  // Yang tetap lewat service worker: same-origin, backend (/api/) dan Supabase.
+  if (url.origin !== self.location.origin &&
+      !url.pathname.startsWith('/api/') &&
+      !url.hostname.includes('supabase')) {
+    return;
+  }
+
   // Routing berdasarkan tipe request
   // PRIORITY: API requests (Supabase, backend) - NEVER CACHE
   if (isAPIRequest(request)) {
