@@ -3,9 +3,6 @@
 # Alasannya: railway.toml di root berlaku untuk semua service dan MENIMPA setelan dashboard,
 # jadi service worker tidak bisa diberi start command berbeda lewat dashboard saja.
 # Tanpa healthcheckPath: worker tidak melayani HTTP.
-[build]
-builder = "NIXPACKS"
-
 [deploy]
 startCommand = "celery -A celery_app.celery_app worker --loglevel=info --concurrency=${CELERY_WORKER_CONCURRENCY:-1}"
 restartPolicyType = "ON_FAILURE"
