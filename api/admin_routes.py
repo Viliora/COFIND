@@ -8,26 +8,26 @@ from datetime import datetime
 
 from flask import Blueprint, jsonify, request
 
-from auth_guards import require_admin
-from auth_utils import hash_password, update_user_profile
-from db_backend import dict_from_row, get_connection, sql_user_flag_false, sql_user_flag_true
-from db_helpers import paginate_query
-from facilities_store import (
-    default_facilities_entry,
-    load_facility_entry,
-    save_facilities_entry,
-)
 from api.admin_coffee_shop import (
     normalize_shop_write_payload,
     shop_row_to_admin_list_item,
 )
-from llm_backend import HF_MODEL, llm_is_available
-from logging_config import get_logger
-from recommendation_feedback_utils import ensure_recommendation_feedback_table
-from pipeline_telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
-from redis_utils import ping_redis
-from catalog_cache import invalidate_catalog_cache
-from review_embedding_store import fetch_embedding_coverage_stats
+from core.db import dict_from_row, get_connection, sql_user_flag_false, sql_user_flag_true
+from core.db_helpers import paginate_query
+from core.log import get_logger
+from core.redis_client import ping_redis
+from core.telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
+from features.auth import hash_password, update_user_profile
+from features.auth_guards import require_admin
+from features.catalog_cache import invalidate_catalog_cache
+from features.facilities import (
+    default_facilities_entry,
+    load_facility_entry,
+    save_facilities_entry,
+)
+from features.feedback import ensure_recommendation_feedback_table
+from generation.llm import HF_MODEL, llm_is_available
+from retrieval.embedding_store import fetch_embedding_coverage_stats
 
 REVIEW_AUTHOR_COALESCE_SQL = """
     COALESCE(
@@ -45,12 +45,15 @@ def _review_author_display(row: dict) -> str:
         if val:
             return val
     return 'Anonim'
-from semantic_match import semantic_embedding_cache_stats
-from pros_cons_utils import fetch_pros_cons_stats_batch, refresh_pros_cons
+
+
+from features.pros_cons import fetch_pros_cons_stats_batch, refresh_pros_cons
+from retrieval.dense import semantic_embedding_cache_stats
 
 bp = Blueprint('admin', __name__)
 LOG_API = get_logger('api')
 LOG_ADMIN = get_logger('admin')
+
 
 @bp.route('/api/admin/dashboard', methods=['GET'])
 def admin_dashboard():
@@ -70,7 +73,7 @@ def admin_dashboard():
         try:
             return int(value or 0)
         except (TypeError, ValueError):
-            LOG_API.exception("admin_dashboard gagal")
+            LOG_API.exception('admin_dashboard gagal')
             return default
 
     def _fetch_count_map(sql, params=()):
@@ -81,7 +84,9 @@ def admin_dashboard():
             key = rd.get('key')
             if key is None and len(row) >= 2:
                 key = row[0]
-            result[str(key or '')] = _safe_int(rd.get('cnt') if 'cnt' in rd else (row[1] if len(row) > 1 else 0))
+            result[str(key or '')] = _safe_int(
+                rd.get('cnt') if 'cnt' in rd else (row[1] if len(row) > 1 else 0)
+            )
         return result
 
     try:
@@ -94,7 +99,9 @@ def admin_dashboard():
             'total_coffee_shops': coffee_shop_count,
             'total_facilities': coffee_shop_count,
             'total_reviews': cursor.execute('SELECT COUNT(*) FROM reviews').fetchone()[0],
-            'total_review_reports': cursor.execute('SELECT COUNT(*) FROM review_reports').fetchone()[0],
+            'total_review_reports': cursor.execute(
+                'SELECT COUNT(*) FROM review_reports'
+            ).fetchone()[0],
             'pending_reports': cursor.execute(
                 "SELECT COUNT(*) FROM review_reports WHERE LOWER(COALESCE(status, 'pending')) = 'pending'"
             ).fetchone()[0],
@@ -111,11 +118,11 @@ def admin_dashboard():
         try:
             ensure_recommendation_feedback_table()
             vote_map = _fetch_count_map(
-                '''
+                """
                 SELECT vote AS key, COUNT(*) AS cnt
                 FROM recommendation_feedback
                 GROUP BY vote
-                '''
+                """
             )
             recommendation_feedback['helpful'] = vote_map.get('helpful', 0)
             recommendation_feedback['not_helpful'] = vote_map.get('not_helpful', 0)
@@ -133,12 +140,12 @@ def admin_dashboard():
                 ).fetchone()[0]
             )
         except Exception as fb_err:
-            LOG_ADMIN.warning(f"dashboard recommendation_feedback: {fb_err}")
+            LOG_ADMIN.warning(f'dashboard recommendation_feedback: {fb_err}')
 
         feedback_by_preference = []
         try:
             pref_rows = cursor.execute(
-                '''
+                """
                 SELECT preferences_key,
                        SUM(CASE WHEN vote = 'helpful' THEN 1 ELSE 0 END) AS helpful,
                        SUM(CASE WHEN vote = 'not_helpful' THEN 1 ELSE 0 END) AS not_helpful,
@@ -147,35 +154,35 @@ def admin_dashboard():
                 GROUP BY preferences_key
                 ORDER BY total DESC
                 LIMIT 24
-                '''
+                """
             ).fetchall()
             retired_pills = frozenset({'bersantai'})
             for row in pref_rows or []:
                 rd = dict_from_row(cursor, row) or {}
                 preferences_key = rd.get('preferences_key') or '(kosong)'
                 key_pills = {
-                    part.strip().lower()
-                    for part in str(preferences_key).split('+')
-                    if part.strip()
+                    part.strip().lower() for part in str(preferences_key).split('+') if part.strip()
                 }
                 if key_pills & retired_pills:
                     continue
-                feedback_by_preference.append({
-                    'preferences_key': preferences_key,
-                    'helpful': _safe_int(rd.get('helpful')),
-                    'not_helpful': _safe_int(rd.get('not_helpful')),
-                    'total': _safe_int(rd.get('total')),
-                })
+                feedback_by_preference.append(
+                    {
+                        'preferences_key': preferences_key,
+                        'helpful': _safe_int(rd.get('helpful')),
+                        'not_helpful': _safe_int(rd.get('not_helpful')),
+                        'total': _safe_int(rd.get('total')),
+                    }
+                )
                 if len(feedback_by_preference) >= 8:
                     break
         except Exception as pref_err:
-            LOG_ADMIN.warning(f"dashboard feedback_by_preference: {pref_err}")
+            LOG_ADMIN.warning(f'dashboard feedback_by_preference: {pref_err}')
 
         # --- Kontribusi user terhadap pengayaan coffee shop (review + foto) ---
         top_contributors = []
         try:
             contrib_rows = cursor.execute(
-                f'''
+                f"""
                 SELECT u.id AS user_id,
                        u.username,
                        COUNT(r.id) AS review_count,
@@ -186,24 +193,26 @@ def admin_dashboard():
                 GROUP BY u.id, u.username
                 ORDER BY review_count DESC
                 LIMIT 8
-                '''
+                """
             ).fetchall()
             for row in contrib_rows or []:
                 rd = dict_from_row(cursor, row) or {}
-                top_contributors.append({
-                    'user_id': rd.get('user_id'),
-                    'username': rd.get('username') or 'Anonim',
-                    'review_count': _safe_int(rd.get('review_count')),
-                    'photo_count': 0,
-                    'shop_count': _safe_int(rd.get('shop_count')),
-                })
+                top_contributors.append(
+                    {
+                        'user_id': rd.get('user_id'),
+                        'username': rd.get('username') or 'Anonim',
+                        'review_count': _safe_int(rd.get('review_count')),
+                        'photo_count': 0,
+                        'shop_count': _safe_int(rd.get('shop_count')),
+                    }
+                )
         except Exception as contrib_err:
-            LOG_ADMIN.warning(f"dashboard top_contributors: {contrib_err}")
+            LOG_ADMIN.warning(f'dashboard top_contributors: {contrib_err}')
 
         most_reviewed_shops = []
         try:
             shop_rows = cursor.execute(
-                '''
+                """
                 SELECT c.place_id,
                        c.name AS shop_name,
                        COUNT(r.id) AS review_count,
@@ -213,55 +222,62 @@ def admin_dashboard():
                 GROUP BY c.place_id, c.name
                 ORDER BY review_count DESC
                 LIMIT 8
-                '''
+                """
             ).fetchall()
             for row in shop_rows or []:
                 rd = dict_from_row(cursor, row) or {}
-                most_reviewed_shops.append({
-                    'place_id': rd.get('place_id'),
-                    'shop_name': rd.get('shop_name') or rd.get('place_id') or 'Coffee Shop',
-                    'review_count': _safe_int(rd.get('review_count')),
-                    'unique_reviewers': _safe_int(rd.get('unique_reviewers')),
-                })
+                most_reviewed_shops.append(
+                    {
+                        'place_id': rd.get('place_id'),
+                        'shop_name': rd.get('shop_name') or rd.get('place_id') or 'Coffee Shop',
+                        'review_count': _safe_int(rd.get('review_count')),
+                        'unique_reviewers': _safe_int(rd.get('unique_reviewers')),
+                    }
+                )
         except Exception as shop_err:
-            LOG_ADMIN.warning(f"dashboard most_reviewed_shops: {shop_err}")
+            LOG_ADMIN.warning(f'dashboard most_reviewed_shops: {shop_err}')
 
         # --- Tren review 14 hari terakhir ---
         reviews_trend = []
         try:
             trend_rows = cursor.execute(
-                '''
+                """
                 SELECT TO_CHAR(DATE(created_at), 'YYYY-MM-DD') AS day_key,
                        COUNT(*) AS cnt
                 FROM reviews
                 WHERE created_at >= (CURRENT_DATE - INTERVAL '13 days')
                 GROUP BY DATE(created_at)
                 ORDER BY DATE(created_at)
-                '''
+                """
             ).fetchall()
             trend_map = {}
             for row in trend_rows or []:
                 rd = dict_from_row(cursor, row) or {}
                 day_key = str(rd.get('day_key') or (row[0] if row else '') or '')[:10]
-                trend_map[day_key] = _safe_int(rd.get('cnt') if 'cnt' in rd else (row[1] if len(row) > 1 else 0))
+                trend_map[day_key] = _safe_int(
+                    rd.get('cnt') if 'cnt' in rd else (row[1] if len(row) > 1 else 0)
+                )
 
             from datetime import timedelta
+
             today = datetime.utcnow().date()
             for offset in range(13, -1, -1):
                 day = today - timedelta(days=offset)
                 key = day.isoformat()
-                reviews_trend.append({
-                    'date': key,
-                    'label': day.strftime('%d/%m'),
-                    'count': trend_map.get(key, 0),
-                })
+                reviews_trend.append(
+                    {
+                        'date': key,
+                        'label': day.strftime('%d/%m'),
+                        'count': trend_map.get(key, 0),
+                    }
+                )
         except Exception as trend_err:
-            LOG_ADMIN.warning(f"dashboard reviews_trend: {trend_err}")
+            LOG_ADMIN.warning(f'dashboard reviews_trend: {trend_err}')
 
         # --- Ringkasan aktivitas (hanya review & laporan; user baru tidak ditonjolkan) ---
         activities = []
 
-        recent_reviews = cursor.execute(f'''
+        recent_reviews = cursor.execute(f"""
             SELECT r.id, {REVIEW_AUTHOR_COALESCE_SQL} AS username, c.name AS shop_name, r.created_at
             FROM reviews r
             LEFT JOIN users u ON u.id = r.user_id
@@ -269,74 +285,79 @@ def admin_dashboard():
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             ORDER BY r.created_at DESC
             LIMIT 5
-        ''').fetchall()
+        """).fetchall()
         for row in recent_reviews:
             rd = dict_from_row(cursor, row)
-            activities.append({
-                'type': 'review',
-                'title': f"Review baru untuk {rd['shop_name'] or 'Coffee Shop'}",
-                'description': f"Oleh {rd.get('username') or 'Anonim'}",
-                'created_at': _normalize_activity_created_at(rd['created_at']),
-            })
+            activities.append(
+                {
+                    'type': 'review',
+                    'title': f'Review baru untuk {rd["shop_name"] or "Coffee Shop"}',
+                    'description': f'Oleh {rd.get("username") or "Anonim"}',
+                    'created_at': _normalize_activity_created_at(rd['created_at']),
+                }
+            )
 
-        recent_reports = cursor.execute('''
+        recent_reports = cursor.execute("""
             SELECT rr.id, rr.report_reason, rr.status, rr.created_at, c.name AS shop_name
             FROM review_reports rr
             LEFT JOIN reviews r ON r.id = rr.review_id
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             ORDER BY rr.created_at DESC
             LIMIT 5
-        ''').fetchall()
+        """).fetchall()
         for row in recent_reports:
             rd = dict_from_row(cursor, row)
-            activities.append({
-                'type': 'report',
-                'title': f"Laporan review: {rd['report_reason'] or 'Tanpa alasan'}",
-                'description': f"{rd['shop_name'] or 'Coffee Shop'} • status {rd['status'] or 'pending'}",
-                'created_at': _normalize_activity_created_at(rd['created_at']),
-            })
+            activities.append(
+                {
+                    'type': 'report',
+                    'title': f'Laporan review: {rd["report_reason"] or "Tanpa alasan"}',
+                    'description': f'{rd["shop_name"] or "Coffee Shop"} • status {rd["status"] or "pending"}',
+                    'created_at': _normalize_activity_created_at(rd['created_at']),
+                }
+            )
 
         activities = sorted(
-            activities,
-            key=lambda item: item.get('created_at') or '',
-            reverse=True
+            activities, key=lambda item: item.get('created_at') or '', reverse=True
         )[:6]
 
         pipeline_telemetry = {}
         try:
             pipeline_telemetry = fetch_pipeline_dashboard_stats(days=14)
         except Exception as pipe_err:
-            LOG_ADMIN.warning(f"dashboard pipeline_telemetry: {pipe_err}")
+            LOG_ADMIN.warning(f'dashboard pipeline_telemetry: {pipe_err}')
 
         embedding_stats = {}
         try:
             embedding_stats = fetch_embedding_coverage_stats()
         except Exception as emb_err:
-            LOG_ADMIN.warning(f"dashboard embedding_stats: {emb_err}")
+            LOG_ADMIN.warning(f'dashboard embedding_stats: {emb_err}')
 
         conn.close()
 
-        return jsonify({
-            'status': 'success',
-            'stats': stats,
-            'charts': {
-                'recommendation_feedback': recommendation_feedback,
-                'feedback_by_preference': feedback_by_preference,
-                'top_contributors': top_contributors,
-                'most_reviewed_shops': most_reviewed_shops,
-                'reviews_trend': reviews_trend,
-                'pipeline_telemetry': pipeline_telemetry,
-                'embedding_stats': embedding_stats,
-            },
-            'recent_activity': activities,
-            'admin': {
-                'id': admin_user.get('id'),
-                'username': admin_user.get('username'),
+        return jsonify(
+            {
+                'status': 'success',
+                'stats': stats,
+                'charts': {
+                    'recommendation_feedback': recommendation_feedback,
+                    'feedback_by_preference': feedback_by_preference,
+                    'top_contributors': top_contributors,
+                    'most_reviewed_shops': most_reviewed_shops,
+                    'reviews_trend': reviews_trend,
+                    'pipeline_telemetry': pipeline_telemetry,
+                    'embedding_stats': embedding_stats,
+                },
+                'recent_activity': activities,
+                'admin': {
+                    'id': admin_user.get('id'),
+                    'username': admin_user.get('username'),
+                },
             }
-        }), 200
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_dashboard gagal")
+        LOG_API.exception('admin_dashboard gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/users', methods=['GET'])
 def admin_get_users():
@@ -358,7 +379,10 @@ def admin_get_users():
         params = []
 
         if search:
-            where_clauses.append('(LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ? OR LOWER(COALESCE(p.full_name, '')) LIKE ?)')
+            where_clauses.append(
+                '(LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ? OR LOWER(COALESCE(p.full_name, '
+                ')) LIKE ?)'
+            )
             like = f'%{search}%'
             params.extend([like, like, like])
 
@@ -372,71 +396,82 @@ def admin_get_users():
         elif status_filter == 'inactive':
             where_clauses.append(sql_user_flag_false('u.is_active'))
 
-        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ''
+        where_sql = f'WHERE {" AND ".join(where_clauses)}' if where_clauses else ''
 
         count_row = cursor.execute(
-            f'''
+            f"""
             SELECT COUNT(*)
             FROM users u
             LEFT JOIN user_profiles p ON p.user_id = u.id
             {where_sql}
-            ''',
-            params
+            """,
+            params,
         ).fetchone()
         total = count_row[0] if count_row else 0
 
         rows = paginate_query(
             cursor,
-            f'''
+            f"""
             SELECT u.id, u.email, u.username, u.is_admin, u.is_active, u.created_at, u.updated_at,
                    p.full_name, p.bio, p.phone
             FROM users u
             LEFT JOIN user_profiles p ON p.user_id = u.id
             {where_sql}
             ORDER BY u.created_at DESC
-            ''',
+            """,
             params,
             page,
-            per_page
+            per_page,
         )
         row_dicts = [dict_from_row(cursor, row) for row in rows]
 
         users = []
         for rd in row_dicts:
-            review_count = cursor.execute('SELECT COUNT(*) FROM reviews WHERE user_id = ?', (rd['id'],)).fetchone()[0]
-            favorite_count = cursor.execute('SELECT COUNT(*) FROM favorites WHERE user_id = ?', (rd['id'],)).fetchone()[0]
-            want_count = cursor.execute('SELECT COUNT(*) FROM want_to_visit WHERE user_id = ?', (rd['id'],)).fetchone()[0]
-            users.append({
-                'id': rd['id'],
-                'email': rd['email'],
-                'username': rd['username'],
-                'is_admin': bool(rd['is_admin']),
-                'is_active': bool(rd['is_active']),
-                'created_at': rd['created_at'],
-                'updated_at': rd['updated_at'],
-                'full_name': rd['full_name'],
-                'bio': rd['bio'],
-                'phone': rd['phone'],
-                'review_count': review_count,
-                'favorite_count': favorite_count,
-                'want_to_visit_count': want_count,
-            })
+            review_count = cursor.execute(
+                'SELECT COUNT(*) FROM reviews WHERE user_id = ?', (rd['id'],)
+            ).fetchone()[0]
+            favorite_count = cursor.execute(
+                'SELECT COUNT(*) FROM favorites WHERE user_id = ?', (rd['id'],)
+            ).fetchone()[0]
+            want_count = cursor.execute(
+                'SELECT COUNT(*) FROM want_to_visit WHERE user_id = ?', (rd['id'],)
+            ).fetchone()[0]
+            users.append(
+                {
+                    'id': rd['id'],
+                    'email': rd['email'],
+                    'username': rd['username'],
+                    'is_admin': bool(rd['is_admin']),
+                    'is_active': bool(rd['is_active']),
+                    'created_at': rd['created_at'],
+                    'updated_at': rd['updated_at'],
+                    'full_name': rd['full_name'],
+                    'bio': rd['bio'],
+                    'phone': rd['phone'],
+                    'review_count': review_count,
+                    'favorite_count': favorite_count,
+                    'want_to_visit_count': want_count,
+                }
+            )
 
         conn.close()
 
-        return jsonify({
-            'status': 'success',
-            'items': users,
-            'pagination': {
-                'page': page,
-                'per_page': per_page,
-                'total': total,
-                'total_pages': max((total + per_page - 1) // per_page, 1),
+        return jsonify(
+            {
+                'status': 'success',
+                'items': users,
+                'pagination': {
+                    'page': page,
+                    'per_page': per_page,
+                    'total': total,
+                    'total_pages': max((total + per_page - 1) // per_page, 1),
+                },
             }
-        }), 200
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_get_users gagal")
+        LOG_API.exception('admin_get_users gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/users/<int:user_id>', methods=['PUT'])
 def admin_update_user(user_id):
@@ -457,31 +492,47 @@ def admin_update_user(user_id):
 
         new_username = (data.get('username') or '').strip()
         if new_username:
-            cursor.execute('UPDATE users SET username = ?, updated_at = ? WHERE id = ?', (
-                new_username,
-                datetime.utcnow().isoformat(),
-                user_id,
-            ))
+            cursor.execute(
+                'UPDATE users SET username = ?, updated_at = ? WHERE id = ?',
+                (
+                    new_username,
+                    datetime.utcnow().isoformat(),
+                    user_id,
+                ),
+            )
 
         if 'is_admin' in data:
             if user_id == admin_user.get('id') and not data.get('is_admin'):
                 conn.close()
-                return jsonify({'status': 'error', 'message': 'Anda tidak dapat mencabut role admin dari akun sendiri.'}), 400
-            cursor.execute('UPDATE users SET is_admin = ?, updated_at = ? WHERE id = ?', (
-                bool(data.get('is_admin')),
-                datetime.utcnow().isoformat(),
-                user_id,
-            ))
+                return jsonify(
+                    {
+                        'status': 'error',
+                        'message': 'Anda tidak dapat mencabut role admin dari akun sendiri.',
+                    }
+                ), 400
+            cursor.execute(
+                'UPDATE users SET is_admin = ?, updated_at = ? WHERE id = ?',
+                (
+                    bool(data.get('is_admin')),
+                    datetime.utcnow().isoformat(),
+                    user_id,
+                ),
+            )
 
         if 'is_active' in data:
             if user_id == admin_user.get('id') and not data.get('is_active'):
                 conn.close()
-                return jsonify({'status': 'error', 'message': 'Anda tidak dapat menonaktifkan akun sendiri.'}), 400
-            cursor.execute('UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?', (
-                bool(data.get('is_active')),
-                datetime.utcnow().isoformat(),
-                user_id,
-            ))
+                return jsonify(
+                    {'status': 'error', 'message': 'Anda tidak dapat menonaktifkan akun sendiri.'}
+                ), 400
+            cursor.execute(
+                'UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?',
+                (
+                    bool(data.get('is_active')),
+                    datetime.utcnow().isoformat(),
+                    user_id,
+                ),
+            )
 
         new_password = (data.get('password') or '').strip()
         if new_password:
@@ -507,12 +558,14 @@ def admin_update_user(user_id):
         )
         return jsonify({'status': 'success', 'message': 'User updated successfully'}), 200
     except Exception as e:
-        LOG_API.exception("admin_update_user gagal")
+        LOG_API.exception('admin_update_user gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/users', methods=['POST'])
 def admin_create_user():
-    from auth_utils import hash_password as _hash_password
+    from features.auth import hash_password as _hash_password
+
     admin_user, error_response = require_admin()
     if error_response:
         return error_response
@@ -526,7 +579,9 @@ def admin_create_user():
         is_admin_flag = bool(data.get('is_admin', False))
 
         if not email or not username or not password:
-            return jsonify({'status': 'error', 'message': 'Email, username, dan password wajib diisi.'}), 400
+            return jsonify(
+                {'status': 'error', 'message': 'Email, username, dan password wajib diisi.'}
+            ), 400
         if len(password) < 6:
             return jsonify({'status': 'error', 'message': 'Password minimal 6 karakter.'}), 400
 
@@ -543,21 +598,31 @@ def admin_create_user():
         pwd_hash = _hash_password(password)
         cursor.execute(
             'INSERT INTO users (email, username, password_hash, is_admin, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            (email, username, pwd_hash, is_admin_flag, True,
-             datetime.utcnow().isoformat(), datetime.utcnow().isoformat())
+            (
+                email,
+                username,
+                pwd_hash,
+                is_admin_flag,
+                True,
+                datetime.utcnow().isoformat(),
+                datetime.utcnow().isoformat(),
+            ),
         )
         user_id = cursor.lastrowid
         cursor.execute(
             'INSERT INTO user_profiles (user_id, full_name) VALUES (?, ?)',
-            (user_id, full_name or username)
+            (user_id, full_name or username),
         )
         conn.commit()
         conn.close()
 
-        return jsonify({'status': 'success', 'message': 'User berhasil dibuat.', 'id': user_id}), 201
+        return jsonify(
+            {'status': 'success', 'message': 'User berhasil dibuat.', 'id': user_id}
+        ), 201
     except Exception as e:
-        LOG_API.exception("admin_create_user gagal")
+        LOG_API.exception('admin_create_user gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/users/<int:user_id>', methods=['DELETE'])
 def admin_delete_user(user_id):
@@ -567,7 +632,9 @@ def admin_delete_user(user_id):
 
     try:
         if user_id == admin_user.get('id'):
-            return jsonify({'status': 'error', 'message': 'Anda tidak dapat menghapus akun admin sendiri.'}), 400
+            return jsonify(
+                {'status': 'error', 'message': 'Anda tidak dapat menghapus akun admin sendiri.'}
+            ), 400
 
         conn = get_connection()
         cursor = conn.cursor()
@@ -578,7 +645,10 @@ def admin_delete_user(user_id):
             return jsonify({'status': 'error', 'message': 'User tidak ditemukan.'}), 404
 
         cursor.execute('DELETE FROM sessions WHERE user_id = ?', (user_id,))
-        cursor.execute('UPDATE reviews SET liked_by = array_remove(liked_by, ?::bigint) WHERE ? = ANY(liked_by)', (user_id, user_id))
+        cursor.execute(
+            'UPDATE reviews SET liked_by = array_remove(liked_by, ?::bigint) WHERE ? = ANY(liked_by)',
+            (user_id, user_id),
+        )
         cursor.execute('DELETE FROM favorites WHERE user_id = ?', (user_id,))
         cursor.execute('DELETE FROM want_to_visit WHERE user_id = ?', (user_id,))
         cursor.execute('DELETE FROM review_reports WHERE reported_by_user_id = ?', (user_id,))
@@ -590,8 +660,9 @@ def admin_delete_user(user_id):
 
         return jsonify({'status': 'success', 'message': 'User berhasil dihapus.'}), 200
     except Exception as e:
-        LOG_API.exception("admin_delete_user gagal")
+        LOG_API.exception('admin_delete_user gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/shops', methods=['GET'])
 def admin_get_shops():
@@ -615,34 +686,32 @@ def admin_get_shops():
             like = f'%{search}%'
             params.extend([like, like])
         if pros_cons_filter == 'missing':
-            where_parts.append(
-                'EXISTS (SELECT 1 FROM reviews r WHERE r.place_id = c.place_id)'
-            )
+            where_parts.append('EXISTS (SELECT 1 FROM reviews r WHERE r.place_id = c.place_id)')
             where_parts.append(
                 'NOT EXISTS (SELECT 1 FROM shop_pros_cons p WHERE p.place_id = c.place_id)'
             )
-        where_sql = f"WHERE {' AND '.join(where_parts)}" if where_parts else ''
+        where_sql = f'WHERE {" AND ".join(where_parts)}' if where_parts else ''
 
         total = cursor.execute(
-            f'''
+            f"""
             SELECT COUNT(*)
             FROM coffee_shops c
             {where_sql}
-            ''',
-            params
+            """,
+            params,
         ).fetchone()[0]
 
         rows = paginate_query(
             cursor,
-            f'''
+            f"""
             SELECT *
             FROM coffee_shops c
             {where_sql}
             ORDER BY c.name ASC
-            ''',
+            """,
             params,
             page,
-            per_page
+            per_page,
         )
 
         place_ids = []
@@ -660,19 +729,22 @@ def admin_get_shops():
 
         conn.close()
 
-        return jsonify({
-            'status': 'success',
-            'items': items,
-            'pagination': {
-                'page': page,
-                'per_page': per_page,
-                'total': total,
-                'total_pages': max((total + per_page - 1) // per_page, 1),
+        return jsonify(
+            {
+                'status': 'success',
+                'items': items,
+                'pagination': {
+                    'page': page,
+                    'per_page': per_page,
+                    'total': total,
+                    'total_pages': max((total + per_page - 1) // per_page, 1),
+                },
             }
-        }), 200
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_get_shops gagal")
+        LOG_API.exception('admin_get_shops gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/shops/<place_id>/pros-cons/refresh', methods=['POST'])
 def admin_refresh_shop_pros_cons(place_id):
@@ -699,33 +771,41 @@ def admin_refresh_shop_pros_cons(place_id):
         result = refresh_pros_cons(place_id, shop_name, force=True)
 
         if result.get('reason') == 'llm_unavailable':
-            return jsonify({
-                'status': 'error',
-                'message': result.get('message') or 'LLM tidak tersedia',
-                'result': result,
-            }), 503
+            return jsonify(
+                {
+                    'status': 'error',
+                    'message': result.get('message') or 'LLM tidak tersedia',
+                    'result': result,
+                }
+            ), 503
 
         if result.get('skipped'):
-            return jsonify({
-                'status': 'skipped',
-                'message': result.get('message') or 'Refresh dilewati',
-                'result': result,
-            }), 200
+            return jsonify(
+                {
+                    'status': 'skipped',
+                    'message': result.get('message') or 'Refresh dilewati',
+                    'result': result,
+                }
+            ), 200
 
         if result.get('ok'):
-            return jsonify({
-                'status': 'success',
-                'message': result.get('message') or 'Berhasil',
-                'result': result,
-            }), 200
+            return jsonify(
+                {
+                    'status': 'success',
+                    'message': result.get('message') or 'Berhasil',
+                    'result': result,
+                }
+            ), 200
 
-        return jsonify({
-            'status': 'error',
-            'message': result.get('message') or 'Gagal memperbarui pros & cons',
-            'result': result,
-        }), 500
+        return jsonify(
+            {
+                'status': 'error',
+                'message': result.get('message') or 'Gagal memperbarui pros & cons',
+                'result': result,
+            }
+        ), 500
     except Exception as e:
-        LOG_API.exception("admin_refresh_shop_pros_cons gagal")
+        LOG_API.exception('admin_refresh_shop_pros_cons gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 
@@ -738,7 +818,9 @@ def admin_get_facility_entry(place_id):
     try:
         conn = get_connection()
         cursor = conn.cursor()
-        shop_row = cursor.execute('SELECT name FROM coffee_shops WHERE place_id = ?', (place_id,)).fetchone()
+        shop_row = cursor.execute(
+            'SELECT name FROM coffee_shops WHERE place_id = ?', (place_id,)
+        ).fetchone()
         conn.close()
 
         shop_name = shop_row[0] if shop_row else ''
@@ -748,8 +830,9 @@ def admin_get_facility_entry(place_id):
 
         return jsonify({'status': 'success', 'item': entry}), 200
     except Exception as e:
-        LOG_API.exception("admin_get_facility_entry gagal")
+        LOG_API.exception('admin_get_facility_entry gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/facilities/<place_id>', methods=['PUT'])
 def admin_update_facility_entry(place_id):
@@ -767,7 +850,9 @@ def admin_update_facility_entry(place_id):
         entry.setdefault('name', '')
         facilities = entry.get('facilities')
         if not isinstance(facilities, dict):
-            return jsonify({'status': 'error', 'message': 'facilities harus berupa object JSON'}), 400
+            return jsonify(
+                {'status': 'error', 'message': 'facilities harus berupa object JSON'}
+            ), 400
 
         facilities.setdefault('meta', {})
         if not isinstance(facilities['meta'], dict):
@@ -777,10 +862,13 @@ def admin_update_facility_entry(place_id):
 
         save_facilities_entry(place_id, entry)
 
-        return jsonify({'status': 'success', 'message': 'Facilities berhasil diperbarui di database'}), 200
+        return jsonify(
+            {'status': 'success', 'message': 'Facilities berhasil diperbarui di database'}
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_update_facility_entry gagal")
+        LOG_API.exception('admin_update_facility_entry gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/shops', methods=['POST'])
 def admin_create_shop():
@@ -798,42 +886,47 @@ def admin_create_shop():
         place_id = (data.get('place_id') or '').strip()
         if not place_id:
             slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
-            place_id = f"admin-{slug or 'coffee-shop'}-{int(time.time())}"
+            place_id = f'admin-{slug or "coffee-shop"}-{int(time.time())}'
 
         conn = get_connection()
         cursor = conn.cursor()
 
-        exists = cursor.execute('SELECT 1 FROM coffee_shops WHERE place_id = ?', (place_id,)).fetchone()
+        exists = cursor.execute(
+            'SELECT 1 FROM coffee_shops WHERE place_id = ?', (place_id,)
+        ).fetchone()
         if exists:
             conn.close()
             return jsonify({'status': 'error', 'message': 'place_id already exists'}), 400
 
         now = datetime.utcnow().isoformat()
         fields = normalize_shop_write_payload({**data, 'name': name, 'address': address})
-        cursor.execute('''
+        cursor.execute(
+            """
             INSERT INTO coffee_shops (
                 place_id, name, address, rating, total_reviews, created_at, updated_at,
                 map_embed_url, latitude, longitude, opening_hours_display,
                 phone, website, google_maps_url, price_level, business_status
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (
-            place_id,
-            fields['name'],
-            fields['address'],
-            fields['rating'],
-            fields['total_reviews'],
-            now,
-            now,
-            fields['map_embed_url'],
-            fields['latitude'],
-            fields['longitude'],
-            fields['opening_hours_display'],
-            fields['phone'],
-            fields['website'],
-            fields['google_maps_url'],
-            fields['price_level'],
-            fields['business_status'],
-        ))
+        """,
+            (
+                place_id,
+                fields['name'],
+                fields['address'],
+                fields['rating'],
+                fields['total_reviews'],
+                now,
+                now,
+                fields['map_embed_url'],
+                fields['latitude'],
+                fields['longitude'],
+                fields['opening_hours_display'],
+                fields['phone'],
+                fields['website'],
+                fields['google_maps_url'],
+                fields['price_level'],
+                fields['business_status'],
+            ),
+        )
 
         conn.commit()
         conn.close()
@@ -841,8 +934,9 @@ def admin_create_shop():
         invalidate_catalog_cache()
         return jsonify({'status': 'success', 'message': 'Coffee shop created successfully'}), 201
     except Exception as e:
-        LOG_API.exception("admin_create_shop gagal")
+        LOG_API.exception('admin_create_shop gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/shops/<place_id>', methods=['PUT'])
 def admin_update_shop(place_id):
@@ -855,44 +949,50 @@ def admin_update_shop(place_id):
         conn = get_connection()
         cursor = conn.cursor()
 
-        existing = cursor.execute('SELECT id FROM coffee_shops WHERE place_id = ?', (place_id,)).fetchone()
+        existing = cursor.execute(
+            'SELECT id FROM coffee_shops WHERE place_id = ?', (place_id,)
+        ).fetchone()
         if not existing:
             conn.close()
             return jsonify({'status': 'error', 'message': 'Coffee shop not found'}), 404
 
         fields = normalize_shop_write_payload(data)
-        cursor.execute('''
+        cursor.execute(
+            """
             UPDATE coffee_shops
             SET name = ?, address = ?, rating = ?, total_reviews = ?, map_embed_url = ?,
                 latitude = ?, longitude = ?, opening_hours_display = ?,
                 phone = ?, website = ?, google_maps_url = ?,
                 price_level = ?, business_status = ?, updated_at = ?
             WHERE place_id = ?
-        ''', (
-            fields['name'],
-            fields['address'],
-            fields['rating'],
-            fields['total_reviews'],
-            fields['map_embed_url'],
-            fields['latitude'],
-            fields['longitude'],
-            fields['opening_hours_display'],
-            fields['phone'],
-            fields['website'],
-            fields['google_maps_url'],
-            fields['price_level'],
-            fields['business_status'],
-            datetime.utcnow().isoformat(),
-            place_id,
-        ))
+        """,
+            (
+                fields['name'],
+                fields['address'],
+                fields['rating'],
+                fields['total_reviews'],
+                fields['map_embed_url'],
+                fields['latitude'],
+                fields['longitude'],
+                fields['opening_hours_display'],
+                fields['phone'],
+                fields['website'],
+                fields['google_maps_url'],
+                fields['price_level'],
+                fields['business_status'],
+                datetime.utcnow().isoformat(),
+                place_id,
+            ),
+        )
 
         conn.commit()
         conn.close()
         invalidate_catalog_cache()
         return jsonify({'status': 'success', 'message': 'Coffee shop updated successfully'}), 200
     except Exception as e:
-        LOG_API.exception("admin_update_shop gagal")
+        LOG_API.exception('admin_update_shop gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/shops/<place_id>', methods=['DELETE'])
 def admin_delete_shop(place_id):
@@ -904,11 +1004,15 @@ def admin_delete_shop(place_id):
         conn = get_connection()
         cursor = conn.cursor()
 
-        review_rows = cursor.execute('SELECT id FROM reviews WHERE place_id = ?', (place_id,)).fetchall()
+        review_rows = cursor.execute(
+            'SELECT id FROM reviews WHERE place_id = ?', (place_id,)
+        ).fetchall()
         review_ids = [row[0] for row in review_rows]
         if review_ids:
             placeholders = ','.join('?' * len(review_ids))
-            cursor.execute(f'DELETE FROM review_reports WHERE review_id IN ({placeholders})', review_ids)
+            cursor.execute(
+                f'DELETE FROM review_reports WHERE review_id IN ({placeholders})', review_ids
+            )
             cursor.execute(f'DELETE FROM reviews WHERE id IN ({placeholders})', review_ids)
 
         cursor.execute('DELETE FROM favorites WHERE place_id = ?', (place_id,))
@@ -920,8 +1024,9 @@ def admin_delete_shop(place_id):
         invalidate_catalog_cache()
         return jsonify({'status': 'success', 'message': 'Coffee shop deleted successfully'}), 200
     except Exception as e:
-        LOG_API.exception("admin_delete_shop gagal")
+        LOG_API.exception('admin_delete_shop gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/reviews', methods=['GET'])
 def admin_get_reviews():
@@ -941,12 +1046,18 @@ def admin_get_reviews():
         where_clauses = []
         params = []
         if search:
-            where_clauses.append('('
-                'LOWER(COALESCE(r.review_text, '')) LIKE ? '
-                'OR LOWER(COALESCE(u.username, '')) LIKE ? '
-                'OR LOWER(COALESCE(r.author_display_name, '')) LIKE ? '
-                'OR LOWER(COALESCE(c.name, '')) LIKE ?'
-            ')')
+            where_clauses.append(
+                '('
+                'LOWER(COALESCE(r.review_text, '
+                ')) LIKE ? '
+                'OR LOWER(COALESCE(u.username, '
+                ')) LIKE ? '
+                'OR LOWER(COALESCE(r.author_display_name, '
+                ')) LIKE ? '
+                'OR LOWER(COALESCE(c.name, '
+                ')) LIKE ?'
+                ')'
+            )
             like = f'%{search}%'
             params.extend([like, like, like, like])
 
@@ -954,22 +1065,22 @@ def admin_get_reviews():
             where_clauses.append('r.place_id = ?')
             params.append(place_id)
 
-        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ''
+        where_sql = f'WHERE {" AND ".join(where_clauses)}' if where_clauses else ''
 
         total = cursor.execute(
-            f'''
+            f"""
             SELECT COUNT(*)
             FROM reviews r
             LEFT JOIN users u ON u.id = r.user_id
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             {where_sql}
-            ''',
-            params
+            """,
+            params,
         ).fetchone()[0]
 
         rows = paginate_query(
             cursor,
-            f'''
+            f"""
             SELECT r.id, r.place_id, r.rating, r.review_text, r.created_at,
                    r.review_source, r.author_display_name,
                    u.username, p.full_name, c.name AS shop_name
@@ -979,46 +1090,53 @@ def admin_get_reviews():
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             {where_sql}
             ORDER BY r.created_at DESC
-            ''',
+            """,
             params,
             page,
-            per_page
+            per_page,
         )
         row_dicts = [dict_from_row(cursor, row) for row in rows]
 
         items = []
         for rd in row_dicts:
-            like_count = cursor.execute('SELECT COALESCE(cardinality(liked_by), 0) FROM reviews WHERE id = ?', (rd['id'],)).fetchone()[0]
+            like_count = cursor.execute(
+                'SELECT COALESCE(cardinality(liked_by), 0) FROM reviews WHERE id = ?', (rd['id'],)
+            ).fetchone()[0]
             author = _review_author_display(rd)
-            items.append({
-                'id': rd['id'],
-                'place_id': rd['place_id'],
-                'shop_name': rd['shop_name'],
-                'username': author,
-                'author_display_name': (rd.get('author_display_name') or '').strip() or None,
-                'review_source': rd.get('review_source') or 'cofind',
-                'rating': rd['rating'],
-                'text': rd['review_text'],
-                'created_at': rd['created_at'],
-                'photo_count': 0,
-                'like_count': like_count,
-            })
+            items.append(
+                {
+                    'id': rd['id'],
+                    'place_id': rd['place_id'],
+                    'shop_name': rd['shop_name'],
+                    'username': author,
+                    'author_display_name': (rd.get('author_display_name') or '').strip() or None,
+                    'review_source': rd.get('review_source') or 'cofind',
+                    'rating': rd['rating'],
+                    'text': rd['review_text'],
+                    'created_at': rd['created_at'],
+                    'photo_count': 0,
+                    'like_count': like_count,
+                }
+            )
 
         conn.close()
 
-        return jsonify({
-            'status': 'success',
-            'items': items,
-            'pagination': {
-                'page': page,
-                'per_page': per_page,
-                'total': total,
-                'total_pages': max((total + per_page - 1) // per_page, 1),
+        return jsonify(
+            {
+                'status': 'success',
+                'items': items,
+                'pagination': {
+                    'page': page,
+                    'per_page': per_page,
+                    'total': total,
+                    'total_pages': max((total + per_page - 1) // per_page, 1),
+                },
             }
-        }), 200
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_get_reviews gagal")
+        LOG_API.exception('admin_get_reviews gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/review-reports', methods=['GET'])
 def admin_get_review_reports():
@@ -1039,12 +1157,18 @@ def admin_get_review_reports():
         params = []
 
         if search:
-            where_clauses.append('('
-                                 'LOWER(COALESCE(rr.report_reason, '')) LIKE ? OR '
-                                 'LOWER(COALESCE(rr.report_text, '')) LIKE ? OR '
-                                 'LOWER(COALESCE(u.username, '')) LIKE ? OR '
-                                 'LOWER(COALESCE(c.name, '')) LIKE ?'
-                                 ')')
+            where_clauses.append(
+                '('
+                'LOWER(COALESCE(rr.report_reason, '
+                ')) LIKE ? OR '
+                'LOWER(COALESCE(rr.report_text, '
+                ')) LIKE ? OR '
+                'LOWER(COALESCE(u.username, '
+                ')) LIKE ? OR '
+                'LOWER(COALESCE(c.name, '
+                ')) LIKE ?'
+                ')'
+            )
             like = f'%{search}%'
             params.extend([like, like, like, like])
 
@@ -1052,23 +1176,23 @@ def admin_get_review_reports():
             where_clauses.append('LOWER(COALESCE(rr.status, "pending")) = ?')
             params.append(status_filter)
 
-        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ''
+        where_sql = f'WHERE {" AND ".join(where_clauses)}' if where_clauses else ''
 
         total = cursor.execute(
-            f'''
+            f"""
             SELECT COUNT(*)
             FROM review_reports rr
             LEFT JOIN reviews r ON r.id = rr.review_id
             LEFT JOIN users u ON u.id = rr.reported_by_user_id
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             {where_sql}
-            ''',
-            params
+            """,
+            params,
         ).fetchone()[0]
 
         rows = paginate_query(
             cursor,
-            f'''
+            f"""
             SELECT rr.id, rr.review_id, rr.report_reason, rr.report_text, rr.reported_by_user_id,
                    COALESCE(rr.status, 'pending') AS status, rr.admin_notes, rr.created_at, rr.resolved_at,
                    u.username AS reported_by_username,
@@ -1080,28 +1204,31 @@ def admin_get_review_reports():
             LEFT JOIN coffee_shops c ON c.place_id = r.place_id
             {where_sql}
             ORDER BY rr.created_at DESC
-            ''',
+            """,
             params,
             page,
-            per_page
+            per_page,
         )
 
         items = [dict_from_row(cursor, row) for row in rows]
         conn.close()
 
-        return jsonify({
-            'status': 'success',
-            'items': items,
-            'pagination': {
-                'page': page,
-                'per_page': per_page,
-                'total': total,
-                'total_pages': max((total + per_page - 1) // per_page, 1),
+        return jsonify(
+            {
+                'status': 'success',
+                'items': items,
+                'pagination': {
+                    'page': page,
+                    'per_page': per_page,
+                    'total': total,
+                    'total_pages': max((total + per_page - 1) // per_page, 1),
+                },
             }
-        }), 200
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_get_review_reports gagal")
+        LOG_API.exception('admin_get_review_reports gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/review-reports/<int:report_id>', methods=['PUT'])
 def admin_update_review_report(report_id):
@@ -1117,24 +1244,34 @@ def admin_update_review_report(report_id):
         conn = get_connection()
         cursor = conn.cursor()
 
-        existing = cursor.execute('SELECT id FROM review_reports WHERE id = ?', (report_id,)).fetchone()
+        existing = cursor.execute(
+            'SELECT id FROM review_reports WHERE id = ?', (report_id,)
+        ).fetchone()
         if not existing:
             conn.close()
             return jsonify({'status': 'error', 'message': 'Review report not found'}), 404
 
-        resolved_at = datetime.utcnow().isoformat() if status in ['resolved', 'dismissed', 'reviewed'] else None
-        cursor.execute('''
+        resolved_at = (
+            datetime.utcnow().isoformat()
+            if status in ['resolved', 'dismissed', 'reviewed']
+            else None
+        )
+        cursor.execute(
+            """
             UPDATE review_reports
             SET status = ?, admin_notes = ?, resolved_at = ?
             WHERE id = ?
-        ''', (status, admin_notes or None, resolved_at, report_id))
+        """,
+            (status, admin_notes or None, resolved_at, report_id),
+        )
         conn.commit()
         conn.close()
 
         return jsonify({'status': 'success', 'message': 'Review report berhasil diperbarui'}), 200
     except Exception as e:
-        LOG_API.exception("admin_update_review_report gagal")
+        LOG_API.exception('admin_update_review_report gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/reviews/<int:review_id>', methods=['DELETE'])
 def admin_delete_review(review_id):
@@ -1153,8 +1290,9 @@ def admin_delete_review(review_id):
         conn.close()
         return jsonify({'status': 'success', 'message': 'Review deleted successfully'}), 200
     except Exception as e:
-        LOG_API.exception("admin_delete_review gagal")
+        LOG_API.exception('admin_delete_review gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/admin/embedding-stats', methods=['GET'])
 def admin_get_embedding_stats():
@@ -1162,12 +1300,14 @@ def admin_get_embedding_stats():
     if error_response:
         return error_response
     try:
-        return jsonify({
-            'status': 'success',
-            'embedding_stats': fetch_embedding_coverage_stats(),
-        }), 200
+        return jsonify(
+            {
+                'status': 'success',
+                'embedding_stats': fetch_embedding_coverage_stats(),
+            }
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_get_embedding_stats gagal")
+        LOG_API.exception('admin_get_embedding_stats gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 
@@ -1181,16 +1321,18 @@ def admin_get_cache_health():
         try:
             redis_ok = ping_redis()
         except Exception as redis_err:
-            LOG_ADMIN.warning(f"cache-health redis: {redis_err}")
-        return jsonify({
-            'status': 'success',
-            'cache_health': {
-                'redis_ok': redis_ok,
-                'semantic_embeddings': semantic_embedding_cache_stats(),
-            },
-        }), 200
+            LOG_ADMIN.warning(f'cache-health redis: {redis_err}')
+        return jsonify(
+            {
+                'status': 'success',
+                'cache_health': {
+                    'redis_ok': redis_ok,
+                    'semantic_embeddings': semantic_embedding_cache_stats(),
+                },
+            }
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_get_cache_health gagal")
+        LOG_API.exception('admin_get_cache_health gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 
@@ -1201,16 +1343,17 @@ def admin_get_settings_summary():
         return error_response
 
     try:
-        return jsonify({
-            'status': 'success',
-            'settings': {
-                'llm_available': llm_is_available(),
-                'llm_model': HF_MODEL,
-                'api_base_note': 'Frontend memakai VITE_API_BASE untuk mengakses Flask API',
-                'pipeline_config': full_pipeline_config(),
+        return jsonify(
+            {
+                'status': 'success',
+                'settings': {
+                    'llm_available': llm_is_available(),
+                    'llm_model': HF_MODEL,
+                    'api_base_note': 'Frontend memakai VITE_API_BASE untuk mengakses Flask API',
+                    'pipeline_config': full_pipeline_config(),
+                },
             }
-        }), 200
+        ), 200
     except Exception as e:
-        LOG_API.exception("admin_get_settings_summary gagal")
+        LOG_API.exception('admin_get_settings_summary gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
-

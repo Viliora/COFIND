@@ -1,4 +1,5 @@
-"""LLM / embedding judge RAGAS via Gemini (kredensial sama dengan llm_backend)."""
+"""LLM / embedding judge RAGAS via Gemini (kredensial sama dengan generation.llm)."""
+
 from __future__ import annotations
 
 import os
@@ -11,38 +12,33 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _load_project_env() -> None:
-    load_dotenv(ROOT / ".env")
+    load_dotenv(ROOT / '.env')
 
 
 def gemini_api_key() -> str:
     return (
-        os.getenv("GEMINI_API_KEY")
-        or os.getenv("GOOGLE_AI_STUDIO_API_KEY")
-        or os.getenv("GOOGLE_API_KEY")
-        or ""
+        os.getenv('GEMINI_API_KEY')
+        or os.getenv('GOOGLE_AI_STUDIO_API_KEY')
+        or os.getenv('GOOGLE_API_KEY')
+        or ''
     ).strip()
 
 
 def ragas_gemini_model() -> str:
     return (
-        os.getenv("COFIND_RAGAS_GEMINI_MODEL")
-        or os.getenv("GEMINI_MODEL")
-        or "gemini-2.0-flash"
+        os.getenv('COFIND_RAGAS_GEMINI_MODEL') or os.getenv('GEMINI_MODEL') or 'gemini-2.0-flash'
     ).strip()
 
 
 def ragas_embedding_model() -> str:
-    return (
-        os.getenv("COFIND_RAGAS_EMBEDDING_MODEL")
-        or "gemini-embedding-001"
-    ).strip()
+    return (os.getenv('COFIND_RAGAS_EMBEDDING_MODEL') or 'gemini-embedding-001').strip()
 
 
 def assert_gemini_configured() -> None:
     if not gemini_api_key():
         raise RuntimeError(
-            "GEMINI_API_KEY (atau GOOGLE_AI_STUDIO_API_KEY) wajib untuk eval RAGAS. "
-            "Isi di .env — lihat .env.example."
+            'GEMINI_API_KEY (atau GOOGLE_AI_STUDIO_API_KEY) wajib untuk eval RAGAS. '
+            'Isi di .env — lihat .env.example.'
         )
 
 
@@ -64,12 +60,12 @@ def build_ragas_llm(**kwargs: Any):
     import instructor
     from ragas.llms.base import InstructorLLM, InstructorModelArgs
 
-    model_args = InstructorModelArgs(**{"temperature": 0.0, **kwargs})
+    model_args = InstructorModelArgs(**{'temperature': 0.0, **kwargs})
     async_client = instructor.from_genai(_genai_client(), use_async=True)
     return InstructorLLM(
         client=async_client,
         model=ragas_gemini_model(),
-        provider="google",
+        provider='google',
         model_args=model_args,
     )
 

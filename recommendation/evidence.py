@@ -1,790 +1,1146 @@
-"""Kutipan, modal, dan metadata gate untuk bukti rekomendasi."""
+"""Bukti Fase 2: kutipan keyword/semantik/fasilitas per toko, Evidence Verifier, coverage pill."""
+
 from __future__ import annotations
 
-from activity_lexicon import rejection_phrases
+import re
 
-from recommendation import helpers as _h
-from recommendation.helpers import *  # noqa: F403
-from recommendation.helpers import _split_preference_pills
+from generation.aspect_sentiment import aggregate_reviews_sentiment
+from generation.coverage import merge_pill_coverage
+from generation.evidence_verifier import candidate_pool as evidence_verifier_pool
+from generation.evidence_verifier import collect_keywords as evidence_keywords
+from generation.evidence_verifier import evidence_verifier_enabled
+from generation.evidence_verifier import need_text_for as evidence_need_text
+from generation.evidence_verifier import quote_key as clause_quote_key
+from generation.evidence_verifier import verify_quotes as verify_evidence_quotes
+from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+from recommendation.profiles import (
+    _category_ratings_from_reviews,
+    _collect_intent_strings_for_facilities,
+    _review_rating_value,
+)
+from recommendation.quote_snippet import MODAL_QUOTE_CHAR_LIMIT, snippet_for_modal_quote
+from recommendation.quotes import (
+    _build_facilities_evidence_summary,
+    _facilities_tab_display_for_intent,
+    _iter_shop_quote_texts,
+    _merge_quote_rows,
+    _quote_has_unsuitability_phrase,
+    _quote_texts_for_coverage,
+    _quote_ui_extras,
+    _review_quote_detail_fields,
+)
+from recommendation.text import (
+    _expand_pill_to_keywords,
+    _light_keyword_phrase_list,
+    _matches_keyword_phrase,
+    _normalize_keyword_phrase,
+    _normalize_match_text,
+    _normalize_whitespace,
+    _quote_too_short,
+    _split_preference_pills,
+    _truncate_evidence_text,
+)
+from retrieval.dense import match_reviews as semantic_match_reviews
+from retrieval.dense import semantic_gate_enabled
+from retrieval.hybrid import (
+    build_sparse_query_tokens,
+    compute_pill_coverage,
+    extract_activity_support_text,
+    rank_reviews_for_query,
+    review_text,
+    text_has_activity_signal,
+    text_matches_tokens,
+    text_rejects_requested_activity,
+)
+
+_PROMPT_EVIDENCE_CHAR_LIMIT = 600
+
+_SENTIMENT_QUOTES_PER_CANDIDATE = 6
 
 
-def _bind_helpers_private_api() -> None:
-    """Star-import tidak mengekspor `_MIN_QUOTE_CHARS`, `_normalize_whitespace`, dll."""
-    g = globals()
-    for name, val in vars(_h).items():
-        if name.startswith('__'):
-            continue
-        if name.startswith('_') and name not in g:
-            g[name] = val
-
-
-_bind_helpers_private_api()
-del _bind_helpers_private_api
-
-def _facilities_item_matches_intent(item_label, intent_blob_lower):
-    if not item_label or not intent_blob_lower:
-        return False
-    blob = intent_blob_lower
-    label = str(item_label).strip().lower()
-    label_norm = re.sub(r'[^\w\s]', ' ', label)
-    for token in label_norm.split():
-        tok = token.strip()
-        if len(tok) >= 3 and tok in blob:
-            return True
-        if len(tok) <= 2 and tok and re.search(r'\b' + re.escape(tok) + r'\b', blob):
-            return True
-    compact = re.sub(r'\s+', ' ', label_norm).strip()
-    if len(compact) >= 5 and compact in blob:
-        return True
-    return False
-def _facilities_tab_display_for_intent(facilities_tab, intent_blob_lower):
-    """
-    Jika ada label fasilitas yang overlap dengan intent user, kembalikan subset itu;
-    jika tidak, kembalikan penuh (tetap sebagai konteks profil tempat).
-    """
-    full = facilities_tab or {}
-
-    def _filt(items):
-        if not isinstance(items, list):
-            return []
-        return [x for x in items if _facilities_item_matches_intent(x, intent_blob_lower)]
-
-    if not (intent_blob_lower or '').strip():
-        return full, False
-
-    rel = {
-        'popular_for': _filt(full.get('popular_for')),
-        'highlights': _filt(full.get('highlights')),
-        'atmosphere': _filt(full.get('atmosphere')),
+def _build_empty_supporting_evidence():
+    return {
+        'facilities': [],
+        'facilities_tab': {'popular_for': [], 'highlights': [], 'atmosphere': []},
+        'facilities_tab_intent': {'popular_for': [], 'highlights': [], 'atmosphere': []},
+        'facilities_intent_aligned': False,
+        'facilities_evidence_summary': '',
+        'metadata_gate': {},
+        'matched_facility_pills': [],
+        'matched_facility_labels': [],
+        'metadata_support': [],
+        'metadata_contradiction_quotes': [],
+        'review_quotes': [],
+        'positive_review_quotes': [],
+        'negative_review_quotes': [],
+        'search_keywords': [],
+        'search_keyword_matches': [],
+        'pill_stats': [],
+        'category_ratings': {'makanan': None, 'layanan': None, 'suasana': None},
+        'avg_user_rating': None,
+        'review_count': 0,
+        'is_low_confidence': False,
+        'modal_display_quotes': [],
+        'modal_caveat_quotes': [],
+        'modal_quote_summary': '',
     }
-    if any(rel.get(k) for k in ('popular_for', 'highlights', 'atmosphere')):
-        return rel, True
-    return full, False
-def _build_facilities_evidence_summary(display_tab, intent_aligned):
-    """Kalimat bukti berbasis tab fasilitas (popular_for, atmosphere, highlights)."""
-    pop = list(display_tab.get('popular_for') or [])
-    atm = list(display_tab.get('atmosphere') or [])
-    hi = list(display_tab.get('highlights') or [])
-    if not (pop or atm or hi):
-        return ''
-    parts = []
-    if pop:
-        parts.append(f"terkenal dengan {', '.join(pop[:6])}")
-    if atm:
-        parts.append(f"memiliki suasana {', '.join(atm[:6])}")
-    if hi:
-        parts.append(f"memiliki keunggulan {', '.join(hi[:6])}")
-    if len(parts) == 1:
-        body = parts[0]
-    elif len(parts) == 2:
-        body = f"{parts[0]} dan {parts[1]}"
-    else:
-        body = f"{parts[0]}, {parts[1]}, dan {parts[2]}"
-    text = f"Berdasarkan tab fasilitas, coffee shop ini {body}."
-    if intent_aligned:
-        text += " Ini selaras dengan preferensi yang Anda masukkan."
-    return text
-def _quote_ui_extras(src):
-    """Field opsional yang diwariskan ke JSON kutipan untuk UI."""
-    if not isinstance(src, dict):
-        return {}
-    out = {}
-    for k in ('review_id', 'author_name', 'rating_makanan', 'rating_layanan', 'rating_suasana'):
-        if src.get(k) is not None:
-            out[k] = src[k]
-    if 'has_photos' in src:
-        out['has_photos'] = bool(src['has_photos'])
-    return out
-def _quote_completeness_score(q):
-    """Jumlah sinyal rating/foto yang terisi pada satu kutipan (untuk urutan sekunder)."""
-    n = 0
-    if q.get('rating') is not None and q.get('rating') != '':
-        n += 1
-    for k in ('rating_layanan', 'rating_suasana', 'rating_makanan'):
-        if q.get(k) is not None and q.get(k) != '':
-            n += 1
-    if q.get('has_photos'):
-        n += 1
-    return n
-def _quote_llm_verdict(quote_text):
-    """
-    Verdict Evidence Verifier untuk satu kutipan bila sudah dinilai pada request ini
-    (termasuk potongan kutipan yang dipotong ulang). None berarti belum dinilai,
-    sehingga pemanggil memakai heuristik lama.
-    """
-    verdicts = _evidence_verdicts_var.get()
-    if not verdicts:
-        return None
-    return lookup_evidence_verdict(verdicts, quote_text)
-def _quote_has_unsuitability_phrase(quote_text):
-    """True jika kutipan secara eksplisit menolak kecocokan (kurang/tidak disarankan)."""
-    normalized = _normalize_keyword_phrase(quote_text)
-    if not normalized:
-        return False
-    return any(phrase in normalized for phrase in rejection_phrases())
-def _quote_llm_label(quote_text):
-    """Label sentimen LLM: supporting | caveat | irrelevant, atau None bila belum dinilai."""
-    verdict = _quote_llm_verdict(quote_text)
-    if not isinstance(verdict, dict):
-        return None
-    label = str(verdict.get('label') or '').strip().lower()
-    if label in ('supporting', 'caveat', 'irrelevant'):
-        return label
-    return None
-def _quote_destination(quote_text, default):
-    """
-    Bucket kutipan: supporting | caveat | None (buang).
-    Frasa ekstrem (kurang/tidak disarankan) selalu caveat, termasuk jika LLM
-    sempat menandai supporting. Tanpa itu, verdict LLM menang.
-    """
-    if _quote_has_unsuitability_phrase(quote_text):
-        return 'caveat'
-    label = _quote_llm_label(quote_text)
-    if label is None:
-        return default
-    if label == 'irrelevant':
-        return None
-    return label
-def _quote_marker_key(quote_text):
-    return clause_quote_key(str(quote_text or '').strip())
-def _quote_is_caveat(quote_text, preference_keywords):
-    """
-    True bila kutipan tidak layak dipakai sebagai bukti kecocokan.
 
-    Urutan:
-      1. frasa ekstrem ("kurang/tidak disarankan") — selalu caveat
-      2. verdict Evidence Verifier per kutipan (supporting / caveat / irrelevant)
+
+def _has_semantic_family_signal(review_text):
     """
-    _ = preference_keywords
-    text = str(quote_text or '')
-    if len(text.strip()) < _MIN_QUOTE_CHARS:
+    Detect family-friendly intent from natural phrasing, not just exact keywords.
+    Example: 'berkumpul bersama orang sayang' should count as family/family-friendly.
+    """
+    normalized = _normalize_match_text(review_text)
+    if not normalized:
+        return False, None
+
+    direct_patterns = [
+        'orang sayang',
+        'orang tersayang',
+        'family friendly',
+        'ramah keluarga',
+        'cocok keluarga',
+        'bawa anak',
+        'anak-anak',
+        'quality time',
+    ]
+    for pattern in direct_patterns:
+        if _matches_keyword_phrase(normalized, pattern):
+            return True, pattern
+
+    together_patterns = ['berkumpul', 'kumpul', 'kebersamaan', 'quality time', 'bersama']
+    close_people_patterns = [
+        'orang sayang',
+        'orang tersayang',
+        'keluarga',
+        'family',
+        'anak',
+        'pasangan',
+    ]
+
+    if any(_matches_keyword_phrase(normalized, a) for a in together_patterns) and any(
+        _matches_keyword_phrase(normalized, b) for b in close_people_patterns
+    ):
+        return True, 'kebersamaan dengan orang terdekat'
+
+    return False, None
+
+
+def _facility_pill_review_sentiment(reviews, pill, *, score_detail=None):
+    """
+    Sentimen ulasan terhadap pill fasilitas — delegasi ke generation.aspect_sentiment.
+    """
+    extra = []
+    detail = score_detail if isinstance(score_detail, dict) else {}
+    stats = (detail.get('per_pill_stats') or {}).get(pill) or {}
+    for row in stats.get('sample_quotes') or []:
+        if isinstance(row, dict) and row.get('quote'):
+            extra.append(str(row.get('quote')))
+    return aggregate_reviews_sentiment(
+        reviews,
+        pill,
+        PILL_MAPPING,
+        extra_texts=extra,
+    )
+
+
+def _pill_eligible_for_facility_badge(
+    pill,
+    gate,
+    score_detail,
+    reviews,
+    *,
+    attribute_selected=None,
+):
+    if pill not in FACILITY_ATTRIBUTE_PILLS:
         return False
-    if _quote_has_unsuitability_phrase(text):
-        return True
-    verifier_label = _quote_llm_label(text)
-    if verifier_label is not None:
-        return verifier_label in ('caveat', 'irrelevant')
-    return False
-def _apply_llm_verdicts_to_quote_groups(supporting, caveats):
+    gate = gate if isinstance(gate, dict) else {}
+    score_detail = score_detail if isinstance(score_detail, dict) else {}
+    selected = set(attribute_selected or [])
+    if selected and pill not in selected:
+        return False
+
+    contradicted = set(
+        gate.get('contradicted_pills') or score_detail.get('metadata_contradicted_pills') or []
+    )
+    if pill in contradicted:
+        return False
+
+    sentiment = _facility_pill_review_sentiment(reviews, pill, score_detail=score_detail)
+    if sentiment == 'negative':
+        return False
+
+    metadata_matched = pill in (gate.get('matched_attribute_pills') or []) or pill in (
+        score_detail.get('metadata_matched_attribute_pills') or []
+    )
+    claimed = pill in (gate.get('claimed_pills') or []) or pill in (
+        score_detail.get('metadata_claimed_pills') or []
+    )
+    covered = pill in (score_detail.get('covered_pills') or [])
+
+    if sentiment == 'positive':
+        return metadata_matched or claimed or covered
+    # neutral: hanya klaim profil/jam buka — bukan hit keyword tanpa sentimen positif
+    return metadata_matched or claimed
+
+
+def _matched_facility_from_gate(gate, score_detail=None, reviews=None):
     """
-    Re-bucket kutipan modal menurut verdict Evidence Verifier.
-    Tanpa verdict, bucket asal dipertahankan.
+    Fasilitas tambahan (lapis 2) untuk badge di modal rekomendasi.
+
+    Badge wajib selaras intent user dengan sentimen positif (ulasan mendukung
+    atau belum ada mention), bukan keluhan atau kontradiksi metadata.
     """
-    out_supporting = []
-    out_caveats = []
+    gate = gate if isinstance(gate, dict) else {}
+    score_detail = score_detail if isinstance(score_detail, dict) else {}
+    attribute_selected = [
+        p for p in (score_detail.get('attribute_pills') or []) if p in FACILITY_ATTRIBUTE_PILLS
+    ]
+
+    candidates = []
+    seen = set()
+    for source in (
+        gate.get('matched_attribute_pills')
+        or score_detail.get('metadata_matched_attribute_pills')
+        or [],
+        gate.get('claimed_pills') or score_detail.get('metadata_claimed_pills') or [],
+        score_detail.get('covered_pills') or [],
+    ):
+        for pill in source:
+            pill = str(pill)
+            if pill in seen:
+                continue
+            seen.add(pill)
+            candidates.append(pill)
+
+    pills = [
+        p
+        for p in candidates
+        if _pill_eligible_for_facility_badge(
+            p,
+            gate,
+            score_detail,
+            reviews,
+            attribute_selected=attribute_selected,
+        )
+    ]
+    labels = [PILL_LABELS.get(p, p) for p in pills]
+    return pills, labels
+
+
+def _shop_reviews_for_facility_badge(shop):
+    if not isinstance(shop, dict):
+        return []
+    profile = shop.get('profile') if isinstance(shop.get('profile'), dict) else shop
+    return list(profile.get('reviews') or [])
+
+
+def _pick_sentiment_review_quotes(
+    reviews, pills=None, search_keywords=None, *, positive_limit=3, negative_limit=2
+):
+    """
+    Pilih kutipan positif dan catatan kurang positif dari review asli.
+    Positive selalu diprioritaskan; negative hanya dipakai sebagai catatan jujur bila ada.
+    Pembagian positif/negatif mengandalkan rating bintang ulasan; caveat ABSA ditangani Fase 2b.
+    """
+    if not reviews:
+        return [], []
+
+    preference_keywords = []
+    for pill in pills or []:
+        preference_keywords.extend(_expand_pill_to_keywords(pill))
+    preference_keywords.extend(_light_keyword_phrase_list(search_keywords or []))
+    preference_keywords = list(dict.fromkeys(preference_keywords))
+
+    positive = []
+    negative = []
+    seen = set()
+    for review in reviews:
+        if not isinstance(review, dict):
+            continue
+        text = _normalize_whitespace(review.get('text') or '')
+        if len(text) < 15:
+            continue
+        key = text.lower()[:160]
+        if key in seen:
+            continue
+        seen.add(key)
+
+        rating = _review_rating_value(review)
+        matched_terms = [kw for kw in preference_keywords if _matches_keyword_phrase(text, kw)][:6]
+        quote = {
+            'quote': snippet_for_modal_quote(text, preference_keywords=preference_keywords),
+            'rating': review.get('rating'),
+            'username': review.get('username') or review.get('full_name'),
+            'matched_terms': matched_terms,
+            **_review_quote_detail_fields(review),
+        }
+        relevance_bonus = 2.0 if matched_terms else 0.0
+        length_bonus = min(1.0, len(text) / 300.0)
+
+        if rating >= 4:
+            quote['score'] = relevance_bonus + rating + length_bonus
+            positive.append(quote)
+        elif rating <= 3:
+            quote['score'] = relevance_bonus + (5 - rating if rating else 1.0) + length_bonus
+            negative.append(quote)
+
+    positive.sort(key=lambda item: item.get('score', 0), reverse=True)
+    negative.sort(key=lambda item: item.get('score', 0), reverse=True)
+
+    def _strip_score(items):
+        cleaned = []
+        for item in items:
+            next_item = dict(item)
+            next_item.pop('score', None)
+            cleaned.append(next_item)
+        return cleaned
+
+    return _strip_score(positive[:positive_limit]), _strip_score(negative[:negative_limit])
+
+
+def _pick_keyword_matched_reviews(reviews, search_keywords, limit=3):
+    """Pilih review paling kuat berdasarkan search_keywords."""
+    keywords = _light_keyword_phrase_list(search_keywords or [])
+    if not reviews or not keywords:
+        return []
+
+    scored_reviews = []
+    seen_quotes = set()
+    for review in reviews:
+        text = (
+            (review.get('text') or '').strip()
+            if isinstance(review, dict)
+            else str(review or '').strip()
+        )
+        if len(text) < 15:
+            continue
+        matched_terms = [kw for kw in keywords if _matches_keyword_phrase(text, kw)]
+        if not matched_terms:
+            continue
+        quote_key = _normalize_whitespace(text).lower()
+        if quote_key in seen_quotes:
+            continue
+        seen_quotes.add(quote_key)
+        try:
+            rating_value = (
+                float((review or {}).get('rating') or 0) if isinstance(review, dict) else 0.0
+            )
+        except (TypeError, ValueError):
+            rating_value = 0.0
+        row = {
+            'quote': snippet_for_modal_quote(text, preference_keywords=keywords),
+            'rating': (review or {}).get('rating') if isinstance(review, dict) else None,
+            'username': (review or {}).get('username') or (review or {}).get('full_name')
+            if isinstance(review, dict)
+            else None,
+            'matched_terms': matched_terms[:6],
+            'score': len(matched_terms) * 3.0
+            + min(1.5, len(text) / 240.0)
+            + (max(0.0, rating_value) / 5.0),
+        }
+        if isinstance(review, dict):
+            row.update(_review_quote_detail_fields(review))
+        scored_reviews.append(row)
+
+    scored_reviews.sort(key=lambda item: -item['score'])
+    return scored_reviews[:limit]
+
+
+def _semantic_reference_terms(pills, search_keywords=None, limit=24):
+    """
+    Frasa acuan untuk gerbang makna: label pill + keyword pill + search_keywords.
+    Underscore diubah jadi spasi supaya frasa acuan tetap kalimat wajar saat di-encode.
+    """
+    terms = []
     seen = set()
 
-    def push(row, default_bucket):
+    def push(value):
+        # Underscore dan garis miring diubah jadi spasi ("Kerja/WFC",
+        # "Area outdoor/smoking") supaya frasa acuan tetap kalimat wajar saat di-encode.
+        text = re.sub(r'[_/]+', ' ', str(value or '')).strip().lower()
+        text = re.sub(r'\s+', ' ', text)
+        if len(text) < 3 or text in seen:
+            return
+        seen.add(text)
+        terms.append(text)
+
+    for pill in pills or []:
+        push(PILL_LABELS.get(pill, pill))
+        for keyword in (PILL_MAPPING.get(pill, {}) or {}).get('review_keywords', [])[:8]:
+            push(keyword)
+    for keyword in _light_keyword_phrase_list(search_keywords or [])[:12]:
+        push(keyword)
+    return terms[:limit]
+
+
+def _semantic_term_owner_pills(pills):
+    """
+    Peta frasa acuan -> pill pemiliknya, memakai normalisasi yang sama seperti
+    _semantic_reference_terms. Dipakai agar kecocokan makna bisa dihitung sebagai
+    cakupan pill tertentu, bukan sekadar "ada bukti".
+    """
+    owners = {}
+
+    def norm(value):
+        text = re.sub(r'[_/]+', ' ', str(value or '')).strip().lower()
+        return re.sub(r'\s+', ' ', text)
+
+    for pill in pills or []:
+        # Sengaja memakai leksikon PENUH, bukan 8 teratas seperti
+        # _semantic_reference_terms: frasa acuan juga bisa datang dari
+        # search_keywords, dan semuanya harus bisa dilacak balik ke pill-nya.
+        for value in [PILL_LABELS.get(pill, pill)] + list(_expand_pill_to_keywords(pill)):
+            # Daftarkan bentuk asli DAN bentuk ternormalisasi slang, karena
+            # search_keywords sudah lewat normalisasi (mis. "sholat" -> "salat").
+            for key in {norm(value), norm(_normalize_keyword_phrase(value))}:
+                if len(key) >= 3:
+                    owners.setdefault(key, pill)
+    return owners
+
+
+def _pick_semantic_matched_reviews(reviews, reference_terms, limit=3):
+    """
+    Jaring kedua setelah pencocokan kata: review yang maknanya dekat dengan
+    frasa acuan pill walau tidak memuat katanya (mis. "koneksinya ngebut").
+
+    Return (rows, telemetry). Rows berformat sama seperti _pick_keyword_matched_reviews
+    supaya bisa langsung dipakai sebagai evidence.
+    """
+    if not reviews or not reference_terms or not semantic_gate_enabled():
+        return [], {'skipped': 'disabled_or_empty'}
+
+    matches, telemetry = semantic_match_reviews(reviews, reference_terms)
+    rows = []
+    for idx, info in matches.items():
+        try:
+            review = reviews[idx]
+        except (IndexError, TypeError):
+            continue
+        text = _normalize_whitespace(
+            (review.get('text') or '') if isinstance(review, dict) else str(review or '')
+        )
+        if len(text) < 15:
+            continue
+        row = {
+            'quote': _truncate_evidence_text(text, _PROMPT_EVIDENCE_CHAR_LIMIT),
+            'rating': review.get('rating') if isinstance(review, dict) else None,
+            'username': (review.get('username') or review.get('full_name'))
+            if isinstance(review, dict)
+            else None,
+            # Frasa acuan yang paling dekat maknanya dipakai sebagai "alasan" kutipan,
+            # jadi UI tetap menampilkan konteks yang dicari user.
+            'matched_terms': [info.get('term')] if info.get('term') else [],
+            'match_source': 'semantic',
+            'semantic_score': info.get('score'),
+            'semantic_clause': info.get('clause'),
+            'score': float(info.get('score') or 0.0) * 3.0,
+        }
+        if isinstance(review, dict):
+            row.update(_review_quote_detail_fields(review))
+        rows.append(row)
+
+    rows.sort(key=lambda item: -item.get('score', 0.0))
+    return rows[:limit], telemetry
+
+
+class _QuoteCollector:
+    """Kutipan ulasan untuk satu toko, tanpa duplikat (kunci: 120 karakter awal)."""
+
+    def __init__(self):
+        self.quotes = []
+        self._seen_keys = set()
+
+    def add(self, quote_text, row):
+        key = _normalize_whitespace(quote_text).lower()[:120]
+        if key in self._seen_keys:
+            return
+        self._seen_keys.add(key)
+        self.quotes.append(row)
+
+
+def _pill_stats_row(pill, stats, category_detail):
+    """Statistik satu pill: jumlah ulasan yang menyebut keyword pill dan rasionya."""
+    keyword_hits = stats['keyword_review_hits']
+    total_reviews = stats['review_count']
+    return {
+        'pill': pill,
+        'pill_label': stats['pill_label'],
+        'keyword_review_hits': keyword_hits,
+        'review_count': total_reviews,
+        'keyword_ratio': round(keyword_hits / total_reviews, 3) if total_reviews else 0,
+        'category_avg': (category_detail.get(pill) or {}).get('avg'),
+        'category_field': (category_detail.get(pill) or {}).get('field'),
+        'sample_quote': (stats.get('sample_quotes') or [{}])[0].get('quote')
+        if stats.get('sample_quotes')
+        else None,
+    }
+
+
+def _pill_evidence(pills, per_pill_stats, category_detail, quotes):
+    """Statistik per pill dan kutipan contohnya (dimasukkan ke `quotes`)."""
+    pill_stats_out = []
+    for pill in pills:
+        stats = per_pill_stats.get(pill)
+        if not stats:
+            continue
+        pill_label = stats['pill_label']
+        pill_stats_out.append(_pill_stats_row(pill, stats, category_detail))
+
+        for sq in stats.get('sample_quotes') or []:
+            quote_text = sq.get('quote')
+            if not quote_text:
+                continue
+            if sq.get('matched_terms'):
+                reason = ', '.join(
+                    str(t).strip() for t in sq['matched_terms'][:3] if str(t).strip()
+                )
+            else:
+                reason = f'terkait {pill_label.lower()}'
+            quotes.add(
+                quote_text,
+                {
+                    'pill': pill,
+                    'pill_label': pill_label,
+                    'quote': quote_text,
+                    'reason': reason,
+                    'rating': sq.get('rating'),
+                    'username': sq.get('username'),
+                    **_quote_ui_extras(sq),
+                },
+            )
+    return pill_stats_out
+
+
+def _clean_matched_terms(match):
+    return [str(t).strip() for t in (match.get('matched_terms') or []) if str(t).strip()]
+
+
+def _keyword_match_evidence(expanded_keyword_matches, quotes):
+    """Kutipan yang memuat kata kunci pencarian (termasuk hasil expansion)."""
+    search_keyword_matches_out = []
+    for match in expanded_keyword_matches[:3]:
+        quote_text = match.get('quote')
+        matched_terms = _clean_matched_terms(match)
+        if not quote_text or not matched_terms:
+            continue
+        quotes.add(
+            quote_text,
+            {
+                'pill': 'search_keywords',
+                'pill_label': 'kata kunci target',
+                'quote': quote_text,
+                'reason': ', '.join(matched_terms[:3]),
+                'rating': match.get('rating'),
+                'username': match.get('username'),
+                **_quote_ui_extras(match),
+            },
+        )
+        search_keyword_matches_out.append(
+            {
+                'matched_terms': matched_terms[:6],
+                'quote': quote_text,
+                'rating': match.get('rating'),
+                'username': match.get('username'),
+                **_quote_ui_extras(match),
+            }
+        )
+    return search_keyword_matches_out
+
+
+def _semantic_match_evidence(semantic_matches, quotes):
+    """Kutipan hasil gerbang makna (mirip makna, tanpa kata kunci persis)."""
+    # Tidak memuat kata kunci persis, tapi maknanya dekat dengan preferensi. Ditandai
+    # supaya bisa dibedakan di UI/telemetry.
+    semantic_matches_out = []
+    for match in semantic_matches[:3]:
+        quote_text = match.get('quote')
+        matched_terms = _clean_matched_terms(match)
+        if not quote_text or not matched_terms:
+            continue
+        quotes.add(
+            quote_text,
+            {
+                'pill': 'semantic_match',
+                'pill_label': 'Makna serupa',
+                'quote': quote_text,
+                'reason': f'mirip makna: {matched_terms[0]}',
+                'rating': match.get('rating'),
+                'username': match.get('username'),
+                'match_source': 'semantic',
+                'semantic_score': match.get('semantic_score'),
+                **_quote_ui_extras(match),
+            },
+        )
+        semantic_matches_out.append(
+            {
+                'matched_terms': matched_terms[:4],
+                'quote': quote_text,
+                'rating': match.get('rating'),
+                'username': match.get('username'),
+                'semantic_score': match.get('semantic_score'),
+                'semantic_clause': match.get('semantic_clause'),
+                **_quote_ui_extras(match),
+            }
+        )
+    return semantic_matches_out
+
+
+def _facilities_evidence(profile, pills, search_keywords):
+    """Tab fasilitas Google: versi lengkap, versi yang selaras intent, dan ringkasannya."""
+    facilities_tab_full = profile.get('facilities_tab') or {
+        'popular_for': [],
+        'highlights': [],
+        'atmosphere': [],
+    }
+    intent_blob = _collect_intent_strings_for_facilities(pills, search_keywords)
+    facilities_tab_display, facilities_intent_aligned = _facilities_tab_display_for_intent(
+        facilities_tab_full, intent_blob
+    )
+    return {
+        'facilities_tab': facilities_tab_full,
+        'facilities_tab_intent': facilities_tab_display,
+        'facilities_intent_aligned': facilities_intent_aligned,
+        'facilities_evidence_summary': _build_facilities_evidence_summary(
+            facilities_tab_display, facilities_intent_aligned
+        ),
+    }
+
+
+def _build_review_based_evidence(profile, score_detail, pills, search_keywords=None):
+    """
+    Bangun supporting_evidence hanya dari review user.
+    Key utama: review_quotes, pill_stats, category_ratings,
+    avg_user_rating, review_count.
+    """
+    score_detail = score_detail or {}
+    search_keywords = _light_keyword_phrase_list(
+        search_keywords or score_detail.get('search_keywords') or [],
+    )
+
+    # Urutan kutipan: contoh per pill → kata kunci pencarian → mirip makna.
+    quotes = _QuoteCollector()
+    pill_stats_out = _pill_evidence(
+        pills,
+        score_detail.get('per_pill_stats') or {},
+        score_detail.get('category_detail') or {},
+        quotes,
+    )
+    search_keyword_matches_out = _keyword_match_evidence(
+        score_detail.get('expanded_keyword_matches') or [], quotes
+    )
+    semantic_matches_out = _semantic_match_evidence(
+        score_detail.get('semantic_matches') or [], quotes
+    )
+
+    facilities = _facilities_evidence(profile, pills, search_keywords)
+    positive_quotes, negative_quotes = _pick_sentiment_review_quotes(
+        profile.get('reviews') or [],
+        pills,
+        search_keywords=search_keywords,
+        positive_limit=3,
+        negative_limit=2,
+    )
+
+    return {
+        'facilities': [],  # tidak dipakai: ranking hanya dari review user
+        **facilities,
+        'review_quotes': quotes.quotes[:12],
+        'positive_review_quotes': positive_quotes,
+        'negative_review_quotes': negative_quotes,
+        'search_keywords': search_keywords,
+        'search_keyword_matches': search_keyword_matches_out,
+        'semantic_matches': semantic_matches_out,
+        'semantic_score': score_detail.get('semantic_score', 0.0),
+        'pill_stats': pill_stats_out,
+        'category_ratings': _category_ratings_from_reviews(profile.get('reviews') or []),
+        'avg_user_rating': profile.get('avg_user_rating'),
+        'review_count': profile.get('review_count', 0),
+        'google_rating': profile.get('google_rating'),
+        'google_total_reviews': profile.get('google_total_reviews'),
+        'community_signals': profile.get('community_signals') or {},
+        'is_low_confidence': False,
+    }
+
+
+def _pills_matching_review_text(text, pills):
+    """Pill dari daftar pills yang punya minimal satu keyword cocok dengan teks review."""
+    if not text or not pills:
+        return set()
+    matched = set()
+    for pill in pills:
+        keywords = _expand_pill_to_keywords(pill)
+        if any(_matches_keyword_phrase(text, kw) for kw in keywords):
+            matched.add(pill)
+    return matched
+
+
+def _run_evidence_verification(candidates, pills, *, free_text='', keywords=()):
+    """
+    Evidence Verifier (pengganti clause aspect sentiment): nilai kutipan kandidat
+    teratas dengan embedding (relevansi) + aturan leksikal (polaritas).
+    Return (verdicts per quote_key, telemetry). Berlaku untuk jalur pill dan teks bebas.
+    """
+    telemetry = {'skipped': None, 'quotes': 0, 'verdicts': 0}
+    if not evidence_verifier_enabled():
+        telemetry['skipped'] = 'disabled'
+        return {}, telemetry
+    pool = list(candidates or [])[: evidence_verifier_pool()]
+    quotes = []
+    seen = set()
+    for shop in pool:
+        for text in _candidate_quotes_for_sentiment(shop.get('evidence') or {}):
+            marker = clause_quote_key(text)
+            if not marker or marker in seen:
+                continue
+            seen.add(marker)
+            quotes.append(text)
+    telemetry['quotes'] = len(quotes)
+    if not quotes:
+        telemetry['skipped'] = 'no_quotes'
+        return {}, telemetry
+    verdicts, verify_telemetry = verify_evidence_quotes(
+        quotes,
+        need_text=evidence_need_text(pills, free_text),
+        pills=list(pills or []),
+        keywords=evidence_keywords(pills, keywords),
+    )
+    telemetry.update(verify_telemetry or {})
+    telemetry['verdicts'] = len(verdicts or {})
+    return verdicts or {}, telemetry
+
+
+def _candidate_quotes_for_sentiment(evidence, limit=_SENTIMENT_QUOTES_PER_CANDIDATE):
+    """Kutipan kandidat yang perlu diverifikasi sentimennya oleh LLM."""
+    ordered_keys = (
+        'review_quotes',
+        'search_keyword_matches',
+        'semantic_matches',
+        'positive_review_quotes',
+        'negative_review_quotes',
+    )
+    quotes = []
+    seen = set()
+    for key in ordered_keys:
+        for row in (evidence or {}).get(key) or []:
+            if len(quotes) >= limit:
+                return quotes
+            text = _normalize_whitespace((row or {}).get('quote') or '')
+            if _quote_too_short(text):
+                continue
+            marker = clause_quote_key(text)
+            if marker in seen:
+                continue
+            seen.add(marker)
+            quotes.append(text)
+    return quotes
+
+
+def _enrich_evidence_with_profile_context(evidence, profile):
+    """Salin jam buka profil ke evidence agar prompt/coverage konsisten."""
+    ev = dict(evidence or {})
+    prof = profile if isinstance(profile, dict) else {}
+    hours = str(prof.get('opening_hours_display') or '').strip()
+    if hours:
+        ev['opening_hours_display'] = hours
+    return ev
+
+
+def _attach_pill_coverage(shop, pills):
+    """Set covered/uncovered: kutipan + keyword hits + metadata + jam buka."""
+    covered, uncovered = compute_pill_coverage(
+        _quote_texts_for_coverage(shop),
+        pills,
+        pill_labels=PILL_LABELS,
+        pill_mapping=PILL_MAPPING,
+        activity_pills=[p for p in (pills or []) if p not in FACILITY_ATTRIBUTE_PILLS],
+    )
+    covered, uncovered = merge_pill_coverage(
+        shop,
+        pills,
+        covered,
+        uncovered,
+        facility_attribute_pills=FACILITY_ATTRIBUTE_PILLS,
+    )
+    activity_pills, attribute_pills = _split_preference_pills(pills)
+    covered_set = set(covered)
+
+    def _layer_ratio(layer):
+        if not layer:
+            return 1.0
+        return sum(1 for p in layer if p in covered_set) / len(layer)
+
+    detail = dict(shop.get('score_detail') or {})
+    detail['covered_pills'] = covered
+    detail['uncovered_pills'] = uncovered
+    detail['activity_pills'] = activity_pills
+    detail['attribute_pills'] = attribute_pills
+    detail['activity_coverage'] = round(_layer_ratio(activity_pills), 4)
+    detail['attribute_coverage'] = round(_layer_ratio(attribute_pills), 4)
+    shop['score_detail'] = detail
+    return shop
+
+
+def _activity_support_span(text, activity_matcher=None, activity_tokens=None):
+    """Klausul pendukung aktivitas; caveat keluarga di kalimat lain dibuang."""
+    return extract_activity_support_text(
+        text,
+        activity_matcher,
+        activity_tokens,
+    )
+
+
+def _shop_has_activity_contradiction(
+    shop,
+    activity_pills,
+    activity_tokens,
+    activity_matcher=None,
+):
+    """
+    True hanya jika toko menolak aktivitas tanpa klausa pendukung.
+    'Main game, keluarga kurang disarankan' tetap lolos.
+    """
+    has_support = False
+    has_reject = False
+
+    def _note(text):
+        nonlocal has_support, has_reject
+        if _activity_support_span(text, activity_matcher, activity_tokens):
+            has_support = True
+        if text_rejects_requested_activity(text, activity_matcher, activity_tokens):
+            has_reject = True
+
+    for text in _iter_shop_quote_texts(shop):
+        _note(text)
+        if has_support:
+            return False
+    for row in (shop.get('profile') or {}).get('reviews') or []:
+        _note(review_text(row))
+        if has_support:
+            return False
+    return has_reject and not has_support
+
+
+def _supporting_quotes_without_activity_contradiction(
+    quotes,
+    activity_pills,
+    activity_tokens,
+    activity_matcher=None,
+):
+    """Sisakan klausa pendukung; jangan buang ulasan campuran utuh."""
+    out = []
+    for row in quotes or []:
+        quote = row.get('quote') if isinstance(row, dict) else str(row or '')
+        span = _activity_support_span(quote, activity_matcher, activity_tokens)
+        if not span:
+            if text_rejects_requested_activity(quote, activity_matcher, activity_tokens):
+                continue
+            if _quote_has_unsuitability_phrase(quote):
+                continue
+            continue
+        if isinstance(row, dict):
+            item = dict(row)
+            item['quote'] = span
+            out.append(item)
+        else:
+            out.append(span)
+    return out
+
+
+def _activity_quote_rows(evidence, pills, activity_tokens, *, limit=3, activity_matcher=None):
+    """Kutipan yang membahas aktivitas, urutan sudah dari rank_reviews_for_query."""
+    pill = pills[0] if pills else ''
+    rows = []
+    seen = set()
+    for row in (evidence or {}).get('review_quotes') or []:
         if not isinstance(row, dict):
-            return
-        quote = str(row.get('quote') or '').strip()
+            continue
+        quote = (row.get('quote') or '').strip()
         if _quote_too_short(quote):
-            return
+            continue
+        span = _activity_support_span(quote, activity_matcher, activity_tokens)
+        if span:
+            from recommendation.quote_snippet import expand_short_snippet
+
+            quote = expand_short_snippet(quote, span)
+        elif text_rejects_requested_activity(quote, activity_matcher, activity_tokens):
+            continue
+        elif _quote_has_unsuitability_phrase(quote):
+            continue
+        elif activity_matcher and activity_matcher.get('pills'):
+            if not text_has_activity_signal(quote, activity_matcher):
+                continue
+        elif activity_tokens and not text_matches_tokens(quote, activity_tokens):
+            continue
+        if _quote_too_short(quote):
+            continue
         marker = clause_quote_key(quote)
         if not marker or marker in seen:
-            return
-        dest = _quote_destination(quote, default_bucket)
-        if dest is None:
-            return
+            continue
         seen.add(marker)
         item = dict(row)
         item['quote'] = quote
-        item['sentiment'] = dest
-        verdict = _quote_llm_verdict(quote)
-        if verdict is not None:
-            item['sentiment_source'] = 'llm'
-            item['sentiment_clause'] = verdict.get('clause') or ''
-        if dest == 'caveat':
-            out_caveats.append(item)
-        else:
-            out_supporting.append(item)
-
-    for row in supporting or []:
-        push(row, 'supporting')
-    for row in caveats or []:
-        push(row, 'caveat')
-    return out_supporting, out_caveats
-def _collect_modal_quote_groups(evidence, pills, search_keywords=None):
-    """
-    Kumpulkan kutipan modal lalu pisahkan berdasarkan sentimen terhadap preferensi.
-
-    Return: (supporting, caveats)
-      - supporting: kutipan yang cocok preferensi TANPA keluhan pada aspek itu,
-        dipakai sebagai "bukti kecocokan".
-      - caveats: kutipan yang cocok preferensi tetapi memuat keluhan pada aspek itu,
-        dipakai sebagai "catatan dari ulasan" (bukan bukti kecocokan).
-    """
-    if not evidence:
-        return [], []
-    if evidence.get('llm_extracted') and (evidence.get('modal_display_quotes') or []):
-        supporting = [
-            dict(row) for row in (evidence.get('modal_display_quotes') or [])
-            if isinstance(row, dict) and str(row.get('quote') or '').strip()
-        ]
-        caveats = [
-            dict(row) for row in (evidence.get('modal_caveat_quotes') or [])
-            if isinstance(row, dict) and str(row.get('quote') or '').strip()
-        ]
-        return _apply_llm_verdicts_to_quote_groups(supporting, caveats)
-    search_keywords = _light_keyword_phrase_list(
-        search_keywords or evidence.get('search_keywords') or [],
-    )
-    preference_keywords = _preference_keywords_for_evidence(pills, search_keywords)
-    pill_set = {str(p).strip().lower() for p in (pills or []) if str(p).strip()}
-    seen = set()
-    candidates = []
-
-    def _reason_ok(reason):
-        if not reason or not str(reason).strip():
-            return False
-        return True
-
-    def push(item):
-        q = str(item.get('quote') or '').strip()
-        if _quote_too_short(q):
-            return
-        k = clause_quote_key(q)
-        if not k or k in seen:
-            return
-        seen.add(k)
-        candidates.append(dict(item))
-
-    review_quotes = evidence.get('review_quotes') or []
-    for item in review_quotes:
-        pill = str(item.get('pill') or '').lower()
-        if pill_set:
-            if not (
-                pill in pill_set
-                or pill == 'search_keywords'
-                or pill == 'semantic_match'
-            ):
-                continue
-        reason = item.get('reason')
-        if not _reason_ok(reason):
-            continue
-        push(item)
-
-    for item in evidence.get('positive_review_quotes') or []:
-        terms = item.get('matched_terms') or []
-        reason = ', '.join(str(t).strip() for t in terms[:4] if str(t).strip())
-        if not _reason_ok(reason):
-            continue
-        row = {**item, 'reason': reason, 'pill_label': item.get('pill_label') or 'Ulasan pengguna'}
-        push(row)
-
-    for item in evidence.get('search_keyword_matches') or []:
-        terms = item.get('matched_terms') or []
-        reason = ', '.join(str(t).strip() for t in terms[:4] if str(t).strip())
-        if not _reason_ok(reason):
-            continue
-        row = {**item, 'reason': reason, 'pill_label': 'Kecocokan kata kunci'}
-        push(row)
-
-    for item in evidence.get('semantic_matches') or []:
-        terms = item.get('matched_terms') or []
-        reason = ', '.join(str(t).strip() for t in terms[:3] if str(t).strip())
-        if not _reason_ok(reason):
-            continue
-        row = {
-            **item,
-            'reason': f'mirip makna: {reason}',
-            'pill_label': 'Makna serupa',
-            'match_source': 'semantic',
-        }
-        push(row)
-
-    # Bucket negatif hanya masuk sebagai catatan, dan hanya bila kutipannya memang
-    # menyentuh keyword preferensi (bukan sekadar review berating rendah).
-    for item in evidence.get('negative_review_quotes') or []:
-        terms = item.get('matched_terms') or []
-        reason = ', '.join(str(t).strip() for t in terms[:4] if str(t).strip())
-        if not _reason_ok(reason):
-            continue
-        row = {**item, 'reason': reason, 'pill_label': item.get('pill_label') or 'Catatan pengguna'}
-        push(row)
-
-    supporting = []
-    caveats = []
-    for item in _sort_quotes_for_modal_display(candidates):
-        row = dict(item)
-        verdict = _quote_llm_verdict(row.get('quote'))
-        if verdict is not None:
-            # Kutipan yang menurut LLM tidak membahas preferensi user sama sekali
-            # dibuang: bukan bukti kecocokan, dan tidak layak jadi catatan.
-            if str(verdict.get('label')) == 'irrelevant':
-                continue
-            row['sentiment_source'] = 'llm'
-            row['sentiment_clause'] = verdict.get('clause') or ''
-        if _quote_is_caveat(row.get('quote'), preference_keywords):
-            row['sentiment'] = 'caveat'
-            caveats.append(row)
-        else:
-            row['sentiment'] = 'supporting'
-            supporting.append(row)
-
-    meta_caveats = []
-    for item in evidence.get('metadata_contradiction_quotes') or []:
-        if not isinstance(item, dict):
-            continue
-        row = dict(item)
-        row['sentiment'] = 'caveat'
-        row['source'] = row.get('source') or 'metadata_contradiction'
-        meta_caveats.append(row)
-    if meta_caveats:
-        caveats = _merge_caveat_quote_rows(meta_caveats, caveats, limit=max(2, len(caveats) + 2))
-        support_keys = {_quote_marker_key(row.get('quote')) for row in caveats}
-        supporting = [
-            row for row in supporting
-            if _quote_marker_key(row.get('quote')) not in support_keys
-        ]
-    return supporting, caveats
-def _collect_modal_display_quotes(evidence, pills, search_keywords=None, limit=3):
-    """Bukti kecocokan untuk modal: hanya kutipan relevan tanpa keluhan pada aspek itu."""
-    if limit <= 0:
-        return []
-    supporting, _ = _collect_modal_quote_groups(
-        evidence, pills, search_keywords=search_keywords,
-    )
-    return supporting[:limit]
-def _build_modal_quote_summary_deterministic(shop_name, quotes, intent_phrase, evidence=None):
-    """Fallback ringkasan modal (tanpa LLM)."""
-    name = str(shop_name or 'Coffee shop ini').strip() or 'Coffee shop ini'
-    if not quotes:
-        # Jangan tampilkan pesan kosong-bukti; shop tanpa kutipan harus difilter dari output.
-        return ''
-
-    ev = evidence or {}
-    reasons = []
-    for q in quotes:
-        r = str(q.get('reason') or '').strip()
-        if r and r not in reasons:
-            reasons.append(r)
-        if len(reasons) >= 3:
+        item['pill'] = pill
+        item['pill_label'] = PILL_LABELS.get(pill, pill) if pill else 'Ulasan pengunjung'
+        rows.append(item)
+        if len(rows) >= limit:
             break
-    themes = ', '.join(reasons[:2]) if reasons else 'pengalaman pengunjung'
-
-    nums = []
-    for q in quotes:
-        try:
-            if q.get('rating') is not None and q.get('rating') != '':
-                nums.append(float(q['rating']))
-        except (TypeError, ValueError):
-            continue
-    detail_parts = []
-    avg_user_rating = ev.get('avg_user_rating')
-    review_count = _safe_float(ev.get('review_count'))
-    if avg_user_rating is not None:
-        line = f'Rata-rata rating pengguna {float(avg_user_rating):.1f}/5'
-        if review_count:
-            line += f' dari {int(review_count)} ulasan'
-        detail_parts.append(line)
-    elif nums:
-        detail_parts.append(f'Rata-rata rating pada kutipan di atas {sum(nums) / len(nums):.1f}/5')
-
-    category_bits = []
-    for key, label in (('suasana', 'suasana'), ('layanan', 'layanan'), ('makanan', 'makanan')):
-        value = (ev.get('category_ratings') or {}).get(key)
-        if value is not None:
-            category_bits.append(f'{label} {float(value):.1f}')
-    if category_bits:
-        detail_parts.append('penilaian ' + ', '.join(category_bits))
-
-    detail_line = (' ' + '; '.join(detail_parts) + '.') if detail_parts else ''
-
-    ctx = str(intent_phrase or '').strip()
-    if ctx:
-        body = (
-            f'{name} menurut ulasan pengunjung relevan untuk {ctx}, '
-            f'terkait {themes}.{detail_line}'
-        )
-        return _normalize_whitespace(body)
-    body = f'Pengunjung menyoroti {themes} tentang {name}.{detail_line}'
-    return _normalize_whitespace(body)
-def _relevant_quote_lines_for_prompt(evidence, *, limit=6, char_limit=260):
-    """
-    Baris kutipan review yang paling relevan dengan konteks preferensi user.
-    Urutan sumber mengikuti kekuatan bukti: kutipan modal (sudah tersaring),
-    lalu match keyword pencarian, lalu kutipan positif umum.
-    """
-    ev = evidence or {}
-    lines = []
-    seen = set()
-    for key in (
-        'modal_display_quotes',
-        'search_keyword_matches',
-        'review_quotes',
-        'positive_review_quotes',
-    ):
-        for row in ev.get(key) or []:
-            if len(lines) >= limit:
-                return lines
-            if not isinstance(row, dict):
-                continue
-            text = _normalize_whitespace(str(row.get('quote') or row.get('text') or ''))
-            if _quote_too_short(text):
-                continue
-            dedupe = clause_quote_key(text)
-            if not dedupe or dedupe in seen:
-                continue
-            seen.add(dedupe)
-            rating = row.get('rating')
-            rating_text = str(rating) if rating not in (None, '') else '?'
-            reason = _normalize_whitespace(str(row.get('reason') or ''))
-            if not reason:
-                terms = [
-                    str(t).strip()
-                    for t in (row.get('matched_terms') or row.get('keywords') or [])
-                    if str(t).strip()
-                ]
-                reason = ', '.join(terms[:4])
-            suffix = f' | relevan karena: {reason}' if reason else ''
-            lines.append(
-                f'  - (rating {rating_text}) "{_truncate_evidence_text(text, char_limit)}"{suffix}'
-            )
-    return lines
-def _weakness_quote_lines_for_prompt(evidence, *, limit=2, char_limit=220):
-    """
-    Baris kutipan bernada kurang positif untuk bagian catatan.
-    `modal_caveat_quotes` diprioritaskan karena keluhannya sudah terbukti menempel
-    pada konteks preferensi user, bukan sekadar review berating rendah.
-    """
-    ev = evidence or {}
-    rows = ev.get('modal_caveat_quotes') or ev.get('negative_review_quotes') or []
-    lines = []
-    for row in rows[:limit]:
-        if not isinstance(row, dict):
-            continue
-        text = _normalize_whitespace(str(row.get('quote') or row.get('text') or ''))
-        if _quote_too_short(text):
-            continue
-        rating = row.get('rating')
-        rating_text = str(rating) if rating not in (None, '') else '?'
-        lines.append(f'  - (rating {rating_text}) "{_truncate_evidence_text(text, char_limit)}"')
-    return lines
-def _evidence_has_relevant_quotes(evidence, pills=None, search_keywords=None):
-    """True jika ada minimal 1 kutipan PENDUKUNG (bukan hanya keluhan) untuk preferensi."""
-    quotes = _collect_modal_display_quotes(
-        evidence or {},
-        pills,
-        search_keywords=search_keywords,
-        limit=1,
-    )
-    return len(quotes) > 0
-def _build_modal_quote_summary(shop_name, quotes, intent_phrase, evidence=None, pills=None, search_keywords=None):
-    """
-    Ringkasan modal berbasis chat completion dari evidence review yang tersedia.
-    Fallback ke ringkasan deterministik saat LLM tidak tersedia / gagal.
-    """
-    name = str(shop_name or 'Coffee shop ini').strip() or 'Coffee shop ini'
-    ev = evidence or {}
-    fallback_summary = _build_modal_quote_summary_deterministic(name, quotes, intent_phrase, evidence=ev)
-
-    if not llm_is_available():
-        LOG_RECOMMEND.warning(f"Modal quote summary: LLM off, fallback ({name})")
-        return fallback_summary
-
-    LOG_RECOMMEND.info(f"Modal quote summary: panggil LLM untuk '{name}'...")
-    modal_t0 = time.perf_counter()
-
-    pill_stats = ev.get('pill_stats') or []
-    facilities_tab = ev.get('facilities_tab_intent') or ev.get('facilities_tab') or {}
-    facilities_intent_aligned = bool(ev.get('facilities_intent_aligned'))
-    ctx = str(intent_phrase or '').strip() or 'preferensi umum'
-    keyword_line = ", ".join(_light_keyword_phrase_list(search_keywords or [])) or 'tidak ada'
-    profile_lines = _shop_profile_lines_for_prompt({}, ev, pills=pills) or ['  - (tidak ada data rating)']
-
-    stats_lines = []
-    for item in pill_stats[:6]:
-        if not isinstance(item, dict):
-            continue
-        label = str(item.get('pill_label') or item.get('pill') or '').strip() or 'konteks'
-        hits = item.get('keyword_review_hits')
-        cat_field = item.get('category_field')
-        cat_avg = item.get('category_avg')
-        line = f"  - {label}: {hits} ulasan menyebut kata terkait"
-        if cat_field and cat_avg is not None:
-            line += f", rata-rata {cat_field} {cat_avg}/5"
-        stats_lines.append(line)
-    if not stats_lines:
-        stats_lines = ['  - (tidak ada statistik pill)']
-
-    facility_lines = []
-    for key, label in (('popular_for', 'Populer untuk'), ('highlights', 'Keunggulan'), ('atmosphere', 'Suasana')):
-        values = facilities_tab.get(key) or []
-        if values:
-            facility_lines.append(f"  - {label}: {', '.join(str(v) for v in values[:6])}")
-    if facility_lines and facilities_intent_aligned:
-        facility_lines.append('  - (sinyal fasilitas di atas selaras dengan preferensi user)')
-    if not facility_lines:
-        facility_lines = ['  - (tidak ada sinyal fasilitas tab)']
-    hours = str(ev.get('opening_hours_display') or '').strip()
-    if hours:
-        facility_lines.append(f'  - Jam operasional toko (database): {hours}')
-
-    # Bukti kecocokan dan keluhan dipisah: kutipan yang memuat keluhan pada aspek
-    # preferensi tidak boleh jadi alasan merekomendasikan.
-    supporting_source = (
-        {'modal_display_quotes': ev.get('modal_display_quotes') or []}
-        if ev.get('modal_display_quotes')
-        else ev
-    )
-    quote_lines = _relevant_quote_lines_for_prompt(supporting_source, limit=6, char_limit=300)
-    if not quote_lines:
-        quote_lines = ['  - (tidak ada kutipan review yang bisa diringkas)']
-
-    prompt = f"""Anda meringkas ulasan SATU coffee shop secara objektif (orang ketiga).
-Tulis 1 paragraf 3-4 kalimat padat berdasarkan kutipan di bawah. Jangan menyalin kata saya/aku/kami.
-
-Syarat:
-- Kalimat pertama: nama {name} + kebutuhan "{ctx}" hanya jika kutipan mendukung
-- 1-2 detail konkret dari kutipan (bukan hanya nyaman/cozy)
-- Satu paragraf, tanpa markdown, tanpa mengarang fakta
-
-Nama coffee shop: {name}
-Kebutuhan user: {ctx}
-Keyword intent: {keyword_line}
-Pill preferensi: {", ".join(pills or []) if pills else "tidak ada"}
-
-Profil dari database:
-{chr(10).join(profile_lines)}
-
-Seberapa sering konteks ini dibahas:
-{chr(10).join(stats_lines)}
-
-Sinyal fasilitas:
-{chr(10).join(facility_lines)}
-
-Kutipan ulasan paling relevan dengan konteks:
-{chr(10).join(quote_lines)}"""
-    prompt = _compact_prompt_block(prompt, 5600)
-
-    try:
-        raw = llm_chat_completions_create(
-            model=(HF_MODEL or "meta-llama/Meta-Llama-3-8B").strip(),
-            messages=[
-                {
-                    'role': 'system',
-                    'content': (
-                        'Anda merangkum SATU coffee shop dari ulasan. '
-                        'Orang ketiga, 3-4 kalimat padat, hanya fakta dari data kutipan.'
-                    ),
-                },
-                {'role': 'user', 'content': prompt},
-            ],
-            max_tokens=400,
-            temperature=0.4,
-        )
-        summary = _normalize_whitespace(str(raw or ''))
-        if summary.startswith('```'):
-            summary = re.sub(r'^```[a-zA-Z]*\s*', '', summary).strip()
-            summary = re.sub(r'\s*```$', '', summary).strip()
-        # Prompt modal tidak lagi mewajibkan format label; cukup validasi teks natural.
-        if not summary:
-            return fallback_summary
-        lowered = summary.lower()
-        if lowered.startswith('{') or lowered.startswith('[') or '```' in summary or 'json' in lowered:
-            return fallback_summary
-        sentence_parts = [
-            part.strip()
-            for part in re.split(r'(?<=[.!?])\s+', summary)
-            if part.strip()
-        ]
-        if not sentence_parts:
-            return fallback_summary
-        if len(sentence_parts) > 4:
-            summary = ' '.join(sentence_parts[:4]).strip()
-            if summary and summary[-1] not in '.!?':
-                summary += '.'
-        LOG_RECOMMEND.info(
-            f"Modal quote summary: OK '{name}' "
-            f"({round((time.perf_counter() - modal_t0) * 1000, 1)} ms)")
-        return summary
-    except Exception as err:
-        LOG_RECOMMEND.warning(
-            f"Modal quote summary LLM fallback triggered ({name}): {err}")
-        return fallback_summary
-def _build_user_intent_opening_deterministic(pill_labels, raw_query, search_keywords):
-    """Kalimat pembuka tanpa LLM dari pill/kueri/keyword yang sudah terdeteksi."""
-    labels = [str(x).strip() for x in (pill_labels or []) if str(x).strip()]
-    query = _normalize_whitespace(str(raw_query or '').strip())
-    if labels:
-        needs = ' dan '.join(labels[:3])
-        return f'Anda sedang mencari coffee shop yang cocok untuk {needs}.'
-    if query:
-        return f'Anda sedang mencari coffee shop dengan kebutuhan: "{query[:160]}".'
-    kws = _light_keyword_phrase_list(search_keywords or [])[:3]
-    if kws:
-        return f'Anda sedang mencari coffee shop terkait {", ".join(kws)}.'
-    return ''
+    return rows
 
 
-def _build_user_intent_opening(pill_labels, raw_query, search_keywords):
-    """
-    Satu kalimat pembuka modal: apa yang diinginkan user menurut pemahaman LLM.
-    Fallback deterministik bila LLM mati/gagal atau keluaran tidak valid.
-    """
-    fallback = _build_user_intent_opening_deterministic(pill_labels, raw_query, search_keywords)
-    if not fallback or not llm_is_available():
-        return fallback
-
-    labels = [str(x).strip() for x in (pill_labels or []) if str(x).strip()]
-    keyword_line = ', '.join(_light_keyword_phrase_list(search_keywords or [])) or 'tidak ada'
-    prompt = f"""Tulis TEPAT 1 kalimat bahasa Indonesia yang menjelaskan apa yang sedang dicari pengguna coffee shop, sebagaimana Anda pahami.
-
-Syarat:
-- Diawali "Anda mencari" atau "Anda sedang mencari"
-- Rangkum kebutuhan inti secara natural, maksimal 25 kata
-- Hanya gunakan informasi di bawah; jangan menambah kebutuhan baru, jangan sebut nama toko
-- Tanpa markdown, tanpa tanda kutip pembuka/penutup
-
-Pill preferensi: {', '.join(labels) if labels else 'tidak ada'}
-Kueri bebas pengguna: {_normalize_whitespace(str(raw_query or ''))[:300] or 'tidak ada'}
-Kata kunci terdeteksi: {keyword_line}"""
-    try:
-        raw = llm_chat_completions_create(
-            model=(HF_MODEL or "meta-llama/Meta-Llama-3-8B").strip(),
-            messages=[
-                {
-                    'role': 'system',
-                    'content': 'Anda merumuskan maksud pencarian pengguna dalam 1 kalimat singkat.',
-                },
-                {'role': 'user', 'content': prompt},
-            ],
-            max_tokens=80,
-            temperature=0.2,
-        )
-        line = _normalize_whitespace(str(raw or '')).strip().strip('"').strip()
-        if line.startswith('```') or '```' in line or line[:1] in '{[':
-            return fallback
-        parts = [p.strip() for p in re.split(r'(?<=[.!?])\s+', line) if p.strip()]
-        if not parts:
-            return fallback
-        line = parts[0]
-        if len(line) < 12 or len(line) > 260:
-            return fallback
-        if line[-1] not in '.!?':
-            line += '.'
-        return line
-    except Exception as err:
-        LOG_RECOMMEND.warning(f'User intent opening LLM fallback: {err}')
-        return fallback
-def _attach_modal_evidence_to_supporting(
-    evidence,
-    shop_name,
-    pills,
-    search_keywords=None,
-    activity_matcher=None,
-    activity_tokens=None,
-):
-    """Salin evidence dan tambah modal_display_quotes, modal_caveat_quotes, modal_quote_summary."""
-    from recommendation.quote_snippet import normalize_evidence_quotes_for_modal
-
-    ev = normalize_evidence_quotes_for_modal(
-        evidence,
-        pills=pills,
-        search_keywords=search_keywords,
-        activity_matcher=activity_matcher,
-        activity_tokens=activity_tokens,
-    )
-    if ev.get('llm_extracted') and (ev.get('modal_display_quotes') or []):
-        if COFIND_MODAL_QUOTE_LLM and not ev.get('modal_quote_summary'):
-            pill_labels = [PILL_LABELS.get(p, p) for p in (pills or [])]
-            intent_phrase = ' dan '.join(pill_labels[:3]) if pill_labels else ''
-            ev['modal_quote_summary'] = _build_modal_quote_summary(
-                shop_name,
-                ev.get('modal_display_quotes') or [],
-                intent_phrase,
-                evidence=ev,
-                pills=pills,
-                search_keywords=search_keywords,
-            )
-        else:
-            ev.setdefault('modal_quote_summary', '')
-        return ev
-
-    quotes = list(ev.get('modal_display_quotes') or [])[:3]
-    if not quotes:
-        quotes = list(ev.get('review_quotes') or [])[:3]
-    ev['modal_display_quotes'] = quotes
-    ev['modal_caveat_quotes'] = list(ev.get('modal_caveat_quotes') or [])[:2]
-    pill_labels = [PILL_LABELS.get(p, p) for p in (pills or [])]
-    intent_phrase = ' dan '.join(pill_labels[:3]) if pill_labels else ''
-    # Opsional via COFIND_MODAL_QUOTE_LLM=true. Saat mati, biarkan kosong supaya modal
-    # memakai `explanation` (ringkasan LLM berbasis seluruh korpus review) yang jauh
-    # lebih informatif ketimbang kalimat template deterministik.
-    if COFIND_MODAL_QUOTE_LLM:
-        ev['modal_quote_summary'] = _build_modal_quote_summary(
-            shop_name,
-            quotes,
-            intent_phrase,
-            evidence=ev,
-            pills=pills,
-            search_keywords=search_keywords,
-        )
-    else:
-        ev['modal_quote_summary'] = ''
-    return normalize_evidence_quotes_for_modal(
-        ev,
-        pills=pills,
-        search_keywords=search_keywords,
-        activity_matcher=activity_matcher,
-        activity_tokens=activity_tokens,
-    )
-def _quote_has_activity_or_semantic_link(row, pills, search_keywords=None):
-    """True jika kutipan terhubung ke aktivitas atau gerbang makna."""
-    if not isinstance(row, dict):
-        return False
-    pill = str(row.get('pill') or '').strip().lower()
-    if row.get('match_source') == 'semantic' or pill == 'semantic_match':
-        return True
-    if row.get('llm_extracted') or row.get('supporting_index'):
-        return True
-    activity_pills, _ = _split_preference_pills(pills)
-    activity_set = {str(p).strip().lower() for p in activity_pills if p}
-    if pill and pill in activity_set:
-        return True
-    if row.get('matched_terms'):
-        return True
-    text = str(row.get('quote') or '')
-    keywords = _preference_keywords_for_evidence(activity_pills or pills, search_keywords)
-    return any(_matches_keyword_phrase(text, keyword) for keyword in keywords)
-def _quote_texts_for_coverage(shop):
-    """Korpus teks untuk coverage: semua kutipan evidence + teks review profil."""
-    seen = set()
-    texts = []
-
-    def _add(raw):
-        text = str(raw or '').strip()
-        if len(text) < 6:
-            return
-        key = text[:180].lower()
-        if key in seen:
-            return
-        seen.add(key)
-        texts.append(text)
-
-    for chunk in _iter_shop_quote_texts(shop):
-        _add(chunk)
-    profile = shop.get('profile') if isinstance(shop.get('profile'), dict) else {}
-    for review in profile.get('reviews') or []:
-        if isinstance(review, dict):
-            _add(review.get('text') or review.get('review_text') or review.get('body'))
-    return texts
+def _matched_terms_for_pill(text, pill):
+    """Kata kunci pill yang muncul di teks ulasan."""
+    terms = []
+    for kw in _expand_pill_to_keywords(pill):
+        if _matches_keyword_phrase(text, kw):
+            terms.append(kw)
+    return list(dict.fromkeys(terms))
 
 
-def collect_supporting_quotes(
-    evidence: dict,
+def _tag_pill_for_review_excerpt(
+    text,
     pills,
     *,
-    search_keywords=None,
-    limit: int = 3,
+    activity_pills,
+    activity_matcher=None,
+):
+    """Label pill + alasan untuk kutipan: fasilitas jika match keyword, else aktivitas."""
+    for pill in [p for p in (pills or []) if p in FACILITY_ATTRIBUTE_PILLS]:
+        terms = _matched_terms_for_pill(text, pill)
+        if terms:
+            return pill, ', '.join(terms[:4])
+    for pill in activity_pills or []:
+        if activity_matcher and activity_matcher.get('pills'):
+            if text_has_activity_signal(text, activity_matcher):
+                return pill, PILL_LABELS.get(pill, pill).lower()
+        else:
+            tokens = build_sparse_query_tokens(
+                [pill],
+                pill_labels=PILL_LABELS,
+                pill_mapping=PILL_MAPPING,
+            )
+            if text_matches_tokens(text, tokens):
+                return pill, PILL_LABELS.get(pill, pill).lower()
+    fallback = (activity_pills or pills or [''])[0]
+    return fallback, 'ulasan relevan'
+
+
+def _attribute_quotes_from_reviews(
+    reviews,
+    attribute_pills,
+    *,
+    limit_per_pill=2,
+    quote_chars=MODAL_QUOTE_CHAR_LIMIT,
+):
+    """Kutipan fasilitas dari seluruh korpus (di luar top-N ranking aktivitas)."""
+    attribute_pills = [p for p in (attribute_pills or []) if p in FACILITY_ATTRIBUTE_PILLS]
+    if not attribute_pills:
+        return [], []
+    review_quotes = []
+    keyword_matches = []
+    seen = set()
+    for pill in attribute_pills:
+        added = 0
+        for review in reviews or []:
+            if not isinstance(review, dict):
+                continue
+            text = _normalize_whitespace(review.get('text') or '')
+            if _quote_too_short(text):
+                continue
+            terms = _matched_terms_for_pill(text, pill)
+            if not terms:
+                continue
+            quote = snippet_for_modal_quote(text, preference_keywords=terms)
+            marker = clause_quote_key(quote)
+            dedupe = (marker, pill)
+            if not marker or dedupe in seen:
+                continue
+            seen.add(dedupe)
+            reason = ', '.join(terms[:4])
+            row = {
+                'pill': pill,
+                'pill_label': PILL_LABELS.get(pill, pill),
+                'quote': quote,
+                'reason': reason,
+                'rating': review.get('rating'),
+                'username': review.get('username') or review.get('full_name'),
+                'matched_terms': terms[:6],
+                **_review_quote_detail_fields(review),
+            }
+            review_quotes.append(row)
+            keyword_matches.append(
+                {
+                    'matched_terms': terms[:6],
+                    'quote': quote,
+                    'rating': review.get('rating'),
+                    'username': review.get('username') or review.get('full_name'),
+                    **_review_quote_detail_fields(review),
+                }
+            )
+            added += 1
+            if added >= limit_per_pill:
+                break
+    return review_quotes, keyword_matches
+
+
+def _attribute_quote_rows(evidence, attribute_pills, *, limit=4):
+    """Kutipan fasilitas dari evidence yang sudah dibangun."""
+    attribute_pills = {p for p in (attribute_pills or []) if p in FACILITY_ATTRIBUTE_PILLS}
+    if not attribute_pills:
+        return []
+    rows = []
+    seen = set()
+    for key in (
+        'search_keyword_matches',
+        'positive_review_quotes',
+        'review_quotes',
+    ):
+        for item in (evidence or {}).get(key) or []:
+            if not isinstance(item, dict):
+                continue
+            pill = str(item.get('pill') or '').strip().lower()
+            if pill not in attribute_pills:
+                if not any(
+                    _matches_keyword_phrase(
+                        str(item.get('quote') or ''),
+                        kw,
+                    )
+                    for p in attribute_pills
+                    for kw in _expand_pill_to_keywords(p)[:12]
+                ):
+                    continue
+            quote = str(item.get('quote') or '').strip()
+            marker = clause_quote_key(quote)
+            if not marker or marker in seen:
+                continue
+            seen.add(marker)
+            rows.append(dict(item))
+            if len(rows) >= limit:
+                return rows
+    return rows
+
+
+def _build_retrieval_evidence(
+    profile,
+    pills,
+    query_text='',
+    query_tokens=None,
+    activity_tokens=None,
+    activity_query_text='',
+    attribute_tokens=None,
+    activity_matcher=None,
+    activity_pills=None,
+    attribute_pills=None,
 ):
     """
-    Satu entry point kutipan pendukung modal/UI (gabungan keyword + semantic filter).
+    Cuplikan review: ranking aktivitas + kutipan fasilitas dari seluruh korpus.
     """
-    return _collect_modal_display_quotes(
-        evidence or {},
-        pills,
-        search_keywords=search_keywords,
-        limit=limit,
+    activity_pills = list(activity_pills or [])
+    attribute_pills = list(attribute_pills or [])
+    if not activity_pills and not attribute_pills:
+        activity_pills, attribute_pills = _split_preference_pills(pills)
+    reviews = profile.get('reviews') or []
+    ranked = rank_reviews_for_query(
+        reviews,
+        query_text=query_text or '',
+        query_tokens=query_tokens or [],
+        activity_tokens=activity_tokens or [],
+        activity_query_text=activity_query_text or '',
+        attribute_tokens=attribute_tokens or [],
+        activity_matcher=activity_matcher,
     )
+    excerpt_pref_kw = []
+    for pill_id in pills or []:
+        excerpt_pref_kw.extend(_expand_pill_to_keywords(pill_id))
+    excerpt_pref_kw = list(dict.fromkeys(excerpt_pref_kw))
+    ranked_excerpts = []
+    for review in ranked:
+        if not isinstance(review, dict):
+            continue
+        text = _normalize_whitespace(review.get('text') or '')
+        if _quote_too_short(text):
+            continue
+        pill, reason = _tag_pill_for_review_excerpt(
+            text,
+            pills,
+            activity_pills=activity_pills,
+            activity_matcher=activity_matcher,
+        )
+        pill_terms = _matched_terms_for_pill(text, pill) if pill else []
+        ranked_excerpts.append(
+            {
+                'pill': pill,
+                'pill_label': PILL_LABELS.get(pill, pill) if pill else 'Ulasan pengunjung',
+                'quote': snippet_for_modal_quote(
+                    text,
+                    activity_matcher=activity_matcher,
+                    activity_tokens=activity_tokens,
+                    preference_keywords=excerpt_pref_kw or pill_terms,
+                ),
+                'reason': reason,
+                'rating': review.get('rating'),
+                'username': review.get('username') or review.get('full_name'),
+                **_review_quote_detail_fields(review),
+            }
+        )
+    attr_rows, attr_keyword = _attribute_quotes_from_reviews(
+        reviews,
+        attribute_pills,
+        limit_per_pill=2,
+    )
+    review_quotes = _merge_quote_rows(ranked_excerpts, attr_rows)
+    search_keyword_matches = list(attr_keyword)
+    ev = _build_empty_supporting_evidence()
+    ev.update(
+        {
+            'review_quotes': review_quotes,
+            'search_keyword_matches': search_keyword_matches,
+            'category_ratings': _category_ratings_from_reviews(profile.get('reviews') or [])
+            or ev['category_ratings'],
+            'avg_user_rating': profile.get('avg_user_rating'),
+            'review_count': profile.get('review_count', 0),
+            'google_rating': profile.get('google_rating'),
+            'google_total_reviews': profile.get('google_total_reviews'),
+            'community_signals': profile.get('community_signals') or {},
+            'facilities_tab': profile.get('facilities_tab') or ev['facilities_tab'],
+        }
+    )
+    return ev
+
+
+def _activity_quotes_from_reviews(shop, activity_matcher=None, activity_tokens=None, *, limit=3):
+    """Cadangan kutipan aktivitas dari korpus ulasan, tanpa syarat fasilitas."""
+    detail = shop.get('score_detail') if isinstance(shop.get('score_detail'), dict) else {}
+    pills = list(detail.get('activity_pills') or [])
+    pill = pills[0] if pills else ''
+    rows = []
+    seen = set()
+    for row in (shop.get('profile') or {}).get('reviews') or []:
+        full_text = review_text(row)
+        span = _activity_support_span(full_text, activity_matcher, activity_tokens)
+        if span:
+            from recommendation.quote_snippet import expand_short_snippet
+
+            span = expand_short_snippet(full_text, span)
+        if not span or _quote_too_short(span):
+            continue
+        marker = clause_quote_key(span)
+        if not marker or marker in seen:
+            continue
+        seen.add(marker)
+        rows.append(
+            {
+                'pill': pill,
+                'pill_label': PILL_LABELS.get(pill, pill) if pill else 'Ulasan pengunjung',
+                'quote': span,
+                'reason': 'ulasan membahas aktivitas',
+                'rating': row.get('rating') if isinstance(row, dict) else None,
+                'username': (row.get('username') or row.get('full_name'))
+                if isinstance(row, dict)
+                else None,
+            }
+        )
+        if len(rows) >= limit:
+            break
+    return rows

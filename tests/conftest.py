@@ -1,7 +1,7 @@
 """Konfigurasi pytest: taruh root repo di sys.path.
 
-Modul backend (app, llm_recommender, semantic_match, ...) ada di root repo,
-sementara test hidup di tests/. Tanpa ini `import llm_recommender` gagal saat
+Paket backend (core/, retrieval/, generation/, ...) dan app.py ada di root repo,
+sementara test hidup di tests/. Tanpa ini `from retrieval import hybrid` gagal saat
 pytest dijalankan dari root.
 """
 
@@ -21,7 +21,7 @@ if REPO_ROOT not in sys.path:
 # tetap memuat .env (DATABASE_URL, API key, dll.) tetapi melewati kunci COFIND_*.
 # Harus jalan sebelum modul backend di-import. Env var yang di-set eksplisit di
 # shell/CI tetap berlaku. Set COFIND_TEST_USE_DOTENV=1 untuk perilaku .env asli.
-if os.environ.get("COFIND_TEST_USE_DOTENV") != "1":
+if os.environ.get('COFIND_TEST_USE_DOTENV') != '1':
     try:
         import dotenv
 
@@ -35,9 +35,9 @@ if os.environ.get("COFIND_TEST_USE_DOTENV") != "1":
             except Exception:
                 return False
             loaded = False
-            override = bool(kwargs.get("override", False))
+            override = bool(kwargs.get('override', False))
             for key, val in values.items():
-                if key.startswith("COFIND_") or val is None:
+                if key.startswith('COFIND_') or val is None:
                     continue
                 if override or key not in os.environ:
                     os.environ[key] = val

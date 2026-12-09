@@ -1,7 +1,7 @@
 """
 Statistik keyword / semantic untuk evidence UI — bukan skor ranking (RRF).
 
-Ranking Fase 2 hanya dari hybrid_retrieval (BM25 + dense → RRF).
+Ranking Fase 2 hanya dari retrieval.hybrid (BM25 + dense → RRF).
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from typing import Dict, List, Optional, Sequence, Set
 
-from pill_config import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+from query.pills import PILL_LABELS
 
 
 def _coverage_semantic_min() -> float:
@@ -32,27 +32,24 @@ def build_evidence_keyword_detail(
     Hitung per_pill_stats, kutipan keyword, opsional semantic gate untuk evidence.
     Tidak mengubah skor retrieval.
     """
-    from recommendation.helpers import (
-        _expand_pill_to_keywords,
-        _filter_overbroad_meeting_keywords,
+    from recommendation.evidence import (
         _has_semantic_family_signal,
-        _light_keyword_phrase_list,
-        _matches_keyword_phrase,
         _pick_keyword_matched_reviews,
         _pick_semantic_matched_reviews,
-        _preference_keywords_for_evidence,
-        _review_quote_detail_fields,
-        _review_rating_category_scores,
         _semantic_reference_terms,
         _semantic_term_owner_pills,
+    )
+    from recommendation.profiles import _review_rating_category_scores
+    from recommendation.quotes import _quote_is_caveat, _review_quote_detail_fields
+    from recommendation.text import (
+        _expand_pill_to_keywords,
+        _filter_overbroad_meeting_keywords,
+        _light_keyword_phrase_list,
+        _matches_keyword_phrase,
+        _preference_keywords_for_evidence,
         _truncate_evidence_text,
     )
-    from recommendation.wiring import ensure_recommendation_wiring
-
-    ensure_recommendation_wiring()
-    from recommendation.helpers import _quote_is_caveat  # after wiring
-
-    from semantic_match import semantic_gate_enabled
+    from retrieval.dense import semantic_gate_enabled
 
     _PROMPT_EVIDENCE_CHAR_LIMIT = 320
 
@@ -100,13 +97,15 @@ def build_evidence_keyword_detail(
                     lexical_matched_ids.add(review_idx)
 
             if matched_terms and text and len(text) >= 15 and len(sample_quotes) < 3:
-                sample_quotes.append({
-                    'quote': _truncate_evidence_text(text, _PROMPT_EVIDENCE_CHAR_LIMIT),
-                    'rating': review.get('rating'),
-                    'username': review.get('username') or review.get('full_name'),
-                    'matched_terms': matched_terms,
-                    **_review_quote_detail_fields(review),
-                })
+                sample_quotes.append(
+                    {
+                        'quote': _truncate_evidence_text(text, _PROMPT_EVIDENCE_CHAR_LIMIT),
+                        'rating': review.get('rating'),
+                        'username': review.get('username') or review.get('full_name'),
+                        'matched_terms': matched_terms,
+                        **_review_quote_detail_fields(review),
+                    }
+                )
 
         kw_norm = min(1.0, keyword_review_hits / max(1, min(review_count, 5)))
         per_pill_stats[pill] = {
@@ -120,14 +119,17 @@ def build_evidence_keyword_detail(
 
     _, category_detail = _review_rating_category_scores(reviews, pill_list)
     expanded_keyword_matches = _pick_keyword_matched_reviews(
-        reviews, search_keywords, limit=3,
+        reviews,
+        search_keywords,
+        limit=3,
     )
 
     semantic_matches: List[dict] = []
     semantic_telemetry: dict = {}
     if semantic_gate_enabled():
         unmatched = [
-            review for idx, review in enumerate(reviews)
+            review
+            for idx, review in enumerate(reviews)
             if idx not in lexical_matched_ids and (review.get('text') or '').strip()
         ]
         if unmatched:
@@ -175,17 +177,3 @@ def build_evidence_keyword_detail(
         'uncovered_pills': [p for p in pill_list if p not in covered_pills],
         'review_count': review_count,
     }
-
-
-def _score_shop_by_user_reviews(
-    profile,
-    pills,
-    search_keywords=None,
-    bm25_norm=None,
-    bm25_raw=None,
-):
-    """Alias legacy: evidence stats saja (bm25_* diabaikan — ranking dari RRF)."""
-    _ = bm25_norm, bm25_raw
-    return build_evidence_keyword_detail(
-        profile, pills, search_keywords=search_keywords,
-    )

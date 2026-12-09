@@ -8,6 +8,7 @@ secara palsu. File label TIDAK diubah; penyaringan dilakukan saat dimuat.
 Env:
   COFIND_EVAL_KEEP_REMOVED_SHOPS=1   nonaktifkan penyaringan (mereproduksi angka lama)
 """
+
 from __future__ import annotations
 
 import os
@@ -19,7 +20,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def keep_removed_shops() -> bool:
-    return (os.getenv("COFIND_EVAL_KEEP_REMOVED_SHOPS") or "").strip().lower() in ("1", "true", "yes", "on")
+    return (os.getenv('COFIND_EVAL_KEEP_REMOVED_SHOPS') or '').strip().lower() in (
+        '1',
+        'true',
+        'yes',
+        'on',
+    )
 
 
 def active_place_ids() -> Set[str]:
@@ -29,19 +35,22 @@ def active_place_ids() -> Set[str]:
             sys.path.insert(0, str(ROOT))
         from dotenv import load_dotenv
 
-        load_dotenv(ROOT / ".env")
-        from db_backend import get_connection
+        load_dotenv(ROOT / '.env')
+        from core.db import get_connection
 
         conn = get_connection()
         try:
             cur = conn.cursor()
-            cur.execute("SELECT place_id FROM coffee_shops")
+            cur.execute('SELECT place_id FROM coffee_shops')
             rows = cur.fetchall() or []
         finally:
             conn.close()
-        return {str(r[0] if not isinstance(r, dict) else r.get("place_id")) for r in rows if r}
+        return {str(r[0] if not isinstance(r, dict) else r.get('place_id')) for r in rows if r}
     except Exception as err:  # evaluasi tetap jalan tanpa penyaringan
-        print(f"[active_shops] gagal membaca coffee_shops ({err}); label tidak disaring", file=sys.stderr)
+        print(
+            f'[active_shops] gagal membaca coffee_shops ({err}); label tidak disaring',
+            file=sys.stderr,
+        )
         return set()
 
 
@@ -76,8 +85,8 @@ def filter_judgments(
             dropped_queries.append(qid)
     if not quiet and (removed_shops or dropped_queries):
         print(
-            f"[active_shops] label disaring: {len(removed_shops)} toko non-aktif dibuang, "
-            f"{len(dropped_queries)} query tanpa toko relevan dibuang, {len(out)} query dipakai",
+            f'[active_shops] label disaring: {len(removed_shops)} toko non-aktif dibuang, '
+            f'{len(dropped_queries)} query tanpa toko relevan dibuang, {len(out)} query dipakai',
             file=sys.stderr,
         )
     return out

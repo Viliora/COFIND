@@ -1,6 +1,6 @@
 # BAB 4 HASIL DAN IMPLEMENTASI
 
-> **Catatan penulisan.** Seluruh nilai pada tabel bertanda *(ilustrasi)* adalah contoh representatif yang disusun dari struktur data dan parameter nyata sistem (`pill_config.py`, `hybrid_retrieval.py`, `rerank_blend.py`, `docs/kalibrasi-parameter.md`) agar alur transformasi data dapat ditelusuri pembaca. Nilai metrik evaluasi pada Subbab 4.9 **harus diisi** dari hasil eksekusi skrip evaluasi sebelum laporan diserahkan.
+> **Catatan penulisan.** Seluruh nilai pada tabel bertanda *(ilustrasi)* adalah contoh representatif yang disusun dari struktur data dan parameter nyata sistem (`query/pills.py`, `retrieval/hybrid.py`, `rerank_blend.py`, `docs/kalibrasi-parameter.md`) agar alur transformasi data dapat ditelusuri pembaca. Nilai metrik evaluasi pada Subbab 4.9 **harus diisi** dari hasil eksekusi skrip evaluasi sebelum laporan diserahkan.
 
 ---
 
@@ -165,7 +165,7 @@ Contoh berikut memakai toko **Haruna Cafe**, `place_id = ChIJhx6zl0BZHS4RGNla_oP
 | `highlights` | good_coffee, good_desserts, good_tea_selection |
 | `atmosphere` | nyaman, santai, trendi |
 
-Keluaran riil Fase 1 untuk `place_id` yang sama disajikan pada **Tabel 4.12–4.17**. Nilai diambil langsung dari tuple `_build_profiles_for_recommendation` (Oktober 2026). Inspeksi terminal: `python scripts/inspect_build_profile_tuple.py`.
+Keluaran riil Fase 1 untuk `place_id` yang sama disajikan pada **Tabel 4.12–4.17**. Nilai diambil langsung dari tuple `_build_profiles_for_recommendation` (Oktober 2026).
 
 **Tabel 4.12 Keluaran fungsi `_build_profiles_for_recommendation` — ringkasan**
 
@@ -423,7 +423,7 @@ Setelah kandidat toko ditetapkan, sistem memilih ulasan yang paling relevan seba
 
 Kutipan yang diperoleh perlu dibedakan antara yang mendukung preferensi (*supporting*), yang memuat keberatan (*caveat*), dan yang tidak relevan (*irrelevant*). Sistem tidak memakai model *Aspect-Based Sentiment Analysis* (ABSA) berbasis jaringan saraf. Penilaian dilakukan oleh *Evidence Verifier* dengan dua sinyal yang murah dan dapat dijelaskan: (1) relevansi, yaitu kemiripan *cosine* antara embedding kebutuhan pengguna dan embedding klausa ulasan (`gemini-embedding-001`, ambang 0,85 untuk klausa); dan (2) polaritas, yaitu aturan leksikal yang memeriksa kata keluhan, ketiadaan (*"tidak ada colokan"*), negasi (*"tak berisik"*), dan idiom positif (*"jarang ribut"*) pada jendela pendek di sekitar frasa kebutuhan. Klausa relevan berpolaritas positif menjadi *supporting*, yang berpolaritas negatif menjadi *caveat*. Keluaran tahap ini hanya memberi label pada kutipan dan tidak mengubah urutan toko hasil Fase 2.
 
-Untuk teks bebas, kebutuhan pengguna dipecah menjadi daftar kebutuhan (`needs`) oleh LLM intent. Bukti dikumpulkan per kebutuhan (`need_evidence.py`), lalu satu verdict per kebutuhan (*didukung*, *dikeluhkan*, *campuran*, atau *tidak_dibahas*) diusulkan LLM pada panggilan ringkasan yang sama, tanpa panggilan tambahan, dan divalidasi terhadap data. Verdict *tidak_dibahas* tidak pernah ditimpa oleh embedding untuk kebutuhan berbentuk negasi, karena embedding tidak dapat membedakan "ada anak kecil" dari "tidak ada anak kecil".
+Untuk teks bebas, kebutuhan pengguna dipecah menjadi daftar kebutuhan (`needs`) oleh LLM intent. Bukti dikumpulkan per kebutuhan (`generation/need_evidence.py`), lalu satu verdict per kebutuhan (*didukung*, *dikeluhkan*, *campuran*, atau *tidak_dibahas*) diusulkan LLM pada panggilan ringkasan yang sama, tanpa panggilan tambahan, dan divalidasi terhadap data. Verdict *tidak_dibahas* tidak pernah ditimpa oleh embedding untuk kebutuhan berbentuk negasi, karena embedding tidak dapat membedakan "ada anak kecil" dari "tidak ada anak kecil".
 
 **Tabel 4.23 Masukan dan keluaran verifikasi bukti dan polaritas klausa**
 

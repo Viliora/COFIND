@@ -10,18 +10,18 @@
 
 | Nama Parameter | Lokasi | Default kode | Env Var | Efek | Rentang / literatur | Validasi |
 |----------------|--------|--------------|---------|------|---------------------|----------|
-| RRF constant `k` | `hybrid_retrieval.py` | 60 | `COFIND_RRF_K` | Kontribusi rank tail | 40–80 (Cormack et al. 2009) | `scripts/eval/relevance_metrics.py` |
-| RRF pool size | `hybrid_retrieval.py` | 50 | `COFIND_RRF_POOL_SIZE` | Lebar union kandidat | 30–100 | Snapshot golden |
-| Blend RRF norm : quality | `hybrid_retrieval.py` | **0.9 : 0.1** | — | Geser urutan dalam pool | 0.05–0.15 quality | Ablation manual |
-| Top-K retrieval | `hybrid_retrieval.py` | 7 | `COFIND_RETRIEVAL_TOP_K` | Pool ke Fase 3 | 5–10 | Latency vs recall |
-| Dense max reviews | `hybrid_retrieval.py` | 20 | `COFIND_DENSE_MAX_REVIEWS` | Ulasan di-encode pada jalur cadangan non-pgvector | 15–40 | Telemetry dense |
-| ANN top-K | `hybrid_retrieval.py` | 300 | `COFIND_ANN_TOP_K` | Recall dense | 200–500 | `dense.ann_reviews` |
-| Agregasi skor dense | `hybrid_retrieval.py` | topk_decay | `COFIND_DENSE_AGGREGATE` | Satu ulasan kebetulan tidak cukup mengangkat toko | max / topk_decay | `scripts/eval/dense_aggregate_ablation.py` |
-| k ulasan dense per toko | `hybrid_retrieval.py` | 5 | `COFIND_DENSE_TOP_K` | nDCG@7 tertinggi pada ablation | 1–10 | `dense.dense_top_k`, `data/eval/dense_aggregate_ablation.json` |
-| Vektor per klausa | `review_embedding_store.py` | false | `COFIND_DENSE_CHUNKS` | Skor ulasan = jarak klausa terdekat (tabel `*_chunks`) | on/off | **true (dev)**, label manual §G |
-| Ambang dense | `hybrid_retrieval.py` | 0 (mati) | `COFIND_DENSE_MIN_SIM` | Toko di bawah ambang keluar dari lajur dense saja | 0 / 0,65–0,75 | **0**, label manual §G |
+| RRF constant `k` | `retrieval/hybrid.py` | 60 | `COFIND_RRF_K` | Kontribusi rank tail | 40–80 (Cormack et al. 2009) | `scripts/eval/relevance_metrics.py` |
+| RRF pool size | `retrieval/hybrid.py` | 50 | `COFIND_RRF_POOL_SIZE` | Lebar union kandidat | 30–100 | Snapshot golden |
+| Blend RRF norm : quality | `retrieval/hybrid.py` | **0.9 : 0.1** | — | Geser urutan dalam pool | 0.05–0.15 quality | Ablation manual |
+| Top-K retrieval | `retrieval/hybrid.py` | 7 | `COFIND_RETRIEVAL_TOP_K` | Pool ke Fase 3 | 5–10 | Latency vs recall |
+| Dense max reviews | `retrieval/hybrid.py` | 20 | `COFIND_DENSE_MAX_REVIEWS` | Ulasan di-encode pada jalur cadangan non-pgvector | 15–40 | Telemetry dense |
+| ANN top-K | `retrieval/hybrid.py` | 300 | `COFIND_ANN_TOP_K` | Recall dense | 200–500 | `dense.ann_reviews` |
+| Agregasi skor dense | `retrieval/hybrid.py` | topk_decay | `COFIND_DENSE_AGGREGATE` | Satu ulasan kebetulan tidak cukup mengangkat toko | max / topk_decay | `scripts/eval/dense_aggregate_ablation.py` |
+| k ulasan dense per toko | `retrieval/hybrid.py` | 5 | `COFIND_DENSE_TOP_K` | nDCG@7 tertinggi pada ablation | 1–10 | `dense.dense_top_k`, `data/eval/dense_aggregate_ablation.json` |
+| Vektor per klausa | `retrieval/embedding_store.py` | false | `COFIND_DENSE_CHUNKS` | Skor ulasan = jarak klausa terdekat (tabel `*_chunks`) | on/off | **true (dev)**, label manual §G |
+| Ambang dense | `retrieval/hybrid.py` | 0 (mati) | `COFIND_DENSE_MIN_SIM` | Toko di bawah ambang keluar dari lajur dense saja | 0 / 0,65–0,75 | **0**, label manual §G |
 
-**Sumber nilai skripsi (dev):** label manual 169 pasangan ([`data/eval/relevance_judgments_manual.json`](../data/eval/relevance_judgments_manual.json)), analisis `python scripts/eval/compare_variants.py` → [`data/eval/manual_eval_report.json`](../data/eval/manual_eval_report.json). Lihat §G.
+**Sumber nilai skripsi (dev):** label manual 169 pasangan ([`data/eval/relevance_judgments_manual.json`](../data/eval/relevance_judgments_manual.json)), hasil analisis varian di [`data/eval/manual_eval_report.json`](../data/eval/manual_eval_report.json) (skrip pembuatnya, `compare_variants.py`, sudah dihapus; ada di tag `skripsi-bab4`). Lihat §G.
 
 ---
 
@@ -29,10 +29,10 @@
 
 | Nama Parameter | Lokasi | Default | Env | Efek | Rentang | Validasi |
 |----------------|--------|---------|-----|------|---------|----------|
-| Pool kandidat RRF | `response_curation.py` | 5 | `COFIND_CURATION_POOL` | Kandidat teratas yang boleh dipertimbangkan (diisi bertahap sampai 3 lolos) | 3–10 | `llm_pipeline.curation.dropped` |
-| Claim Verifier | `claim_verifier.py` | true | `COFIND_CLAIM_VERIFIER` | Buang/pangkas klaim tanpa bukti kutipan | on/off | `llm_pipeline.claim_verification` |
-| Kutipan minimal (kata) | `recommendation/helpers.py` | 4 | `COFIND_MIN_QUOTE_WORDS` | Kutipan lebih pendek diperluas ke kalimat asal atau dibuang | 3–5 | Uji `test_retrieval_fixes.py` |
-| Grounding | `llm_recommender.py` | true | `COFIND_LLM_GROUNDING_CHECK` | Kutipan harus di review | — | Ungrounded count |
+| Pool kandidat RRF | `generation/curation.py` | 5 | `COFIND_CURATION_POOL` | Kandidat teratas yang boleh dipertimbangkan (diisi bertahap sampai 3 lolos) | 3–10 | `llm_pipeline.curation.dropped` |
+| Claim Verifier | `generation/claim_verifier.py` | true | `COFIND_CLAIM_VERIFIER` | Buang/pangkas klaim tanpa bukti kutipan | on/off | `llm_pipeline.claim_verification` |
+| Kutipan minimal (kata) | `recommendation/text.py` | 4 | `COFIND_MIN_QUOTE_WORDS` | Kutipan lebih pendek diperluas ke kalimat asal atau dibuang | 3–5 | Uji `test_retrieval_fixes.py` |
+| Grounding | `generation/grounding.py` | true | `COFIND_LLM_GROUNDING_CHECK` | Kutipan harus di review | — | Ungrounded count |
 
 ---
 
@@ -56,15 +56,14 @@ Summary LLM, cache vektor, logging: lihat `.env.example` § operasional.
 
 ```bash
 python scripts/eval/relevance_metrics.py --judgments data/eval/relevance_judgments.json --run-retrieval
-python scripts/eval/threshold_tuning.py --judgments data/eval/relevance_judgments_manual.json
-python scripts/eval/compare_variants.py
-python scripts/eval/run_golden_baseline.py
-python scripts/eval/golden_retrieval_snapshot.py --out data/eval/retrieval_snapshot.json
+python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
+python scripts/eval/dense_aggregate_ablation.py
+python scripts/eval/check_golden.py --full
 ```
 
 Baseline struktural: [`data/eval/baseline.json`](../data/eval/baseline.json) (tanpa expect metadata gate).
 
-Skrip varian (`threshold_tuning.py`, `compare_variants.py`, `build_manual_label_pool.py`) mematok `COFIND_RETRIEVAL_TOP_K=7` agar metrik @7 tidak terpotong bila `.env` produksi memakai nilai lebih kecil.
+Skrip ablation memakai `--k 7 30` agar metrik @7 tidak terpotong bila `.env` produksi memakai `COFIND_RETRIEVAL_TOP_K` lebih kecil. Skrip tuning lama (`threshold_tuning.py`, `compare_variants.py`) sudah dihapus; ada di tag `skripsi-bab4`.
 
 ---
 
@@ -95,4 +94,4 @@ Skrip varian (`threshold_tuning.py`, `compare_variants.py`, `build_manual_label_
 
 ## Metadata prior (offline / admin saja)
 
-Modul [`metadata_prior.py`](../metadata_prior.py) dipakai badge fasilitas admin (`facility_badge_checks.py`), **bukan** hybrid retrieval atau pipeline rekomendasi.
+Modul [`retrieval/metadata_prior.py`](../retrieval/metadata_prior.py) dipakai badge fasilitas admin, **bukan** hybrid retrieval atau pipeline rekomendasi.

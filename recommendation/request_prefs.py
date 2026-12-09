@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from flask import request
 
-from free_text_intent import normalize_free_text_query
-from pill_config import FACILITY_ATTRIBUTE_PILLS
-from pill_key_aliases import normalize_pill_keys
+from query.intent import normalize_free_text_query
+from query.pill_aliases import normalize_pill_keys
+from query.pills import FACILITY_ATTRIBUTE_PILLS
 
 _MAX_ACTIVITY_PILLS = 1
 _MAX_ATTRIBUTE_PILLS = 3

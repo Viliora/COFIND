@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Mapping, Optional
 
-from facilities_store import (
+from features.facilities import (
     count_enabled_facilities,
     facilities_has_data,
     format_facilities_to_text,
@@ -64,7 +64,9 @@ def _optional_str(value: Any) -> Optional[str]:
     return text or None
 
 
-def shop_row_to_admin_list_item(row: Mapping[str, Any], pros_cons: Mapping[str, Any] | None = None) -> dict:
+def shop_row_to_admin_list_item(
+    row: Mapping[str, Any], pros_cons: Mapping[str, Any] | None = None
+) -> dict:
     """Baris coffee_shops → payload daftar admin."""
     rd = dict(row)
     place_id = str(rd.get('place_id') or '')

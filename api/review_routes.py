@@ -4,20 +4,20 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
-from auth_guards import (
+from core.log import get_logger
+from features.auth import get_user_by_id
+from features.auth_guards import (
     forbid_user_id_spoofing,
     require_authenticated_user,
 )
-from auth_utils import get_user_by_id
-from logging_config import get_logger
-from review_utils import (
+from features.reviews import (
     create_review,
     create_review_report,
     delete_review,
     get_average_rating,
-    get_review_star_counts,
     get_latest_reviews,
     get_review,
+    get_review_star_counts,
     get_reviews_for_shop,
     get_user_review_stats,
     get_user_reviews,
@@ -28,6 +28,7 @@ from review_utils import (
 bp = Blueprint('reviews', __name__)
 LOG_API = get_logger('api')
 
+
 @bp.route('/api/reviews/latest', methods=['GET'])
 @bp.route('/api/reviews', methods=['GET'])
 def api_latest_reviews():
@@ -37,8 +38,11 @@ def api_latest_reviews():
         return auth_error
     result = get_latest_reviews(request.args.get('limit', 10))
     if not result.get('success'):
-        return jsonify({'status': 'error', 'message': result.get('error', 'Gagal memuat ulasan')}), 500
+        return jsonify(
+            {'status': 'error', 'message': result.get('error', 'Gagal memuat ulasan')}
+        ), 500
     return jsonify({'status': 'success', 'items': result.get('items') or []}), 200
+
 
 @bp.route('/api/reviews', methods=['POST'])
 def api_create_review():
@@ -61,25 +65,21 @@ def api_create_review():
             return jsonify({'status': 'error', 'message': 'Missing required fields'}), 400
 
         result = create_review(auth_user['id'], place_id, rating, text)
-        
+
         if result['success']:
             try:
-                from shop_search_store import refresh_shop_search_document
+                from retrieval.search_store import refresh_shop_search_document
+
                 refresh_shop_search_document(place_id)
             except Exception:
                 pass
-            return jsonify({
-                'status': 'success',
-                'review': result['review']
-            }), 201
+            return jsonify({'status': 'success', 'review': result['review']}), 201
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
+            return jsonify({'status': 'error', 'message': result['error']}), 400
     except Exception as e:
-        LOG_API.exception("api_create_review gagal")
+        LOG_API.exception('api_create_review gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/reviews/<int:review_id>', methods=['GET'])
 def api_get_review(review_id):
@@ -89,20 +89,15 @@ def api_get_review(review_id):
         if auth_error:
             return auth_error
         result = get_review(review_id)
-        
+
         if result['success']:
-            return jsonify({
-                'status': 'success',
-                'review': result['review']
-            }), 200
+            return jsonify({'status': 'success', 'review': result['review']}), 200
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 404
+            return jsonify({'status': 'error', 'message': result['error']}), 404
     except Exception as e:
-        LOG_API.exception("api_get_review gagal")
+        LOG_API.exception('api_get_review gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/reviews/<int:review_id>', methods=['PUT'])
 def api_update_review(review_id):
@@ -116,33 +111,34 @@ def api_update_review(review_id):
         spoof_error = forbid_user_id_spoofing(auth_user, data.get('user_id'))
         if spoof_error:
             return spoof_error
-        
+
         result = update_review(
             review_id,
             auth_user['id'],
             rating=data.get('rating'),
             text=data.get('text'),
         )
-        
+
         if result['success']:
             review = result.get('review') or {}
             try:
-                from shop_search_store import refresh_shop_search_document
+                from retrieval.search_store import refresh_shop_search_document
+
                 refresh_shop_search_document(review.get('place_id'))
             except Exception:
                 pass
-            return jsonify({
-                'status': 'success',
-                'review': review,
-            }), 200
+            return jsonify(
+                {
+                    'status': 'success',
+                    'review': review,
+                }
+            ), 200
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
+            return jsonify({'status': 'error', 'message': result['error']}), 400
     except Exception as e:
-        LOG_API.exception("api_update_review gagal")
+        LOG_API.exception('api_update_review gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/reviews/<int:review_id>', methods=['DELETE'])
 def api_delete_review(review_id):
@@ -156,22 +152,17 @@ def api_delete_review(review_id):
         spoof_error = forbid_user_id_spoofing(auth_user, data.get('user_id'))
         if spoof_error:
             return spoof_error
-        
+
         result = delete_review(review_id, auth_user['id'])
-        
+
         if result['success']:
-            return jsonify({
-                'status': 'success',
-                'message': result['message']
-            }), 200
+            return jsonify({'status': 'success', 'message': result['message']}), 200
         else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
+            return jsonify({'status': 'error', 'message': result['error']}), 400
     except Exception as e:
-        LOG_API.exception("api_delete_review gagal")
+        LOG_API.exception('api_delete_review gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/reviews/<int:review_id>/like', methods=['POST'])
 def api_toggle_review_like(review_id):
@@ -188,15 +179,14 @@ def api_toggle_review_like(review_id):
 
         result = toggle_review_like(auth_user['id'], review_id)
         if result['success']:
-            return jsonify({
-                'status': 'success',
-                'liked': result['liked'],
-                'like_count': result['like_count']
-            }), 200
+            return jsonify(
+                {'status': 'success', 'liked': result['liked'], 'like_count': result['like_count']}
+            ), 200
         return jsonify({'status': 'error', 'message': result.get('error', 'Failed')}), 400
     except Exception as e:
-        LOG_API.exception("api_toggle_review_like gagal")
+        LOG_API.exception('api_toggle_review_like gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/reviews/<int:review_id>/report', methods=['POST'])
 def api_report_review(review_id):
@@ -214,11 +204,13 @@ def api_report_review(review_id):
             report_text=data.get('report_text'),
         )
         if result.get('success'):
-            return jsonify({
-                'status': 'success',
-                'message': 'Laporan berhasil dikirim. Tim kami akan meninjau ulasan ini.',
-                'report_id': result.get('report_id'),
-            }), 201
+            return jsonify(
+                {
+                    'status': 'success',
+                    'message': 'Laporan berhasil dikirim. Tim kami akan meninjau ulasan ini.',
+                    'report_id': result.get('report_id'),
+                }
+            ), 201
 
         code = result.get('code')
         status_code = 400
@@ -226,14 +218,17 @@ def api_report_review(review_id):
             status_code = 404
         elif code == 'ALREADY_REPORTED':
             status_code = 409
-        return jsonify({
-            'status': 'error',
-            'message': result.get('error', 'Gagal mengirim laporan'),
-            'code': code,
-        }), status_code
+        return jsonify(
+            {
+                'status': 'error',
+                'message': result.get('error', 'Gagal mengirim laporan'),
+                'code': code,
+            }
+        ), status_code
     except Exception as e:
-        LOG_API.exception("api_report_review gagal")
+        LOG_API.exception('api_report_review gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/coffeeshops/<place_id>/reviews/rating-summary', methods=['GET'])
 def api_get_shop_review_rating_summary(place_id):
@@ -242,15 +237,19 @@ def api_get_shop_review_rating_summary(place_id):
         # Agregat publik (tanpa data user): boleh diakses guest.
         result = get_review_star_counts(place_id)
         if not result.get('success'):
-            return jsonify({'status': 'error', 'message': result.get('error', 'Gagal memuat ringkasan rating')}), 400
-        return jsonify({
-            'status': 'success',
-            'star_counts': result.get('star_counts') or {},
-            'review_star_total': result.get('review_star_total') or 0,
-            'average_rating': result.get('average_rating'),
-        }), 200
+            return jsonify(
+                {'status': 'error', 'message': result.get('error', 'Gagal memuat ringkasan rating')}
+            ), 400
+        return jsonify(
+            {
+                'status': 'success',
+                'star_counts': result.get('star_counts') or {},
+                'review_star_total': result.get('review_star_total') or 0,
+                'average_rating': result.get('average_rating'),
+            }
+        ), 200
     except Exception as e:
-        LOG_API.exception("api_get_shop_review_rating_summary gagal")
+        LOG_API.exception('api_get_shop_review_rating_summary gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 
@@ -267,34 +266,39 @@ def api_get_shop_reviews(place_id):
             return spoof_error
         current_user_id = auth_user['id']
         result = get_reviews_for_shop(place_id, limit, current_user_id=current_user_id)
-        
+
         if result['success']:
             # Also get average rating
             rating_result = get_average_rating(place_id)
-            resp = jsonify({
-                'status': 'success',
-                'reviews': result['reviews'],
-                'average_rating': rating_result.get('average_rating', 0),
-                'review_count': rating_result.get('review_count', 0)
-            })
+            resp = jsonify(
+                {
+                    'status': 'success',
+                    'reviews': result['reviews'],
+                    'average_rating': rating_result.get('average_rating', 0),
+                    'review_count': rating_result.get('review_count', 0),
+                }
+            )
             resp.headers['Cache-Control'] = 'no-store'
             return resp, 200
         else:
             LOG_API.warning(
-                "api_get_shop_reviews gagal untuk place_id=%s: %s",
+                'api_get_shop_reviews gagal untuk place_id=%s: %s',
                 place_id,
                 result.get('error'),
             )
-            return jsonify({
-                'status': 'error',
-                'message': result.get('error') or 'Gagal memuat ulasan',
-                'reviews': [],
-                'average_rating': 0,
-                'review_count': 0,
-            }), 500
+            return jsonify(
+                {
+                    'status': 'error',
+                    'message': result.get('error') or 'Gagal memuat ulasan',
+                    'reviews': [],
+                    'average_rating': 0,
+                    'review_count': 0,
+                }
+            ), 500
     except Exception as e:
-        LOG_API.exception("api_get_shop_reviews gagal")
+        LOG_API.exception('api_get_shop_reviews gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/users/<int:user_id>/profile', methods=['GET'])
 def api_get_user_public_profile(user_id):
@@ -309,21 +313,24 @@ def api_get_user_public_profile(user_id):
         else:
             review_count = stats.get('review_count', 0)
             average_rating = stats.get('average_rating', 0)
-        return jsonify({
-            'status': 'success',
-            'profile': {
-                'id': user['id'],
-                'username': user.get('username'),
-                'full_name': user.get('full_name') or user.get('username'),
-                'avatar_url': user.get('avatar_url'),
-                'bio': user.get('bio'),
-                'review_count': review_count,
-                'average_rating': average_rating
+        return jsonify(
+            {
+                'status': 'success',
+                'profile': {
+                    'id': user['id'],
+                    'username': user.get('username'),
+                    'full_name': user.get('full_name') or user.get('username'),
+                    'avatar_url': user.get('avatar_url'),
+                    'bio': user.get('bio'),
+                    'review_count': review_count,
+                    'average_rating': average_rating,
+                },
             }
-        }), 200
+        ), 200
     except Exception as e:
-        LOG_API.exception("api_get_user_public_profile gagal")
+        LOG_API.exception('api_get_user_public_profile gagal')
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @bp.route('/api/users/<int:user_id>/reviews', methods=['GET'])
 def api_get_user_reviews(user_id):
@@ -334,18 +341,11 @@ def api_get_user_reviews(user_id):
             return auth_error
         limit = request.args.get('limit', 50, type=int)
         result = get_user_reviews(user_id, limit)
-        
-        if result['success']:
-            return jsonify({
-                'status': 'success',
-                'reviews': result['reviews']
-            }), 200
-        else:
-            return jsonify({
-                'status': 'error',
-                'message': result['error']
-            }), 400
-    except Exception as e:
-        LOG_API.exception("api_get_user_reviews gagal")
-        return jsonify({'status': 'error', 'message': str(e)}), 500
 
+        if result['success']:
+            return jsonify({'status': 'success', 'reviews': result['reviews']}), 200
+        else:
+            return jsonify({'status': 'error', 'message': result['error']}), 400
+    except Exception as e:
+        LOG_API.exception('api_get_user_reviews gagal')
+        return jsonify({'status': 'error', 'message': str(e)}), 500

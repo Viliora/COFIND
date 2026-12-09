@@ -82,9 +82,9 @@ export function VoteBarGroup({
 
 /**
  * Ringkasan rating coffee shop (love/like/ok/dislike/hate).
- * Rating dan ulasan satu kesatuan: memberi atau mengubah rating dilakukan lewat
- * ShopVoteModal (rating wajib, ulasan opsional). Emoji ditampilkan hitam-putih/grey,
- * kecuali opsi yang telah dipilih user (myVote) yang ditampilkan berwarna.
+ * Rating dan ulasan satu kesatuan: rating diberikan lewat form ulasan (ReviewForm).
+ * Emoji ditampilkan hitam-putih/grey, kecuali opsi yang telah dipilih user (myVote)
+ * yang ditampilkan berwarna.
  */
 const ShopVotesSummary = ({
   summary,

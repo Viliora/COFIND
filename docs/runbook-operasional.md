@@ -9,7 +9,7 @@ Bukan pengganti `.env` production; baca juga [kalibrasi-parameter.md](./kalibras
 |------|------------|
 | Python | 3.10+ di root repo |
 | Env | Salin `.env.example` → `.env`; `DATABASE_URL` wajib ter-set |
-| Google Places | Kunci API yang dipakai `fetch_google_places_reviews.py` (mis. `GOOGLE_MAPS_API_KEY`) |
+| Google Places | Kunci API yang dipakai `ingest/places_reviews.py` (mis. `GOOGLE_MAPS_API_KEY`) |
 | LLM (opsional) | `GEMINI_API_KEY` (utama) / `HF_API_TOKEN` (fallback) — intent teks bebas & ringkasan |
 | pgvector (opsional) | `COFIND_EMBEDDING_STORE=pgvector`, Supabase, `COFIND_PGVECTOR_DIM=384` |
 | Redis (opsional) | `REDIS_URL` — cache vektor & `COFIND_EMBEDDING_ASYNC=true` + worker Celery |
@@ -20,34 +20,33 @@ Jalankan semua perintah dari **root repositori** (`cofind/`).
 
 ```mermaid
 flowchart LR
-  A[sync_google_places_to_db] --> B[fetch_google_places_reviews]
-  B --> C[import_google_reviews_from_snapshot]
+  A[ingest.sync_places] --> B[ingest.places_reviews]
+  B --> C[ingest.import_snapshot]
   C --> C2[backfill_shop_review_tsv]
-  C2 --> D[warm_semantic_cache]
-  D --> E[backfill review_embeddings pgvector]
+  C2 --> E[backfill_review_embeddings pgvector]
   E --> G[Restart backend]
 ```
 
-Urutan disarankan: **metadata toko → snapshot ulasan → impor DB → backfill FTS (`review_tsv`) bila `COFIND_BM25_BACKEND=postgres` → cache/embedding → sentimen → restart**. Detail FTS: [sparse-fts.md](./sparse-fts.md).
+Urutan disarankan: **metadata toko → snapshot ulasan → impor DB → backfill FTS (`review_tsv`) bila `COFIND_BM25_BACKEND=postgres` → cache/embedding → sentimen → restart**. Detail FTS: [infrastruktur-data.md](./infrastruktur-data.md).
 
 ---
 
 ## 2. Sinkronisasi metadata tempat (Google Places → `coffee_shops`)
 
-**Skrip:** `sync_google_places_to_db.py`
+**Skrip:** `ingest/sync_places.py`
 
 **Peran:** Impor `facilities.json` (jika ada) + sync field metadata Google ke baris `coffee_shops`.  
 **Bukan** sumber utama ulasan pipeline (ulasan via impor snapshot).
 
 ```bash
 # Full sync (termasuk impor JSON fasilitas jika ada)
-python sync_google_places_to_db.py
+python -m ingest.sync_places
 
 # Lewati impor facilities.json
-python sync_google_places_to_db.py --skip-json-import
+python -m ingest.sync_places --skip-json-import
 
 # Uji subset
-python sync_google_places_to_db.py --limit 10
+python -m ingest.sync_places --limit 10
 ```
 
 **Keluaran:** JSON ringkasan di stdout (`shop_count`, `error_count`, …).  
@@ -57,21 +56,21 @@ python sync_google_places_to_db.py --limit 10
 
 ## 3a. Pengambilan ulasan (gosom/google-maps-scraper → snapshot)
 
-**Skrip:** `scripts/fetch_gmaps_scraper_reviews.py`  
+**Skrip:** `scripts/ingest/fetch_gmaps_scraper_reviews.py`  
 **Repo:** clone `gosom/google-maps-scraper` (opsional; pipeline memakai binary Windows di `tools/` atau Docker).
 
 ```bash
 # Ekspor 59 URL/query dari coffee_shops
-python scripts/fetch_gmaps_scraper_reviews.py --export-only
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --export-only
 
 # Scrape penuh (15–45 menit; butuh Playwright, diunduh otomatis saat pertama jalan)
-python scripts/fetch_gmaps_scraper_reviews.py --scrape-only -c 2
-python scripts/fetch_gmaps_scraper_reviews.py --scrape-only -c 2 --resume   # lanjutkan
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --scrape-only -c 2
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --scrape-only -c 2 --resume   # lanjutkan
 
 # Konversi + metadata + impor DB
-python scripts/fetch_gmaps_scraper_reviews.py --convert-only
-python scripts/fetch_gmaps_scraper_reviews.py --apply-metadata
-python import_google_reviews_from_snapshot.py --path data/google_reviews_snapshot.json
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --convert-only
+python scripts/ingest/fetch_gmaps_scraper_reviews.py --apply-metadata
+python -m ingest.import_snapshot --path data/google_reviews_snapshot.json
 ```
 
 **Catatan:** `-extra-reviews` aktif secara default (~5 ulasan/toko + metadata bisnis). Google sering membatasi ulasan anonim; tetap lebih kaya daripada Places API untuk phone/address/rating.
@@ -79,39 +78,39 @@ python import_google_reviews_from_snapshot.py --path data/google_reviews_snapsho
 ## 3b. Pengambilan ulasan (SearchApi `google_maps_reviews`)
 
 **Env:** `SEARCH_API_KEY` di `.env` ([dokumentasi](https://www.searchapi.io/docs/google-maps-reviews)).  
-**Skrip:** `scripts/fetch_searchapi_gmaps_reviews.py` — default **dry-run** (tidak memanggil API).
+**Skrip:** `scripts/ingest/fetch_searchapi_gmaps_reviews.py` — default **dry-run** (tidak memanggil API).
 
 ```bash
 # Rencana: data_id dari google_maps_url atau fallback place_id
-python scripts/fetch_searchapi_gmaps_reviews.py
-python scripts/fetch_searchapi_gmaps_reviews.py --json
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py --json
 
 # Fetch sungguhan (hanya setelah Anda siap; pakai kuota SearchApi)
-python scripts/fetch_searchapi_gmaps_reviews.py --run --limit 2
-python scripts/fetch_searchapi_gmaps_reviews.py --run --max-pages 10 --max-reviews 100
-python scripts/fetch_searchapi_gmaps_reviews.py --run --import-db
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py --run --limit 2
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py --run --max-pages 10 --max-reviews 100
+python scripts/ingest/fetch_searchapi_gmaps_reviews.py --run --import-db
 ```
 
-Output: `data/searchapi_reviews_snapshot.json` → format impor sama dengan snapshot lain (`import_google_reviews_from_snapshot.py`).
+Output: `data/searchapi_reviews_snapshot.json` → format impor sama dengan snapshot lain (`ingest/import_snapshot.py`).
 
 ## 3. Pengambilan ulasan (Places API → file snapshot)
 
-**Skrip:** `fetch_google_places_reviews.py`
+**Skrip:** `ingest/places_reviews.py`
 
 **Peran:** Panggil Google Places per baris `coffee_shops`; tulis snapshot JSON (maks ~5 ulasan/toko).
 
 ```bash
 # Dry-run: daftar toko + query pencarian, tanpa API
-python fetch_google_places_reviews.py --dry-run -o data/google_reviews_snapshot.json
+python -m ingest.places_reviews --dry-run -o data/google_reviews_snapshot.json
 
 # Produksi: fetch + simpan (default path disarankan)
-python fetch_google_places_reviews.py -o data/google_reviews_snapshot.json --delay 0.35
+python -m ingest.places_reviews -o data/google_reviews_snapshot.json --delay 0.35
 
 # Satu toko
-python fetch_google_places_reviews.py --place-id ChIJ... -o data/google_reviews_snapshot.json
+python -m ingest.places_reviews --place-id ChIJ... -o data/google_reviews_snapshot.json
 
 # API New vs Legacy
-python fetch_google_places_reviews.py --api new -o data/google_reviews_snapshot.json
+python -m ingest.places_reviews --api new -o data/google_reviews_snapshot.json
 ```
 
 **Prasyarat:** DB terisi; kunci API valid.  
@@ -121,12 +120,12 @@ python fetch_google_places_reviews.py --api new -o data/google_reviews_snapshot.
 
 ## 4. Impor ulasan snapshot → database
 
-**Skrip:** `import_google_reviews_from_snapshot.py`  
-**Modul:** `google_reviews_snapshot_import.py` (default `data/google_reviews_snapshot.json`)
+**Skrip:** `ingest/import_snapshot.py`  
+**Modul:** `ingest/snapshot_import.py` (default `data/google_reviews_snapshot.json`)
 
 ```bash
-python import_google_reviews_from_snapshot.py
-python import_google_reviews_from_snapshot.py --path data/google_reviews_snapshot.json
+python -m ingest.import_snapshot
+python -m ingest.import_snapshot --path data/google_reviews_snapshot.json
 ```
 
 **Efek:** Ulasan Google masuk korpus pipeline (`PIPELINE_REVIEW_SOURCES`); impor menjadwalkan embedding (`schedule_review_embedding_after_write`) bila pgvector/async aktif, dan memperbarui **`review_tsv`** per toko setelah commit (`fts_refreshed` / `fts_failed` di ringkasan).
@@ -139,15 +138,15 @@ python import_google_reviews_from_snapshot.py --path data/google_reviews_snapsho
 
 **Prasyarat:** `COFIND_BM25_BACKEND=postgres` dan `COFIND_BM25_UNIT=shop`.
 
-**Skrip:** `scripts/backfill_shop_review_tsv.py`  
-**Modul:** `shop_search_store.backfill_shop_review_tsv`
+**Skrip:** `scripts/ops/backfill_shop_review_tsv.py`  
+**Modul:** `retrieval.search_store.backfill_shop_review_tsv`
 
 Jalankan setelah impor batch atau migrasi pertama ke Postgres FTS (impor snapshot sudah refresh otomatis, tetapi backfill penuh disarankan sekali).
 
 ```bash
-python scripts/backfill_shop_review_tsv.py
-python scripts/backfill_shop_review_tsv.py --dry-run --limit 5
-python scripts/backfill_shop_review_tsv.py --json
+python scripts/ops/backfill_shop_review_tsv.py
+python scripts/ops/backfill_shop_review_tsv.py --dry-run --limit 5
+python scripts/ops/backfill_shop_review_tsv.py --json
 ```
 
 **Verifikasi SQL:**
@@ -161,53 +160,28 @@ Request rekomendasi: telemetry `bm25_backend: postgres`.
 
 ---
 
-## 5. Pemanasan cache semantik (file/Redis)
+## 5. Pemanasan cache semantik
 
-**Skrip:** `warm_semantic_cache.py`
-
-**Peran:** Pra-encode klausa review ke cache embedding (Fase 2 dense fallback / utilitas semantik).
-
-```bash
-python warm_semantic_cache.py --stats
-python warm_semantic_cache.py
-python warm_semantic_cache.py --limit 500 --batch 256
-python warm_semantic_cache.py --place-id ChIJ...
-```
-
-**Prasyarat:** `sentence-transformers` terpasang; untuk encode penuh `COFIND_SEMANTIC_GATE` boleh true di `.env`.
+Tidak ada langkah terpisah. Cache embedding (memori → Redis → file `cache/`) terisi otomatis saat request berjalan. Skrip lama `warm_semantic_cache.py` (era model lokal E5) sudah dihapus.
 
 ---
 
-## 6. Backfill embedding pgvector (`review_embeddings`)
+## 6. Backfill embedding pgvector (`review_embeddings_gemini`)
 
 **Konfigurasi:** `COFIND_EMBEDDING_STORE=pgvector`, `DATABASE_URL` Supabase/Postgres + ekstensi vector.
 
-**Jalur delegasi (dari kode):**
+**Backfill langsung** (`scripts/ops/backfill_review_embeddings.py`):
 
 ```bash
-# Windows
-set COFIND_EMBEDDING_STORE=pgvector
-
-# Linux/macOS
-# export COFIND_EMBEDDING_STORE=pgvector
-
-python warm_semantic_cache.py --pgvector
-```
-
-`warm_semantic_cache.py` memanggil `scripts/backfill_review_embeddings.py` bila ada.
-
-**Backfill langsung** (`scripts/backfill_review_embeddings.py`):
-
-```bash
-python scripts/backfill_review_embeddings.py --dry-run --refresh-stale   # laporkan: tanpa vektor & basi
-python scripts/backfill_review_embeddings.py --refresh-stale             # isi yang hilang + perbarui yang basi
-python scripts/backfill_review_embeddings.py --chunks                    # tabel vektor per klausa
+python scripts/ops/backfill_review_embeddings.py --dry-run --refresh-stale   # laporkan: tanpa vektor & basi
+python scripts/ops/backfill_review_embeddings.py --refresh-stale             # isi yang hilang + perbarui yang basi
+python scripts/ops/backfill_review_embeddings.py --chunks                    # tabel vektor per klausa
 ```
 
 - **Basi** = baris ada tetapi `source_text_hash` ≠ hash teks kanonik saat ini atau `model_id` ≠ model aktif. Jalur ANN tidak memeriksa hash (hanya `model_id`), jadi jalankan `--refresh-stale` setelah mengubah aturan perapian teks, batas karakter, atau model.
 - Admin `GET /api/admin/embedding-stats` kini juga melaporkan `stale_count`.
-- Ulasan hasil `scripts/restore_google_reviews_archive.py` kini dijadwalkan embedding otomatis; migrasi legacy Google Maps tidak, jadi jalankan backfill setelahnya.
-- **Vektor per klausa** (`COFIND_DENSE_CHUNKS`, default `false`): tabel `review_embeddings_gemini_chunks` (migrasi `scripts/migrations/005_review_chunk_embeddings_gemini.sql`). Isi dengan `--chunks` **sebelum** menyalakan flag; selama flag mati tabel tidak dibaca. Setelah flag menyala, tulis/edit ulasan otomatis memperbarui potongannya.
+- Ulasan hasil `scripts/ingest/restore_google_reviews_archive.py` kini dijadwalkan embedding otomatis; migrasi legacy Google Maps tidak, jadi jalankan backfill setelahnya.
+- **Vektor per klausa** (`COFIND_DENSE_CHUNKS`, default `false`): tabel `review_embeddings_gemini_chunks` (migrasi `scripts/ops/migrations/005_review_chunk_embeddings_gemini.sql`). Isi dengan `--chunks` **sebelum** menyalakan flag; selama flag mati tabel tidak dibaca. Setelah flag menyala, tulis/edit ulasan otomatis memperbarui potongannya.
 
 **Verifikasi:** `COFIND_DENSE_USE_ANN=true`, telemetry `dense.pool=ann`, `ann_reviews` > 0 pada request rekomendasi.
 
@@ -218,7 +192,7 @@ python scripts/backfill_review_embeddings.py --chunks                    # tabel
 - **Lokasi server:** database ada di Supabase ap-southeast-1 (Singapura). Dari mesin lokal, satu round-trip `SELECT 1` ≈ 97 ms, dan itu mendominasi query dense (≈105 ms, kerja DB hanya ≈6,5 ms). Cek region service di Railway (service → Settings → Region) dan pilih Asia Tenggara bila berbeda. Ukur dari shell Railway:
 
 ```bash
-python -c "import time;from dotenv import load_dotenv;load_dotenv();from db_backend import get_connection as g;c=g();c.cursor().execute('SELECT 1');t=time.perf_counter();[c.cursor().execute('SELECT 1') for _ in range(10)];print((time.perf_counter()-t)*100,'ms')"
+python -c "import time;from dotenv import load_dotenv;load_dotenv();from core.db import get_connection as g;c=g();c.cursor().execute('SELECT 1');t=time.perf_counter();[c.cursor().execute('SELECT 1') for _ in range(10)];print((time.perf_counter()-t)*100,'ms')"
 ```
 
 Target: beberapa milidetik per round-trip bila satu region.
@@ -227,7 +201,7 @@ Target: beberapa milidetik per round-trip bila satu region.
 
 ## 7. Verifikasi kutipan (Fase 2b) — tanpa pemanasan
 
-Evidence Verifier (`evidence_verifier.py`) menilai kutipan saat request memakai embedding
+Evidence Verifier (`generation/evidence_verifier.py`) menilai kutipan saat request memakai embedding
 (model + cache vektor gerbang makna) dan aturan leksikal. Tidak ada tabel atau
 cache yang perlu diisi sebelumnya. Skrip lama `warm_clause_sentiment_cache.py` dan
 `warm_review_absa_metadata.py` sudah dihapus; tabel `clause_aspect_sentiments` sudah di-drop.
@@ -274,12 +248,11 @@ celery -A celery_app worker --loglevel=info
 
 | # | Langkah | Wajib? | Kapan |
 |---|---------|--------|--------|
-| 1 | `sync_google_places_to_db.py` | Metadata baru | Setelah tambah toko / ubah Place ID |
-| 2 | `fetch_google_places_reviews.py` → snapshot | Ulasan Google | Periodik / setelah sync |
-| 3 | `import_google_reviews_from_snapshot.py` | Ya, agar pipeline baca ulasan | Setelah fetch |
-| 4 | `warm_semantic_cache.py` | Disarankan | Setelah banyak ulasan baru |
-| 5 | Backfill pgvector | Jika ANN | Setelah (4) atau impor |
-| 6 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
+| 1 | `ingest/sync_places.py` | Metadata baru | Setelah tambah toko / ubah Place ID |
+| 2 | `ingest/places_reviews.py` → snapshot | Ulasan Google | Periodik / setelah sync |
+| 3 | `ingest/import_snapshot.py` | Ya, agar pipeline baca ulasan | Setelah fetch |
+| 4 | `scripts/ops/backfill_review_embeddings.py` (+ `--chunks`) | Ya | Setelah impor |
+| 5 | Restart backend (+ Celery) | Ya | Setelah env/skrip data |
 
 ### 9.1 Setelah impor ulasan besar, perubahan aturan normalisasi, atau penghapusan toko
 
@@ -288,11 +261,11 @@ Menghapus toko sudah ikut menghapus ulasan dan vektornya (`ON DELETE CASCADE`), 
 | # | Langkah | Perintah |
 |---|---------|----------|
 | 0 | Pastikan data berhenti berubah | hitung `SELECT COUNT(*) FROM reviews` dua kali berjarak ±1 menit |
-| 1 | Kolom teks ternormalisasi | `python scripts/backfill_review_text_normalized.py` (tambah `--all` bila **aturan normalisasi berubah**) |
-| 2 | Vektor chunk (lajur dense) | `python scripts/backfill_review_embeddings.py --chunks --refresh-stale` |
-| 3 | Vektor per ulasan (need evidence) | `python scripts/backfill_review_embeddings.py --refresh-stale` |
-| 4 | Pros/cons toko (LLM) | `python scripts/refresh_all_pros_cons.py` |
-| 5 | Cache file | hapus `cache/semantic_embeddings.json` dan `cache/clause_sentiment.json` (terisi ulang otomatis) |
+| 1 | Kolom teks ternormalisasi | `python scripts/ops/backfill_review_text_normalized.py` (tambah `--all` bila **aturan normalisasi berubah**) |
+| 2 | Vektor chunk (lajur dense) | `python scripts/ops/backfill_review_embeddings.py --chunks --refresh-stale` |
+| 3 | Vektor per ulasan (need evidence) | `python scripts/ops/backfill_review_embeddings.py --refresh-stale` |
+| 4 | Pros/cons toko (LLM) | `python scripts/ops/refresh_all_pros_cons.py` |
+| 5 | Cache file | hapus `cache/semantic_embeddings.json` (terisi ulang otomatis; cache sentimen klausa sudah tidak ada) |
 | 6 | Cache profil (memori proses) | restart backend; sidik jari cache kini ikut memantau kolom ternormalisasi |
 | 7 | Pemeliharaan indeks | `VACUUM ANALYZE reviews, review_embeddings_gemini, review_embeddings_gemini_chunks` |
 
@@ -313,7 +286,8 @@ Evaluasi: label relevansi di `data/eval/` memuat toko yang bisa sudah dihapus. S
 
 ## 11. Referensi terkait
 
-- [arsitektur-rekomendasi.md](./arsitektur-rekomendasi.md)
+- [recommendation-pipeline.md](./recommendation-pipeline.md)
+- [infrastruktur-data.md](./infrastruktur-data.md)
 - [kalibrasi-parameter.md](./kalibrasi-parameter.md)
 - `.env.example` (pipeline RRF, embedding, LLM)
 

@@ -5,14 +5,14 @@ Bandingkan jalur retrieval: dense-only vs hybrid RRF (BM25+dense).
 Tujuan: ukur recall@k / nDCG@k pada judgments, lalu hitung miss dense yang
 「diselamatkan」 leksikal (ulasan mengandung token query / BM25 top-k).
 
-Urutan disarankan:
-  1. python scripts/eval/build_eval_relevance_judgments.py
-  2. python scripts/eval/dense_vs_hybrid_ablation.py
+Label relevansi: data/eval/relevance_judgments.json (sudah final; skrip pembuatnya
+tidak dipertahankan, lihat tag skripsi-bab4).
 
 Usage:
   python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
   python scripts/eval/dense_vs_hybrid_ablation.py --out data/eval/dense_vs_hybrid.json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -23,12 +23,12 @@ from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_JUDGMENTS = ROOT / "data" / "eval" / "relevance_judgments.json"
-DEFAULT_OUT = ROOT / "data" / "eval" / "dense_vs_hybrid_ablation.json"
+DEFAULT_JUDGMENTS = ROOT / 'data' / 'eval' / 'relevance_judgments.json'
+DEFAULT_OUT = ROOT / 'data' / 'eval' / 'dense_vs_hybrid_ablation.json'
 
 
 def _eval_path() -> Path:
-    return ROOT / "scripts" / "eval"
+    return ROOT / 'scripts' / 'eval'
 
 
 def _import_metrics():
@@ -47,38 +47,40 @@ def _load_judgments(path: Path) -> Dict[str, Dict[str, float]]:
 
 
 def _sparse_tokens_for_cache(cache: dict) -> List[str]:
-    from hybrid_retrieval import build_sparse_query_tokens, compile_activity_matcher
-    from pill_config import PILL_LABELS, PILL_MAPPING
+    from query.pills import PILL_LABELS, PILL_MAPPING
+    from retrieval.hybrid import build_sparse_query_tokens, compile_activity_matcher
 
-    route = cache.get("route")
-    inp = cache.get("input") or {}
-    if route == "pill":
-        pills = list(cache.get("pills") or [])
-        activity = list(cache.get("activity_pills") or [])
+    route = cache.get('route')
+    inp = cache.get('input') or {}
+    if route == 'pill':
+        pills = list(cache.get('pills') or [])
+        activity = list(cache.get('activity_pills') or [])
         if activity:
             matcher = compile_activity_matcher(
-                activity, pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
+                activity,
+                pill_labels=PILL_LABELS,
+                pill_mapping=PILL_MAPPING,
             )
-            tokens = list(matcher.get("bm25_tokens") or [])
+            tokens = list(matcher.get('bm25_tokens') or [])
             if tokens:
                 return tokens
         return build_sparse_query_tokens(
-            pills, pill_labels=PILL_LABELS, pill_mapping=PILL_MAPPING,
+            pills,
+            pill_labels=PILL_LABELS,
+            pill_mapping=PILL_MAPPING,
         )
-    from hybrid_retrieval import sparse_tokens_from_keywords
+    from retrieval.hybrid import sparse_tokens_from_keywords
 
-    raw = [
-        str(t).strip() for t in (inp.get("keywords_mock") or []) if str(t or "").strip()
-    ]
+    raw = [str(t).strip() for t in (inp.get('keywords_mock') or []) if str(t or '').strip()]
     return sparse_tokens_from_keywords(raw)
 
 
 def _shop_lexical_hit(profile: dict, tokens: Sequence[str]) -> bool:
-    from hybrid_retrieval import review_text, text_matches_tokens
+    from retrieval.hybrid import review_text, text_matches_tokens
 
     if not tokens:
         return False
-    for row in profile.get("reviews") or []:
+    for row in profile.get('reviews') or []:
         if text_matches_tokens(review_text(row), tokens):
             return True
     return False
@@ -97,11 +99,11 @@ def _analyze_dense_misses(
     relevant = {pid for pid, g in rel_map.items() if g >= 1.0}
     if not relevant:
         return {
-            "relevant_count": 0,
-            "missed_at_k": 0,
-            "missed_with_lexical_in_reviews": 0,
-            "missed_in_bm25_top_k": 0,
-            "missed_place_ids": [],
+            'relevant_count': 0,
+            'missed_at_k': 0,
+            'missed_with_lexical_in_reviews': 0,
+            'missed_in_bm25_top_k': 0,
+            'missed_place_ids': [],
         }
     top_dense = set(dense_ranked[:k])
     bm25_ranked = rank_by_score(bm25_raw, max(k, 30))
@@ -116,11 +118,11 @@ def _analyze_dense_misses(
         if pid in bm25_top:
             bm25_rescue += 1
     return {
-        "relevant_count": len(relevant),
-        "missed_at_k": len(missed),
-        "missed_with_lexical_in_reviews": lexical,
-        "missed_in_bm25_top_k": bm25_rescue,
-        "missed_place_ids": missed[:12],
+        'relevant_count': len(relevant),
+        'missed_at_k': len(missed),
+        'missed_with_lexical_in_reviews': lexical,
+        'missed_in_bm25_top_k': bm25_rescue,
+        'missed_place_ids': missed[:12],
     }
 
 
@@ -135,24 +137,24 @@ def _metrics_row(
     recall_at_k,
     extra: dict | None = None,
 ) -> dict:
-    row = {"query_id": qid, "route": route, "ranked_count": len(ranked)}
+    row = {'query_id': qid, 'route': route, 'ranked_count': len(ranked)}
     if extra:
         row.update(extra)
     for k in k_values:
-        row[f"recall@{k}"] = round(recall_at_k(ranked, rel_map, k), 4)
-        row[f"ndcg@{k}"] = round(ndcg_at_k(ranked, rel_map, k), 4)
+        row[f'recall@{k}'] = round(recall_at_k(ranked, rel_map, k), 4)
+        row[f'ndcg@{k}'] = round(ndcg_at_k(ranked, rel_map, k), 4)
     return row
 
 
 def _macro_summary(per_query: List[dict], k_values: Sequence[int]) -> dict:
-    summary = {"queries": len(per_query)}
+    summary = {'queries': len(per_query)}
     for k in k_values:
-        summary[f"macro_recall@{k}"] = round(
-            sum(r.get(f"recall@{k}", 0.0) for r in per_query) / max(1, len(per_query)),
+        summary[f'macro_recall@{k}'] = round(
+            sum(r.get(f'recall@{k}', 0.0) for r in per_query) / max(1, len(per_query)),
             4,
         )
-        summary[f"macro_ndcg@{k}"] = round(
-            sum(r.get(f"ndcg@{k}", 0.0) for r in per_query) / max(1, len(per_query)),
+        summary[f'macro_ndcg@{k}'] = round(
+            sum(r.get(f'ndcg@{k}', 0.0) for r in per_query) / max(1, len(per_query)),
             4,
         )
     return summary
@@ -176,38 +178,48 @@ def _run_dense_bm25_lanes(
         rel_map = rel_by_query.get(qid) or {}
         if not rel_map:
             continue
-        dense_ranked = rank_by_score(cache["dense_raw"], top_k)
-        bm25_ranked = rank_by_score(cache["bm25_raw"], top_k)
+        dense_ranked = rank_by_score(cache['dense_raw'], top_k)
+        bm25_ranked = rank_by_score(cache['bm25_raw'], top_k)
         sparse = _sparse_tokens_for_cache(cache)
         miss = _analyze_dense_misses(
             dense_ranked=dense_ranked,
-            bm25_raw=cache["bm25_raw"],
+            bm25_raw=cache['bm25_raw'],
             rel_map=rel_map,
             profiles_by_pid=profiles_by_pid,
             sparse_tokens=sparse,
             k=primary_k,
             rank_by_score=rank_by_score,
         )
-        miss["query_id"] = qid
-        miss["sparse_tokens_sample"] = sparse[:10]
+        miss['query_id'] = qid
+        miss['sparse_tokens_sample'] = sparse[:10]
         miss_dense.append(miss)
 
         dense_rows.append(
             _metrics_row(
-                qid, cache["route"], dense_ranked, rel_map, k_values,
-                ndcg_at_k=ndcg_at_k, recall_at_k=recall_at_k,
+                qid,
+                cache['route'],
+                dense_ranked,
+                rel_map,
+                k_values,
+                ndcg_at_k=ndcg_at_k,
+                recall_at_k=recall_at_k,
             ),
         )
         bm25_rows.append(
             _metrics_row(
-                qid, cache["route"], bm25_ranked, rel_map, k_values,
-                ndcg_at_k=ndcg_at_k, recall_at_k=recall_at_k,
+                qid,
+                cache['route'],
+                bm25_ranked,
+                rel_map,
+                k_values,
+                ndcg_at_k=ndcg_at_k,
+                recall_at_k=recall_at_k,
             ),
         )
 
     return (
-        {"summary": _macro_summary(dense_rows, k_values), "per_query": dense_rows},
-        {"summary": _macro_summary(bm25_rows, k_values), "per_query": bm25_rows},
+        {'summary': _macro_summary(dense_rows, k_values), 'per_query': dense_rows},
+        {'summary': _macro_summary(bm25_rows, k_values), 'per_query': bm25_rows},
         miss_dense,
         dense_rows,
     )
@@ -224,7 +236,7 @@ def _run_hybrid_lane(
     from activity_gate_ablation import VARIANTS, _run_variant
 
     return _run_variant(
-        VARIANTS["C_rrf_list_only"],
+        VARIANTS['C_rrf_list_only'],
         profiles=profiles,
         query_caches=query_caches,
         rel_by_query=rel_by_query,
@@ -234,45 +246,45 @@ def _run_hybrid_lane(
 
 
 def _interpretation(summary: dict, miss_rows: List[dict], primary_k: int) -> str:
-    dense = summary.get("dense_only", {}).get("summary", {})
-    hybrid = summary.get("hybrid_rrf", {}).get("summary", {})
-    bm25 = summary.get("bm25_only", {}).get("summary", {})
-    rk = f"macro_recall@{primary_k}"
+    dense = summary.get('dense_only', {}).get('summary', {})
+    hybrid = summary.get('hybrid_rrf', {}).get('summary', {})
+    bm25 = summary.get('bm25_only', {}).get('summary', {})
+    rk = f'macro_recall@{primary_k}'
     d_rec = dense.get(rk, 0.0)
     h_rec = hybrid.get(rk, 0.0)
     b_rec = bm25.get(rk, 0.0)
-    total_missed = sum(int(r.get("missed_at_k") or 0) for r in miss_rows)
-    lexical_missed = sum(int(r.get("missed_with_lexical_in_reviews") or 0) for r in miss_rows)
-    bm25_on_miss = sum(int(r.get("missed_in_bm25_top_k") or 0) for r in miss_rows)
+    total_missed = sum(int(r.get('missed_at_k') or 0) for r in miss_rows)
+    lexical_missed = sum(int(r.get('missed_with_lexical_in_reviews') or 0) for r in miss_rows)
+    bm25_on_miss = sum(int(r.get('missed_in_bm25_top_k') or 0) for r in miss_rows)
     lines = [
-        f"Recall@{primary_k}: dense_only={d_rec}, bm25_only={b_rec}, hybrid_rrf={h_rec}.",
-        f"Hybrid vs dense delta recall@{primary_k}: {round(h_rec - d_rec, 4)}.",
+        f'Recall@{primary_k}: dense_only={d_rec}, bm25_only={b_rec}, hybrid_rrf={h_rec}.',
+        f'Hybrid vs dense delta recall@{primary_k}: {round(h_rec - d_rec, 4)}.',
     ]
     if total_missed:
         lines.append(
-            f"Toko relevan (grade≥1) terlewat dense@{primary_k}: {total_missed} "
-            f"(dari {sum(r.get('relevant_count', 0) for r in miss_rows)} relevan per-query). "
-            f"Di antaranya {lexical_missed} punya hit leksikal di ulasan; "
-            f"{bm25_on_miss} masuk BM25 top-{primary_k}."
+            f'Toko relevan (grade≥1) terlewat dense@{primary_k}: {total_missed} '
+            f'(dari {sum(r.get("relevant_count", 0) for r in miss_rows)} relevan per-query). '
+            f'Di antaranya {lexical_missed} punya hit leksikal di ulasan; '
+            f'{bm25_on_miss} masuk BM25 top-{primary_k}.'
         )
         if lexical_missed >= total_missed * 0.25 and h_rec > d_rec:
             lines.append(
-                "BM25/hybrid layak: miss dense sering disertai sinyal kata kunci di korpus."
+                'BM25/hybrid layak: miss dense sering disertai sinyal kata kunci di korpus.'
             )
         elif h_rec <= d_rec + 0.02:
             lines.append(
-                "Hybrid belum mengungguli dense pada set ini; cek gate/RRF atau perkaya judgments."
+                'Hybrid belum mengungguli dense pada set ini; cek gate/RRF atau perkaya judgments.'
             )
-    return " ".join(lines)
+    return ' '.join(lines)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Ablation dense-only vs hybrid RRF.")
-    parser.add_argument("--judgments", type=Path, default=DEFAULT_JUDGMENTS)
-    parser.add_argument("--k", type=int, nargs="+", default=[7, 30])
-    parser.add_argument("--top-k", type=int, default=30, help="Panjang ranking retrieval")
-    parser.add_argument("--miss-k", type=int, default=7, help="k untuk analisis miss dense")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser = argparse.ArgumentParser(description='Ablation dense-only vs hybrid RRF.')
+    parser.add_argument('--judgments', type=Path, default=DEFAULT_JUDGMENTS)
+    parser.add_argument('--k', type=int, nargs='+', default=[7, 30])
+    parser.add_argument('--top-k', type=int, default=30, help='Panjang ranking retrieval')
+    parser.add_argument('--miss-k', type=int, default=7, help='k untuk analisis miss dense')
+    parser.add_argument('--out', type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
 
     if str(ROOT) not in sys.path:
@@ -281,43 +293,46 @@ def main() -> int:
     if str(_dir) not in sys.path:
         sys.path.insert(0, str(_dir))
 
-    os.environ.setdefault("COFIND_ABSA_ENABLED", "false")
-    os.environ["COFIND_RETRIEVAL_TOP_K"] = str(args.top_k)
-    os.environ.setdefault("COFIND_DENSE_USE_ANN", "false")
-    os.environ.setdefault("COFIND_BM25_BACKEND", "memory")
+    os.environ.setdefault('COFIND_ABSA_ENABLED', 'false')
+    os.environ['COFIND_RETRIEVAL_TOP_K'] = str(args.top_k)
+    os.environ.setdefault('COFIND_DENSE_USE_ANN', 'false')
+    os.environ.setdefault('COFIND_BM25_BACKEND', 'memory')
 
     from dotenv import load_dotenv
 
-    load_dotenv(ROOT / ".env")
+    load_dotenv(ROOT / '.env')
 
     rel_by_query = _load_judgments(args.judgments)
     if not rel_by_query:
         print(
-            "Judgments kosong. Jalankan: python scripts/eval/build_eval_relevance_judgments.py",
+            'Judgments kosong atau tidak ditemukan: periksa --judgments (data/eval/relevance_judgments.json).',
             file=sys.stderr,
         )
         return 1
 
     from activity_gate_ablation import _precompute_query_caches
     from eval_queries_io import load_eval_queries
-    from facilities_store import load_facilities_index
-    from recommendation.helpers import _build_profiles_for_recommendation, _load_all_place_ids
+
+    from features.facilities import load_facilities_index
+    from recommendation.profiles import (
+        _build_profiles_for_recommendation,
+        _load_all_place_ids,
+    )
 
     query_items = load_eval_queries()
     place_ids = _load_all_place_ids()
     if not place_ids:
-        print("DATABASE_URL / place kosong", file=sys.stderr)
+        print('DATABASE_URL / place kosong', file=sys.stderr)
         return 1
 
     facilities_index = load_facilities_index()
     profiles, _ = _build_profiles_for_recommendation(
-        place_ids, facilities_index=facilities_index,
+        place_ids,
+        facilities_index=facilities_index,
     )
-    profiles_by_pid = {
-        str(p.get("place_id")): p for p in profiles if p.get("place_id")
-    }
+    profiles_by_pid = {str(p.get('place_id')): p for p in profiles if p.get('place_id')}
 
-    print("Precompute BM25+dense per query...", flush=True)
+    print('Precompute BM25+dense per query...', flush=True)
     query_caches, dense_dist = _precompute_query_caches(profiles, query_items)
 
     dense_block, bm25_block, miss_rows, _ = _run_dense_bm25_lanes(
@@ -329,7 +344,7 @@ def main() -> int:
         primary_k=args.miss_k,
     )
 
-    print("=== hybrid_rrf (BM25+dense RRF, gate rrf_list) ===", flush=True)
+    print('=== hybrid_rrf (BM25+dense RRF, gate rrf_list) ===', flush=True)
     hybrid_block = _run_hybrid_lane(
         profiles=profiles,
         query_caches=query_caches,
@@ -339,40 +354,40 @@ def main() -> int:
     )
 
     variants = {
-        "dense_only": dense_block,
-        "bm25_only": bm25_block,
-        "hybrid_rrf": hybrid_block,
+        'dense_only': dense_block,
+        'bm25_only': bm25_block,
+        'hybrid_rrf': hybrid_block,
     }
 
     payload = {
-        "config": {
-            "judgments": str(args.judgments.resolve().relative_to(ROOT)).replace("\\", "/"),
-            "eval_queries": "data/eval/eval_queries.json",
-            "query_count": len(query_items),
-            "k_values": args.k,
-            "retrieval_top_k": args.top_k,
-            "miss_analysis_k": args.miss_k,
-            "relevant_threshold": "grade >= 1",
+        'config': {
+            'judgments': str(args.judgments.resolve().relative_to(ROOT)).replace('\\', '/'),
+            'eval_queries': 'data/eval/eval_queries.json',
+            'query_count': len(query_items),
+            'k_values': args.k,
+            'retrieval_top_k': args.top_k,
+            'miss_analysis_k': args.miss_k,
+            'relevant_threshold': 'grade >= 1',
         },
-        "dense_score_distribution": dense_dist,
-        "dense_miss_analysis": miss_rows,
-        "variants": {name: block["summary"] for name, block in variants.items()},
-        "per_query": {name: block["per_query"] for name, block in variants.items()},
-        "interpretation": _interpretation(variants, miss_rows, args.miss_k),
+        'dense_score_distribution': dense_dist,
+        'dense_miss_analysis': miss_rows,
+        'variants': {name: block['summary'] for name, block in variants.items()},
+        'per_query': {name: block['per_query'] for name, block in variants.items()},
+        'interpretation': _interpretation(variants, miss_rows, args.miss_k),
     }
 
     for name, block in variants.items():
-        print(f"--- {name} ---")
-        print(json.dumps(block["summary"], ensure_ascii=False, indent=2))
+        print(f'--- {name} ---')
+        print(json.dumps(block['summary'], ensure_ascii=False, indent=2))
 
-    print("--- interpretation ---")
-    print(payload["interpretation"])
+    print('--- interpretation ---')
+    print(payload['interpretation'])
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Saved: {args.out}")
+    args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print(f'Saved: {args.out}')
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())
