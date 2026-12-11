@@ -8,7 +8,7 @@ operasional ada di [runbook-operasional.md](runbook-operasional.md).
 
 | Data | Penyimpanan | Catatan |
 |---|---|---|
-| Vektor dense ulasan | Postgres pgvector (`review_embeddings_gemini` dan `review_embeddings_gemini_chunks`) | Satu baris per ulasan (dan per chunk klausa); ditulis saat CRUD ulasan atau lewat Celery |
+| Vektor dense ulasan | Postgres pgvector (`review_embeddings_gemini` dan `review_embeddings_gemini_sentences`) | Satu baris per ulasan (dan per kalimat); ditulis saat CRUD ulasan atau lewat Celery |
 | Skor dense per toko (Fase 2) | Dihitung saat request | ANN per toko pada himpunan `place_id` Fase 1; tidak disimpan |
 | Embedding kueri dan klausa | Memori, lalu Redis, lalu berkas `cache/*.json` (`core/vector_cache.py`, namespace `semantic_embeddings`) | Sementara; kunci Redis `cofind:vcache:<namespace>:<key>`. Folder `cache/` kosong dan di-ignore git bila Redis aktif |
 | Verdict Evidence Verifier | Per request | Murah: embedding + aturan leksikal |
@@ -24,7 +24,7 @@ menggantikan pgvector untuk vektor ulasan. Kesehatan cache: `GET /api/admin/cach
 |---|---|---|
 | Encoder | `gemini-embedding-001` (`COFIND_EMBEDDING_PROVIDER=gemini`) | `intfloat/multilingual-e5-small` (lokal) |
 | Dimensi (`COFIND_PGVECTOR_DIM`) | 768 (potong Matryoshka + normalisasi L2, `retrieval/embedding.py`) | 384 |
-| Tabel (`COFIND_REVIEW_EMBEDDINGS_TABLE`) | `review_embeddings_gemini` + `review_embeddings_gemini_chunks` | `review_embeddings` |
+| Tabel (`COFIND_REVIEW_EMBEDDINGS_TABLE`) | `review_embeddings_gemini` + `review_embeddings_gemini_sentences` | `review_embeddings` |
 
 Awalan `query:`/`passage:` (`retrieval.dense._embedding_encode_text`) hanya berlaku untuk model E5;
 Gemini memakai task type.
@@ -35,8 +35,8 @@ Gemini memakai task type.
 - **Baca Fase 2 (ANN):** `retrieval.hybrid.score_shops_dense` memakai `ann_search_reviews` bila
   `COFIND_DENSE_USE_ANN` aktif: *k* ulasan terdekat **per toko** (`COFIND_DENSE_TOP_K`, default 5)
   pada himpunan `place_id` Fase 1, lalu agregasi `topk_decay` (`COFIND_DENSE_AGGREGATE`, bobot
-  1, 1/2, 1/3, ...). Dengan `COFIND_DENSE_CHUNKS=true`, skor sebuah ulasan adalah skor chunk
-  klausa terdekatnya.
+  1, 1/2, 1/3, ...). Dengan `COFIND_DENSE_CHUNKS=true`, skor sebuah ulasan adalah skor
+  kalimat terdekatnya.
 - **Mengapa bukan HNSW global:** SQL menggabungkan tabel embedding dengan `reviews`, memfilter
   `place_id IN (...)`, memakai jarak cosine eksak dengan `ROW_NUMBER()` per toko. HNSW dengan
   `LIMIT` global hanya melihat ~`ef_search` tetangga sebelum filter per toko, sehingga sebagian

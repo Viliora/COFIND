@@ -18,7 +18,7 @@
 | ANN top-K | `retrieval/hybrid.py` | 300 | `COFIND_ANN_TOP_K` | Recall dense | 200–500 | `dense.ann_reviews` |
 | Agregasi skor dense | `retrieval/hybrid.py` | topk_decay | `COFIND_DENSE_AGGREGATE` | Satu ulasan kebetulan tidak cukup mengangkat toko | max / topk_decay | `scripts/eval/dense_aggregate_ablation.py` |
 | k ulasan dense per toko | `retrieval/hybrid.py` | 5 | `COFIND_DENSE_TOP_K` | nDCG@7 tertinggi pada ablation | 1–10 | `dense.dense_top_k`, `data/eval/dense_aggregate_ablation.json` |
-| Vektor per klausa | `retrieval/embedding_store.py` | false | `COFIND_DENSE_CHUNKS` | Skor ulasan = jarak klausa terdekat (tabel `*_chunks`) | on/off | **true (dev)**, label manual §G |
+| Vektor per kalimat | `retrieval/embedding_store.py` | true | `COFIND_DENSE_CHUNKS` | Skor ulasan = jarak kalimat terdekat (tabel `*_sentences`) | ulasan / kalimat / klausa | **kalimat**, `data/eval/embedding_granularity_experiment.json` |
 | Ambang dense | `retrieval/hybrid.py` | 0 (mati) | `COFIND_DENSE_MIN_SIM` | Toko di bawah ambang keluar dari lajur dense saja | 0 / 0,65–0,75 | **0**, label manual §G |
 
 **Sumber nilai skripsi (dev):** label manual 169 pasangan ([`data/eval/relevance_judgments_manual.json`](../data/eval/relevance_judgments_manual.json)), hasil analisis varian di [`data/eval/manual_eval_report.json`](../data/eval/manual_eval_report.json) (skrip pembuatnya, `compare_variants.py`, sudah dihapus; ada di tag `skripsi-bab4`). Lihat §G.
@@ -87,6 +87,11 @@ Skrip ablation memakai `--k 7 30` agar metrik @7 tidak terpotong bila `.env` pro
 - `COFIND_DENSE_CHUNKS=true` (keputusan pengguna). Kenaikan ranking kecil dan tidak signifikan, tetapi skor dense lebih selaras dengan penilaian manusia: AUC (grade ≥ 1 vs 0) 0,711 → 0,809. Biaya ANN +~27 ms (106 → 134 ms per pencarian).
 - `COFIND_RRF_K=60` dipertahankan. k 5/10 sedikit lebih baik, tetapi CI95 memuat nol dan sebagian besar query seri; dilaporkan sebagai analisis sensitivitas. Dengan vektor per klausa aktif, k 10 hanya +0,005 di atas k 60.
 - `COFIND_DENSE_MIN_SIM=0`. Rentang skor dense grade 0 (0,654–0,777) tumpang tindih dengan grade 3 (0,651–0,808); setiap ambang yang membuang toko menurunkan metrik (ambang 0,7239: nDCG −0,050, Recall 0,824 → 0,745).
+- **Pembaruan: satuan vektor = kalimat** (menggantikan klausa). Eksperimen granularitas, lajur dense saja
+  (`scripts/eval/embedding_granularity_experiment.py`, 18 kueri, Gemini, topk_decay@5), dengan rujukan
+  pendekatan per kalimat dari ERRA (Cheng dkk., 2023): nDCG@7 ulasan utuh 0,660, kalimat 0,793, klausa 0,738.
+  Kalimat vs ulasan p = 0,003 (uji permutasi berpasangan); kalimat vs klausa p = 0,25 (setara), tetapi
+  vektornya hampir separuh (2.928 vs 5.077). Belum diuji di pipeline hybrid lengkap.
 
 **Catatan.** Satu penilai (tanpa kappa antar-penilai); Recall dihitung relatif terhadap pool; kombinasi vektor per klausa + RRF k di luar pool punya 1–3 toko tak berlabel di top-7 (dihitung 0).
 

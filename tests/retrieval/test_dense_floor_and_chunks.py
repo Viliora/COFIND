@@ -43,6 +43,22 @@ def test_dense_floor_removes_weak_shops_from_dense_list_only():
     assert out['telemetry']['dense_below_floor'] == 1
 
 
+def test_sentence_chunks_are_default():
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k
+        not in (
+            'COFIND_DENSE_CHUNKS',
+            'COFIND_REVIEW_CHUNK_EMBEDDINGS_TABLE',
+            'COFIND_REVIEW_EMBEDDINGS_TABLE',
+        )
+    }
+    with patch.dict(os.environ, env, clear=True):
+        assert store.dense_chunks_enabled() is True
+        assert store.chunk_embeddings_table() == 'review_embeddings_gemini_sentences'
+
+
 def test_chunk_mode_uses_best_chunk_per_review_sql():
     cursor = MagicMock()
     cursor.fetchall.return_value = [(11, 'A', 0.1)]

@@ -5,7 +5,7 @@ Backfill vektor ulasan (pgvector).
   python scripts/ops/backfill_review_embeddings.py --dry-run
   python scripts/ops/backfill_review_embeddings.py                    # ulasan tanpa vektor
   python scripts/ops/backfill_review_embeddings.py --refresh-stale    # + vektor basi (hash teks / model berubah)
-  python scripts/ops/backfill_review_embeddings.py --chunks           # tabel vektor per klausa (COFIND_DENSE_CHUNKS)
+  python scripts/ops/backfill_review_embeddings.py --chunks           # tabel vektor per kalimat (COFIND_DENSE_CHUNKS)
   python scripts/ops/backfill_review_embeddings.py --place-id ChIJ...
   python scripts/ops/backfill_review_embeddings.py --limit 100
 
@@ -98,7 +98,7 @@ def main() -> int:
         help='perbarui juga vektor yang hash teks / model-nya tidak cocok',
     )
     parser.add_argument(
-        '--chunks', action='store_true', help='isi tabel vektor per klausa, bukan tabel per ulasan'
+        '--chunks', action='store_true', help='isi tabel vektor per kalimat, bukan tabel per ulasan'
     )
     parser.add_argument('--place-id', default=None)
     parser.add_argument('--limit', type=int, default=None)

@@ -233,7 +233,7 @@ Ringkasan **tidak** di-cache supaya teks selalu mengikuti kueri.
 | `COFIND_RETRIEVAL_TOP_K` | 7 | Pool kandidat Fase 2 |
 | `COFIND_CURATION_POOL` | 5 | Kandidat yang diproses curation |
 | `COFIND_DENSE_AGGREGATE` / `COFIND_DENSE_TOP_K` | `topk_decay` / 5 | Agregasi skor dense per toko |
-| `COFIND_DENSE_CHUNKS` | false | Vektor per klausa untuk lajur dense |
+| `COFIND_DENSE_CHUNKS` | true | Vektor per kalimat untuk lajur dense (tabel `*_sentences`) |
 | `COFIND_SEMANTIC_THRESHOLD` | 0,55 | Ambang kecocokan makna kutipan |
 | `COFIND_EMBEDDING_PROVIDER` | `local` | `gemini` untuk konfigurasi skripsi |
 | `COFIND_DEV_LLM_STRICT` | false | LLM wajib hidup; tanpa fallback deterministik |

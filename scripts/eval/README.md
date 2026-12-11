@@ -8,6 +8,7 @@ refactor. Data masukan dan hasil ada di [`data/eval/`](../../data/eval/). Jalank
 | `relevance_metrics.py` | nDCG@k, Recall@k, MRR@k terhadap label relevansi | Bab 4.9 |
 | `dense_vs_hybrid_ablation.py` | BM25 vs dense vs hybrid (`dense_vs_hybrid_ablation_12shops.json`) | Bab 4.9 |
 | `dense_aggregate_ablation.py` | Ablation agregasi skor dense (`dense_aggregate_ablation.json`) | Tabel 4.19a |
+| `embedding_granularity_experiment.py` | Satuan embedding ulasan vs kalimat vs klausa, lajur dense saja (`embedding_granularity_experiment.json`) | Bab 4 |
 | `need_coverage_eval.py` | Akurasi verdict per kebutuhan (`need_gold.json`) | Bab 4.5 |
 | `export_ragas_dataset.py`, `ragas_eval.py` | Faithfulness dan Response Relevancy (RAGAS) | `docs/evaluasi-rag-dan-batasan.md` |
 | `judge_human_agreement.py` | Kesepakatan penilai LLM dengan manusia | `docs/evaluasi-rag-dan-batasan.md` |
@@ -28,6 +29,7 @@ python scripts/eval/relevance_metrics.py --judgments data/eval/relevance_judgmen
 # Ablation
 python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
 python scripts/eval/dense_aggregate_ablation.py
+python scripts/eval/embedding_granularity_experiment.py
 
 # Cakupan kebutuhan (verdict LLM di-cache di data/eval/need_llm_cache.json)
 python scripts/eval/need_coverage_eval.py --with-llm --verified-only

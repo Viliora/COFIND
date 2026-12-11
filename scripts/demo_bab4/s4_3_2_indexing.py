@@ -19,7 +19,7 @@ from _common import DEFAULT_PLACE_ID, banner, block, clip, kv, line, load_profil
 
 def show_text_normalization(profile: dict, limit: int) -> None:
     from preprocessing.normalize import normalize_text_with_slang
-    from retrieval.dense import split_clauses
+    from retrieval.dense import review_embedding_chunks
     from retrieval.embedding_store import canonical_embedding_text
     from retrieval.hybrid import _usable_reviews, review_text, tokenize_for_match
 
@@ -40,9 +40,9 @@ def show_text_normalization(profile: dict, limit: int) -> None:
         print('    token (12 pertama):', tokens[:12])
         print('    teks embedding    :')
         block(clip(canonical_embedding_text(raw), 260), indent=8)
-        print('    klausa (split)    :')
-        for clause in split_clauses(raw)[:4]:
-            print(f'        - {clip(clause, 100)}')
+        print('    kalimat (potongan vektor):')
+        for sentence in review_embedding_chunks(raw)[:4]:
+            print(f'        - {clip(sentence, 100)}')
 
 
 def show_sparse_index(profiles: list, place_id: str) -> None:

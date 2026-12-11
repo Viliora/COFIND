@@ -18,6 +18,7 @@ def main() -> int:
     from retrieval.dense import embed_query_vector, model_name
     from retrieval.embedding_store import (
         PGVECTOR_DIM,
+        chunk_embeddings_table,
         dense_chunks_enabled,
         fetch_embedding_coverage_stats,
         fetch_embeddings,
@@ -51,7 +52,8 @@ def main() -> int:
     kv('COFIND_DENSE_USE_ANN', dense_use_ann_enabled())
     kv('COFIND_DENSE_AGGREGATE', dense_aggregate_mode())
     kv('COFIND_DENSE_TOP_K (ulasan terdekat / toko)', dense_top_k())
-    kv('COFIND_DENSE_CHUNKS', dense_chunks_enabled())
+    kv('COFIND_DENSE_CHUNKS (vektor per kalimat)', dense_chunks_enabled())
+    kv('tabel vektor per kalimat', chunk_embeddings_table())
     kv('COFIND_ANN_TOP_K (hanya agregasi max)', ann_top_k())
     kv('fallback tanpa ANN: ulasan / toko', dense_max_reviews())
 

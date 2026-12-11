@@ -20,7 +20,7 @@ from retrieval.dense import clean_clause_for_embedding, embed_texts, model_name
 
 logger = get_logger('semantic')
 
-PGVECTOR_DIM = int(os.getenv('COFIND_PGVECTOR_DIM', '384'))
+PGVECTOR_DIM = int(os.getenv('COFIND_PGVECTOR_DIM', '768'))
 
 
 def embeddings_table() -> str:
@@ -29,20 +29,27 @@ def embeddings_table() -> str:
     bersama COFIND_PGVECTOR_DIM=768). Default review_embeddings (E5-384) hanya untuk instalasi
     baru tanpa env; tabel E5 lama di basis data produksi sudah dihapus.
     """
-    raw = (os.getenv('COFIND_REVIEW_EMBEDDINGS_TABLE') or 'review_embeddings').strip()
-    return raw if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', raw) else 'review_embeddings'
+    raw = (os.getenv('COFIND_REVIEW_EMBEDDINGS_TABLE') or 'review_embeddings_gemini').strip()
+    return raw if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', raw) else 'review_embeddings_gemini'
 
 
 def chunk_embeddings_table() -> str:
-    """Tabel vektor per potongan (klausa) ulasan; dipakai lajur dense bila COFIND_DENSE_CHUNKS aktif."""
-    default = f'{embeddings_table()}_chunks'
+    """
+    Tabel vektor per potongan (kalimat) ulasan; dipakai lajur dense bila COFIND_DENSE_CHUNKS aktif.
+    Tabel klausa lama (<tabel>_chunks) sengaja tidak dipakai ulang: hash teks dan model_id tidak
+    berubah saat cara memotong berubah, sehingga isi lama tidak akan terdeteksi basi.
+    """
+    default = f'{embeddings_table()}_sentences'
     raw = (os.getenv('COFIND_REVIEW_CHUNK_EMBEDDINGS_TABLE') or default).strip()
     return raw if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', raw) else default
 
 
 def dense_chunks_enabled() -> bool:
-    """Lajur dense memakai vektor per klausa (skor ulasan = potongan terbaik). Default: mati."""
-    raw = (os.getenv('COFIND_DENSE_CHUNKS') or 'false').strip().lower()
+    """
+    Lajur dense memakai vektor per kalimat (skor ulasan = potongan terbaik). Default: aktif.
+    Bila tabel potongan belum ada/kosong, lajur dense jatuh ke vektor per ulasan.
+    """
+    raw = (os.getenv('COFIND_DENSE_CHUNKS') or 'true').strip().lower()
     return raw in ('1', 'true', 'yes', 'on')
 
 
@@ -177,7 +184,7 @@ def upsert_review_embedding(review_id: int, review_text: str) -> bool:
 def upsert_review_chunk_embeddings(review_id: int, review_text: str) -> bool:
     """
     Tulis ulang vektor per potongan satu ulasan (hapus lama → embed batch → insert).
-    Potongan = klausa dari split_clauses; ulasan tanpa klausa memakai teks kanoniknya.
+    Potongan = kalimat dari review_embedding_chunks; ulasan tanpa kalimat memakai teks kanoniknya.
     """
     if not use_pgvector_store():
         return False
@@ -471,7 +478,7 @@ def ann_search_reviews(
     use_chunks = dense_chunks_enabled()
     telemetry['unit'] = 'chunk' if use_chunks else 'review'
     if use_chunks:
-        # Skor ulasan = potongan (klausa) terdekat; lalu k ulasan terdekat per toko atau
+        # Skor ulasan = potongan (kalimat) terdekat; lalu k ulasan terdekat per toko atau
         # `limit` ulasan terdekat global. Scan eksak, sama alasannya dengan mode per ulasan.
         per_review = (
             'SELECT c.review_id, c.place_id, MIN(c.embedding <=> %s::vector) AS distance '

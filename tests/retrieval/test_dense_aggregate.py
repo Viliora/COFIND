@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -58,6 +59,8 @@ def test_ann_per_place_k_uses_exact_per_shop_ranking():
     conn = MagicMock()
     conn.cursor.return_value = cursor
     with (
+        # Mode vektor per ulasan; mode per kalimat diuji di test_dense_floor_and_chunks.py.
+        patch.dict(os.environ, {'COFIND_DENSE_CHUNKS': 'false'}),
         patch.object(store, 'use_pgvector_store', return_value=True),
         patch.object(store, 'get_connection', return_value=conn),
     ):

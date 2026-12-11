@@ -13,9 +13,9 @@ Sistem Cofind diimplementasikan sebagai aplikasi web rekomendasi kedai kopi di K
 | Fase | Subbab | Data awal (masukan) | Keluaran (diteruskan ke fase berikutnya) |
 |------|--------|---------------------|-------------------------------------------|
 | Akuisisi korpus | 4.2.1 | Kandidat toko hasil pencarian Places API | Berkas *staging* toko beserta ulasan |
-| Prapemrosesan ulasan | 4.2.2 | Teks ulasan mentah | Ulasan bersih, ternormalisasi, dan terpecah per klausa |
+| Prapemrosesan ulasan | 4.2.2 | Teks ulasan mentah | Ulasan bersih, ternormalisasi, dan terpecah per kalimat (vektor) dan klausa (bukti) |
 | Profil toko (Fase 1) | 4.2.3 | Ulasan bersih per toko | Profil toko dengan skor kualitas |
-| Representasi vektor | 4.2.4 | Klausa/ulasan bersih | Vektor 768 dimensi per potongan (klausa) ulasan |
+| Representasi vektor | 4.2.4 | Kalimat/ulasan bersih | Vektor 768 dimensi per potongan (kalimat) ulasan |
 | Preferensi pill | 4.3.2 | Kode pill terpilih | Token sparse dan teks *dense query* |
 | Preferensi teks bebas | 4.3.3 | Kalimat bebas pengguna | `keywords`, `dense_query`, kelas kueri |
 | Retrieval hibrida (Fase 2) | 4.4 | Token sparse, teks dense, profil toko | Daftar kandidat top-7 beserta skor |
@@ -282,14 +282,14 @@ flowchart LR
 
 ### 4.2.4 Representasi Vektor Ulasan
 
-Pencocokan semantik membutuhkan representasi numerik yang mampu menangkap parafrase dan sinonim yang tidak terjangkau pencocokan kata. Setiap ulasan dipecah menjadi potongan (klausa) sepanjang paling banyak 350 karakter, dan setiap potongan dikodekan menggunakan model `gemini-embedding-001` menjadi vektor 768 dimensi ternormalisasi L2, sehingga kemiripan kosinus setara dengan hasil kali titik. Vektor disimpan pada tabel `review_embeddings_gemini_chunks` (pgvector), dan sebuah *hash* sumber teks serta identitas model disimpan untuk mendeteksi vektor kedaluwarsa. Pengodean ulasan dilakukan saat ulasan ditulis atau melalui proses *backfill*, sedangkan pengodean kueri dilakukan pada saat permintaan.
+Pencocokan semantik membutuhkan representasi numerik yang mampu menangkap parafrase dan sinonim yang tidak terjangkau pencocokan kata. Setiap ulasan dipecah menjadi potongan per kalimat sepanjang paling banyak 350 karakter (satuan kalimat dipilih melalui eksperimen granularitas yang membandingkan ulasan utuh, kalimat, dan klausa, mengikuti pendekatan per kalimat pada Cheng dkk. (2023)), dan setiap potongan dikodekan menggunakan model `gemini-embedding-001` menjadi vektor 768 dimensi ternormalisasi L2, sehingga kemiripan kosinus setara dengan hasil kali titik. Vektor disimpan pada tabel `review_embeddings_gemini_sentences` (pgvector), dan sebuah *hash* sumber teks serta identitas model disimpan untuk mendeteksi vektor kedaluwarsa. Pengodean ulasan dilakukan saat ulasan ditulis atau melalui proses *backfill*, sedangkan pengodean kueri dilakukan pada saat permintaan.
 
 **Tabel 4.14 Masukan dan keluaran representasi vektor**
 
 | Aspek | Bentuk data awal (masukan) *(ilustrasi)* | Bentuk keluaran |
 |-------|------------------------------------------|-----------------|
-| Teks | `"Wifinya ngebut, colokan banyak"` (setelah pembersihan klausa, maks. 350 karakter) | Vektor `float32[768]` per potongan |
-| Identitas | `review_id = 1021`, `model_id = gemini-embedding-001` | Baris `review_embeddings_gemini_chunks` + `source_text_hash` |
+| Teks | `"Wifinya ngebut, colokan banyak"` (satu kalimat setelah pembersihan, maks. 350 karakter) | Vektor `float32[768]` per potongan |
+| Identitas | `review_id = 1021`, `model_id = gemini-embedding-001` | Baris `review_embeddings_gemini_sentences` + `source_text_hash` |
 | Kueri | `"wifinya kencang dan stabil, internetnya lancar"` | Vektor kueri `float32[768]` |
 
 ---
@@ -352,7 +352,7 @@ Cabang sparse menilai kecocokan leksikal antara token kueri dan seluruh ulasan s
 
 ### 4.4.2 Pencarian Dense Berbasis Embedding
 
-Cabang dense menilai kedekatan makna antara teks kueri dan ulasan. Kueri dikodekan satu kali dengan model `gemini-embedding-001` (768 dimensi, tipe tugas `RETRIEVAL_QUERY`), lalu jarak kosinus dihitung terhadap embedding potongan ulasan yang tersimpan di pgvector (`COFIND_DENSE_CHUNKS` = true), dibatasi pada himpunan `place_id` dari Fase 1. Skor sebuah ulasan adalah jarak potongan (klausa) yang paling dekat dengan kueri. Untuk setiap toko diambil *k* ulasan terdekat (`COFIND_DENSE_TOP_K` = 5) dengan jarak eksak dan `ROW_NUMBER()` per toko. Cara ini dipakai, bukan indeks HNSW dengan filter, karena pencarian HNSW hanya melihat sekitar `ef_search` = 40 tetangga global sebelum menyaring per toko, sehingga sebagian toko tidak mendapat baris sama sekali. Korpus berisi sekitar 1.000 ulasan, jadi pemindaian eksak tetap murah (sekitar 110 ms).
+Cabang dense menilai kedekatan makna antara teks kueri dan ulasan. Kueri dikodekan satu kali dengan model `gemini-embedding-001` (768 dimensi, tipe tugas `RETRIEVAL_QUERY`), lalu jarak kosinus dihitung terhadap embedding potongan ulasan yang tersimpan di pgvector (`COFIND_DENSE_CHUNKS` = true), dibatasi pada himpunan `place_id` dari Fase 1. Skor sebuah ulasan adalah jarak potongan (kalimat) yang paling dekat dengan kueri. Untuk setiap toko diambil *k* ulasan terdekat (`COFIND_DENSE_TOP_K` = 5) dengan jarak eksak dan `ROW_NUMBER()` per toko. Cara ini dipakai, bukan indeks HNSW dengan filter, karena pencarian HNSW hanya melihat sekitar `ef_search` = 40 tetangga global sebelum menyaring per toko, sehingga sebagian toko tidak mendapat baris sama sekali. Korpus berisi sekitar 1.000 ulasan, jadi pemindaian eksak tetap murah (sekitar 110 ms).
 
 Skor dense toko adalah **rata-rata berbobot *k* ulasan teratas** (`topk_decay`) dengan bobot 1/*i* (1; 0,5; 0,33; 0,25; 0,2), dibagi jumlah bobot *k* slot. Slot kosong, yaitu toko dengan ulasan kurang dari *k*, bernilai 0. Dengan cara ini satu ulasan yang kebetulan sangat cocok tetap bernilai, tetapi toko dengan beberapa ulasan pendukung unggul. Sebelumnya skor toko adalah kemiripan tertinggi saja (*max-pooling*), sehingga satu ulasan kebetulan dapat mengangkat toko yang ulasan lainnya tidak relevan. Apabila pgvector gagal, sistem beralih ke jalur cadangan yang mengodekan paling banyak 20 ulasan per toko dengan agregasi yang sama.
 

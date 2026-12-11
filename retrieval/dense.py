@@ -122,8 +122,8 @@ def semantic_gate_enabled() -> bool:
 
 
 def embedding_provider() -> str:
-    raw = (os.getenv('COFIND_EMBEDDING_PROVIDER') or 'local').strip().lower()
-    return raw if raw in ('local', 'gemini') else 'local'
+    raw = (os.getenv('COFIND_EMBEDDING_PROVIDER') or 'gemini').strip().lower()
+    return raw if raw in ('local', 'gemini') else 'gemini'
 
 
 def model_name() -> str:
@@ -255,7 +255,7 @@ def load_model():
             if device:
                 kwargs['device'] = device
             _model = SentenceTransformer(model_name(), **kwargs)
-            expected_dim = int(os.getenv('COFIND_PGVECTOR_DIM', '384') or '384')
+            expected_dim = int(os.getenv('COFIND_PGVECTOR_DIM', '768') or '768')
             try:
                 dim_fn = (
                     getattr(_model, 'get_embedding_dimension', None)
@@ -323,6 +323,44 @@ def _token_count(value: str) -> int:
     return len([t for t in str(value or '').split() if t])
 
 
+def _protect_numbers(text: object) -> str:
+    """Buang emoji dan lindungi titik/koma di dalam angka sebelum teks dipecah."""
+    raw = _EMOJI_RE.sub(' ', str(text or ''))
+    raw = re.sub(r'\s+', ' ', raw).strip()
+    if not raw:
+        return ''
+    raw = _RUPIAH_DOT_RE.sub(r'\1 ', raw)
+    raw = _NUM_DOT_RE.sub(_DOT_PLACEHOLDER, raw)
+    return _NUM_COMMA_RE.sub(_COMMA_PLACEHOLDER, raw)
+
+
+def split_sentences(text: object, *, limit: Optional[int] = None) -> List[str]:
+    """
+    Pecah teks review per kalimat saja (tanda baca kuat), tanpa pemisah konjungsi kontras
+    dan koma. Pelindung angka/emoji dan filter minimum sama dengan split_clauses, sehingga
+    perbedaan keduanya hanya tingkat pemecahan. Satuan vektor lajur dense
+    (review_embedding_chunks).
+    """
+    raw = _protect_numbers(text)
+    if not raw:
+        return []
+    sentences: List[str] = []
+    seen = set()
+    for sentence in _SENTENCE_SPLIT_RE.split(raw):
+        cleaned = _clean_clause(sentence)
+        cleaned = cleaned.replace(_DOT_PLACEHOLDER, '.').replace(_COMMA_PLACEHOLDER, ',')
+        if _token_count(cleaned) < _MIN_CLAUSE_TOKENS or not _HAS_WORD_RE.search(cleaned):
+            continue
+        key = cleaned.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        sentences.append(cleaned)
+    if limit is not None and limit > 0:
+        return sentences[:limit]
+    return sentences
+
+
 def split_clauses(text: object, *, limit: Optional[int] = None) -> List[str]:
     """
     Pecah teks review menjadi klausa yang dinilai terpisah.
@@ -335,13 +373,9 @@ def split_clauses(text: object, *, limit: Optional[int] = None) -> List[str]:
     dibuang; kata sambung di awal klausa ("Tapi ...") dilepas; potongan tanpa kata
     (mis. "4/5") dibuang.
     """
-    raw = _EMOJI_RE.sub(' ', str(text or ''))
-    raw = re.sub(r'\s+', ' ', raw).strip()
+    raw = _protect_numbers(text)
     if not raw:
         return []
-    raw = _RUPIAH_DOT_RE.sub(r'\1 ', raw)
-    raw = _NUM_DOT_RE.sub(_DOT_PLACEHOLDER, raw)
-    raw = _NUM_COMMA_RE.sub(_COMMA_PLACEHOLDER, raw)
 
     clauses: List[str] = []
     seen = set()
@@ -383,13 +417,15 @@ def split_clauses(text: object, *, limit: Optional[int] = None) -> List[str]:
 
 def review_embedding_chunks(text: object) -> List[str]:
     """
-    Potongan ulasan untuk vektor per klausa (COFIND_DENSE_CHUNKS): satu klausa = satu
-    potongan. Ulasan yang tidak menghasilkan klausa (mis. satu kata) memakai teks
-    kanoniknya bila minimal 6 karakter, supaya tiap ulasan embeddable punya vektor.
+    Potongan ulasan untuk vektor lajur dense (COFIND_DENSE_CHUNKS): satu kalimat = satu
+    potongan. Kalimat dipilih atas klausa dan ulasan utuh berdasarkan
+    data/eval/embedding_granularity_experiment.json. Ulasan yang tidak menghasilkan kalimat
+    (mis. satu kata) memakai teks kanoniknya bila minimal 6 karakter, supaya tiap ulasan
+    embeddable punya vektor.
     """
-    clauses = split_clauses(text)
-    if clauses:
-        return clauses
+    sentences = split_sentences(text)
+    if sentences:
+        return sentences
     canon = clean_clause_for_embedding(str(text or ''))
     return [canon] if len(canon) >= 6 else []
 
