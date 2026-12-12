@@ -64,7 +64,7 @@ Migrasi skema **`003_schema_consistency_rls.sql`** sudah merapikan tipe/FK dan R
 
 1. Ganti `authService.js` (Flask login) dengan **`@supabase/supabase-js`** (`signInWithPassword`, `getSession`).
 2. Hapus / kurangi ketergantungan tabel `sessions` (Supabase mengelola refresh token).
-3. Set env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (bukan service key).
+3. Set env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (bukan service key).
 
 ### Fase 3 — Backend
 

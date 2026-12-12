@@ -14,6 +14,7 @@ from generation.curation import (
     curate_entry,
     curation_pool_size,
     merge_summary_stats,
+    run_batched_curation,
 )
 
 MAPPING = {
@@ -23,8 +24,8 @@ MAPPING = {
 }
 
 
-def _entry(pid, quotes, summary='Ringkasan terverifikasi.', contexts=None):
-    return {
+def _entry(pid, quotes, summary='Ringkasan terverifikasi.', contexts=None, needs=None):
+    entry = {
         'place_id': pid,
         'name': pid,
         'explanation': summary,
@@ -33,6 +34,11 @@ def _entry(pid, quotes, summary='Ringkasan terverifikasi.', contexts=None):
             'faithfulness_contexts': list(contexts or []),
         },
     }
+    if needs is not None:
+        entry['need_coverage'] = {
+            'needs': [{'label': label, 'verdict': verdict} for label, verdict in needs]
+        }
+    return entry
 
 
 def _matcher(pills=('kerja',)):
@@ -86,6 +92,30 @@ class CurateEntryTests(unittest.TestCase):
     def test_general_free_text_only_needs_quotes(self):
         self.assertTrue(self._run(_entry('a', ['kopinya enak banget']))[0])
 
+    def test_free_text_need_absent_is_dropped(self):
+        entry = _entry('a', ['kopinya enak'], needs=[('game kartu', 'tidak_dibahas')])
+        ok, reason, _ = self._run(entry)
+        self.assertFalse(ok)
+        self.assertEqual(reason, REASON_NO_NEED_EVIDENCE)
+
+    def test_free_text_need_complained_is_dropped(self):
+        entry = _entry('a', ['berisik banget'], needs=[('tenang', 'dikeluhkan')])
+        self.assertEqual(self._run(entry)[1], REASON_NO_NEED_EVIDENCE)
+
+    def test_free_text_one_supported_need_is_enough(self):
+        entry = _entry(
+            'a',
+            ['ada uno di kasir'],
+            needs=[('game kartu', 'didukung'), ('musala', 'tidak_dibahas')],
+        )
+        ok, _, detail = self._run(entry)
+        self.assertTrue(ok)
+        self.assertEqual(detail['need_supported'], ['game kartu'])
+
+    def test_free_text_mixed_need_passes(self):
+        entry = _entry('a', ['kadang ramai'], needs=[('tenang', 'campuran')])
+        self.assertTrue(self._run(entry)[0])
+
     def test_missing_summary_or_quotes(self):
         self.assertEqual(
             self._run(_entry('a', ['kopi enak banget'], summary=''))[1], REASON_NO_SUMMARY
@@ -122,6 +152,46 @@ class CurateEntriesTests(unittest.TestCase):
         )
         self.assertEqual(kept, [])
         self.assertEqual(len(dropped), 1)
+
+
+class BatchedCurationOrderTests(unittest.TestCase):
+    def _run(self, candidates, entries_by_pid, max_rec=3):
+        gen = run_batched_curation(
+            candidates,
+            max_rec=max_rec,
+            prepare=lambda shop: None,
+            summarize=lambda batch: ([entries_by_pid[s['place_id']] for s in batch], {}),
+            activity_pills=[],
+            attribute_pills=[],
+            activity_matcher=None,
+            pill_mapping=MAPPING,
+        )
+        while True:
+            try:
+                next(gen)
+            except StopIteration as done:
+                return done.value
+
+    def test_absent_shops_replaced_and_more_supported_first(self):
+        candidates = [{'place_id': p, 'score': s} for p, s in zip('abcde', (5, 4, 3, 2, 1))]
+        entries = {
+            'a': _entry('a', ['q'], needs=[('game kartu', 'tidak_dibahas')]),
+            'b': _entry('b', ['q'], needs=[('game kartu', 'didukung')]),
+            'c': _entry('c', ['q'], needs=[('game kartu', 'tidak_dibahas')]),
+            'd': _entry('d', ['q'], needs=[('game kartu', 'didukung'), ('tenang', 'didukung')]),
+            'e': _entry('e', ['q'], needs=[('game kartu', 'campuran')]),
+        }
+        out = self._run(candidates, entries)
+        self.assertEqual([e['place_id'] for e in out['recommendations']], ['d', 'b', 'e'])
+        self.assertTrue(out['telemetry']['reordered_by_need'])
+        self.assertEqual(out['telemetry']['batches'], 2)
+
+    def test_all_absent_gives_empty(self):
+        candidates = [{'place_id': p, 'score': 1} for p in 'ab']
+        entries = {p: _entry(p, ['q'], needs=[('game kartu', 'tidak_dibahas')]) for p in 'ab'}
+        out = self._run(candidates, entries)
+        self.assertEqual(out['recommendations'], [])
+        self.assertFalse(out['telemetry']['reordered_by_need'])
 
 
 class ConfigAndStatsTests(unittest.TestCase):

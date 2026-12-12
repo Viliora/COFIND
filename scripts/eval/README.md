@@ -1,7 +1,6 @@
 # Skrip evaluasi (Bab 4)
 
-Setiap skrip di sini menghasilkan angka yang dikutip di Bab 4 atau menjadi jaring pengaman
-refactor. Data masukan dan hasil ada di [`data/eval/`](../../data/eval/). Jalankan dari root repo.
+Setiap skrip di sini menghasilkan angka yang dikutip di Bab 4. Data masukan dan hasil ada di [`data/eval/`](../../data/eval/). Jalankan dari root repo.
 
 | Skrip | Menghasilkan | Dikutip di |
 |---|---|---|
@@ -12,13 +11,11 @@ refactor. Data masukan dan hasil ada di [`data/eval/`](../../data/eval/). Jalank
 | `need_coverage_eval.py` | Akurasi verdict per kebutuhan (`need_gold.json`) | Bab 4.5 |
 | `export_ragas_dataset.py`, `ragas_eval.py` | Faithfulness dan Response Relevancy (RAGAS) | `docs/evaluasi-rag-dan-batasan.md` |
 | `judge_human_agreement.py` | Kesepakatan penilai LLM dengan manusia | `docs/evaluasi-rag-dan-batasan.md` |
-| `check_golden.py` | Perbandingan perilaku sekarang vs snapshot (jaring pengaman) | `tests/README.md` |
 
 Pembantu: `active_shops.py` (toko aktif), `eval_queries_io.py` (muat `eval_queries.json`),
 `activity_gate_ablation.py` (pustaka bersama kedua ablation; juga bisa dijalankan sendiri),
 `build_need_gold_sheet.py` (pemuat korpus dan gold untuk `need_coverage_eval.py`),
-`ragas_dataset.py` dan `ragas_gemini.py` (RAGAS), `golden_retrieval_snapshot.py`,
-`golden_pipeline_snapshot.py`, `compare_golden_snapshots.py` (dipanggil `check_golden.py`).
+`ragas_dataset.py` dan `ragas_gemini.py` (RAGAS).
 
 ## Perintah
 
@@ -33,9 +30,6 @@ python scripts/eval/embedding_granularity_experiment.py
 
 # Cakupan kebutuhan (verdict LLM di-cache di data/eval/need_llm_cache.json)
 python scripts/eval/need_coverage_eval.py --with-llm --verified-only
-
-# Jaring pengaman refactor
-python scripts/eval/check_golden.py --full
 ```
 
 ## RAGAS

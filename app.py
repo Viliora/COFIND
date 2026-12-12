@@ -28,7 +28,6 @@ from generation.evidence_verifier import (
 from generation.llm import (
     GEMINI_MODEL,
     GEMINI_SUMMARY_MAX_TOKENS,
-    HF_MODEL,
     LLM_BACKEND,
     llm_is_available,
 )
@@ -213,8 +212,8 @@ try:
 except Exception as _startup_db_err:
     LOG_STARTUP.warning(f'Startup migrasi DB: {_startup_db_err}')
 
-# Konfigurasi LLM: lihat generation/llm.py (GEMINI_*, HF_MODEL, HF_API_TOKEN, dll.)
-LOG_STARTUP.info(f'LLM backend aktif: {LLM_BACKEND} | gemini={GEMINI_MODEL} hf={HF_MODEL}')
+# Konfigurasi LLM: lihat generation/llm.py (GEMINI_*, COFIND_LLM_*)
+LOG_STARTUP.info(f'LLM backend aktif: {LLM_BACKEND} | gemini={GEMINI_MODEL}')
 LOG_STARTUP.info('Database backend: postgresql (Supabase)')
 
 # CORS: frontend Vercel + local Vite. Override lewat CORS_ORIGINS (comma-separated).
@@ -327,14 +326,14 @@ def add_cors_headers_to_response(response):
 # Endpoint untuk cek status LLM availability (lightweight, no token usage)
 @app.route('/api/llm/status', methods=['GET'])
 def llm_status():
-    """Check if LLM is available (HF and/or Gemini configured)"""
+    """Check if LLM is available (Gemini configured)"""
     from generation.llm import llm_provider_summary
 
     providers = llm_provider_summary()
     if llm_is_available():
         msg = f'LLM siap ({LLM_BACKEND})'
     else:
-        msg = 'LLM nonaktif: set HF_API_TOKEN dan/atau GEMINI_API_KEY'
+        msg = 'LLM nonaktif: set GEMINI_API_KEY'
     return jsonify(
         {
             'available': llm_is_available(),

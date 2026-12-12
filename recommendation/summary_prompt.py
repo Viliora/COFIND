@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from generation.coverage import supplemental_coverage_lines
 from generation.grounding import format_activity_context_block
-from generation.llm import get_llm_run_route
 from preprocessing.normalize import tokenize_normalized
 from preprocessing.review_text import shop_match_corpus_text
 from query.pills import PILL_LABELS, PILL_MAPPING
@@ -13,9 +12,6 @@ from recommendation.config import (
     COFIND_SUMMARY_MAX_TOKENS,
     COFIND_SUMMARY_MIN_CHARS,
     COFIND_SUMMARY_MIN_SENTENCES,
-)
-from recommendation.llm_io import (
-    _llm_model_id,
 )
 from recommendation.quotes import (
     _collect_modal_quote_groups,
@@ -263,11 +259,8 @@ def _summary_use_gemini(summary_route_mode=None):
     """True jika Step 5 memakai Gemini sebagai provider utama."""
     if summary_route_mode == 'gemini':
         return True
-    if summary_route_mode in ('hf', 'off'):
+    if summary_route_mode == 'off':
         return False
-    route = get_llm_run_route()
-    if route is not None:
-        return route.mode != 'hf'
     return True
 
 
@@ -338,6 +331,10 @@ def _single_shop_summary_prompt(
         '- Kalimat pertama langsung menjawab kebutuhan user dan alasan utama toko ini '
         'direkomendasikan (sebut nama toko).\n'
         '- Jangan menambah fakta (harga, jam buka, fasilitas) yang tidak ada di data.\n'
+        '- Pertahankan subjek atribut: bila ulasan memuji/mengeluhkan area tertentu '
+        '(mushola, toilet, lantai 2, area outdoor, parkiran), sebut area itu; JANGAN '
+        'pindahkan atributnya ke ruangan/tempat secara umum (mis. "musholanya adem" '
+        'bukan bukti "ruangannya adem").\n'
     )
     if need_evidence:
         need_ids = ', '.join(str(e['need_id']) for e in need_evidence)
@@ -418,18 +415,11 @@ def _summary_llm_call_kwargs(
     use_gemini = prefer_gemini or quality_boost or _summary_use_gemini(None)
     max_tokens = COFIND_SUMMARY_GEMINI_MAX_TOKENS if use_gemini else COFIND_SUMMARY_MAX_TOKENS
     temperature = 0.1 if (strict_json or use_gemini) else 0.2
-    kwargs = {
+    return {
         'max_tokens': max_tokens,
         'temperature': temperature,
         'usage_stage': 'summary_retry' if strict_json else 'summary',
     }
-    if use_gemini:
-        kwargs['model'] = None
-        kwargs['prefer_provider'] = 'gemini'
-    else:
-        kwargs['model'] = _llm_model_id()
-        kwargs['prefer_provider'] = None
-    return kwargs
 
 
 def _summary_user_prompt_for_shop(

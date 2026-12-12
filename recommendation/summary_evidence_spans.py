@@ -13,6 +13,19 @@ _MIN_PHRASE_WORDS = 3
 _MIN_CONTENT_WORDS = 2
 _MAX_CHAIN_GAP = 1
 
+# Penanda kontras di ulasan; boleh didahului tanda baca/kurung ("wangi (tapi sayang ...").
+_CONTRAST_MARKER_RE = re.compile(
+    r'(?:^|(?<=[\s(\[,;:\-]))(?:tapi|tetapi|tp|namun|walaupun|walau|meskipun|meski|'
+    r'sedangkan|sayangnya|sayang|padahal|cuma|kecuali|hanya saja)\b',
+    flags=re.IGNORECASE,
+)
+# Kata yang menandai catatan/keluhan di ringkasan; frasa sesudahnya bukan bukti pendukung.
+_CAVEAT_CUE_RE = re.compile(
+    r'\b(?:catatan|keluhan|dikeluhkan|mengeluhkan|mengeluh|kekurangan|sayangnya|minus|kritik)\b',
+    flags=re.IGNORECASE,
+)
+_SEGMENT_BOUNDARIES = '.!?;,'
+
 # Kata fungsi: jangan jadi awal/akhir frasa bergaris bawah, dan tidak dihitung sebagai isi.
 _FUNCTION_WORDS = frozenset(
     {
@@ -232,17 +245,40 @@ def _overlaps(occupied: List[Tuple[int, int]], start: int, end: int) -> bool:
     return False
 
 
+def _best_overlap(span_tokens: set, pieces: Sequence[str]) -> str:
+    best, best_hits = '', 0
+    for piece in pieces:
+        hits = len(span_tokens & set(normalize_for_grounding(piece).split()))
+        if hits > best_hits:
+            best, best_hits = piece, hits
+    return best
+
+
 def _source_clause(span_text: str, row: dict) -> str:
-    """Klausa ulasan yang paling mirip dengan potongan ringkasan (untuk uji dukungan kueri)."""
+    """
+    Bagian ulasan yang paling mirip dengan potongan ringkasan (untuk uji dukungan kueri).
+
+    Klausa dari `split_clauses` dipersempit lagi ke segmen kontras yang memuat potongan itu.
+    `split_clauses` tidak memecah "(tapi ..." atau "sayang ...", sehingga pujian dan keluhan
+    bisa jadi satu klausa ("adem dan wangi (tapi sayang ... dekat toilet)"); tanpa
+    penyempitan ini keluhan ikut lolos sebagai bukti pendukung karena menumpang pujiannya.
+    """
     span_tokens = set(normalize_for_grounding(span_text).split())
     if not span_tokens:
         return ''
-    best, best_hits = '', 0
-    for clause in split_clauses(_quote_corpus(row)) or []:
-        hits = len(span_tokens & set(normalize_for_grounding(clause).split()))
-        if hits > best_hits:
-            best, best_hits = clause, hits
-    return best
+    clause = _best_overlap(span_tokens, split_clauses(_quote_corpus(row)) or [])
+    segments = [s.strip(' ()[],;:-') for s in _CONTRAST_MARKER_RE.split(clause)]
+    segments = [s for s in segments if s]
+    if len(segments) <= 1:
+        return clause
+    return _best_overlap(span_tokens, segments) or clause
+
+
+def _span_in_caveat(text: str, start: int) -> bool:
+    """True bila potongan ringkasan berada di segmen catatan/keluhan ("meski ada catatan ...")."""
+    left = max(text.rfind(ch, 0, start) for ch in _SEGMENT_BOUNDARIES)
+    segment_head = text[left + 1 : start]
+    return bool(_CAVEAT_CUE_RE.search(segment_head))
 
 
 def build_summary_evidence_spans(
@@ -266,6 +302,8 @@ def build_summary_evidence_spans(
     def _query_supported(start: int, end: int, row: dict) -> bool:
         if supports_query is None:
             return True
+        if _span_in_caveat(text, start):
+            return False
         phrase = text[start:end]
         try:
             return bool(supports_query(phrase)) or bool(supports_query(_source_clause(phrase, row)))

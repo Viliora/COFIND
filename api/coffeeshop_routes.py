@@ -31,7 +31,7 @@ def test_api():
             'status': 'ok',
             'message': 'Flask server is running',
             'timestamp': time.time(),
-            'hf_client_ready': llm_is_available(),
+            'llm_ready': llm_is_available(),
             'llm_backend': LLM_BACKEND,
         }
     )

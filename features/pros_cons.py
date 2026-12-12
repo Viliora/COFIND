@@ -30,7 +30,7 @@ from datetime import datetime, timedelta
 
 from core.db import dict_from_row
 from features.auth import get_db_connection
-from generation.llm import HF_MODEL, llm_chat_completions_create, llm_is_available
+from generation.llm import llm_chat_completions_create, llm_is_available
 
 PROS_CONS_REFRESH_INTERVAL_DAYS = 7
 PROS_CONS_MIN_NEW_REVIEWS = 5
@@ -96,7 +96,6 @@ Jawab HANYA JSON valid dengan format:
 
     try:
         raw = llm_chat_completions_create(
-            model=HF_MODEL,
             messages=[
                 {
                     'role': 'system',

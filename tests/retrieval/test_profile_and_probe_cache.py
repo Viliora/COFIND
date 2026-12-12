@@ -106,13 +106,12 @@ class ProbeCacheTests(unittest.TestCase):
     def _patched(self, probe):
         return (
             patch.object(llm, 'gemini_client', MagicMock()),
-            patch.object(llm, 'hf_client', MagicMock()),
             patch.object(llm, '_probe_provider_once', side_effect=probe),
         )
 
     def test_second_run_uses_cache(self):
-        p1, p2, p3 = self._patched([(True, None)])
-        with p1, p2, p3 as probe:
+        p1, p2 = self._patched([(True, None)])
+        with p1, p2 as probe:
             first = llm.probe_llm_for_recommendation_run(use_cache=True)
             second = llm.probe_llm_for_recommendation_run(use_cache=True)
         self.assertEqual(probe.call_count, 1)
@@ -121,31 +120,31 @@ class ProbeCacheTests(unittest.TestCase):
         self.assertEqual(llm.get_llm_run_route().mode, 'gemini')
 
     def test_default_never_uses_cache(self):
-        p1, p2, p3 = self._patched([(True, None), (True, None)])
-        with p1, p2, p3 as probe:
+        p1, p2 = self._patched([(True, None), (True, None)])
+        with p1, p2 as probe:
             llm.probe_llm_for_recommendation_run()
             llm.probe_llm_for_recommendation_run()
         self.assertEqual(probe.call_count, 2)
 
     def test_off_is_not_cached(self):
-        p1, p2, p3 = self._patched([(False, 'quota'), (False, 'quota'), (True, None)])
-        with p1, p2, p3:
+        p1, p2 = self._patched([(False, 'quota'), (True, None)])
+        with p1, p2:
             off = llm.probe_llm_for_recommendation_run(use_cache=True)
             ok = llm.probe_llm_for_recommendation_run(use_cache=True)
         self.assertEqual(off.mode, 'off')
         self.assertEqual(ok.mode, 'gemini')
 
     def test_ttl_expiry_and_disable(self):
-        p1, p2, p3 = self._patched([(True, None), (True, None)])
-        with p1, p2, p3 as probe:
+        p1, p2 = self._patched([(True, None), (True, None)])
+        with p1, p2 as probe:
             llm.probe_llm_for_recommendation_run(use_cache=True)
             with patch.object(llm, 'COFIND_LLM_PROBE_CACHE_SECONDS', 0.0):
                 llm.probe_llm_for_recommendation_run(use_cache=True)
         self.assertEqual(probe.call_count, 2)
 
     def test_async_probe_sets_route_in_caller_context(self):
-        p1, p2, p3 = self._patched([(True, None)])
-        with p1, p2, p3:
+        p1, p2 = self._patched([(True, None)])
+        with p1, p2:
             future = llm.start_llm_probe()
             route = llm.finish_llm_probe(future)
         self.assertEqual(route.mode, 'gemini')

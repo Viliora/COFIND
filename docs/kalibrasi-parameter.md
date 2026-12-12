@@ -58,10 +58,7 @@ Summary LLM, cache vektor, logging: lihat `.env.example` § operasional.
 python scripts/eval/relevance_metrics.py --judgments data/eval/relevance_judgments.json --run-retrieval
 python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
 python scripts/eval/dense_aggregate_ablation.py
-python scripts/eval/check_golden.py --full
 ```
-
-Baseline struktural: [`data/eval/baseline.json`](../data/eval/baseline.json) (tanpa expect metadata gate).
 
 Skrip ablation memakai `--k 7 30` agar metrik @7 tidak terpotong bila `.env` produksi memakai `COFIND_RETRIEVAL_TOP_K` lebih kecil. Skrip tuning lama (`threshold_tuning.py`, `compare_variants.py`) sudah dihapus; ada di tag `skripsi-bab4`.
 

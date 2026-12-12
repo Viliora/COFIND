@@ -20,6 +20,3 @@ Tes dikelompokkan per tahap metode rekomendasi. Semua berjalan tanpa API berbaya
 
 `conftest.py` menaruh root repo di `sys.path` dan mengabaikan tuning `COFIND_*` dari `.env`
 lokal agar hasil tes sama di semua mesin.
-
-Jaring pengaman tambahan untuk refactor: `scripts/eval/check_golden.py --full`
-(golden snapshot retrieval + pipeline).

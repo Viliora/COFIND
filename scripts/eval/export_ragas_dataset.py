@@ -29,9 +29,7 @@ MAX_CONTEXT_CHUNKS = 12  # panjang per kutipan: generation.claim_verifier.CONTEX
 
 
 def _configure_gemini_only_env() -> None:
-    """Matikan HF agar probe pipeline memakai Gemini."""
-    os.environ['HF_API_TOKEN'] = ''
-    os.environ['HF_TOKEN'] = ''
+    """Atur default env untuk ekspor dataset (LLM hanya Gemini)."""
     os.environ.setdefault('COFIND_LLM_GROUNDING_CHECK', 'true')
     os.environ.setdefault('COFIND_MODAL_QUOTE_LLM', 'false')
     os.environ.setdefault('COFIND_LLM_KEYWORD_EXPANSION', 'false')

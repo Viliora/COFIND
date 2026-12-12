@@ -757,6 +757,14 @@ def coverage_sentence(entry: Dict[str, object], verdict: Dict[str, object]) -> s
     return ''
 
 
+def join_labels(labels: Sequence[str]) -> str:
+    """'a', 'a dan b', 'a, b dan c'."""
+    labels = [str(x) for x in labels if str(x or '').strip()]
+    if len(labels) <= 1:
+        return labels[0] if labels else ''
+    return ', '.join(labels[:-1]) + f' dan {labels[-1]}'
+
+
 def ensure_need_coverage(
     paragraph: str,
     need_evidence: Sequence[Dict[str, object]],
@@ -784,13 +792,9 @@ def ensure_need_coverage(
         if sentence:
             added.append(sentence)
     if absent_labels:
-        joined = (
-            absent_labels[0]
-            if len(absent_labels) == 1
-            else ', '.join(absent_labels[:-1]) + f' dan {absent_labels[-1]}'
-        )
         added.append(
-            f'Belum ada ulasan yang membahas {joined}, jadi hal itu belum bisa dipastikan.'
+            f'Belum ada ulasan yang membahas {join_labels(absent_labels)}, '
+            'jadi hal itu belum bisa dipastikan.'
         )
     if not added:
         return text, []

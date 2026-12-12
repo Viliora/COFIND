@@ -53,9 +53,6 @@ docs/             dokumentasi teknis (arsitektur, runbook, kalibrasi, Bab 4)
 frontend-cofind/  React + Vite
 ```
 
-Nama file sebelum refactor (yang dikutip di laporan) dipetakan ke lokasi baru di
-[`docs/refactor/peta-nama-file.md`](docs/refactor/peta-nama-file.md).
-
 ## Peta folder frontend
 
 Setiap halaman besar hanya *merakit*: state dan pemanggilan API ada di hook, tampilan
@@ -106,8 +103,6 @@ Langkah operasional lengkap ada di [`docs/runbook-operasional.md`](docs/runbook-
 ```powershell
 pip install -r requirements-dev.txt
 python -m pytest tests/ -q                 # tes per tahap metode (tests/README.md)
-python scripts/eval/check_golden.py        # peringkat retrieval sama dengan baseline
-python scripts/eval/check_golden.py --full # + respons pipeline penuh (LLM di-stub)
 
 cd frontend-cofind
 npm run build

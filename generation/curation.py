@@ -1,8 +1,9 @@
 """
 Response Curation: menyaring, mencocokkan, dan menyusun data valid menjadi jawaban utuh.
 
-Urutan akhir rekomendasi = ranking RRF. Tahap ini menentukan toko mana (1 sampai 3) yang
-layak sampai ke pengguna, berdasarkan bukti ulasan, tanpa model tambahan:
+Urutan akhir rekomendasi = jumlah need yang didukung ulasan (menurun), lalu ranking RRF.
+Tahap ini menentukan toko mana (1 sampai 3) yang layak sampai ke pengguna, berdasarkan
+bukti ulasan, tanpa model tambahan:
 
   1. precheck (sebelum ringkasan LLM, murni leksikal): toko yang kutipannya menolak aktivitas
      yang diminta dibuang supaya tidak membuang panggilan LLM.
@@ -12,7 +13,9 @@ layak sampai ke pengguna, berdasarkan bukti ulasan, tanpa model tambahan:
        - pill fasilitas  -> ada ulasan yang menyebut fasilitas (sadar negasi; "buka 24 jam"
                             juga dari jam buka profil);
        - aktivitas + fasilitas -> cukup salah satu didukung;
-       - tidak ada pill/fasilitas terdeteksi (teks bebas umum) -> cukup ada kutipan bukti.
+       - verdict need didukung/campuran (semantik, tervalidasi data) -> lolos di jalur mana pun;
+       - tanpa pill tetapi ada need -> minimal satu need didukung, bila tidak toko dibuang;
+       - tanpa pill dan tanpa need (teks bebas umum) -> cukup ada kutipan bukti.
 
 Pemanggil (recommendation/pipeline.py) memproses kandidat bertahap dari pool teratas RRF sampai
 terkumpul MAX_REC toko, sehingga toko urutan 4-5 bisa menggantikan yang gugur.
@@ -31,6 +34,20 @@ REASON_CONTRADICTION = 'contradiction'
 REASON_NO_SUMMARY = 'no_summary'
 REASON_NO_QUOTES = 'no_quotes'
 REASON_NO_NEED_EVIDENCE = 'no_need_evidence'
+
+
+_SUPPORTED_NEED_VERDICTS = ('didukung', 'campuran')
+
+
+def _entry_needs(entry: Dict[str, Any]) -> List[Dict[str, Any]]:
+    return list((entry.get('need_coverage') or {}).get('needs') or [])
+
+
+def supported_need_labels(entry: Dict[str, Any]) -> List[str]:
+    """Label need yang verdict akhirnya (LLM, divalidasi data) didukung ulasan."""
+    return [
+        n.get('label') for n in _entry_needs(entry) if n.get('verdict') in _SUPPORTED_NEED_VERDICTS
+    ]
 
 
 def curation_pool_size(default: int = 5) -> int:
@@ -117,19 +134,20 @@ def curate_entry(
     texts = entry_evidence_texts(entry)
     needs_activity = bool(activity_pills)
     needs_attribute = bool(attribute_pills)
-    if not needs_activity and not needs_attribute:
-        return True, None, detail  # teks bebas umum: bukti kutipan sudah cukup
 
     # Verdict need (bukti semantik yang sudah divalidasi) setara bukti leksikal pill:
     # kutipan modal kini berupa klausa need yang belum tentu memuat kata kunci pill.
-    supported_needs = [
-        n.get('label')
-        for n in ((entry.get('need_coverage') or {}).get('needs') or [])
-        if n.get('verdict') in ('didukung', 'campuran')
-    ]
+    supported_needs = supported_need_labels(entry)
     if supported_needs:
         detail['need_supported'] = supported_needs
         return True, None, detail
+
+    if not needs_activity and not needs_attribute:
+        # Teks bebas tanpa pill: bila user menyebut kebutuhan (need) dan tidak satu pun
+        # didukung ulasan, toko tidak direkomendasikan (jujur: tidak ada datanya).
+        if _entry_needs(entry):
+            return False, REASON_NO_NEED_EVIDENCE, detail
+        return True, None, detail  # tanpa need: bukti kutipan sudah cukup
 
     ok_activity = needs_activity and activity_supported(texts, activity_matcher)
     attr_hits = (
@@ -326,6 +344,10 @@ def run_batched_curation(
                 )
         dropped.extend(batch_dropped)
         recommendations.extend(kept)
+    # Toko yang mendukung lebih banyak need didahulukan; setara -> urutan RRF (sort stabil).
+    rrf_order = [str(e.get('place_id')) for e in recommendations]
+    recommendations.sort(key=lambda e: -len(supported_need_labels(e)))
+    reordered = [str(e.get('place_id')) for e in recommendations] != rrf_order
     recommendations = recommendations[:max_rec]
     return {
         'recommendations': recommendations,
@@ -333,6 +355,7 @@ def run_batched_curation(
         'telemetry': {
             'pool': pool_size,
             'batches': batches,
+            'reordered_by_need': reordered,
             'kept': len(recommendations),
             'dropped': dropped,
             'prepare_ms': round(prepare_ms, 1),

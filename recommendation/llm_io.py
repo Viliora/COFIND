@@ -6,7 +6,6 @@ import json
 import re
 
 from generation.llm import (
-    HF_MODEL,
     get_llm_run_route,
     llm_chat_completions_create,
     llm_is_available,
@@ -124,21 +123,13 @@ def _parse_llm_json_with_repair(
     raise ValueError('JSON repair failed after max iterations')
 
 
-def _llm_model_id():
-    return (HF_MODEL or 'meta-llama/Meta-Llama-3-8B').strip()
-
-
 def _llm_chat_for_pipeline(*, messages, max_tokens, temperature, usage_stage=None, **kwargs):
     """Adapter chat completion untuk tahap keputusan LLM di generation.grounding."""
-    route = get_llm_run_route()
-    use_hf_only = route is not None and route.mode == 'hf'
     return llm_chat_completions_create(
-        model=_llm_model_id() if use_hf_only else None,
         messages=messages,
         max_tokens=max_tokens,
         temperature=temperature,
         usage_stage=usage_stage or 'pipeline',
-        prefer_provider='hf' if use_hf_only else 'gemini',
         response_format=kwargs.get('response_format'),
     )
 

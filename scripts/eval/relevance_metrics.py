@@ -4,7 +4,7 @@ Hitung nDCG@k, Recall@k, dan MRR@k dari label relevansi + ranking retrieval.
 
 Usage:
   python scripts/eval/relevance_metrics.py --judgments data/eval/relevance_judgments.json
-  python scripts/eval/relevance_metrics.py --judgments ... --snapshot data/eval/golden_retrieval_snapshot.json
+  python scripts/eval/relevance_metrics.py --judgments ... --snapshot data/eval/retrieval_snapshot.json
   python scripts/eval/relevance_metrics.py --judgments ... --run-retrieval
 """
 

@@ -166,7 +166,6 @@ Semantik memangkas absence error (kasus "musala tidak dibahas" padahal ada ulasa
 | [`data/eval/eval_queries.json`](../data/eval/eval_queries.json) | Query eval dari calon pengguna (contoh: [`eval_queries.example.json`](../data/eval/eval_queries.example.json)) |
 | [`data/eval/relevance_judgments.json`](../data/eval/relevance_judgments.json) | Label relevansi manual 0–3 |
 | [`scripts/eval/relevance_metrics.py`](../scripts/eval/relevance_metrics.py) | nDCG@k, Recall@k, MRR@k |
-| [`scripts/eval/check_golden.py`](../scripts/eval/check_golden.py) | Perbandingan perilaku sekarang vs snapshot retrieval + pipeline (jaring pengaman refactor) |
 | [`data/eval/need_gold.json`](../data/eval/need_gold.json) | Set gold need coverage: 15 query × 3 toko × need, verdict dianotasi (draf Claude → verifikasi manusia) |
 | [`scripts/eval/build_need_gold_sheet.py`](../scripts/eval/build_need_gold_sheet.py) | Pemuat korpus dan gold untuk `need_coverage_eval.py` |
 | [`scripts/eval/need_coverage_eval.py`](../scripts/eval/need_coverage_eval.py) | Akurasi verdict need: leksikal vs semantik (sweep ambang) vs semantik+LLM; absence error & hallucinated support |
@@ -178,7 +177,6 @@ Kalibrasi parameter: [`docs/kalibrasi-parameter.md`](kalibrasi-parameter.md).
 ## Tes terkait
 
 - `python -m pytest tests -q -p no:cacheprovider`
-- `python scripts/eval/check_golden.py --full` — golden snapshot retrieval + pipeline (jaring pengaman refactor)
 - `tests/generation/test_response_curation.py`, `tests/generation/test_claim_verifier.py` — seleksi 1–3 toko dan verifikasi klaim
 - `tests/generation/test_need_evidence.py`, `tests/evaluation/test_need_gold.py` — bukti per need, cek sitasi, skema gold + metrik
 - `tests/app/test_api_characterization.py` — daftar route, guard admin, respons JSON/SSE rekomendasi

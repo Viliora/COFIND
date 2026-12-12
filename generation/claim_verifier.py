@@ -221,7 +221,6 @@ def _default_llm_call(messages: List[Dict[str, str]]) -> str:
         max_tokens=700,
         temperature=0.0,
         usage_stage='claim_verify',
-        prefer_provider='gemini',
     )
     return str(raw or '')
 

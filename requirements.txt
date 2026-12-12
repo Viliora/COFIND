@@ -4,7 +4,6 @@ flask-cors>=3.0
 gunicorn>=22.0
 python-dotenv>=0.21
 requests>=2.0
-huggingface-hub>=0.20.0
 openai
 celery
 redis

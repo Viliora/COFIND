@@ -22,8 +22,7 @@ membutuhkan variabel yang sama dengan web (DB, Redis, LLM, embedding).
 | `DATABASE_URL` | Connection string **pooler** Supabase | IPv4-friendly. URL-encode karakter khusus di password (`@` jadi `%40`) |
 | `REDIS_URL` | `rediss://default:PASS@xxx.upstash.io:6379` | Harus `rediss://` (TLS). Dipakai Celery dan cache vektor |
 | `GEMINI_API_KEY` | Key Google AI Studio | Dipakai LLM **dan** embedding |
-| `HF_API_TOKEN` | Token Hugging Face | Fallback LLM bila Gemini gagal/kuota habis |
-| `GOOGLE_PLACES_API_KEY` | Key Places API | Dipakai sinkronisasi toko |
+| `GOOGLE_PLACES_API_KEY` | Key Places API | **Opsional.** Hanya untuk sinkronisasi toko dari admin. Aplikasi tetap hidup tanpanya |
 | `CORS_ORIGINS` | `https://<domain-vercel>` | Hanya domain produksi, **tanpa localhost**. Kalau kosong, default kode ikut membuka localhost |
 
 ### A2. Hanya bila fitur ambil ulasan dijalankan dari produksi
@@ -56,25 +55,21 @@ pencarian dense kosong atau error dimensi.
 | Variabel | Nilai di `.env` Anda |
 |---|---|
 | `GEMINI_MODEL` | `gemini-3.8-flash` |
-| `HF_MODEL` | `meta-llama/Llama-3.1-8B-Instruct:novita` |
-| `COFIND_LLM_GEMINI_FALLBACK` | `true` |
-| `HF_LLM_MAX_RETRIES` | `1` |
-| `HF_LLM_BACKOFF_FACTOR` | `0.8` |
-| `HF_LLM_MAX_CHAT_TOKENS_CAP` | salin dari `.env` |
+| `COFIND_LLM_MAX_RETRIES` | `1` |
+| `COFIND_LLM_BACKOFF_FACTOR` | `0.8` |
+| `COFIND_LLM_MAX_CHAT_TOKENS_CAP` | salin dari `.env` |
 | `COFIND_MODAL_QUOTE_LLM` | `false` |
-| `COFIND_LLM_MIN_FIT` | `5.0` |
 
 ### A5. Parameter pipeline rekomendasi (salin persis dari `.env` lokal agar hasil sama dengan evaluasi skripsi)
 
 | Variabel | Nilai |
 |---|---|
-| `COFIND_QUERY_INTENT_ROUTING` | `true` |
 | `COFIND_INTENT_MIN_CANDIDATES` | `3` |
 | `COFIND_BM25_BACKEND` | `postgres` |
 | `COFIND_BM25_UNIT` | `shop` |
 | `COFIND_RRF_K` | `60` |
 | `COFIND_RRF_POOL_SIZE` | `20` |
-| `COFIND_RETRIEVAL_TOP_K` | `3` |
+| `COFIND_RETRIEVAL_TOP_K` | `5` (sama dengan pool curation; toko urutan 4-5 menggantikan toko yang gugur karena kebutuhan user tidak dibahas ulasan) |
 | `COFIND_RETRIEVAL_QUALITY_WEIGHT` | `0` |
 | `COFIND_ANN_TOP_K` | `300` |
 | `COFIND_DENSE_USE_ANN` | `true` |
@@ -82,14 +77,13 @@ pencarian dense kosong atau error dimensi.
 | `COFIND_DENSE_TOP_K` | `5` |
 | `COFIND_DENSE_MAX_REVIEWS` | `25` |
 | `COFIND_DENSE_MIN_SIM` | `0` |
-| `COFIND_DENSE_CHUNKS` | `true` (tabel chunks harus sudah terisi, migrasi 005 + backfill `--chunks`) |
+| `COFIND_DENSE_CHUNKS` | `true` (tabel `review_embeddings_gemini_sentences` harus sudah terisi, migrasi 006 + backfill `--chunks`) |
 | `COFIND_RETRIEVAL_PARALLEL` | `true` |
 | `COFIND_PROMPT_REVIEW_SCAN` / `_LIMIT` | `75` / `8` |
 | `COFIND_QUERY_EXPANSION` | `true` |
 | `COFIND_QUERY_EXPANSION_PER_PILL` / `_MAX_TERMS` | `5` / `18` |
 | `COFIND_EVIDENCE_VERIFIER` | `true` |
 | `COFIND_EVIDENCE_POOL` | `6` |
-| `COFIND_EVIDENCE_RELEVANCE` | `embedding` |
 | `COFIND_SEMANTIC_THRESHOLD` | `0.82` |
 | `COFIND_SEMANTIC_SCORE_CAP` | `0.6` |
 | `COFIND_SEMANTIC_MAX_CLAUSES` | `70` |
@@ -116,6 +110,7 @@ pencarian dense kosong atau error dimensi.
 
 | Variabel | Alasan |
 |---|---|
+| `COFIND_QUERY_INTENT_ROUTING`, `COFIND_EVIDENCE_RELEVANCE`, `COFIND_LLM_MIN_FIT` | Tidak ada rujukan di kode (router intent sudah dihapus). Sisa lama di `.env` |
 | `COFIND_CROSS_ENCODER`, `COFIND_CROSS_ENCODER_MODEL`, `COFIND_CE_RERANK`, `COFIND_CE_RERANK_CANDIDATES`, `COFIND_CE_RERANK_WEIGHT`, `COFIND_CE_PRELOAD` | Tidak dibaca kode mana pun (reranker di-hardcode `rrf` di `app.py`). Sisa percobaan lama |
 | `COFIND_DEV_LLM_STRICT` | Khusus development |
 | `COFIND_RAGAS_*`, `COFIND_EVAL_*` | Khusus evaluasi |
@@ -131,7 +126,7 @@ pencarian dense kosong atau error dimensi.
 |---|---|---|
 | `VITE_API_BASE` | `https://<service-web>.up.railway.app` | **Wajib**, HTTPS, tanpa slash di akhir. Tanpa ini frontend memanggil `/api` di domain Vercel sendiri |
 | `VITE_SUPABASE_URL` | URL project Supabase | |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable/anon key | **Jangan** `service_role` |
+| `VITE_SUPABASE_ANON_KEY` | Publishable/anon key | **Jangan** `service_role` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Key Maps JavaScript API | Batasi dengan HTTP referrer ke domain Vercel (dan localhost untuk dev) |
 | `VITE_MAP_PROVIDER` | Sesuai kebutuhan | Opsional, lihat `frontend-cofind/.env.example` |
 

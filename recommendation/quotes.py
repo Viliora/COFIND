@@ -8,7 +8,7 @@ import time
 
 from generation.evidence_verifier import lookup_verdict as lookup_evidence_verdict
 from generation.evidence_verifier import quote_key as clause_quote_key
-from generation.llm import HF_MODEL, llm_chat_completions_create, llm_is_available
+from generation.llm import llm_chat_completions_create, llm_is_available
 from query.activity_lexicon import rejection_phrases
 from query.pills import PILL_LABELS
 from recommendation.config import (
@@ -732,7 +732,6 @@ def _build_modal_quote_summary(
 
     try:
         raw = llm_chat_completions_create(
-            model=(HF_MODEL or 'meta-llama/Meta-Llama-3-8B').strip(),
             messages=[
                 {
                     'role': 'system',
@@ -798,7 +797,6 @@ Kueri bebas pengguna: {_normalize_whitespace(str(raw_query or ''))[:300] or 'tid
 Kata kunci terdeteksi: {keyword_line}"""
     try:
         raw = llm_chat_completions_create(
-            model=(HF_MODEL or 'meta-llama/Meta-Llama-3-8B').strip(),
             messages=[
                 {
                     'role': 'system',

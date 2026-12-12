@@ -217,6 +217,20 @@ def test_no_candidates_returns_unclear_message(monkeypatch):
     )
 
 
+def test_no_match_message_names_free_text_needs():
+    from types import SimpleNamespace
+
+    query = SimpleNamespace(user_needs=[{'label': 'game kartu'}, {'label': 'kolam renang'}])
+    msg = pipeline._no_match_message(query, has_pills_input=False)
+    assert 'game kartu dan kolam renang' in msg
+    # Jalur pill dan teks bebas tanpa need tetap pakai pesan umum.
+    assert pipeline._no_match_message(query, has_pills_input=True) == (
+        pipeline._MANUAL_UNCLEAR_MESSAGE
+    )
+    empty = SimpleNamespace(user_needs=[])
+    assert pipeline._no_match_message(empty, False) == pipeline._MANUAL_UNCLEAR_MESSAGE
+
+
 def test_unexpected_error_is_500(monkeypatch):
     def boom(**kw):
         raise RuntimeError('db mati')

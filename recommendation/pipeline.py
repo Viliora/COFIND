@@ -496,6 +496,19 @@ def _verify_candidate_evidence(scored_candidates, query, has_pills_input, stage_
     return verdicts, telemetry
 
 
+def _no_match_message(query, has_pills_input):
+    """Pesan saat tidak ada toko yang lolos: teks bebas menyebut kebutuhan yang tak ada datanya."""
+    labels = [n.get('label') for n in (query.user_needs or []) if n.get('label')]
+    if has_pills_input or not labels:
+        return _MANUAL_UNCLEAR_MESSAGE
+    from generation.need_evidence import join_labels
+
+    return (
+        f'Belum ada ulasan kedai yang membahas {join_labels(labels)}, jadi kami belum bisa '
+        'merekomendasikan tempat untuk kebutuhan ini.'
+    )
+
+
 def _log_phase2(scored_candidates, retrieval_telemetry, evidence_verification_telemetry):
     LOG_RECOMMEND.info(
         f'Fase 2 selesai: {len(scored_candidates)}/{retrieval_telemetry.get("kept_with_signal", 0)} '
@@ -524,11 +537,11 @@ def _await_llm_route(llm_probe_future, stage_ms):
     stage_ms['llm_probe_wait_ms'] = round((time.perf_counter() - probe_t0) * 1000, 1)
     stage_ms['llm_run_route'] = llm_run_route.mode
     stage_ms['llm_probe_reason'] = llm_run_route.reason
-    if llm_run_route.hf_error_snippet:
-        stage_ms['llm_probe_hf_error'] = llm_run_route.hf_error_snippet[:120]
+    if llm_run_route.error_snippet:
+        stage_ms['llm_probe_error'] = llm_run_route.error_snippet[:120]
     route_log = f'LLM route run: {llm_run_route.mode} (reason={llm_run_route.reason})'
-    if llm_run_route.hf_error_snippet and llm_run_route.mode == 'gemini':
-        route_log += f' hf_err={llm_run_route.hf_error_snippet[:100]}'
+    if llm_run_route.error_snippet:
+        route_log += f' err={llm_run_route.error_snippet[:100]}'
     LOG_RECOMMEND.info(route_log)
     if llm_run_route.mode == 'off':
         LOG_RECOMMEND.info(
@@ -881,7 +894,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             yield _result(
                 {
                     'status': 'success',
-                    'message': _MANUAL_UNCLEAR_MESSAGE,
+                    'message': _no_match_message(query, has_pills_input),
                     'recommendations': [],
                 },
                 200,
@@ -923,7 +936,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             yield _result(
                 {
                     'status': 'success',
-                    'message': _MANUAL_UNCLEAR_MESSAGE,
+                    'message': _no_match_message(query, has_pills_input),
                     'recommendations': [],
                     'llm_pipeline': {'curation': curation_telemetry},
                 },

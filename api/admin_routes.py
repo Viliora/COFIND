@@ -26,7 +26,7 @@ from features.facilities import (
     save_facilities_entry,
 )
 from features.feedback import ensure_recommendation_feedback_table
-from generation.llm import HF_MODEL, llm_is_available
+from generation.llm import GEMINI_MODEL, llm_is_available
 from retrieval.embedding_store import fetch_embedding_coverage_stats
 
 REVIEW_AUTHOR_COALESCE_SQL = """
@@ -380,8 +380,8 @@ def admin_get_users():
 
         if search:
             where_clauses.append(
-                '(LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ? OR LOWER(COALESCE(p.full_name, '
-                ')) LIKE ?)'
+                "(LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ? "
+                "OR LOWER(COALESCE(p.full_name, '')) LIKE ?)"
             )
             like = f'%{search}%'
             params.extend([like, like, like])
@@ -1047,16 +1047,10 @@ def admin_get_reviews():
         params = []
         if search:
             where_clauses.append(
-                '('
-                'LOWER(COALESCE(r.review_text, '
-                ')) LIKE ? '
-                'OR LOWER(COALESCE(u.username, '
-                ')) LIKE ? '
-                'OR LOWER(COALESCE(r.author_display_name, '
-                ')) LIKE ? '
-                'OR LOWER(COALESCE(c.name, '
-                ')) LIKE ?'
-                ')'
+                "(LOWER(COALESCE(r.review_text, '')) LIKE ? "
+                "OR LOWER(COALESCE(u.username, '')) LIKE ? "
+                "OR LOWER(COALESCE(r.author_display_name, '')) LIKE ? "
+                "OR LOWER(COALESCE(c.name, '')) LIKE ?)"
             )
             like = f'%{search}%'
             params.extend([like, like, like, like])
@@ -1158,22 +1152,16 @@ def admin_get_review_reports():
 
         if search:
             where_clauses.append(
-                '('
-                'LOWER(COALESCE(rr.report_reason, '
-                ')) LIKE ? OR '
-                'LOWER(COALESCE(rr.report_text, '
-                ')) LIKE ? OR '
-                'LOWER(COALESCE(u.username, '
-                ')) LIKE ? OR '
-                'LOWER(COALESCE(c.name, '
-                ')) LIKE ?'
-                ')'
+                "(LOWER(COALESCE(rr.report_reason, '')) LIKE ? "
+                "OR LOWER(COALESCE(rr.report_text, '')) LIKE ? "
+                "OR LOWER(COALESCE(u.username, '')) LIKE ? "
+                "OR LOWER(COALESCE(c.name, '')) LIKE ?)"
             )
             like = f'%{search}%'
             params.extend([like, like, like, like])
 
         if status_filter:
-            where_clauses.append('LOWER(COALESCE(rr.status, "pending")) = ?')
+            where_clauses.append("LOWER(COALESCE(rr.status, 'pending')) = ?")
             params.append(status_filter)
 
         where_sql = f'WHERE {" AND ".join(where_clauses)}' if where_clauses else ''
@@ -1348,7 +1336,7 @@ def admin_get_settings_summary():
                 'status': 'success',
                 'settings': {
                     'llm_available': llm_is_available(),
-                    'llm_model': HF_MODEL,
+                    'llm_model': GEMINI_MODEL,
                     'api_base_note': 'Frontend memakai VITE_API_BASE untuk mengakses Flask API',
                     'pipeline_config': full_pipeline_config(),
                 },

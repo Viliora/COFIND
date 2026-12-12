@@ -10,7 +10,7 @@ Bukan pengganti `.env` production; baca juga [kalibrasi-parameter.md](./kalibras
 | Python | 3.10+ di root repo |
 | Env | Salin `.env.example` → `.env`; `DATABASE_URL` wajib ter-set |
 | Google Places | Kunci API yang dipakai `ingest/places_reviews.py` (mis. `GOOGLE_MAPS_API_KEY`) |
-| LLM (opsional) | `GEMINI_API_KEY` (utama) / `HF_API_TOKEN` (fallback) — intent teks bebas & ringkasan |
+| LLM (opsional) | `GEMINI_API_KEY` — intent teks bebas & ringkasan |
 | pgvector (opsional) | `COFIND_EMBEDDING_STORE=pgvector`, Supabase, `COFIND_PGVECTOR_DIM=384` |
 | Redis (opsional) | `REDIS_URL` — cache vektor & `COFIND_EMBEDDING_ASYNC=true` + worker Celery |
 
@@ -175,13 +175,13 @@ Tidak ada langkah terpisah. Cache embedding (memori → Redis → file `cache/`)
 ```bash
 python scripts/ops/backfill_review_embeddings.py --dry-run --refresh-stale   # laporkan: tanpa vektor & basi
 python scripts/ops/backfill_review_embeddings.py --refresh-stale             # isi yang hilang + perbarui yang basi
-python scripts/ops/backfill_review_embeddings.py --chunks                    # tabel vektor per klausa
+python scripts/ops/backfill_review_embeddings.py --chunks                    # tabel vektor per kalimat
 ```
 
 - **Basi** = baris ada tetapi `source_text_hash` ≠ hash teks kanonik saat ini atau `model_id` ≠ model aktif. Jalur ANN tidak memeriksa hash (hanya `model_id`), jadi jalankan `--refresh-stale` setelah mengubah aturan perapian teks, batas karakter, atau model.
 - Admin `GET /api/admin/embedding-stats` kini juga melaporkan `stale_count`.
 - Ulasan hasil `scripts/ingest/restore_google_reviews_archive.py` kini dijadwalkan embedding otomatis; migrasi legacy Google Maps tidak, jadi jalankan backfill setelahnya.
-- **Vektor per klausa** (`COFIND_DENSE_CHUNKS`, default `false`): tabel `review_embeddings_gemini_chunks` (migrasi `scripts/ops/migrations/005_review_chunk_embeddings_gemini.sql`). Isi dengan `--chunks` **sebelum** menyalakan flag; selama flag mati tabel tidak dibaca. Setelah flag menyala, tulis/edit ulasan otomatis memperbarui potongannya.
+- **Vektor per kalimat** (`COFIND_DENSE_CHUNKS`, default `true`): tabel `review_embeddings_gemini_sentences` (migrasi `scripts/ops/migrations/006_review_sentence_embeddings_gemini.sql`). Isi dengan `--chunks` **sebelum** deploy kode yang membacanya; selama tabel kosong lajur dense memakai vektor per ulasan. Tulis/edit ulasan otomatis memperbarui potongannya. Tabel klausa lama `review_embeddings_gemini_chunks` (migrasi 005) tidak dibaca lagi dan boleh di-drop setelah verifikasi.
 
 **Verifikasi:** `COFIND_DENSE_USE_ANN=true`, telemetry `dense.pool=ann`, `ann_reviews` > 0 pada request rekomendasi.
 
@@ -267,7 +267,7 @@ Menghapus toko sudah ikut menghapus ulasan dan vektornya (`ON DELETE CASCADE`), 
 | 4 | Pros/cons toko (LLM) | `python scripts/ops/refresh_all_pros_cons.py` |
 | 5 | Cache file | hapus `cache/semantic_embeddings.json` (terisi ulang otomatis; cache sentimen klausa sudah tidak ada) |
 | 6 | Cache profil (memori proses) | restart backend; sidik jari cache kini ikut memantau kolom ternormalisasi |
-| 7 | Pemeliharaan indeks | `VACUUM ANALYZE reviews, review_embeddings_gemini, review_embeddings_gemini_chunks` |
+| 7 | Pemeliharaan indeks | `VACUUM ANALYZE reviews, review_embeddings_gemini, review_embeddings_gemini_sentences` |
 
 Evaluasi: label relevansi di `data/eval/` memuat toko yang bisa sudah dihapus. Skrip evaluasi menyaringnya saat dimuat (`scripts/eval/active_shops.py`); set `COFIND_EVAL_KEEP_REMOVED_SHOPS=1` untuk mereproduksi angka lama. File label tidak diubah. `import_google_reviews_for_place` menolak toko yang tidak ada ("shop not found"), jadi snapshot lama yang masih memuat toko terhapus aman.
 
