@@ -57,6 +57,7 @@ pencarian dense kosong atau error dimensi.
 | `GEMINI_MODEL` | `gemini-3.8-flash` |
 | `COFIND_LLM_MAX_RETRIES` | `1` |
 | `COFIND_LLM_BACKOFF_FACTOR` | `0.8` |
+| `COFIND_RATE_LIMIT_AUTH` / `COFIND_RATE_LIMIT_RECOMMEND` | `10/minute;50/hour` / `5/minute;60/hour` (bawaan; hitungan per worker, 429 bila terlampaui) |
 | `COFIND_LLM_TIMEOUT_SECONDS` | `45` (batas tunggu satu panggilan Gemini) |
 | `COFIND_GEMINI_EMBED_TIMEOUT_SECONDS` | `20` (batas tunggu satu request embedding) |
 | `COFIND_LLM_MAX_CHAT_TOKENS_CAP` | salin dari `.env` |

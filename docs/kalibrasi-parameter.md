@@ -104,8 +104,9 @@ bootstrap CI95 dan uji permutasi (10.000, seed 13).
 
 **Cakupan label.** Hanya 96 dari 216 pasangan (kueri, toko) yang berlabel, karena pool §G dibuat saat
 katalog 20 toko. Toko tanpa label dihitung 0 (standar). Versi *condensed* (Sakai 2007) membuang toko
-tanpa label. Ada 36 pasangan tanpa label yang masuk top-5 salah satu varian; inilah yang perlu
-dilabeli agar perbandingan bebas bias pooling.
+tanpa label. Ada 36 pasangan tanpa label yang masuk top-5 salah satu varian. Pelabelan ulang
+tidak dilakukan, jadi ini dicatat sebagai **keterbatasan**: selisih antarvarian bisa sebagian
+berasal dari bias pooling. Karena itu kolom *condensed* dan judged@3 dilaporkan berdampingan.
 
 | Varian (hybrid) | nDCG@3 | nDCG@5 | cond. nDCG@3 | judged@3 |
 |---|---|---|---|---|
@@ -129,6 +130,12 @@ Hasil:
 - **FTS tanpa deduplikasi** hanya +0,017 nDCG@3 (p = 0,46) dan butuh backfill ulang `review_tsv`, jadi belum diterapkan.
 - **Latensi lajur sparse** (median per kueri): FTS 122 ms, BM25 memori 27 ms. Lajur berjalan paralel dengan dense.
 - **Hybrid vs dense saja:** belum berbeda signifikan (nDCG@5 +0,066, p = 0,12).
+- **Negasi di lajur sparse (13 Desember 2026).** Parser FTS Postgres memecah token gabungan
+  `tidak_berisik` di indeks menjadi `tidak` + `berisik`, jadi indeks produksi tidak menyimpan negasi.
+  Kata kunci seperti "tidak berisik" dulu justru mencari toko yang ulasannya menyebut "berisik". Kini kata
+  dalam lingkup negasi dibuang dari token inti kueri (`sparse_tokens_from_keywords`). Makna negasinya tetap
+  dibawa lajur dense dan need. Tidak ada kueri evaluasi teks bebas yang memuat negasi, jadi angka tabel di atas
+  tidak berubah.
 
 ---
 
