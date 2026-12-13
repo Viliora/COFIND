@@ -8,6 +8,7 @@ import os
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 try:
     repair_json = importlib.import_module('json_repair').repair_json
@@ -16,11 +17,9 @@ except Exception:
 
 from api import register_blueprints
 from core.log import configure_logging, get_logger
+from core.rate_limit import init_rate_limiting
 from core.telemetry import (
     full_pipeline_config,
-)
-from features.feedback import (
-    ensure_recommendation_feedback_table,
 )
 from generation.evidence_verifier import (
     verifier_config as evidence_verifier_config,
@@ -50,6 +49,9 @@ LOG_CACHE = get_logger('cache')
 
 # Initialize Flask app
 app = Flask(__name__)
+# Di belakang proxy Railway: percaya satu lapis X-Forwarded-* agar IP klien terbaca benar.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+init_rate_limiting(app)
 
 # Endpoint per area (coffee shop, auth, review, favorit, vote, want-to-visit, admin)
 # didefinisikan sebagai blueprint di paket api/. Endpoint rekomendasi & analisis
@@ -159,13 +161,8 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
     from retrieval.embedding_store import ensure_review_embedding_vector_dim
     from retrieval.search_store import ensure_coffee_shop_search_columns
 
-    fb_ok = fts_ok = places_ok = False
+    fts_ok = places_ok = False
     for attempt in range(max(1, rounds)):
-        if not fb_ok:
-            try:
-                fb_ok = bool(ensure_recommendation_feedback_table())
-            except Exception as err:
-                LOG_STARTUP.warning(f'Inisialisasi recommendation_feedback gagal: {err}')
         if not fts_ok:
             try:
                 fts_ok = bool(ensure_coffee_shop_search_columns())
@@ -188,7 +185,7 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
             if attempt == 0:
                 LOG_STARTUP.warning(f'Selarasan dimensi pgvector: {err}')
 
-        if fb_ok and fts_ok and places_ok:
+        if fts_ok and places_ok:
             break
         if attempt < rounds - 1:
             delay = 2.5 * (attempt + 1)
@@ -198,13 +195,11 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
             )
             time.sleep(delay)
 
-    if not fb_ok:
+    if not fts_ok:
         LOG_STARTUP.warning(
-            'Table recommendation_feedback belum siap — periksa internet/VPN dan '
+            'Kolom coffee_shops review_tsv belum siap — periksa internet/VPN dan '
             'DATABASE_URL (hostname pooler Supabase) di .env.'
         )
-    elif not fts_ok:
-        LOG_STARTUP.warning('Kolom coffee_shops review_tsv belum siap.')
 
 
 try:

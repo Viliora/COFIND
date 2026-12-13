@@ -1,4 +1,4 @@
-target-version = "py311"
+target-version = "py313"
 line-length = 100
 src = [".", "api", "recommendation", "scripts", "tests"]
 
@@ -8,7 +8,6 @@ ignore = ["E402"]
 
 [lint.per-file-ignores]
 "tests/**" = ["F401"]
-"*_checks.py" = ["F401"]
 "scripts/**" = ["E402"]
 
 [format]

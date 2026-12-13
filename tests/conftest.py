@@ -15,6 +15,9 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
+# Pembatas laju mati secara default di tes; tes khusus (test_rate_limit.py) menyalakannya.
+os.environ.setdefault('COFIND_RATE_LIMIT_ENABLED', 'false')
+
 # Isolasi dari tuning lokal di .env: banyak modul memanggil load_dotenv() saat
 # import dan membaca COFIND_* sekali di level modul, sehingga nilai .env developer
 # bisa mengubah hasil test (mis. COFIND_STAR_MAX_PER_BUCKET_1_4=10). Wrapper ini

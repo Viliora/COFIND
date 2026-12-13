@@ -5,6 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, jsonify, request
 
 from core.log import get_logger
+from core.rate_limit import auth_limit, limiter
 from features.auth import (
     get_user_by_id,
     login,
@@ -20,6 +21,7 @@ LOG_API = get_logger('api')
 
 
 @bp.route('/api/auth/signup', methods=['POST'])
+@limiter.shared_limit(auth_limit, scope='auth')
 def auth_signup():
     """Register new user"""
     try:
@@ -48,6 +50,7 @@ def auth_signup():
 
 
 @bp.route('/api/auth/login', methods=['POST'])
+@limiter.shared_limit(auth_limit, scope='auth')
 def auth_login():
     """Login user"""
     try:

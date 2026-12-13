@@ -7,6 +7,7 @@ import json
 from flask import Blueprint, Response, jsonify, request, stream_with_context
 
 from core.log import get_logger
+from core.rate_limit import limiter, recommend_limit, user_key
 from features.auth_guards import require_authenticated_user
 from features.feedback import (
     get_feedback_evaluation_summary,
@@ -26,6 +27,7 @@ def _sse_pack(event, payload):
 
 
 @bp.route('/api/recommend-by-preferences', methods=['POST'])
+@limiter.shared_limit(recommend_limit, scope='recommend', key_func=user_key)
 def api_recommend_by_preferences():
     """Rekomendasi pill/free-text (respons JSON sekali kirim). Progress diabaikan di sini."""
     prefs, query_text = read_recommendation_preferences()
@@ -41,6 +43,7 @@ def api_recommend_by_preferences():
 
 
 @bp.route('/api/recommend-by-preferences/stream', methods=['POST'])
+@limiter.shared_limit(recommend_limit, scope='recommend', key_func=user_key)
 def api_recommend_by_preferences_stream():
     prefs, query_text = read_recommendation_preferences()
     auth_user, auth_error = require_authenticated_user()

@@ -1,18 +1,11 @@
 # Pengembangan & pengujian (pip install -r requirements-dev.txt)
 -r requirements.txt
--r requirements-local-embed.txt
-pytest>=7.4
-ruff>=0.8
-mypy>=1.11
-vulture>=2.11
-pre-commit>=3.8
-jsonschema>=4.20
-locust>=2.24
+pytest==9.0.3
+ruff==0.16.10
 # RAGAS 0.4.3: hanya dev/eval; langchain-community 0.4.x memutus import Vertex — pin 0.3.x.
 ragas==0.4.3
-datasets>=4.0.0
-google-genai>=1.0
-instructor[google-genai]>=1.0
-jsonref>=1.1
-langchain-community>=0.3.0,<0.4.0
-langchain-google-genai>=2.0
+datasets==5.2.0
+instructor[google-genai]==1.18.0
+jsonref==1.1.0
+langchain-community==0.3.31
+langchain-google-genai==4.5.3
