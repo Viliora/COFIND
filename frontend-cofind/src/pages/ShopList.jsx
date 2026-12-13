@@ -177,6 +177,7 @@ export default function ShopList() {
         intentOpening={flow.recommendationIntentOpening}
         feedbackPreferences={flow.recommendationFeedbackPreferences}
         canSubmitFeedback={Boolean(user?.id)}
+        runId={flow.recommendationRunId}
       />
     </div>
   );

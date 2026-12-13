@@ -42,6 +42,7 @@ function stub(name, buttons = {}) {
   };
 }
 
+vi.mock('../services/eventTracker', () => ({ trackEvent: vi.fn(), trackAppOpenOnce: vi.fn(), flushEvents: vi.fn() }));
 vi.mock('../components/ui/LazyFadeIn', () => stub('lazy'));
 vi.mock('../components/ui/PageLoadingShell', () => stub('loading-shell'));
 vi.mock('../components/OptimizedImage', () => stub('image'));

@@ -6,6 +6,7 @@ CRUD operations for coffee shop reviews
 from datetime import datetime, timezone
 
 from core.db import dict_from_row
+from core.log import get_logger
 from features.auth import get_db_connection
 from preprocessing.review_text import (
     compute_review_text_normalized,
@@ -14,6 +15,8 @@ from retrieval.embedding_store import (
     delete_review_embedding,
     schedule_review_embedding_after_write,
 )
+
+logger = get_logger('reviews')
 
 
 def _validate_rating(r, allow_none=False):
@@ -702,7 +705,7 @@ def delete_review(review_id, user_id):
 
         # Check review exists and user owns it
         review = cursor.execute(
-            'SELECT id, user_id, review_source FROM reviews WHERE id = ?', (review_id,)
+            'SELECT id, user_id, review_source, place_id FROM reviews WHERE id = ?', (review_id,)
         ).fetchone()
 
         if not review:
@@ -719,7 +722,8 @@ def delete_review(review_id, user_id):
         conn.commit()
         conn.close()
 
-        return {'success': True, 'message': 'Review deleted'}
+        # place_id dipakai pemanggil untuk menyegarkan dokumen FTS toko.
+        return {'success': True, 'message': 'Review deleted', 'place_id': review[3]}
     except Exception as e:
         return {'success': False, 'error': str(e)}
 
@@ -832,16 +836,65 @@ def toggle_review_like(user_id, review_id):
         return {'success': False, 'error': str(e)}
 
 
-def create_review_report(review_id, reported_by_user_id, report_reason=None, report_text=None):
+# Cuplikan ulasan di laporan, supaya riwayat moderasi tetap terbaca setelah ulasannya
+# dihapus (FK review_id ON DELETE SET NULL, migrasi 007_review_reports_keep_history.sql).
+REVIEW_REPORT_SNAPSHOT_COLUMNS = (
+    ('review_text_snapshot', 'TEXT'),
+    ('review_rating_snapshot', 'DOUBLE PRECISION'),
+    ('review_place_id_snapshot', 'TEXT'),
+)
+_REPORT_SNAPSHOT_COLUMNS_READY = False
+
+
+def ensure_review_report_snapshot_columns():
+    """Tambah kolom cuplikan ulasan di review_reports bila belum ada (idempoten).
+
+    Sama dengan langkah pertama migrasi 007, supaya kode tetap jalan bila migrasi belum
+    dijalankan. Perubahan FK tetap lewat migrasi: sebelum itu, laporan masih ikut terhapus
+    bersama ulasannya (perilaku lama), tetapi tidak ada yang gagal.
     """
-    Simpan laporan review ke tabel review_reports.
-    Returns { success, report_id } atau { success: False, error, code }.
-    """
+    global _REPORT_SNAPSHOT_COLUMNS_READY
+    if _REPORT_SNAPSHOT_COLUMNS_READY:
+        return True
+    conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
+        for name, sql_type in REVIEW_REPORT_SNAPSHOT_COLUMNS:
+            cursor.execute(f'ALTER TABLE review_reports ADD COLUMN IF NOT EXISTS {name} {sql_type}')
+        conn.commit()
+        _REPORT_SNAPSHOT_COLUMNS_READY = True
+        return True
+    except Exception as err:
+        logger.warning(f'ensure_review_report_snapshot_columns: {err}')
+        try:
+            if conn:
+                conn.rollback()
+        except Exception:
+            pass
+        return False
+    finally:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
-        cursor.execute('SELECT id, user_id FROM reviews WHERE id = ?', (review_id,))
+
+def create_review_report(review_id, reported_by_user_id, report_reason=None, report_text=None):
+    """
+    Simpan laporan review ke tabel review_reports, beserta cuplikan ulasan yang dilaporkan.
+    Returns { success, report_id } atau { success: False, error, code }.
+    """
+    try:
+        has_snapshot_columns = ensure_review_report_snapshot_columns()
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        cursor.execute(
+            'SELECT id, user_id, review_text, rating, place_id FROM reviews WHERE id = ?',
+            (review_id,),
+        )
         review_row = cursor.fetchone()
         if not review_row:
             conn.close()
@@ -876,14 +929,33 @@ def create_review_report(review_id, reported_by_user_id, report_reason=None, rep
         reason = (report_reason or '').strip() or 'Ulasan tidak pantas'
         detail = (report_text or '').strip() or None
 
-        cursor.execute(
-            """
-            INSERT INTO review_reports (
-                review_id, reported_by_user_id, report_reason, report_text, status, created_at
-            ) VALUES (?, ?, ?, ?, 'pending', CURRENT_TIMESTAMP)
-            """,
-            (review_id, reported_by_user_id, reason, detail),
-        )
+        if has_snapshot_columns:
+            cursor.execute(
+                """
+                INSERT INTO review_reports (
+                    review_id, reported_by_user_id, report_reason, report_text, status, created_at,
+                    review_text_snapshot, review_rating_snapshot, review_place_id_snapshot
+                ) VALUES (?, ?, ?, ?, 'pending', CURRENT_TIMESTAMP, ?, ?, ?)
+                """,
+                (
+                    review_id,
+                    reported_by_user_id,
+                    reason,
+                    detail,
+                    review_row[2],
+                    review_row[3],
+                    review_row[4],
+                ),
+            )
+        else:
+            cursor.execute(
+                """
+                INSERT INTO review_reports (
+                    review_id, reported_by_user_id, report_reason, report_text, status, created_at
+                ) VALUES (?, ?, ?, ?, 'pending', CURRENT_TIMESTAMP)
+                """,
+                (review_id, reported_by_user_id, reason, detail),
+            )
         report_id = cursor.lastrowid
         if report_id is None:
             row = cursor.execute(

@@ -21,6 +21,19 @@ _llm_usage_bucket: contextvars.ContextVar[Optional[List[Dict[str, Any]]]] = cont
 
 _TABLE_READY = False
 
+# Hasil akhir satu run rekomendasi. Hanya 'success' yang mengirim rekomendasi ke pengguna.
+RUN_STATUSES = ('success', 'empty', 'blocked', 'error')
+
+# Kolom yang ditambahkan setelah tabel dibuat. ADD COLUMN IF NOT EXISTS membuat tabel lama
+# di produksi ikut punya kolom ini tanpa migrasi terpisah.
+_RUN_OUTCOME_COLUMNS = (
+    ('input_mode', 'TEXT'),  # 'pill' | 'free_text'
+    ('query_text', 'TEXT'),  # teks bebas yang sudah dinormalisasi; NULL untuk jalur pill
+    ('outcome_reason', 'TEXT'),  # alasan run berhenti tanpa rekomendasi; NULL bila sukses
+    ('delivered_place_ids', 'TEXT'),  # array JSON place_id yang dikirim, urut peringkat
+)
+_QUERY_TEXT_MAX_CHARS = 200
+
 
 def new_pipeline_run_id() -> str:
     return uuid.uuid4().hex
@@ -215,6 +228,11 @@ def ensure_pipeline_runs_table() -> bool:
                 created_at TIMESTAMPTZ DEFAULT NOW()
             )
         """)
+        for column, sql_type in _RUN_OUTCOME_COLUMNS:
+            cursor.execute(
+                'ALTER TABLE recommendation_pipeline_runs '
+                f'ADD COLUMN IF NOT EXISTS {column} {sql_type}'
+            )
         conn.commit()
         _TABLE_READY = True
         return True
@@ -240,7 +258,12 @@ def record_pipeline_run(
     retrieval_telemetry: Dict[str, object],
     snapshot: Dict[str, object],
     token_usage: Dict[str, object],
+    input_mode: Optional[str] = None,
+    query_text: Optional[str] = None,
+    outcome_reason: Optional[str] = None,
+    delivered_place_ids: Optional[List[str]] = None,
 ) -> None:
+    """Simpan satu baris per run, baik sukses maupun berhenti lebih awal (lihat RUN_STATUSES)."""
     if not ensure_pipeline_runs_table():
         return
     conn = None
@@ -250,6 +273,7 @@ def record_pipeline_run(
         # Kolom clause_sentiment_* dipertahankan (tanpa migrasi) dan kini berisi
         # data Evidence Verifier, pengganti clause aspect sentiment.
         clause_mode = str((snapshot or {}).get('evidence_verification') or '')
+        place_ids = [str(pid) for pid in (delivered_place_ids or []) if pid]
         conn = get_db_connection()
         cursor = conn.cursor()
         cursor.execute(
@@ -259,8 +283,8 @@ def record_pipeline_run(
                 clause_sentiment_ms, rerank_backend, clause_sentiment_mode,
                 metadata_prior_applied, metadata_penalized,
                 llm_prompt_tokens, llm_completion_tokens, llm_total_tokens,
-                snapshot_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                snapshot_json, input_mode, query_text, outcome_reason, delivered_place_ids
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 run_id,
@@ -277,7 +301,11 @@ def record_pipeline_run(
                 int(token_usage.get('prompt_tokens') or 0),
                 int(token_usage.get('completion_tokens') or 0),
                 int(token_usage.get('total_tokens') or 0),
-                json.dumps(snapshot or {}, ensure_ascii=False),
+                json.dumps(snapshot or {}, ensure_ascii=False, default=str),
+                (input_mode or None),
+                (str(query_text or '').strip()[:_QUERY_TEXT_MAX_CHARS] or None),
+                (outcome_reason or None),
+                json.dumps(place_ids, ensure_ascii=False),
             ),
         )
         conn.commit()
@@ -291,11 +319,26 @@ def record_pipeline_run(
                 pass
 
 
+def _since_filter(days: int):
+    """Fragmen WHERE 'dalam N hari terakhir' beserta parameternya, untuk Postgres atau SQLite."""
+    from core.db import use_postgres
+
+    if use_postgres():
+        return "created_at >= NOW() - (%s * INTERVAL '1 day')", days
+    return "datetime(created_at) >= datetime('now', ?)", f'-{days} days'
+
+
 def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
-    """Agregat ringkas untuk panel admin."""
+    """Agregat ringkas untuk panel admin.
+
+    runs_total, status_counts, dan daily_runs menghitung semua run. Latensi, token,
+    metadata prior, hybrid retrieval, dan pemakaian ANN hanya dari run 'success', supaya
+    run yang berhenti lebih awal (tanpa LLM ringkasan) tidak menurunkan rata-ratanya.
+    """
     out: Dict[str, object] = {
         'runs_total': 0,
         'runs_success': 0,
+        'status_counts': {status: 0 for status in RUN_STATUSES},
         'avg_total_ms': None,
         'max_total_ms': None,
         'avg_clause_sentiment_ms': None,
@@ -315,47 +358,38 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
         from features.auth import get_db_connection
 
         days = max(1, min(int(days or 14), 90))
+        since_sql, since_param = _since_filter(days)
+        if use_postgres():
+            day_sql = "TO_CHAR(DATE(created_at), 'YYYY-MM-DD')"
+            day_group = 'DATE(created_at)'
+        else:
+            day_sql = day_group = 'date(created_at)'
         conn = get_db_connection()
         cursor = conn.cursor()
-        if use_postgres():
-            agg = cursor.execute(
-                """
-                SELECT COUNT(*) AS runs_total,
-                       SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS runs_success,
-                       AVG(total_ms) AS avg_total_ms,
-                       MAX(total_ms) AS max_total_ms,
-                       AVG(clause_sentiment_ms) AS avg_clause_sentiment_ms,
-                       AVG(CASE WHEN clause_sentiment_mode = 'embedding' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
-                       AVG(llm_total_tokens) AS avg_llm_tokens,
-                       MAX(llm_total_tokens) AS max_llm_tokens,
-                       AVG(metadata_prior_applied) AS avg_metadata_prior_applied
-                FROM recommendation_pipeline_runs
-                WHERE created_at >= NOW() - (%s * INTERVAL '1 day')
-                """,
-                (days,),
-            ).fetchone()
-        else:
-            agg = cursor.execute(
-                """
-                SELECT COUNT(*) AS runs_total,
-                       SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS runs_success,
-                       AVG(total_ms) AS avg_total_ms,
-                       MAX(total_ms) AS max_total_ms,
-                       AVG(clause_sentiment_ms) AS avg_clause_sentiment_ms,
-                       AVG(CASE WHEN clause_sentiment_mode = 'embedding' THEN 1.0 ELSE 0.0 END) AS clause_applied_rate,
-                       AVG(llm_total_tokens) AS avg_llm_tokens,
-                       MAX(llm_total_tokens) AS max_llm_tokens,
-                       AVG(metadata_prior_applied) AS avg_metadata_prior_applied
-                FROM recommendation_pipeline_runs
-                WHERE datetime(created_at) >= datetime('now', ?)
-                """,
-                (f'-{days} days',),
-            ).fetchone()
+        agg = cursor.execute(
+            f"""
+            SELECT COUNT(*) AS runs_total,
+                   SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS runs_success,
+                   AVG(CASE WHEN status = 'success' THEN total_ms END) AS avg_total_ms,
+                   MAX(CASE WHEN status = 'success' THEN total_ms END) AS max_total_ms,
+                   AVG(CASE WHEN status = 'success' THEN clause_sentiment_ms END)
+                       AS avg_clause_sentiment_ms,
+                   AVG(CASE WHEN status = 'success' THEN
+                       CASE WHEN clause_sentiment_mode = 'embedding' THEN 1.0 ELSE 0.0 END
+                   END) AS clause_applied_rate,
+                   AVG(CASE WHEN status = 'success' THEN llm_total_tokens END) AS avg_llm_tokens,
+                   MAX(CASE WHEN status = 'success' THEN llm_total_tokens END) AS max_llm_tokens,
+                   AVG(CASE WHEN status = 'success' THEN metadata_prior_applied END)
+                       AS avg_metadata_prior_applied
+            FROM recommendation_pipeline_runs
+            WHERE {since_sql}
+            """,
+            (since_param,),
+        ).fetchone()
         rd = dict_from_row(cursor, agg) or {}
-        runs_total = int(rd.get('runs_total') or 0)
-        out['runs_total'] = runs_total
+        out['runs_total'] = int(rd.get('runs_total') or 0)
         out['runs_success'] = int(rd.get('runs_success') or 0)
-        if runs_total > 0:
+        if out['runs_success'] > 0:
             for key in (
                 'avg_total_ms',
                 'max_total_ms',
@@ -374,28 +408,34 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                 if val is not None:
                     out[key] = round(100.0 * float(val), 1)
 
-        if use_postgres():
-            daily_rows = cursor.execute(
-                """
-                SELECT TO_CHAR(DATE(created_at), 'YYYY-MM-DD') AS day_key, COUNT(*) AS cnt
-                FROM recommendation_pipeline_runs
-                WHERE created_at >= NOW() - (%s * INTERVAL '1 day')
-                GROUP BY DATE(created_at)
-                ORDER BY DATE(created_at)
-                """,
-                (days,),
-            ).fetchall()
-        else:
-            daily_rows = cursor.execute(
-                """
-                SELECT date(created_at) AS day_key, COUNT(*) AS cnt
-                FROM recommendation_pipeline_runs
-                WHERE datetime(created_at) >= datetime('now', ?)
-                GROUP BY date(created_at)
-                ORDER BY date(created_at)
-                """,
-                (f'-{days} days',),
-            ).fetchall()
+        status_rows = cursor.execute(
+            f"""
+            SELECT status, COUNT(*) AS cnt
+            FROM recommendation_pipeline_runs
+            WHERE {since_sql}
+            GROUP BY status
+            """,
+            (since_param,),
+        ).fetchall()
+        status_counts = dict(out['status_counts'])
+        for row in status_rows or []:
+            srow = dict_from_row(cursor, row) or {}
+            status = str(srow.get('status') or 'success')
+            status_counts[status] = status_counts.get(status, 0) + int(srow.get('cnt') or 0)
+        out['status_counts'] = status_counts
+
+        daily_rows = cursor.execute(
+            f"""
+            SELECT {day_sql} AS day_key,
+                   COUNT(*) AS cnt,
+                   SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS success_cnt
+            FROM recommendation_pipeline_runs
+            WHERE {since_sql}
+            GROUP BY {day_group}
+            ORDER BY {day_group}
+            """,
+            (since_param,),
+        ).fetchall()
         trend = []
         for row in daily_rows or []:
             drow = dict_from_row(cursor, row) or {}
@@ -403,30 +443,21 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
                 {
                     'date': str(drow.get('day_key') or '')[:10],
                     'count': int(drow.get('cnt') or 0),
+                    'success': int(drow.get('success_cnt') or 0),
                 }
             )
         out['daily_runs'] = trend
 
-        if use_postgres():
-            snap_rows = cursor.execute(
-                """
-                SELECT snapshot_json, total_ms
-                FROM recommendation_pipeline_runs
-                WHERE created_at >= NOW() - (%s * INTERVAL '1 day')
-                  AND snapshot_json IS NOT NULL AND snapshot_json != ''
-                """,
-                (days,),
-            ).fetchall()
-        else:
-            snap_rows = cursor.execute(
-                """
-                SELECT snapshot_json, total_ms
-                FROM recommendation_pipeline_runs
-                WHERE datetime(created_at) >= datetime('now', ?)
-                  AND snapshot_json IS NOT NULL AND snapshot_json != ''
-                """,
-                (f'-{days} days',),
-            ).fetchall()
+        snap_rows = cursor.execute(
+            f"""
+            SELECT snapshot_json, total_ms
+            FROM recommendation_pipeline_runs
+            WHERE {since_sql}
+              AND status = 'success'
+              AND snapshot_json IS NOT NULL AND snapshot_json != ''
+            """,
+            (since_param,),
+        ).fetchall()
         hybrid_ms_vals = []
         ann_hits = 0
         snap_total = 0
@@ -459,6 +490,87 @@ def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:
             out['ann_usage_rate'] = round(100.0 * ann_hits / snap_total, 1)
     except Exception as err:
         logger.warning(f'fetch_pipeline_dashboard_stats: {err}')
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    return out
+
+
+def fetch_pill_demand_stats(days: int = 14) -> Dict[str, object]:
+    """Pill yang paling sering diminta, dipisah antara run yang ada hasilnya dan yang tidak.
+
+    Hanya run jalur pill (preferences_key terisi). Satu run dengan beberapa pill dihitung
+    sekali untuk tiap pill-nya. `served` = run 'success'; `not_served` = run 'empty'.
+    Run 'error' (kegagalan sistem, bukan celah katalog) tidak dihitung. Pill yang sudah
+    pensiun (tidak ada di PILL_MAPPING) dibuang setelah normalisasi alias.
+    """
+    out: Dict[str, object] = {'days': 0, 'pill_runs': 0, 'activities': [], 'attributes': []}
+    if not ensure_pipeline_runs_table():
+        return out
+    conn = None
+    try:
+        from core.db import dict_from_row
+        from features.auth import get_db_connection
+        from query.pill_aliases import normalize_pill_keys
+        from query.pills import FACILITY_ATTRIBUTE_PILLS, PILL_LABELS, PILL_MAPPING
+
+        days = max(1, min(int(days or 14), 90))
+        out['days'] = days
+        since_sql, since_param = _since_filter(days)
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        rows = cursor.execute(
+            f"""
+            SELECT preferences_key, status, COUNT(*) AS cnt
+            FROM recommendation_pipeline_runs
+            WHERE {since_sql}
+              AND preferences_key IS NOT NULL AND preferences_key <> ''
+              AND (input_mode IS NULL OR input_mode = 'pill')
+              AND status IN ('success', 'empty')
+            GROUP BY preferences_key, status
+            """,
+            (since_param,),
+        ).fetchall()
+
+        by_pill: Dict[str, Dict[str, int]] = {}
+        pill_runs = 0
+        for row in rows or []:
+            rd = dict_from_row(cursor, row) or {}
+            count = int(rd.get('cnt') or 0)
+            served = str(rd.get('status') or '') == 'success'
+            pills = [
+                p
+                for p in normalize_pill_keys(str(rd.get('preferences_key') or '').split('+'))
+                if p in PILL_MAPPING
+            ]
+            if not pills:
+                continue
+            pill_runs += count
+            for pill in pills:
+                slot = by_pill.setdefault(pill, {'served': 0, 'not_served': 0})
+                slot['served' if served else 'not_served'] += count
+
+        items = []
+        for pill, slot in by_pill.items():
+            items.append(
+                {
+                    'pill': pill,
+                    'label': PILL_LABELS.get(pill, pill),
+                    'group': 'attributes' if pill in FACILITY_ATTRIBUTE_PILLS else 'activities',
+                    'total': slot['served'] + slot['not_served'],
+                    'served': slot['served'],
+                    'not_served': slot['not_served'],
+                }
+            )
+        items.sort(key=lambda item: (-item['total'], item['label']))
+        out['pill_runs'] = pill_runs
+        out['activities'] = [i for i in items if i['group'] == 'activities']
+        out['attributes'] = [i for i in items if i['group'] == 'attributes']
+    except Exception as err:
+        logger.warning(f'fetch_pill_demand_stats: {err}')
     finally:
         if conn is not None:
             try:

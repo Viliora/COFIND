@@ -33,9 +33,23 @@ vi.mock('../services/adminService', () => {
           recommendation_feedback: { helpful_rate: 75, total: 8, helpful: 6, not_helpful: 2 },
           most_reviewed_shops: [{ name: 'Kopi A', review_count: 40 }],
           feedback_by_preference: [{ preference: 'wfc', helpful: 3, not_helpful: 1 }],
-          pipeline_telemetry: {},
+          pipeline_telemetry: {
+            runs_total: 4,
+            runs_success: 2,
+            status_counts: { success: 2, empty: 1, blocked: 1, error: 0 },
+            avg_total_ms: 4200,
+            daily_runs: [{ date: '2026-12-12', count: 4, success: 2 }],
+          },
+          pill_demand: {
+            days: 14,
+            pill_runs: 3,
+            activities: [{ pill: 'wfc', label: 'WFC', group: 'activities', total: 3, served: 2, not_served: 1 }],
+            attributes: [],
+          },
         },
       }),
+      getSettings: record('getSettings', { settings: { llm_available: true, llm_model: 'gemini-test' } }),
+      getCacheHealth: record('getCacheHealth', { cache_health: { redis_ok: true } }),
       getUsers: record('getUsers', (params) => ({
         items: [
           { id: 1, username: 'andi', email: 'andi@x.id', full_name: 'Andi', is_admin: true, is_active: true },

@@ -156,6 +156,9 @@ def api_delete_review(review_id):
         result = delete_review(review_id, auth_user['id'])
 
         if result['success']:
+            from retrieval.search_store import refresh_shop_search_documents_safely
+
+            refresh_shop_search_documents_safely([result.get('place_id')])
             return jsonify({'status': 'success', 'message': result['message']}), 200
         else:
             return jsonify({'status': 'error', 'message': result['error']}), 400

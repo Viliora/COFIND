@@ -1,6 +1,7 @@
 import React from 'react';
 import AdminStatCard from '../../../components/admin/AdminStatCard';
 import AdminDashboardCharts from '../../../components/admin/AdminDashboardCharts';
+import { MIN_FEEDBACK_SAMPLE } from '../../../components/admin/dashboardThresholds';
 import { adminSectionElementId } from '../../../config/adminNav';
 import { SectionHeader } from '../ui';
 
@@ -72,7 +73,11 @@ export default function DashboardSection({ dashboard, loading, error, onRefresh 
                 ? `${feedback.helpful_rate}%`
                 : '—'
           }
-          helper={`${feedback?.total ?? 0} feedback rekomendasi · detail di grafik`}
+          helper={
+            (feedback?.total ?? 0) < MIN_FEEDBACK_SAMPLE
+              ? `${feedback?.total ?? 0} feedback · data belum cukup (min. ${MIN_FEEDBACK_SAMPLE})`
+              : `${feedback.total} feedback rekomendasi · detail di grafik`
+          }
         />
       </div>
 
@@ -81,7 +86,12 @@ export default function DashboardSection({ dashboard, loading, error, onRefresh 
           Memuat grafik dashboard...
         </div>
       ) : (
-        <AdminDashboardCharts charts={dashboard.charts} />
+        <AdminDashboardCharts
+          charts={dashboard.charts}
+          system={dashboard.system}
+          stats={dashboard.stats}
+          recentActivity={dashboard.recent_activity}
+        />
       )}
     </>
   );

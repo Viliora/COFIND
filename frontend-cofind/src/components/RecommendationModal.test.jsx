@@ -10,9 +10,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import RecommendationModal from './RecommendationModal';
 import { SESSION_FEEDBACK_PLACE_ID } from '../constants/recommendationFeedback';
+import { trackEvent } from '../services/eventTracker';
 
 vi.mock('./RecommendationMap', () => ({ default: () => <div data-stub="map" /> }));
 vi.mock('../services/authService', () => ({ authService: { getToken: () => 'tok' } }));
+vi.mock('../services/eventTracker', () => ({ trackEvent: vi.fn() }));
 
 let container;
 let root;
@@ -41,6 +43,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.restoreAllMocks();
+  vi.mocked(trackEvent).mockClear();
 });
 
 async function renderModal(props = {}) {
@@ -51,7 +54,7 @@ async function renderModal(props = {}) {
           isOpen
           onClose={() => {}}
           recommendations={[{ place_id: 'p1', name: 'Kopi A', explanation: 'Tenang untuk kerja.' }]}
-          shopsByKey={{ p1: { place_id: 'p1', name: 'Kopi A' } }}
+          shopsByKey={{ p1: { place_id: 'p1', name: 'Kopi A', latitude: -0.03, longitude: 109.33 } }}
           confirmedPills={['kerja']}
           feedbackPreferences={['kerja']}
           canSubmitFeedback
@@ -94,4 +97,35 @@ test('tamu (canSubmitFeedback=false) tidak melihat tombol dan tidak memanggil AP
 
   expect(fetchCalls).toHaveLength(0);
   expect(container.textContent).not.toContain('Apakah rekomendasi ini membantu?');
+});
+
+test('klik "Lihat detail toko" dan "Rute" dicatat dengan place_id, run_id, dan peringkat', async () => {
+  // Cegah jsdom mencoba navigasi saat tautan target=_blank diklik.
+  const stopNavigation = (event) => event.preventDefault();
+  document.body.addEventListener('click', stopNavigation);
+  try {
+    await renderModal({ runId: 'run-123' });
+    const link = (text) =>
+      Array.from(container.querySelectorAll('a')).find((a) => a.textContent.includes(text));
+
+    await act(async () => {
+      link('Rute').click();
+    });
+    expect(trackEvent).toHaveBeenCalledWith('rec_route_click', {
+      place_id: 'p1',
+      run_id: 'run-123',
+      rank: 1,
+    });
+
+    await act(async () => {
+      link('Lihat detail toko').click();
+    });
+    expect(trackEvent).toHaveBeenCalledWith('rec_detail_click', {
+      place_id: 'p1',
+      run_id: 'run-123',
+      rank: 1,
+    });
+  } finally {
+    document.body.removeEventListener('click', stopNavigation);
+  }
 });

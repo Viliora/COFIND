@@ -16,7 +16,11 @@ from core.db import dict_from_row, get_connection, sql_user_flag_false, sql_user
 from core.db_helpers import paginate_query
 from core.log import get_logger
 from core.redis_client import ping_redis
-from core.telemetry import fetch_pipeline_dashboard_stats, full_pipeline_config
+from core.telemetry import (
+    fetch_pill_demand_stats,
+    fetch_pipeline_dashboard_stats,
+    full_pipeline_config,
+)
 from features.auth import hash_password, update_user_profile
 from features.auth_guards import require_admin
 from features.catalog_cache import invalidate_catalog_cache
@@ -26,8 +30,10 @@ from features.facilities import (
     save_facilities_entry,
 )
 from features.feedback import ensure_recommendation_feedback_table
+from features.reviews import ensure_review_report_snapshot_columns
 from generation.llm import GEMINI_MODEL, llm_is_available
 from retrieval.embedding_store import fetch_embedding_coverage_stats
+from retrieval.search_store import refresh_shop_search_documents_safely
 
 REVIEW_AUTHOR_COALESCE_SQL = """
     COALESCE(
@@ -45,6 +51,42 @@ def _review_author_display(row: dict) -> str:
         if val:
             return val
     return 'Anonim'
+
+
+def _close_reports_for_deleted_reviews(cursor, review_ids, note, *, with_snapshot):
+    """Sebelum ulasan dihapus: simpan cuplikannya di laporan dan tutup laporan yang terbuka.
+
+    Laporan tidak dihapus. Setelah migrasi 007, FK review_id ON DELETE SET NULL menjaga
+    laporan tetap ada sebagai riwayat moderasi; sebelum migrasi, FK lama (CASCADE) masih
+    ikut menghapusnya seperti dulu.
+    """
+    ids = [int(i) for i in review_ids or [] if i is not None]
+    if not ids:
+        return
+    placeholders = ','.join('?' * len(ids))
+    if with_snapshot:
+        cursor.execute(
+            f"""
+            UPDATE review_reports rr
+            SET review_text_snapshot = COALESCE(rr.review_text_snapshot, r.review_text),
+                review_rating_snapshot = COALESCE(rr.review_rating_snapshot, r.rating),
+                review_place_id_snapshot = COALESCE(rr.review_place_id_snapshot, r.place_id)
+            FROM reviews r
+            WHERE r.id = rr.review_id AND rr.review_id IN ({placeholders})
+            """,
+            ids,
+        )
+    cursor.execute(
+        f"""
+        UPDATE review_reports
+        SET status = 'resolved',
+            resolved_at = ?,
+            admin_notes = TRIM(COALESCE(admin_notes, '') || ' ' || ?)
+        WHERE review_id IN ({placeholders})
+          AND LOWER(COALESCE(status, 'pending')) IN ('pending', 'reviewed')
+        """,
+        [datetime.utcnow().isoformat(), note, *ids],
+    )
 
 
 from features.pros_cons import fetch_pros_cons_stats_batch, refresh_pros_cons
@@ -326,6 +368,19 @@ def admin_dashboard():
         except Exception as pipe_err:
             LOG_ADMIN.warning(f'dashboard pipeline_telemetry: {pipe_err}')
 
+        pill_demand = {}
+        try:
+            pill_demand = fetch_pill_demand_stats(days=14)
+        except Exception as pill_err:
+            LOG_ADMIN.warning(f'dashboard pill_demand: {pill_err}')
+
+        try:
+            from features.events import count_events_since
+
+            stats['events_24h'] = count_events_since(hours=24)
+        except Exception as events_err:
+            LOG_ADMIN.warning(f'dashboard events_24h: {events_err}')
+
         embedding_stats = {}
         try:
             embedding_stats = fetch_embedding_coverage_stats()
@@ -345,6 +400,7 @@ def admin_dashboard():
                     'most_reviewed_shops': most_reviewed_shops,
                     'reviews_trend': reviews_trend,
                     'pipeline_telemetry': pipeline_telemetry,
+                    'pill_demand': pill_demand,
                     'embedding_stats': embedding_stats,
                 },
                 'recent_activity': activities,
@@ -380,7 +436,7 @@ def admin_get_users():
 
         if search:
             where_clauses.append(
-                "(LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ? "
+                '(LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ? '
                 "OR LOWER(COALESCE(p.full_name, '')) LIKE ?)"
             )
             like = f'%{search}%'
@@ -636,6 +692,7 @@ def admin_delete_user(user_id):
                 {'status': 'error', 'message': 'Anda tidak dapat menghapus akun admin sendiri.'}
             ), 400
 
+        has_snapshot_columns = ensure_review_report_snapshot_columns()
         conn = get_connection()
         cursor = conn.cursor()
 
@@ -643,6 +700,12 @@ def admin_delete_user(user_id):
         if not existing:
             conn.close()
             return jsonify({'status': 'error', 'message': 'User tidak ditemukan.'}), 404
+
+        user_reviews = cursor.execute(
+            'SELECT id, place_id FROM reviews WHERE user_id = ?', (user_id,)
+        ).fetchall()
+        user_review_ids = [row[0] for row in user_reviews or []]
+        touched_place_ids = sorted({row[1] for row in user_reviews or [] if row[1]})
 
         cursor.execute('DELETE FROM sessions WHERE user_id = ?', (user_id,))
         cursor.execute(
@@ -652,12 +715,20 @@ def admin_delete_user(user_id):
         cursor.execute('DELETE FROM favorites WHERE user_id = ?', (user_id,))
         cursor.execute('DELETE FROM want_to_visit WHERE user_id = ?', (user_id,))
         cursor.execute('DELETE FROM review_reports WHERE reported_by_user_id = ?', (user_id,))
+        _close_reports_for_deleted_reviews(
+            cursor,
+            user_review_ids,
+            'Akun penulis dihapus.',
+            with_snapshot=has_snapshot_columns,
+        )
         cursor.execute('DELETE FROM reviews WHERE user_id = ?', (user_id,))
         cursor.execute('DELETE FROM user_profiles WHERE user_id = ?', (user_id,))
         cursor.execute('DELETE FROM users WHERE id = ?', (user_id,))
         conn.commit()
         conn.close()
 
+        # Teks ulasan user ini tidak boleh lagi ikut menentukan peringkat BM25 toko.
+        refresh_shop_search_documents_safely(touched_place_ids)
         return jsonify({'status': 'success', 'message': 'User berhasil dihapus.'}), 200
     except Exception as e:
         LOG_API.exception('admin_delete_user gagal')
@@ -1144,6 +1215,14 @@ def admin_get_review_reports():
         search = (request.args.get('search') or '').strip().lower()
         status_filter = (request.args.get('status') or '').strip().lower()
 
+        # Ulasan yang sudah dihapus tetap terbaca lewat cuplikan di laporan (migrasi 007).
+        if ensure_review_report_snapshot_columns():
+            text_sql = 'COALESCE(r.review_text, rr.review_text_snapshot)'
+            rating_sql = 'COALESCE(r.rating, rr.review_rating_snapshot)'
+            place_sql = 'COALESCE(r.place_id, rr.review_place_id_snapshot)'
+        else:
+            text_sql, rating_sql, place_sql = 'r.review_text', 'r.rating', 'r.place_id'
+
         conn = get_connection()
         cursor = conn.cursor()
 
@@ -1172,7 +1251,7 @@ def admin_get_review_reports():
             FROM review_reports rr
             LEFT JOIN reviews r ON r.id = rr.review_id
             LEFT JOIN users u ON u.id = rr.reported_by_user_id
-            LEFT JOIN coffee_shops c ON c.place_id = r.place_id
+            LEFT JOIN coffee_shops c ON c.place_id = {place_sql}
             {where_sql}
             """,
             params,
@@ -1184,12 +1263,13 @@ def admin_get_review_reports():
             SELECT rr.id, rr.review_id, rr.report_reason, rr.report_text, rr.reported_by_user_id,
                    COALESCE(rr.status, 'pending') AS status, rr.admin_notes, rr.created_at, rr.resolved_at,
                    u.username AS reported_by_username,
-                   r.review_text, r.rating, r.place_id,
+                   {text_sql} AS review_text, {rating_sql} AS rating, {place_sql} AS place_id,
+                   (r.id IS NULL) AS review_deleted,
                    c.name AS shop_name
             FROM review_reports rr
             LEFT JOIN reviews r ON r.id = rr.review_id
             LEFT JOIN users u ON u.id = rr.reported_by_user_id
-            LEFT JOIN coffee_shops c ON c.place_id = r.place_id
+            LEFT JOIN coffee_shops c ON c.place_id = {place_sql}
             {where_sql}
             ORDER BY rr.created_at DESC
             """,
@@ -1268,14 +1348,28 @@ def admin_delete_review(review_id):
         return error_response
 
     try:
+        has_snapshot_columns = ensure_review_report_snapshot_columns()
         conn = get_connection()
         cursor = conn.cursor()
 
-        cursor.execute('DELETE FROM review_reports WHERE review_id = ?', (review_id,))
+        place_row = cursor.execute(
+            'SELECT place_id FROM reviews WHERE id = ?', (review_id,)
+        ).fetchone()
+        place_id = place_row[0] if place_row else None
+
+        _close_reports_for_deleted_reviews(
+            cursor,
+            [review_id],
+            'Review dihapus admin.',
+            with_snapshot=has_snapshot_columns,
+        )
         cursor.execute('DELETE FROM reviews WHERE id = ?', (review_id,))
 
         conn.commit()
         conn.close()
+
+        # Teks ulasan yang dihapus tidak boleh lagi ikut menentukan peringkat BM25 toko.
+        refresh_shop_search_documents_safely([place_id])
         return jsonify({'status': 'success', 'message': 'Review deleted successfully'}), 200
     except Exception as e:
         LOG_API.exception('admin_delete_review gagal')

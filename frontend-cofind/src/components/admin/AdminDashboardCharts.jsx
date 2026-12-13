@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { adminSectionElementId } from '../../config/adminNav';
+import { formatDate } from '../../pages/admin/styles';
+import { MIN_FEEDBACK_SAMPLE } from './dashboardThresholds';
 
 function SectionBlock({ title, description, sectionId, children }) {
   return (
@@ -172,7 +174,163 @@ function preferenceKeyHasRetiredPill(key) {
     .some((part) => RETIRED_PREFERENCE_PILLS.has(part.trim().toLowerCase()));
 }
 
-export default function AdminDashboardCharts({ charts }) {
+const STATUS_SEGMENTS = [
+  { key: 'success', label: 'Ada rekomendasi', color: '#15803d' },
+  { key: 'empty', label: 'Tanpa hasil', color: '#d97706' },
+  { key: 'blocked', label: 'Ditolak (guardrail / di luar topik)', color: '#78716c' },
+  { key: 'error', label: 'Error sistem', color: '#b91c1c' },
+];
+
+function formatDuration(ms) {
+  if (ms == null) return '—';
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} dtk` : `${Math.round(ms)} ms`;
+}
+
+function formatNumber(value) {
+  return value == null ? '—' : Number(value).toLocaleString('id-ID');
+}
+
+function formatPercent(value) {
+  return value == null ? '—' : `${value}%`;
+}
+
+function toTrendPoints(rows) {
+  return (rows || []).map((row) => {
+    const date = String(row.date || '');
+    const parts = date.split('-');
+    const label = row.label || (parts.length === 3 ? `${parts[2]}/${parts[1]}` : date);
+    return { date, label, count: row.count || 0 };
+  });
+}
+
+function MetricList({ rows }) {
+  return (
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+      {rows.map((row) => (
+        <div key={row.label} className="flex items-baseline justify-between gap-3 border-b border-cofind-rule/50 pb-1.5">
+          <dt className="text-xs text-cofind-muted">{row.label}</dt>
+          <dd className={`text-sm font-medium tabular-nums ${row.tone || 'text-cofind-ink'}`}>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function SmallSampleNote({ count }) {
+  return (
+    <p className="mt-3 rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
+      Data belum cukup ({count} dari minimal {MIN_FEEDBACK_SAMPLE} feedback). Persentase ini belum bisa dijadikan kesimpulan.
+    </p>
+  );
+}
+
+function PillDemandList({ title, items }) {
+  const top = items.slice(0, 8);
+  return (
+    <div>
+      <h5 className="mb-3 text-xs font-semibold uppercase tracking-wider text-cofind-muted">{title}</h5>
+      {top.length === 0 ? (
+        <p className="text-sm text-cofind-muted">Belum ada permintaan.</p>
+      ) : (
+        <HorizontalBars
+          items={top}
+          valueKey="served"
+          secondaryKey="not_served"
+          labelKey="label"
+          color="#15803d"
+          secondaryColor="#a8a29e"
+        />
+      )}
+    </div>
+  );
+}
+
+function SystemStatus({ charts, system, stats }) {
+  const embedding = charts?.embedding_stats || {};
+  const settings = system?.settings;
+  const cache = system?.cacheHealth;
+  const good = 'text-green-700 dark:text-green-400';
+  const bad = 'text-red-700 dark:text-red-400';
+
+  const llm = settings
+    ? {
+        value: settings.llm_available ? `Aktif · ${settings.llm_model || 'model tidak diketahui'}` : 'Tidak tersedia',
+        tone: settings.llm_available ? good : bad,
+      }
+    : { value: 'Tidak diketahui' };
+  const redis = cache
+    ? { value: cache.redis_ok ? 'Terhubung' : 'Tidak terhubung', tone: cache.redis_ok ? good : bad }
+    : { value: 'Tidak diketahui' };
+  const stale = embedding.stale_count || 0;
+
+  const rows = [
+    { label: 'LLM (Gemini)', ...llm },
+    { label: 'Cache Redis', ...redis },
+    {
+      label: 'Cakupan embedding',
+      value:
+        embedding.coverage_percent != null
+          ? `${formatPercent(embedding.coverage_percent)} (${formatNumber(embedding.embedded_count)} / ${formatNumber(embedding.embeddable_count)})`
+          : '—',
+    },
+    {
+      label: 'Embedding basi',
+      value: formatNumber(stale),
+      tone: stale > 0 ? 'text-amber-700 dark:text-amber-400' : undefined,
+    },
+    { label: 'Model embedding', value: embedding.model_id || '—' },
+    {
+      label: 'Event aplikasi 24 jam',
+      value: stats?.events_24h != null ? formatNumber(stats.events_24h) : '—',
+    },
+  ];
+
+  return (
+    <ChartCard
+      title="Kesehatan layanan"
+      description="Embedding yang basi perlu dibuat ulang agar pencarian semantik tetap akurat."
+    >
+      <MetricList rows={rows} />
+    </ChartCard>
+  );
+}
+
+function PipelineOperations({ pipeline }) {
+  const counts = pipeline.status_counts || {};
+  const total = pipeline.runs_total || 0;
+  const segments = STATUS_SEGMENTS.map((segment) => ({ ...segment, value: counts[segment.key] || 0 }));
+  const metrics = [
+    { label: 'Latensi rata-rata', value: formatDuration(pipeline.avg_total_ms) },
+    { label: 'Latensi terlama', value: formatDuration(pipeline.max_total_ms) },
+    { label: 'Token LLM rata-rata', value: formatNumber(pipeline.avg_llm_tokens) },
+    { label: 'Token LLM terbanyak', value: formatNumber(pipeline.max_llm_tokens) },
+    { label: 'Hybrid retrieval rata-rata', value: formatDuration(pipeline.avg_hybrid_retrieval_ms) },
+    { label: 'Memakai ANN', value: formatPercent(pipeline.ann_usage_rate) },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <ChartCard
+        title="Hasil tiap request"
+        description="Semua run dalam 14 hari terakhir, termasuk yang berhenti tanpa rekomendasi."
+        empty={total === 0}
+        emptyMessage="Belum ada run pipeline tercatat."
+      >
+        <DonutChart segments={segments} centerValue={total} centerLabel="run" />
+      </ChartCard>
+      <ChartCard
+        title="Kecepatan dan biaya"
+        description="Hanya dihitung dari run yang menghasilkan rekomendasi."
+        empty={(pipeline.runs_success || 0) === 0}
+        emptyMessage="Belum ada run sukses untuk dirata-ratakan."
+      >
+        <MetricList rows={metrics} />
+      </ChartCard>
+    </div>
+  );
+}
+
+export default function AdminDashboardCharts({ charts, system, stats, recentActivity }) {
   const feedback = charts?.recommendation_feedback || {};
   const feedbackSegments = useMemo(
     () => [
@@ -187,6 +345,14 @@ export default function AdminDashboardCharts({ charts }) {
     value: row.review_count || 0,
   }));
 
+  const contributors = (charts?.top_contributors || []).map((row) => ({
+    label: row.username,
+    value: row.review_count || 0,
+  }));
+
+  const reviewTrend = toTrendPoints(charts?.reviews_trend);
+  const reviewTrendTotal = reviewTrend.reduce((sum, point) => sum + point.count, 0);
+
   const preferenceBars = (charts?.feedback_by_preference || [])
     .filter((row) => !preferenceKeyHasRetiredPill(row.preferences_key))
     .map((row) => ({
@@ -196,14 +362,12 @@ export default function AdminDashboardCharts({ charts }) {
     }));
 
   const pipeline = charts?.pipeline_telemetry || {};
-  const pipelineTrend = (pipeline.daily_runs || []).map((row) => {
-    const date = String(row.date || '');
-    const parts = date.split('-');
-    const label = parts.length === 3 ? `${parts[2]}/${parts[1]}` : date;
-    return { date, label, count: row.count || 0 };
-  });
-
+  const pipelineTrend = toTrendPoints(pipeline.daily_runs);
   const pipelineActive = (pipeline.runs_total || 0) > 0;
+
+  const pillDemand = charts?.pill_demand || {};
+  const pillRuns = pillDemand.pill_runs || 0;
+  const activities = recentActivity || [];
 
   return (
     <div className="space-y-8">
@@ -227,6 +391,7 @@ export default function AdminDashboardCharts({ charts }) {
             <p className="mt-4 text-xs text-cofind-muted">
               {feedback.total || 0} feedback · {feedback.unique_users || 0} user unik
             </p>
+            {(feedback.total || 0) < MIN_FEEDBACK_SAMPLE ? <SmallSampleNote count={feedback.total || 0} /> : null}
           </ChartCard>
 
           <ChartCard
@@ -256,38 +421,92 @@ export default function AdminDashboardCharts({ charts }) {
       </SectionBlock>
 
       <SectionBlock
-        title="Operasional pipeline"
-        description="Telemetri 14 hari terakhir dari dashboard admin."
-        sectionId="dashboard-pipeline-operasional"
+        title="Permintaan pill"
+        description="Pill yang paling sering dipilih pengguna dalam 14 hari terakhir. Satu run dengan beberapa pill dihitung untuk tiap pill-nya."
+        sectionId="dashboard-permintaan-pill"
       >
         <ChartCard
-          title="Request rekomendasi"
-          description="Run pipeline sukses per hari."
-          empty={!pipelineActive}
-          emptyMessage="Belum ada run pipeline tercatat."
+          title="Pill paling banyak diminta"
+          description="Hijau = run menghasilkan rekomendasi, abu = berakhir tanpa hasil. Angka: ada hasil / tanpa hasil."
+          empty={pillRuns === 0}
+          emptyMessage="Belum ada run pill tercatat. Data terkumpul sejak pencatatan hasil run aktif."
         >
-          <TrendBars
-            points={pipelineTrend.length ? pipelineTrend : [{ date: '-', label: '—', count: 0 }]}
-          />
-          <p className="mt-3 text-xs text-cofind-muted">
-            {pipeline.runs_total || 0} run
-          </p>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+            <PillDemandList title="Aktivitas" items={pillDemand.activities || []} />
+            <PillDemandList title="Fasilitas" items={pillDemand.attributes || []} />
+          </div>
+          <p className="mt-4 text-xs text-cofind-muted">{pillRuns} run pill dalam {pillDemand.days || 14} hari</p>
         </ChartCard>
       </SectionBlock>
 
       <SectionBlock
+        title="Operasional pipeline"
+        description="Telemetri 14 hari terakhir dari dashboard admin."
+        sectionId="dashboard-pipeline-operasional"
+      >
+        <div className="space-y-4">
+          <ChartCard
+            title="Request rekomendasi"
+            description="Semua run pipeline per hari, apa pun hasilnya."
+            empty={!pipelineActive}
+            emptyMessage="Belum ada run pipeline tercatat."
+          >
+            <TrendBars points={pipelineTrend.length ? pipelineTrend : [{ date: '-', label: '—', count: 0 }]} />
+            <p className="mt-3 text-xs text-cofind-muted">{pipeline.runs_total || 0} run</p>
+          </ChartCard>
+          <PipelineOperations pipeline={pipeline} />
+        </div>
+      </SectionBlock>
+
+      <SectionBlock
         title="Kontribusi komunitas"
-        description="Coffee shop yang paling banyak di-review."
+        description="Review, kontributor, dan aktivitas terbaru."
         sectionId="dashboard-kontribusi-komunitas"
       >
-        <ChartCard
-          title="Coffee shop paling di-review"
-          empty={shops.length === 0}
-        >
-          <HorizontalBars items={shops.slice(0, 8)} color="#0f766e" />
-        </ChartCard>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <ChartCard
+            title="Review per hari"
+            description="Cofind + Google, menurut tanggal terbit review."
+            empty={reviewTrendTotal === 0}
+            emptyMessage="Belum ada review dalam 14 hari terakhir."
+          >
+            <TrendBars points={reviewTrend} />
+            <p className="mt-3 text-xs text-cofind-muted">{reviewTrendTotal} review</p>
+          </ChartCard>
+          <ChartCard title="Kontributor teratas" description="Jumlah review per user (admin tidak dihitung)." empty={contributors.length === 0}>
+            <HorizontalBars items={contributors} color="#7c3aed" />
+          </ChartCard>
+          <ChartCard title="Coffee shop paling di-review" empty={shops.length === 0}>
+            <HorizontalBars items={shops.slice(0, 8)} color="#0f766e" />
+          </ChartCard>
+          <ChartCard
+            title="Aktivitas terbaru"
+            description="Review dan laporan paling baru."
+            empty={activities.length === 0}
+            emptyMessage="Belum ada aktivitas."
+          >
+            <ul className="space-y-3">
+              {activities.map((item, index) => (
+                <li key={`${item.type}-${item.created_at}-${index}`} className="border-b border-cofind-rule/50 pb-2 last:border-0">
+                  <p className="text-sm text-cofind-ink">{item.title}</p>
+                  <p className="text-xs text-cofind-muted">
+                    {item.description}
+                    {item.created_at ? ` · ${formatDate(item.created_at)}` : ''}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </ChartCard>
+        </div>
+      </SectionBlock>
+
+      <SectionBlock
+        title="Status sistem"
+        description="Apakah layanan pendukung rekomendasi berjalan."
+        sectionId="dashboard-status-sistem"
+      >
+        <SystemStatus charts={charts} system={system} stats={stats} />
       </SectionBlock>
     </div>
   );
 }
-

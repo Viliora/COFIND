@@ -147,4 +147,8 @@ export const adminService = {
   getSettings() {
     return apiCall('/api/admin/settings');
   },
+
+  getCacheHealth() {
+    return apiCall('/api/admin/cache-health');
+  },
 };

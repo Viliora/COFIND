@@ -520,12 +520,9 @@ def _llm_summary_for_one_shop(
             )
         max_gemini_retries = _summary_retry_budget(prefer_gemini, gemini_single_shot)
         attempt = 0
-        # Retry (jika budget tersisa) terlepas dari provider awal — sebelumnya
-        # kondisi ini mensyaratkan panggilan awal sudah lewat Gemini, sehingga
-        # ringkasan HF yang terpotong/invalid tidak pernah di-retry dan selalu
-        # jatuh ke fallback deterministik. Retry selalu mengarah ke Gemini
-        # (budget token lebih besar) supaya kasus "kehabisan token" di tengah
-        # kalimat tidak terulang.
+        # Retry (jika budget tersisa) mengarah ke Gemini dengan budget token lebih
+        # besar, supaya kasus "kehabisan token" di tengah kalimat tidak terulang.
+        # Bila retry habis, jatuh ke ringkasan deterministik.
         while reason and attempt < max_gemini_retries:
             attempt += 1
             summary, llm_needs, citation_stats = _retry_summary_with_gemini(

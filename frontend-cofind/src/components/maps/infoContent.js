@@ -11,7 +11,14 @@ function textLine(tag, text, style) {
  * Isi InfoWindow dibangun dengan DOM + textContent (bukan string HTML),
  * sehingga nama/alamat toko dari database tidak bisa menyisipkan markup.
  */
-export function buildInfoContent({ title, lines = [], userLocation = null, destination = null, rating = null }) {
+export function buildInfoContent({
+  title,
+  lines = [],
+  userLocation = null,
+  destination = null,
+  rating = null,
+  onRouteClick = null,
+}) {
   const root = document.createElement('div');
   root.style.cssText = 'color:#0f172a;padding:4px;font-family:system-ui,sans-serif;min-width:150px;max-width:230px;';
 
@@ -30,6 +37,7 @@ export function buildInfoContent({ title, lines = [], userLocation = null, desti
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = 'Rute ➡';
+    if (onRouteClick) link.addEventListener('click', onRouteClick);
     link.style.cssText =
       'display:flex;margin-top:8px;align-items:center;justify-content:center;border-radius:8px;background:#2563eb;color:#fff;font-size:12px;font-weight:600;padding:6px 10px;text-decoration:none;';
     root.appendChild(link);

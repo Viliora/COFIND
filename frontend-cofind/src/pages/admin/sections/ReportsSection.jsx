@@ -35,6 +35,11 @@ function reportColumns({ openReportModal, handleDeleteReview }) {
       label: 'Review Terkait',
       render: (row) => (
         <div className="space-y-1">
+          {row.review_deleted ? (
+            <span className="inline-flex rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300">
+              Review sudah dihapus
+            </span>
+          ) : null}
           <p className="text-xs line-clamp-3">{row.review_text || '(Review sudah tidak ada)'}</p>
           <p className="text-xs text-stone-500">{formatDate(row.created_at)}</p>
         </div>

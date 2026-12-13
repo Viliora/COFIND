@@ -113,6 +113,28 @@ def refresh_shop_search_document(place_id: str) -> bool:
         conn.close()
 
 
+def refresh_shop_search_documents_safely(place_ids: Sequence[str]) -> int:
+    """Segarkan dokumen FTS beberapa toko setelah ulasannya berubah; tidak pernah melempar.
+
+    Dipakai setelah ulasan dihapus (oleh admin, oleh penulisnya, atau ikut terhapus bersama
+    akun) supaya teks ulasan yang sudah tidak ada tidak lagi ikut menentukan peringkat BM25.
+    Mengembalikan jumlah toko yang berhasil disegarkan.
+    """
+    refreshed = 0
+    seen: set[str] = set()
+    for raw in place_ids or []:
+        pid = str(raw or '').strip()
+        if not pid or pid in seen:
+            continue
+        seen.add(pid)
+        try:
+            if refresh_shop_search_document(pid):
+                refreshed += 1
+        except Exception as err:
+            logger.warning('refresh_shop_search_documents_safely(%s): %s', pid, err)
+    return refreshed
+
+
 def list_coffee_shop_place_ids() -> List[str]:
     """Semua place_id dari coffee_shops (untuk backfill FTS)."""
     from core.db import get_connection

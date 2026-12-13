@@ -8,6 +8,7 @@ import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import { initializeSessionFix } from './utils/sessionFix';
+import { trackAppOpenOnce } from './services/eventTracker';
 import PageLoadingShell from './components/ui/PageLoadingShell';
 
 // Lazy load page components for code splitting
@@ -117,6 +118,7 @@ function App() {
   // Initialize session fix on app load
   useEffect(() => {
     initializeSessionFix();
+    trackAppOpenOnce();
   }, []);
 
   return (

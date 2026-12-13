@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { parseShopLatLng } from '../utils/geo';
+import { trackEvent } from '../services/eventTracker';
 import { googleMapsDirectionsUrl } from '../utils/mapDirections';
 import { useGoogleMap } from './maps/useGoogleMap';
 import { buildInfoContent } from './maps/infoContent';
@@ -30,6 +31,8 @@ export default function ShopLocationMap({ shop, className = '' }) {
         title: shop?.name,
         lines: shop?.address ? [{ text: shop.address }] : [],
         destination: coords,
+        onRouteClick: () =>
+          trackEvent('directions_click', { place_id: shop?.place_id, source: 'detail_popup' }),
       }),
     });
     marker.addListener('click', () => infoWindow.open({ map, anchor: marker }));
@@ -38,7 +41,7 @@ export default function ShopLocationMap({ shop, className = '' }) {
       maps.event.clearInstanceListeners(marker);
       marker.setMap(null);
     };
-  }, [map, maps, coords, shop?.name, shop?.address]);
+  }, [map, maps, coords, shop?.name, shop?.address, shop?.place_id]);
 
   if (!coords) return null;
 
@@ -55,6 +58,7 @@ export default function ShopLocationMap({ shop, className = '' }) {
             href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackEvent('directions_click', { place_id: shop?.place_id, source: 'detail_link' })}
             className="text-sm font-medium text-cofind-secondary hover:underline"
           >
             Petunjuk arah ➡

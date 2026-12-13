@@ -134,6 +134,11 @@ def _should_refresh(meta, current_review_count):
     if current_review_count - last_count >= PROS_CONS_MIN_NEW_REVIEWS:
         return True
 
+    # Ada ulasan yang dihapus sejak pembuatan terakhir: poin yang berasal dari ulasan itu
+    # harus hilang di refresh lazy berikutnya, tanpa menunggu interval hari.
+    if current_review_count < last_count:
+        return True
+
     if not last_generated_at:
         return True
     try:

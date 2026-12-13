@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { formatDistanceKm, parseShopLatLng, distanceKmFromUser } from '../utils/geo';
 import { DEFAULT_MAP_CENTER } from '../config/mapsEnv';
 import { fitMapToPoints, useGoogleMap } from './maps/useGoogleMap';
+import { trackEvent } from '../services/eventTracker';
 import { buildInfoContent } from './maps/infoContent';
 import MapFrame from './maps/MapFrame';
 
@@ -134,6 +135,8 @@ export default function RecommendationMap({
             ],
             userLocation,
             destination: coords,
+            onRouteClick: () =>
+              trackEvent('directions_click', { place_id: shop.place_id, source: 'rec_popup' }),
           }),
         );
         infoWindow.open({ map, anchor: marker });

@@ -18,7 +18,7 @@ diperiksa terhadap kutipan ulasan.
 | Fase 2: dense | `retrieval/` | `dense.py`, `embedding.py` (Gemini), `embedding_store.py` (pgvector) |
 | Fase 2: hybrid | `retrieval/` | `hybrid.py` (`retrieve_top_k`, `reciprocal_rank_fusion`, k = 60) |
 | Fase 3: bukti | `generation/`, `recommendation/` | `need_evidence.py`, `evidence_verifier.py`, `recommendation/evidence.py` |
-| Fase 3: ringkasan | `generation/`, `recommendation/` | `llm.py` (Gemini/HF), `summary.py`, `summary_prompt.py`, `summary_parse.py` |
+| Fase 3: ringkasan | `generation/`, `recommendation/` | `llm.py` (Gemini), `summary.py`, `summary_prompt.py`, `summary_parse.py` |
 | Fase 3: verifikasi klaim | `generation/` | `claim_verifier.py` (`verify_summary`) |
 | Fase 3: kurasi respons | `generation/`, `recommendation/` | `curation.py`, `recommendation/response.py` |
 
@@ -49,7 +49,7 @@ scripts/
 tests/            tes per tahap metode: preprocessing/, query/, retrieval/, generation/,
                   evaluation/, app/ (lihat tests/README.md)
 data/             leksikon, kamus slang, label relevansi, hasil evaluasi
-docs/             dokumentasi teknis (arsitektur, runbook, kalibrasi, Bab 4)
+docs/             dokumentasi teknis (arsitektur, runbook, kalibrasi, evaluasi)
 frontend-cofind/  React + Vite
 ```
 
@@ -85,10 +85,31 @@ frontend-cofind/src/
 
 ## Menjalankan
 
+**Prasyarat:** Python 3.13, Node 22, database PostgreSQL 17 dengan ekstensi pgvector
+(dipakai lewat Supabase), dan kunci API Google AI Studio (Gemini). Redis hanya perlu bila
+embedding ulasan baru diproses di latar belakang (`COFIND_EMBEDDING_ASYNC=true`).
+
+**Env minimal backend** (`.env`, contoh lengkap di `.env.example`):
+
+| Variabel | Isi |
+|---|---|
+| `DATABASE_URL` | connection string Postgres/Supabase |
+| `GEMINI_API_KEY` | kunci Google AI Studio |
+| `CORS_ORIGINS` | alamat frontend yang diizinkan (bawaan sudah mencakup `localhost:5173`) |
+
+Frontend membaca `VITE_API_BASE` dari `frontend-cofind/.env` bila backend tidak di
+`localhost:5000` (lihat `frontend-cofind/.env.example`).
+
+**Database baru:** jalankan [`scripts/ops/schema.sql`](scripts/ops/schema.sql) di database kosong.
+File bernomor di `scripts/ops/migrations/` adalah riwayat perubahan, bukan langkah setup.
+
 ```powershell
 pip install -r requirements.txt
 copy .env.example .env      # isi kredensial; jangan commit .env
 python app.py               # backend di http://localhost:5000
+
+# opsional, hanya bila COFIND_EMBEDDING_ASYNC=true (di Windows pakai --pool=solo)
+celery -A celery_app.celery_app worker --loglevel=info --pool=solo
 
 cd frontend-cofind
 npm install
@@ -96,7 +117,9 @@ npm run dev                 # frontend di http://localhost:5173
 ```
 
 Modul pengambilan data dijalankan sebagai modul, mis. `python -m ingest.sync_places --limit 10`.
-Langkah operasional lengkap ada di [`docs/runbook-operasional.md`](docs/runbook-operasional.md).
+Langkah operasional lengkap ada di [`docs/runbook-operasional.md`](docs/runbook-operasional.md);
+daftar env produksi di [`docs/checklist-env-produksi.md`](docs/checklist-env-produksi.md);
+skenario uji manual di [`docs/pengujian-blackbox.md`](docs/pengujian-blackbox.md).
 
 ## Tes
 
@@ -116,6 +139,5 @@ npx vitest run                             # termasuk snapshot halaman Admin, Be
 - [`docs/infrastruktur-data.md`](docs/infrastruktur-data.md): cache, vektor pgvector, dan sparse FTS
 - [`docs/data-korpus.md`](docs/data-korpus.md): pemilihan toko dan distribusi ulasan
 - [`docs/evaluasi-rag-dan-batasan.md`](docs/evaluasi-rag-dan-batasan.md): rancangan evaluasi, batasan, dan landasan akademik
-- [`docs/BAB-4-hasil-dan-implementasi.md`](docs/BAB-4-hasil-dan-implementasi.md): hasil dan implementasi
 - [`docs/kalibrasi-parameter.md`](docs/kalibrasi-parameter.md): dasar nilai parameter
 - [`scripts/eval/README.md`](scripts/eval/README.md): cara mereproduksi angka evaluasi

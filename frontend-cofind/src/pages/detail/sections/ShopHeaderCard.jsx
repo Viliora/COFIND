@@ -4,6 +4,7 @@ import OptimizedImage from '../../../components/OptimizedImage';
 import ShopOpeningHoursBlock from '../../../components/ShopOpeningHoursBlock';
 import ShopPlacesMetaChips from '../../../components/ShopPlacesMetaChips';
 import LazyFadeIn from '../../../components/ui/LazyFadeIn';
+import { trackEvent } from '../../../services/eventTracker';
 import { getCoffeeShopImage } from '../../../utils/coffeeShopImages';
 import { fallbackColorFor } from '../normalizeShop';
 
@@ -38,6 +39,7 @@ function ContactLinks({ shop }) {
           href={shop.google_maps_url}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackEvent('maps_click', { place_id: shop.place_id })}
           className="inline-flex min-h-[2.5rem] flex-1 items-center justify-center gap-1.5 rounded-control border border-cofind-rule bg-cofind-surface px-3 py-2 font-medium text-cofind-ink hover:bg-cofind-paper dark:border-zinc-600 dark:bg-zinc-900 dark:text-gray-100 dark:hover:bg-zinc-700"
         >
           Google Maps

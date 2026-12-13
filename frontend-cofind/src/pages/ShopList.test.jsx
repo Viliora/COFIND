@@ -23,6 +23,7 @@ const env = {
   geo: [],
 };
 
+vi.mock('../services/eventTracker', () => ({ trackEvent: vi.fn(), trackAppOpenOnce: vi.fn(), flushEvents: vi.fn() }));
 vi.mock('../context/authContext', () => ({ useAuth: () => env.auth }));
 vi.mock('../services/authService', () => ({ authService: { getToken: () => env.token } }));
 vi.mock('../services/catalogCache', () => ({

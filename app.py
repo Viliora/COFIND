@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
 
-# Wajib sebelum import generation.llm: variabel HF_* dibaca saat modul dimuat.
+# Wajib sebelum import generation.llm: variabel GEMINI_* dibaca saat modul dimuat.
 load_dotenv()
 
 import importlib
@@ -93,7 +93,7 @@ COFIND_SUMMARY_DEBUG_LOG = os.getenv(
 COFIND_SUMMARY_MAX_TOKENS = max(
     256,
     # 480 (bukan 400): instruksi cakupan kebutuhan menambah 1 klausa wajib di
-    # paragraf, model kecil (HF 8B) butuh sedikit ruang ekstra agar kalimat
+    # paragraf, ruang ekstra agar kalimat
     # terakhir tidak terpotong sebelum tanda baca penutup.
     int(os.getenv('COFIND_SUMMARY_MAX_TOKENS', '480') or '480'),
 )

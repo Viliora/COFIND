@@ -47,3 +47,28 @@ if os.environ.get('COFIND_TEST_USE_DOTENV') != '1':
         dotenv.load_dotenv = _load_dotenv_without_cofind_tuning
     except ImportError:
         pass
+
+
+import pytest  # noqa: E402  (setelah wrapper dotenv di atas)
+
+
+@pytest.fixture(autouse=True)
+def _block_db_writes_from_lazy_paths(monkeypatch):
+    """Tes boleh membaca DB dari .env, tetapi tidak boleh menulis (lihat tests/README.md).
+
+    Beberapa jalur menulis ke DB secara lazy: telemetri run rekomendasi, kolom cuplikan
+    laporan ulasan, dan event aplikasi. Jalur itu dimatikan di sumbernya supaya tes yang
+    lupa men-stub tidak pernah menulis ke database sungguhan. Tes yang memeriksa jalur
+    tersebut men-stub fungsi pemanggilnya sendiri.
+    """
+    import core.telemetry as telemetry
+    import features.reviews as reviews
+
+    monkeypatch.setattr(telemetry, 'ensure_pipeline_runs_table', lambda: False)
+    monkeypatch.setattr(reviews, '_REPORT_SNAPSHOT_COLUMNS_READY', True)
+    try:
+        import features.events as events
+    except ImportError:
+        events = None
+    if events is not None:
+        monkeypatch.setattr(events, 'ensure_app_events_table', lambda: False)

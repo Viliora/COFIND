@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authService } from '../../services/authService';
 import { streamRecommendations } from '../../services/recommendationStream';
+import { trackEvent } from '../../services/eventTracker';
 import { CONTEXT_PILL_OPTIONS, FACILITY_ATTRIBUTE_OPTIONS } from '../../constants/reviewPills';
 import { buildFeedbackPreferences } from '../../constants/recommendationFeedback';
 import {
@@ -57,6 +58,8 @@ export function useRecommendationFlow({ user, authLoading, location }) {
   /** Pesan framing dari backend (negatif / abstention parsial), ditampilkan di modal. */
   const [recommendationResponseNotice, setRecommendationResponseNotice] = useState('');
   const [recommendationIntentOpening, setRecommendationIntentOpening] = useState('');
+  // run_id telemetri dari run terakhir; menghubungkan klik di modal dengan baris pipeline.
+  const [recommendationRunId, setRecommendationRunId] = useState(null);
   const [recommendationNotification, setRecommendationNotification] = useState(null);
 
   // Modal.
@@ -143,6 +146,7 @@ export function useRecommendationFlow({ user, authLoading, location }) {
     if (!user) {
       setPillLoginModalContext('pill');
       setShowPillLoginModal(true);
+      trackEvent('login_prompt', { context: 'pill' });
       return false;
     }
     return true;
@@ -160,6 +164,7 @@ export function useRecommendationFlow({ user, authLoading, location }) {
     if (authLoading || user) return;
     setPillLoginModalContext('free_text');
     setShowPillLoginModal(true);
+    trackEvent('login_prompt', { context: 'free_text' });
   };
 
   const handleSearchKeywordChange = (value) => {
@@ -234,6 +239,7 @@ export function useRecommendationFlow({ user, authLoading, location }) {
 
   const applySuccessfulRun = (data, confirmed, runStartedAt) => {
     const recommendations = data.recommendations;
+    setRecommendationRunId(data?.llm_pipeline?.run_id || null);
     const intentOpening = String(data.intent_opening || '').trim();
     setLlmRecommendations(recommendations);
     setRecommendationIntentOpening(intentOpening);
@@ -290,6 +296,7 @@ export function useRecommendationFlow({ user, authLoading, location }) {
     setPillRecommendProgress(null);
     setPillRecommendError('');
     setLlmRecommendations([]);
+    setRecommendationRunId(null);
     setShowRecommendationModal(false);
     try {
       const { statusCode, body: data } = await streamRecommendations({
@@ -408,6 +415,7 @@ export function useRecommendationFlow({ user, authLoading, location }) {
     pillRecommendError,
     recommendationResponseNotice,
     recommendationIntentOpening,
+    recommendationRunId,
     recommendationNotification,
     recommendationFeedbackPreferences,
     hasConfirmedRecommendation,

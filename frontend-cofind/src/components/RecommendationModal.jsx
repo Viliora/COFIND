@@ -9,6 +9,7 @@ import { resolveSummaryEvidenceSpans } from '../utils/summaryEvidenceSpans';
 import { googleMapsDirectionsUrl } from '../utils/mapDirections';
 import { API_BASE } from '../config/apiBase';
 import { authService } from '../services/authService';
+import { trackEvent } from '../services/eventTracker';
 import {
     fetchSessionRecommendationFeedback,
     submitSessionRecommendationFeedback,
@@ -279,6 +280,7 @@ const RecommendationModal = ({
     intentOpening = '',
     feedbackPreferences = [],
     canSubmitFeedback = false,
+    runId = null,
 }) => {
     const dialogRef = useRef(null);
     const itemRefs = useRef({});
@@ -673,7 +675,14 @@ const RecommendationModal = ({
                                                         {placeId ? (
                                                             <Link
                                                                 to={`/shop/${placeId}`}
-                                                                onClick={() => onClose?.()}
+                                                                onClick={() => {
+                                                                    trackEvent('rec_detail_click', {
+                                                                        place_id: placeId,
+                                                                        run_id: runId,
+                                                                        rank: displayIndex + 1,
+                                                                    });
+                                                                    onClose?.();
+                                                                }}
                                                                 className={isLead ? primaryActionClass() : secondaryActionClass()}
                                                             >
                                                                 Lihat detail toko
@@ -684,6 +693,13 @@ const RecommendationModal = ({
                                                                 href={routeUrl}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
+                                                                onClick={() =>
+                                                                    trackEvent('rec_route_click', {
+                                                                        place_id: placeId,
+                                                                        run_id: runId,
+                                                                        rank: displayIndex + 1,
+                                                                    })
+                                                                }
                                                                 className={secondaryActionClass()}
                                                             >
                                                                 Rute

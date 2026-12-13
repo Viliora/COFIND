@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { DEFAULT_MAP_CENTER } from '../config/mapsEnv';
 import { fitMapToPoints, useGoogleMap } from './maps/useGoogleMap';
+import { trackEvent } from '../services/eventTracker';
 import { buildInfoContent } from './maps/infoContent';
 import MapFrame from './maps/MapFrame';
 
@@ -68,6 +69,8 @@ function useShopMarkers({ map, maps, markers, userLocation, radiusMeters }) {
             ],
             userLocation,
             destination: position,
+            onRouteClick: () =>
+              trackEvent('directions_click', { place_id: shop.place_id, source: 'list_popup' }),
           }),
         );
         infoWindow.open({ map, anchor: marker });

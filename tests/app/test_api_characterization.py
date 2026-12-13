@@ -60,6 +60,7 @@ EXPECTED_ROUTES = {
     ('/api/coffeeshops/catalog-stats', 'GET'),
     ('/api/coffeeshops/place/<place_id>', 'GET'),
     ('/api/coffeeshops/search', 'GET'),
+    ('/api/events', 'POST'),
     ('/api/favorites', 'POST'),
     ('/api/favorites/<place_id>', 'DELETE'),
     ('/api/llm/status', 'GET'),

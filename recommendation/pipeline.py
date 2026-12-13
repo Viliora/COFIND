@@ -166,43 +166,60 @@ def _parse_pill_query(prefs):
 
 
 def _parse_free_text_query(query_text, stage_ms):
-    """Jalur teks bebas: guardrail, intent LLM + kelas kueri, lalu kata kunci retrieval."""
+    """Jalur teks bebas: guardrail, intent LLM + kelas kueri, lalu kata kunci retrieval.
+
+    Mengembalikan (query, early_exit, outcome). Saat berhenti lebih awal, outcome berisi
+    (status, alasan) untuk telemetri run; selain itu None.
+    """
     guard_decision = evaluate_input_guardrails(query_text)
     if guard_decision.blocked:
         handling = policy_handling_from_guardrail(guard_decision)
-        return None, _result(
-            {
-                'status': 'success',
-                'message': guard_decision.response_message,
-                'recommendations': [],
-                'query_handling': query_handling_for_api(handling),
-            },
-            200,
+        reason = f'guardrail:{guard_decision.risk or guard_decision.query_class or "unknown"}'
+        return (
+            None,
+            _result(
+                {
+                    'status': 'success',
+                    'message': guard_decision.response_message,
+                    'recommendations': [],
+                    'query_handling': query_handling_for_api(handling),
+                },
+                200,
+            ),
+            ('blocked', reason),
         )
 
     intent_result, telemetry, handling = _classify_free_text(query_text, stage_ms)
     if handling.get('early_exit'):
-        return None, _result(
-            {
-                'status': 'success',
-                'message': handling.get('response_message'),
-                'recommendations': [],
-                'query_handling': query_handling_for_api(handling),
-            },
-            200,
+        return (
+            None,
+            _result(
+                {
+                    'status': 'success',
+                    'message': handling.get('response_message'),
+                    'recommendations': [],
+                    'query_handling': query_handling_for_api(handling),
+                },
+                200,
+            ),
+            ('blocked', str(handling.get('query_class') or 'early_exit')),
         )
 
     query = _free_text_search_terms(query_text, intent_result, telemetry, handling)
     if not query.keywords:
-        return None, _result(
-            {
-                'status': 'success',
-                'message': 'Kata kunci terlalu umum, coba kata kunci lain atau pilih pill preferensi.',
-                'recommendations': [],
-            },
-            200,
+        return (
+            None,
+            _result(
+                {
+                    'status': 'success',
+                    'message': 'Kata kunci terlalu umum, coba kata kunci lain atau pilih pill preferensi.',
+                    'recommendations': [],
+                },
+                200,
+            ),
+            ('empty', 'keywords_too_general'),
         )
-    return query, None
+    return query, None, None
 
 
 def _classify_free_text(query_text, stage_ms):
@@ -615,6 +632,8 @@ def _record_run_metrics(
     evidence_verification_telemetry,
     rerank_backend,
     rerank_telemetry,
+    input_mode,
+    query_text,
 ):
     """Lengkapi stage_ms, hitung degradasi, lalu tulis log JSON + baris telemetri DB."""
     stage_ms['summary_llm_count'] = summary_stats.get('summary_llm_count')
@@ -663,6 +682,9 @@ def _record_run_metrics(
         retrieval_telemetry=retrieval_telemetry,
         snapshot=pipeline_snapshot,
         token_usage=token_usage,
+        input_mode=input_mode,
+        query_text=query_text if input_mode == 'free_text' else None,
+        delivered_place_ids=[r.get('place_id') for r in recommendations],
     )
     LOG_METRIC.info(f'recommend_by_preferences {stage_ms}')
     LOG_RECOMMEND.info(
@@ -670,6 +692,58 @@ def _record_run_metrics(
         f'(run_id={run_id}, llm_tokens={token_usage.get("total_tokens")})'
     )
     return token_usage, degradation, claim_verification
+
+
+def _record_unfinished_run(
+    *,
+    run_id,
+    user_id,
+    status,
+    reason,
+    input_mode,
+    query_text,
+    valid_pills,
+    stage_ms,
+    request_t0,
+):
+    """Catat run yang berhenti tanpa rekomendasi (blocked / empty / error).
+
+    Tanpa baris ini, permintaan yang gagal dilayani tidak terlihat di dashboard admin.
+    Tidak pernah melempar: telemetri tidak boleh mengubah respons ke pengguna.
+    """
+    try:
+        token_usage = summarize_llm_usage()
+        total_ms = round((time.perf_counter() - request_t0) * 1000, 1)
+        timings = dict(stage_ms, total_ms=total_ms)
+        prefs_key = preferences_key_from_pills(valid_pills)
+        log_recommendation_run_json(
+            {
+                'run_id': run_id,
+                'user_id': user_id,
+                'preferences_key': prefs_key,
+                'status': status,
+                'outcome_reason': reason,
+                'delivered_count': 0,
+                'stage_ms': timings,
+                'token_usage': token_usage,
+            }
+        )
+        record_pipeline_run(
+            run_id=run_id or new_pipeline_run_id(),
+            user_id=user_id,
+            preferences_key=prefs_key,
+            status=status,
+            delivered_count=0,
+            stage_ms=timings,
+            retrieval_telemetry={},
+            snapshot={},
+            token_usage=token_usage,
+            input_mode=input_mode,
+            query_text=query_text if input_mode == 'free_text' else None,
+            outcome_reason=reason,
+        )
+    except Exception as err:
+        LOG_METRIC.debug(f'Gagal mencatat run tidak selesai: {err}')
 
 
 def _intent_opening(valid_pills, user_intent_line, search_keywords):
@@ -814,6 +888,24 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
     llm_usage_token = None
     llm_route_token = None
     pipeline_run_id = None
+    input_mode = None
+    valid_pills = []
+    run_recorded = False
+    user_id = (_auth_user or {}).get('id')
+
+    def unfinished(status, reason):
+        _record_unfinished_run(
+            run_id=pipeline_run_id,
+            user_id=user_id,
+            status=status,
+            reason=reason,
+            input_mode=input_mode,
+            query_text=query_text,
+            valid_pills=valid_pills,
+            stage_ms=stage_ms,
+            request_t0=request_t0,
+        )
+
     try:
         pipeline_run_id = new_pipeline_run_id()
         llm_usage_token = begin_llm_usage_collection()
@@ -823,23 +915,29 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
 
         query_text = normalize_free_text_query(query_text)
         has_pills_input = bool(prefs)
+        input_mode = 'pill' if has_pills_input else 'free_text'
         invalid = _validate_input(has_pills_input, bool(query_text))
         if invalid:
             yield invalid
             return
 
+        exit_outcome = None
         if has_pills_input:
+            # Pill tidak dikenali (400) adalah input rusak, bukan hasil run: tidak dicatat.
             query, early_exit = _parse_pill_query(prefs)
         else:
             # --- Jalur free text: deteksi intent via LLM sebelum Fase 2 ---
             yield _recommendation_progress('intent')
-            query, early_exit = _parse_free_text_query(query_text, stage_ms)
+            query, early_exit, exit_outcome = _parse_free_text_query(query_text, stage_ms)
         if early_exit:
+            if exit_outcome:
+                unfinished(*exit_outcome)
             yield early_exit
             return
 
         valid_pills = query.valid_pills
         if COFIND_DEV_LLM_STRICT and not llm_is_available():
+            unfinished('error', 'llm_strict_unavailable')
             yield _result(
                 {
                     'status': 'error',
@@ -867,6 +965,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         # --- Fase 1: hard filter (min review pipeline; bukan exclude not_helpful) ---
         profiles = _load_profiles(stage_ms, stage_t0)
         if profiles is None:
+            unfinished('error', 'empty_corpus')
             yield _result({'status': 'error', 'message': 'Data coffee shop kosong.'}, 500)
             return
         stage_t0 = time.perf_counter()
@@ -890,6 +989,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         yield _recommendation_progress('scoring', candidates=len(scored_candidates))
 
         if not scored_candidates:
+            unfinished('empty', 'no_candidates')
             yield _recommendation_progress('done', shortlisted=0)
             yield _result(
                 {
@@ -932,6 +1032,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             yield _recommendation_progress('rerank', shortlisted=0)
 
         if not recommendations:
+            unfinished('empty', 'curation_dropped_all')
             yield _recommendation_progress('done', shortlisted=0)
             yield _result(
                 {
@@ -949,7 +1050,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         )
         token_usage, degradation, claim_verification = _record_run_metrics(
             run_id=pipeline_run_id,
-            user_id=_auth_user.get('id'),
+            user_id=user_id,
             valid_pills=valid_pills,
             recommendations=recommendations,
             summary_stats=summary_stats,
@@ -959,7 +1060,10 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             evidence_verification_telemetry=evidence_verification_telemetry,
             rerank_backend=rerank_backend,
             rerank_telemetry=rerank_telemetry,
+            input_mode=input_mode,
+            query_text=query_text,
         )
+        run_recorded = True
 
         other_options = _build_other_options_from_phase2(
             scored_candidates,
@@ -992,6 +1096,8 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
 
     except Exception as e:
         LOG_RECOMMEND.exception('Pipeline rekomendasi gagal')
+        if not run_recorded:
+            unfinished('error', type(e).__name__)
         yield ('result', ({'status': 'error', 'message': str(e), 'recommendations': []}, 500))
     finally:
         _release_request_state(

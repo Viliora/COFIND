@@ -23,7 +23,7 @@ flowchart LR
   P --> R[retrieval/: BM25 + dense -> RRF]
   P --> G[generation/: bukti, ringkasan, verifikasi, kurasi]
   R --> DB[(PostgreSQL + pgvector)]
-  G --> LLM[Gemini, fallback Hugging Face]
+  G --> LLM[Gemini]
 ```
 
 | Folder | Peran |
@@ -42,7 +42,7 @@ flowchart LR
 
 ## 2. Saat server dinyalakan (`app.py`, ±400 baris)
 
-1. `load_dotenv()` lalu impor modul (`generation.llm` memilih Gemini atau Hugging Face sesuai env).
+1. `load_dotenv()` lalu impor modul (`generation.llm` membaca kunci Gemini dari env).
 2. `configure_logging()`: logger `cofind.*` ke stdout.
 3. `app = Flask(__name__)` lalu `register_blueprints(app)` (`api/__init__.py`).
 4. Flag pipeline dibaca sekali (`COFIND_DEV_LLM_STRICT`, `COFIND_MODAL_QUOTE_LLM`, …).
@@ -234,7 +234,7 @@ Ringkasan **tidak** di-cache supaya teks selalu mengikuti kueri.
 | `COFIND_CURATION_POOL` | 5 | Kandidat yang diproses curation |
 | `COFIND_DENSE_AGGREGATE` / `COFIND_DENSE_TOP_K` | `topk_decay` / 5 | Agregasi skor dense per toko |
 | `COFIND_DENSE_CHUNKS` | true | Vektor per kalimat untuk lajur dense (tabel `*_sentences`) |
-| `COFIND_SEMANTIC_THRESHOLD` | 0,55 | Ambang kecocokan makna kutipan |
+| `COFIND_SEMANTIC_THRESHOLD` | 0,82 | Ambang kecocokan makna kutipan |
 | `COFIND_EMBEDDING_PROVIDER` | `local` | `gemini` untuk konfigurasi skripsi |
 | `COFIND_DEV_LLM_STRICT` | false | LLM wajib hidup; tanpa fallback deterministik |
 | `CORS_ORIGINS` | Vercel + Vite lokal | Origin yang diizinkan |

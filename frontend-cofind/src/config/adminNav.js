@@ -2,7 +2,7 @@ export const ADMIN_NAV_ITEMS = [
   {
     id: 'dashboard',
     label: 'Dashboard',
-    description: 'Ringkasan metrik, kualitas rekomendasi, pipeline, dan coffee shop paling di-review.',
+    description: 'Ringkasan metrik, kualitas rekomendasi, permintaan pill, pipeline, kontribusi komunitas, dan status sistem.',
     keywords: ['analitik', 'grafik', 'statistik', 'metrik', 'overview'],
   },
   {
@@ -51,15 +51,29 @@ export const ADMIN_PAGE_SECTIONS = [
     id: 'dashboard-pipeline-operasional',
     tabId: 'dashboard',
     label: 'Operasional pipeline',
-    description: 'Request rekomendasi per hari dan tingkat rerank LLM.',
-    keywords: ['pipeline', 'telemetri', 'latensi', 'token', 'rerank', 'embedding'],
+    description: 'Request rekomendasi per hari, rincian hasil (berhasil, tanpa hasil, ditolak, error), latensi, dan token.',
+    keywords: ['pipeline', 'telemetri', 'latensi', 'token', 'rerank', 'embedding', 'error', 'ditolak', 'tanpa hasil'],
+  },
+  {
+    id: 'dashboard-permintaan-pill',
+    tabId: 'dashboard',
+    label: 'Permintaan pill',
+    description: 'Pill yang paling sering diminta, dan berapa yang berakhir tanpa hasil.',
+    keywords: ['pill', 'permintaan', 'aktivitas', 'fasilitas', 'tanpa hasil', 'demand'],
   },
   {
     id: 'dashboard-kontribusi-komunitas',
     tabId: 'dashboard',
     label: 'Kontribusi komunitas',
-    description: 'Coffee shop paling di-review.',
-    keywords: ['top', 'ranking', 'komunitas', 'review'],
+    description: 'Tren review, kontributor teratas, coffee shop paling di-review, dan aktivitas terbaru.',
+    keywords: ['top', 'ranking', 'komunitas', 'review', 'tren', 'kontributor', 'aktivitas'],
+  },
+  {
+    id: 'dashboard-status-sistem',
+    tabId: 'dashboard',
+    label: 'Status sistem',
+    description: 'Ketersediaan LLM, cache Redis, cakupan embedding, dan event aplikasi 24 jam.',
+    keywords: ['status', 'llm', 'redis', 'cache', 'embedding', 'event', 'kesehatan'],
   },
   {
     id: 'users-kelola-akun',

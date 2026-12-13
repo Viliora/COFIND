@@ -8,7 +8,7 @@
  * - `normalizeShop.js` berisi fungsi murni pembentuk objek shop dari payload backend;
  * - `sections/` merender tiap blok halaman, `modals/` merender dialog dan toast.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 import ShopDetailQuickActions from '../components/ShopDetailQuickActions';
@@ -16,6 +16,7 @@ import ShopLocationMap from '../components/ShopLocationMap';
 import ShopProsCons from '../components/ShopProsCons';
 import LazyFadeIn from '../components/ui/LazyFadeIn';
 import PageLoadingShell from '../components/ui/PageLoadingShell';
+import { trackEvent } from '../services/eventTracker';
 import { mergePlacesMetaWithReviewSummary } from '../utils/googlePlacesDisplay';
 import { useNotification } from './detail/useNotification';
 import { useSavedToggles } from './detail/useSavedToggles';
@@ -70,6 +71,12 @@ function ShopDetail() {
     () => mergePlacesMetaWithReviewSummary(shop?.placesMeta, reviewRatingSummary),
     [shop?.placesMeta, reviewRatingSummary],
   );
+
+  // Satu event per toko yang berhasil dimuat (bukan saat id salah / error).
+  const shopLoaded = Boolean(shop);
+  useEffect(() => {
+    if (shopLoaded && placeIdForApi) trackEvent('shop_view', { place_id: placeIdForApi });
+  }, [shopLoaded, placeIdForApi]);
 
   const goToLogin = () => navigate('/login', {
     state: {

@@ -18,7 +18,7 @@ Env:
   COFIND_SEMANTIC_GATE             aktifkan gerbang makna (default: true)
   COFIND_EMBEDDING_MODEL           model sentence-transformers
                                    (default: intfloat/multilingual-e5-small)
-  COFIND_SEMANTIC_THRESHOLD        ambang cosine similarity 0..1 (default: 0.55)
+  COFIND_SEMANTIC_THRESHOLD        ambang cosine similarity 0..1 (default: 0.82)
   COFIND_SEMANTIC_MAX_CLAUSES      batas klausa yang di-encode per toko (default: 80)
   COFIND_SEMANTIC_BATCH_SIZE       batch encode (default: 32)
   COFIND_SEMANTIC_SCORE_CAP        batas kontribusi sinyal semantik ke skor (default: 0.6)
@@ -137,12 +137,10 @@ def model_name() -> str:
 
 
 def similarity_threshold() -> float:
-    # Default 0,55 berasal dari kalibrasi tests/smoke/smoke_threshold.py (16 klausa
-    # berlabel): presisi 1,00 dan recall 0,88. Klausa topikal yang lolos berada di
-    # 0,61-0,83, klausa tidak relevan tertinggi 0,35. Recall belum 1,00 karena
-    # klausa implisit seperti "sinyal susah masuk di lantai dua" hanya 0,33.
-    # Tabel presisi/recall per ambang: docs/kalibrasi-parameter.md.
-    return _env_float('COFIND_SEMANTIC_THRESHOLD', 0.55, min_value=0.1, max_value=0.95)
+    # Default 0,82: nilai empiris untuk embedding Gemini (gemini-embedding-001), sama
+    # dengan konfigurasi produksi. Belum dikalibrasi formal dengan data berlabel;
+    # keterbatasannya dicatat di docs/kalibrasi-parameter.md.
+    return _env_float('COFIND_SEMANTIC_THRESHOLD', 0.82, min_value=0.1, max_value=0.95)
 
 
 def max_clauses_per_shop() -> int:
@@ -735,7 +733,8 @@ def score_documents(
 ) -> Tuple[List[float], Dict[str, object]]:
     """
     Cosine similarity query vs tiap dokumen (vektor ter-normalisasi).
-    Dipakai Hybrid Retrieval: satu vektor per ulasan, lalu max-pool per toko.
+    Dipakai Hybrid Retrieval: satu vektor per ulasan; agregasi per toko mengikuti
+    COFIND_DENSE_AGGREGATE (lihat aggregate_shop_similarities di retrieval/hybrid.py).
     Dokumen yang gagal di-encode mendapat skor 0.
     """
     telemetry: Dict[str, object] = {
