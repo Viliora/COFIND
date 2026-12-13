@@ -63,6 +63,20 @@ class VerifySummaryTests(unittest.TestCase):
         self.assertEqual((stats['checked'], stats['dropped']), (3, 2))
         self.assertIn('Belum ada yang menyebut soal wifi di ulasan.', stats['dropped_sentences'])
 
+    def test_dropped_opening_removes_dangling_connector(self):
+        summary = (
+            'Upz Coffee punya wifi kencang. '
+            'Meski begitu, musholla di sana nyaman dan bersih. '
+            'Selain itu, parkirnya sempit.'
+        )
+        kept, _stats = verify_summary(summary, QUOTES, 'Upz', llm_call=_llm([False, True, True]))
+        self.assertEqual(kept, 'Musholla di sana nyaman dan bersih. Selain itu, parkirnya sempit.')
+
+    def test_connector_kept_when_opening_survives(self):
+        summary = 'Musholla di sana nyaman. Namun, parkirnya sempit.'
+        kept, _stats = verify_summary(summary, QUOTES, 'Upz', llm_call=_llm([True, True]))
+        self.assertEqual(kept, summary)
+
     def test_partial_keeps_verbatim_prefix(self):
         summary = (
             'Tempat ini menyediakan area indoor serta outdoor dengan banyak spot foto yang estetik '

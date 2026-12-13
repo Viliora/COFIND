@@ -24,6 +24,7 @@ from dataclasses import asdict, dataclass
 from time import time as monotonic_time
 from typing import Dict, List, Literal, Optional, Tuple
 
+from core.config import env_flag as _env_flag
 from core.log import get_logger
 
 logger = get_logger('llm')
@@ -94,13 +95,6 @@ _llm_run_route: contextvars.ContextVar[Optional[LlmRunRoute]] = contextvars.Cont
     'llm_run_route',
     default=None,
 )
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or '').strip().lower()
-    if not raw:
-        return default
-    return raw in ('1', 'true', 'yes', 'on')
 
 
 COFIND_LLM_PROBE_RECOMMEND = _env_flag('COFIND_LLM_PROBE_RECOMMEND', True)

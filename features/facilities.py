@@ -125,7 +125,7 @@ def load_facility_entry(place_id: str) -> dict | None:
             """
             SELECT place_id, name, facilities
             FROM coffee_shops
-            WHERE place_id = ?
+            WHERE place_id = %s
             """,
             (pid,),
         )
@@ -179,9 +179,9 @@ def save_facilities_entry(place_id: str, entry: dict) -> None:
     cur.execute(
         """
         UPDATE coffee_shops
-        SET facilities = ?::jsonb,
-            updated_at = ?
-        WHERE place_id = ?
+        SET facilities = %s::jsonb,
+            updated_at = %s
+        WHERE place_id = %s
         """,
         (
             json.dumps(facilities, ensure_ascii=False),

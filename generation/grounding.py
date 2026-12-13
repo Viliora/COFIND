@@ -10,9 +10,10 @@ Env:
 
 from __future__ import annotations
 
-import os
 import re
 from typing import Dict, List, Optional, Sequence
+
+from core.config import env_flag as _env_flag
 
 try:  # opsional, sama seperti pemakaian di app.py
     import importlib
@@ -25,35 +26,6 @@ except Exception:  # pragma: no cover
 # --------------------------------------------------------------------------
 # Konfigurasi
 # --------------------------------------------------------------------------
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or '').strip().lower()
-    if not raw:
-        return default
-    return raw in ('1', 'true', 'yes', 'on')
-
-
-def _env_int(name: str, default: int, *, min_value: int, max_value: int) -> int:
-    raw = (os.getenv(name) or '').strip()
-    if not raw:
-        return default
-    try:
-        value = int(raw)
-    except ValueError:
-        return default
-    return max(min_value, min(max_value, value))
-
-
-def _env_float(name: str, default: float, *, min_value: float, max_value: float) -> float:
-    raw = (os.getenv(name) or '').strip()
-    if not raw:
-        return default
-    try:
-        value = float(raw)
-    except ValueError:
-        return default
-    return max(min_value, min(max_value, value))
 
 
 def grounding_check_enabled() -> bool:

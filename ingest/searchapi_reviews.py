@@ -150,16 +150,16 @@ def _load_shops(
     order = 'name ASC'
 
     if shop_ids:
-        placeholders = ','.join('?' * len(shop_ids))
+        placeholders = ','.join(['%s'] * len(shop_ids))
         where_parts.append(f'id IN ({placeholders})')
         params.extend(int(i) for i in shop_ids)
         order = 'id ASC'
     elif place_id:
-        where_parts.append('place_id = ?')
+        where_parts.append('place_id = %s')
         params.append(place_id.strip())
 
     if max_total_reviews is not None:
-        where_parts.append('COALESCE(total_reviews, 0) < ?')
+        where_parts.append('COALESCE(total_reviews, 0) < %s')
         params.append(int(max_total_reviews))
 
     where_sql = f' WHERE {" AND ".join(where_parts)}' if where_parts else ''
@@ -169,7 +169,7 @@ def _load_shops(
         ORDER BY {order}
     """
     if limit is not None and not shop_ids and not place_id:
-        sql += ' LIMIT ?'
+        sql += ' LIMIT %s'
         params.append(int(limit))
 
     conn = get_connection()

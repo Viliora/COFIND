@@ -257,6 +257,9 @@ def _classify_free_text(query_text, stage_ms):
     return intent_result, telemetry, handling
 
 
+_FALSE_PRESUP_MAX_NEEDS = 3
+
+
 def _free_text_search_terms(query_text, intent_result, telemetry, handling):
     """Orkestrasi kueri -> kata kunci BM25, teks dense, ekspansi, dan kebutuhan pengguna."""
     from generation.need_evidence import needs_from_intent
@@ -287,6 +290,11 @@ def _free_text_search_terms(query_text, intent_result, telemetry, handling):
         )
         keywords = adjusted['keywords']
         dense_query = adjusted['dense_query']
+        if handling.get('alternative_keywords'):
+            # Kebutuhan yang mustahil ("kopi yang bisa terbang") tidak dicari buktinya;
+            # need diganti kata kunci relaksasi yang benar-benar dipakai retrieval, supaya
+            # ringkasan dan label cakupan tidak menyatakan hal mustahil itu "didukung".
+            intent_needs_raw = keywords[:_FALSE_PRESUP_MAX_NEEDS]
 
     expansion = free_text_expansion_tokens(intent_result, original_tokens=keywords)
     orch_exp = [

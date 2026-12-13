@@ -19,10 +19,12 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from core.config import env_flag as _env_flag
 from core.log import get_logger
 from preprocessing.normalize import (
     normalize_text_with_slang,
     pontianak_dialect_hits,
+    query_words_with_negation,
     tokenize_normalized,
 )
 
@@ -63,13 +65,6 @@ class OrchestratedFreeText:
     intent: Dict[str, object] = field(default_factory=dict)
 
 
-def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or '').strip().lower()
-    if not raw:
-        return default
-    return raw in ('1', 'true', 'yes', 'on')
-
-
 def query_orchestrator_enabled() -> bool:
     return _env_flag('COFIND_QUERY_ORCHESTRATOR', True)
 
@@ -92,17 +87,41 @@ def _norm_query(text: str) -> str:
     return normalize_text_with_slang(str(text or '').strip())
 
 
-def _contains_any(haystack: str, needles: Sequence[str]) -> bool:
-    blob = haystack
+@dataclass(frozen=True)
+class _QueryView:
+    """Kueri ternormalisasi + offset awal kata yang berada dalam lingkup negasi."""
+
+    text: str
+    negated_starts: frozenset = frozenset()
+
+
+def _query_view(raw: str) -> _QueryView:
+    words = query_words_with_negation(str(raw or '').strip())
+    starts = set()
+    offset = 0
+    for word, negated in words:
+        if negated:
+            starts.add(offset)
+        offset += len(word) + 1
+    return _QueryView(text=' '.join(w for w, _ in words), negated_starts=frozenset(starts))
+
+
+@lru_cache(maxsize=1024)
+def _needle_forms(needle: str) -> Tuple[str, ...]:
+    """Pemicu aturan dinormalisasi seperti kueri ("enak banget" -> "enak sangat")."""
+    raw = str(needle or '').strip().lower()
+    if not raw:
+        return ()
+    return tuple(dict.fromkeys(n for n in (raw, _norm_query(raw).lower()) if n))
+
+
+def _contains_any(query: _QueryView, needles: Sequence[str]) -> bool:
+    """Ada pemicu yang muncul TANPA dinegasi ("ga mau asap rokok" tidak memicu perokok)."""
     for needle in needles or []:
-        n = str(needle or '').strip().lower()
-        if not n:
-            continue
-        if ' ' in n:
-            if n in blob:
-                return True
-        elif re.search(rf'\b{re.escape(n)}\b', blob):
-            return True
+        for form in _needle_forms(str(needle or '')):
+            for match in re.finditer(rf'(?<![0-9a-z]){re.escape(form)}(?![0-9a-z])', query.text):
+                if match.start() not in query.negated_starts:
+                    return True
     return False
 
 
@@ -125,7 +144,8 @@ def _dedupe_preserve(items: Sequence[str], *, limit: int = 12) -> Tuple[str, ...
 
 def interpret_nonliteral_query(raw: str) -> QueryInterpretation:
     rules = _load_rules()
-    normalized = _norm_query(raw)
+    query = _query_view(raw)
+    normalized = query.text
     patterns: List[str] = []
     keywords: List[str] = []
     expansions: List[str] = []
@@ -140,7 +160,7 @@ def interpret_nonliteral_query(raw: str) -> QueryInterpretation:
         patterns.append(PATTERN_DIALECT)
 
     vibe = rules.get('vibe_subjective') or {}
-    if isinstance(vibe, dict) and _contains_any(normalized, vibe.get('trigger_any') or []):
+    if isinstance(vibe, dict) and _contains_any(query, vibe.get('trigger_any') or []):
         patterns.append(PATTERN_VIBE)
         keywords.extend(vibe.get('keywords') or [])
         expansions.extend(vibe.get('expansions') or [])
@@ -154,7 +174,7 @@ def interpret_nonliteral_query(raw: str) -> QueryInterpretation:
         for row in personas:
             if not isinstance(row, dict):
                 continue
-            if not _contains_any(normalized, row.get('match_any') or []):
+            if not _contains_any(query, row.get('match_any') or []):
                 continue
             patterns.append(PATTERN_PERSONA)
             keywords.extend(row.get('keywords') or [])
@@ -166,7 +186,7 @@ def interpret_nonliteral_query(raw: str) -> QueryInterpretation:
                 dense_parts.append(dq)
 
     hyper = rules.get('hyperbole_quality') or {}
-    if isinstance(hyper, dict) and _contains_any(normalized, hyper.get('trigger_any') or []):
+    if isinstance(hyper, dict) and _contains_any(query, hyper.get('trigger_any') or []):
         patterns.append(PATTERN_HYPERBOLE)
         suppress.update(str(t).lower() for t in (hyper.get('suppress_tokens') or []))
         try:
@@ -179,7 +199,7 @@ def interpret_nonliteral_query(raw: str) -> QueryInterpretation:
         for menu_row in hyper.get('menu_focus') or []:
             if not isinstance(menu_row, dict):
                 continue
-            if not _contains_any(normalized, menu_row.get('match_any') or []):
+            if not _contains_any(query, menu_row.get('match_any') or []):
                 continue
             menu_matched = True
             keywords.extend(menu_row.get('keywords') or [])
@@ -222,27 +242,44 @@ def merge_intent_with_interpretation(
         for k in (intent.get('keywords') or [])
         if str(k or '').strip() and str(k).lower() not in sup
     ]
-    merged_kw = _dedupe_preserve(
-        list(interpretation.keywords) + llm_kw,
-        limit=8,
-    )
-    if not merged_kw and raw_query:
-        merged_kw = _dedupe_preserve(tokenize_normalized(raw_query), limit=8)
-
     llm_exp = [
         str(k).strip() for k in (intent.get('keyword_expansions') or []) if str(k or '').strip()
     ]
+    rule_kw = list(interpretation.keywords)
+    rule_exp = list(interpretation.keyword_expansions)
+    # Intent LLM sukses = kata kunci sudah parafrase niat user (typo, slang, dialek, negasi).
+    # Kata kunci aturan hanya inferensi (mis. nugas -> wifi, colokan): bila dijadikan inti
+    # (AND di lajur sparse) ia menambah syarat yang tidak diucapkan user, jadi turun ke
+    # ekspansi (OR). Tanpa LLM (fallback), aturan tetap memimpin seperti semula.
+    llm_trusted = str((intent.get('telemetry') or {}).get('backend') or '') == 'llm'
+    if llm_trusted and llm_kw:
+        merged_kw = _dedupe_preserve(llm_kw, limit=8)
+        exp_sources = rule_kw + llm_exp + rule_exp
+    else:
+        merged_kw = _dedupe_preserve(rule_kw + llm_kw, limit=8)
+        exp_sources = rule_exp + llm_exp
+    if not merged_kw and raw_query:
+        merged_kw = _dedupe_preserve(tokenize_normalized(raw_query), limit=8)
+    core_keys = {k.lower() for k in merged_kw}
     merged_exp = _dedupe_preserve(
-        list(interpretation.keyword_expansions) + llm_exp,
+        [e for e in exp_sources if str(e or '').strip().lower() not in core_keys],
         limit=12,
     )
 
     dense = str(intent.get('dense_query') or '').strip()
-    if interpretation.dense_query:
-        if not dense or dense.lower() == _norm_query(raw_query):
-            dense = interpretation.dense_query
+    normalized_raw = _norm_query(raw_query) if raw_query else ''
+    rule_dense = interpretation.dense_query
+    if rule_dense and dense and rule_dense == normalized_raw:
+        # Fallback "teks ternormalisasi" (mis. pola dialek saja) tidak menambah makna saat
+        # LLM sudah memparafrasekan, dan kamus slang bisa salah ("ade" -> "adik").
+        rule_dense = ''
+    if rule_dense:
+        if not dense or dense.lower() == normalized_raw:
+            dense = rule_dense
+        elif llm_trusted:
+            dense = f'{dense} {rule_dense}'.strip()[:240]
         else:
-            dense = f'{interpretation.dense_query} {dense}'.strip()[:240]
+            dense = f'{rule_dense} {dense}'.strip()[:240]
 
     out = dict(intent)
     out['keywords'] = list(merged_kw)

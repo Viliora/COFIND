@@ -20,7 +20,8 @@ os.environ['COFIND_BM25_UNIT'] = 'shop'
 
 from retrieval.hybrid import (  # noqa: E402
     _hybrid_retrieve_rrf_core,
-    _rrf_ranked_place_ids,
+    _lane_ranks,
+    _tie_aware_ranks,
     activity_signal_tokens,
     blend_rrf_norm_with_quality,
     compile_activity_matcher,
@@ -99,20 +100,61 @@ class TestReciprocalRankFusion(unittest.TestCase):
         top_k60 = reciprocal_rank_fusion([['shop-a']], k=60)['shop-a']
         self.assertGreater(top_k1, top_k60)
 
+    def test_mapping_lane_uses_given_fractional_rank(self):
+        fused = reciprocal_rank_fusion([{'shop-a': 1.5, 'shop-b': 1.5}], k=60)
+        self.assertAlmostEqual(fused['shop-a'], 1.0 / 61.5)
+        self.assertAlmostEqual(fused['shop-a'], fused['shop-b'])
 
-class TestRrfRankedPlaceIds(unittest.TestCase):
+
+class TestLaneRanks(unittest.TestCase):
     def test_filters_near_zero_scores(self):
         profiles = {'a': {}, 'b': {}}
         raw = {'a': 1.0, 'b': 1e-12}
-        ranked = _rrf_ranked_place_ids(raw, profiles, pool_size=10)
-        self.assertEqual(ranked, ['a'])
+        ranks = _lane_ranks(raw, profiles, pool_size=10)
+        self.assertEqual(ranks, {'a': 1.0})
 
     def test_respects_pool_size(self):
         profiles = {f'p{i}': {} for i in range(5)}
         raw = {f'p{i}': float(5 - i) for i in range(5)}
-        ranked = _rrf_ranked_place_ids(raw, profiles, pool_size=2)
-        self.assertEqual(len(ranked), 2)
-        self.assertEqual(ranked[0], 'p0')
+        ranks = _lane_ranks(raw, profiles, pool_size=2)
+        self.assertEqual(ranks, {'p0': 1.0, 'p1': 2.0})
+
+    def test_tied_scores_share_average_rank(self):
+        profiles = {'a': {}, 'b': {}, 'c': {}, 'd': {}}
+        raw = {'a': 0.1, 'b': 0.1, 'c': 0.1, 'd': 0.05}
+        ranks = _lane_ranks(raw, profiles, pool_size=10)
+        self.assertEqual(ranks, {'a': 2.0, 'b': 2.0, 'c': 2.0, 'd': 4.0})
+
+    def test_tie_group_crossing_pool_boundary_is_kept_whole(self):
+        profiles = {'a': {}, 'b': {}, 'c': {}, 'd': {}}
+        raw = {'a': 0.3, 'b': 0.2, 'c': 0.2, 'd': 0.1}
+        ranks = _lane_ranks(raw, profiles, pool_size=2)
+        self.assertEqual(ranks, {'a': 1.0, 'b': 2.5, 'c': 2.5})
+
+    def test_fusion_ignores_profile_order_for_tied_lane(self):
+        sparse = {'a': 0.1, 'b': 0.1, 'c': 0.1}
+        dense = {'a': 0.70, 'b': 0.80, 'c': 0.75}
+
+        def fused(order):
+            profiles = {pid: {} for pid in order}
+            lanes = [_lane_ranks(sparse, profiles, 50), _lane_ranks(dense, profiles, 50)]
+            return reciprocal_rank_fusion(lanes, k=60)
+
+        self.assertEqual(fused(['a', 'b', 'c']), fused(['c', 'b', 'a']))
+        self.assertEqual(list(fused(['a', 'b', 'c'])), ['b', 'c', 'a'])
+
+    def test_tuple_keys_tie_only_when_all_parts_equal(self):
+        keys = {'a': (1.0, 5), 'b': (1.0, 3), 'c': (1.0, 3), 'd': (0.5, 9)}
+        ordered = sorted(keys, key=keys.get, reverse=True)
+        ranks = _tie_aware_ranks(ordered, keys.get, pool_size=10)
+        self.assertEqual(ranks, {'a': 1.0, 'b': 2.5, 'c': 2.5, 'd': 4.0})
+
+    def test_order_mode_keeps_legacy_positions(self):
+        profiles = {'a': {}, 'b': {}, 'c': {}}
+        raw = {'a': 0.1, 'b': 0.1, 'c': 0.1}
+        with patch.dict(os.environ, {'COFIND_RRF_TIES': 'order'}):
+            ranks = _lane_ranks(raw, profiles, pool_size=10)
+        self.assertEqual(ranks, {'a': 1.0, 'b': 2.0, 'c': 3.0})
 
 
 class TestRrfNormAndQualityBlend(unittest.TestCase):

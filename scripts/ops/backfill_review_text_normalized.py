@@ -55,7 +55,7 @@ def backfill(*, limit: int = 0, dry_run: bool = False, recompute_all: bool = Fal
             updated += 1
             continue
         cur.execute(
-            'UPDATE reviews SET review_text_normalized = ? WHERE id = ?',
+            'UPDATE reviews SET review_text_normalized = %s WHERE id = %s',
             (norm, rid),
         )
         updated += 1

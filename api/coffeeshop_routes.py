@@ -114,7 +114,7 @@ def get_coffeeshop(shop_id):
             """
             SELECT *
             FROM coffee_shops
-            WHERE id = ?
+            WHERE id = %s
         """,
             (shop_id,),
         )
@@ -141,7 +141,7 @@ def get_coffeeshop_by_place_id(place_id):
             """
             SELECT *
             FROM coffee_shops
-            WHERE place_id = ?
+            WHERE place_id = %s
         """,
             (place_id,),
         )
@@ -193,7 +193,7 @@ def search_coffeeshops():
         cursor.execute(
             """
             SELECT * FROM coffee_shops 
-            WHERE name LIKE ? OR address LIKE ? 
+            WHERE name LIKE %s OR address LIKE %s 
             ORDER BY rating DESC
         """,
             (search_term, search_term),

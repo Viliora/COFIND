@@ -466,3 +466,122 @@ def add_negation_tokens(tokens) -> list:
             out.append(_NEGATION_PREFIX + tok)
             pending = False
     return out
+
+
+# --------------------------------------------------------------------------
+# Lingkup negasi pada kueri pengguna
+# --------------------------------------------------------------------------
+# Gaya NegEx (Chapman dkk., 2001): pemicu negasi membuka lingkup ke kanan yang berhenti
+# di tanda baca/konjungsi atau setelah beberapa kata isi. Dipakai agar "ga mau yang ada
+# asap rokok" tidak dibaca sebagai permintaan smoking area, dan "tidak berisik" tidak
+# menjadi kata kunci sparse "berisik".
+
+QUERY_NEGATION_TRIGGERS = frozenset(
+    {
+        CANONICAL_NEGATOR,
+        'bukan',
+        'tanpa',
+        'jangan',
+        'anti',
+        'non',
+        'bebas',
+        'hindari',
+        'ogah',
+        'malas',
+        'dilarang',
+    }
+)
+# Tambahan untuk kalimat ULASAN ("jarang ada anak kecil", "minim asap"); tidak dipakai
+# untuk kueri agar "minim gula" tidak dibuang dari kata kunci.
+REVIEW_NEGATION_TRIGGERS = frozenset({'belum', 'jarang', 'minim'})
+# Dilewati di dalam lingkup tanpa menghabiskan jatah kata isi.
+_QUERY_NEGATION_PASS = frozenset(
+    {
+        'mau',
+        'ingin',
+        'suka',
+        'ada',
+        'yang',
+        'terlalu',
+        'begitu',
+        'banyak',
+        'pakai',
+        'perlu',
+        'butuh',
+        'usah',
+        'sangat',
+        'sama',
+        'dari',
+        'kena',
+        'atau',
+    }
+)
+_QUERY_NEGATION_STOP = _BOUNDARY_TOKENS | {'tapi', 'tetapi', 'namun', 'dan', 'serta', 'plus'}
+# Penanda tujuan menutup lingkup bila sudah ada kata isi ("tidak berisik buat nugas").
+_QUERY_NEGATION_PURPOSE = frozenset({'buat', 'untuk', 'biar', 'supaya', 'agar', 'sambil'})
+_QUERY_NEGATION_MAX_CONTENT = 2
+
+
+def negation_scopes(tokens, *, extra_triggers: frozenset = frozenset()) -> list:
+    """
+    Lingkup negasi pada token kueri ternormalisasi (tanda baca boleh ikut sebagai token).
+    Return [(indeks_pemicu, (indeks token dalam lingkup, ...)), ...]. Contoh:
+    "tidak mau yang ada asap rokok , tapi ada wifi" -> pemicu "tidak", lingkup
+    "mau yang ada asap rokok"; "wifi" di luar lingkup.
+    """
+    toks = [str(t or '').strip() for t in tokens or []]
+    triggers = QUERY_NEGATION_TRIGGERS | extra_triggers
+    scopes: list = []
+    i = 0
+    while i < len(toks):
+        if toks[i] not in triggers:
+            i += 1
+            continue
+        scope: list = []
+        content = 0
+        j = i + 1
+        while j < len(toks) and content < _QUERY_NEGATION_MAX_CONTENT:
+            tok = toks[j]
+            if tok in _QUERY_NEGATION_STOP or tok in triggers:
+                break
+            if tok in _QUERY_NEGATION_PURPOSE and content:
+                break
+            scope.append(j)
+            if tok not in _QUERY_NEGATION_PASS and tok not in _QUERY_NEGATION_PURPOSE:
+                content += 1
+            j += 1
+        scopes.append((i, tuple(scope)))
+        i = j
+    return scopes
+
+
+def strip_negated_tokens(tokens) -> list:
+    """Buang token dalam lingkup negasi beserta pemicunya; sisanya tetap berurutan."""
+    toks = list(tokens or [])
+    drop: set = set()
+    for trigger, scope in negation_scopes(toks):
+        if scope:
+            drop.add(trigger)
+            drop.update(scope)
+    return [t for idx, t in enumerate(toks) if idx not in drop]
+
+
+def query_words_with_negation(value: object, *, extra_triggers: frozenset = frozenset()) -> list:
+    """
+    Kata kueri ternormalisasi (tanpa tanda baca) dengan penanda dinegasi:
+    "ga mau asap rokok, ada wifi" -> [(tidak, False), (mau, True), (asap, True),
+    (rokok, True), (ada, False), (wifi, False)]. Pemicu sendiri tidak ditandai.
+    """
+    tokens = normalize_for_sparse(value if isinstance(value, str) else str(value or '')).split()
+    negated: set = set()
+    for _trigger, scope in negation_scopes(tokens, extra_triggers=extra_triggers):
+        negated.update(scope)
+    return [(tok, idx in negated) for idx, tok in enumerate(tokens) if tok not in _BOUNDARY_TOKENS]
+
+
+def negated_content_words(value: object) -> list:
+    """Kata isi yang dinegasi: "bebas asap rokok" -> [asap, rokok]; kata lewat (mau, ada) tidak."""
+    skip = _QUERY_NEGATION_PASS | _QUERY_NEGATION_PURPOSE
+    return [
+        word for word, negated in query_words_with_negation(value) if negated and word not in skip
+    ]

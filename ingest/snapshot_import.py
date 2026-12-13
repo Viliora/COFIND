@@ -192,8 +192,8 @@ def _migrate_legacy_google_maps_reviews_table(conn) -> None:
         cur.execute(
             """
             SELECT 1 FROM reviews
-            WHERE place_id = ? AND review_source = ?
-              AND author_display_name = ? AND external_publish_time IS NOT DISTINCT FROM ?
+            WHERE place_id = %s AND review_source = %s
+              AND author_display_name = %s AND external_publish_time IS NOT DISTINCT FROM %s
             """,
             (place_id, GOOGLE_REVIEW_SOURCE, author, pub_int),
         )
@@ -208,7 +208,7 @@ def _migrate_legacy_google_maps_reviews_table(conn) -> None:
                 created_at, updated_at, review_source,
                 author_display_name, relative_time, external_publish_time
             )
-            VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 shop_id,
@@ -287,7 +287,7 @@ def import_google_reviews_snapshot(
             )
 
         cur.execute(
-            'SELECT id FROM coffee_shops WHERE place_id = ?',
+            'SELECT id FROM coffee_shops WHERE place_id = %s',
             (place_id,),
         )
         shop_row = cur.fetchone()
@@ -299,7 +299,7 @@ def import_google_reviews_snapshot(
         cur.execute(
             """
             SELECT COUNT(*) FROM reviews
-            WHERE place_id = ? AND review_source = ?
+            WHERE place_id = %s AND review_source = %s
             """,
             (place_id, GOOGLE_REVIEW_SOURCE),
         )
@@ -309,7 +309,7 @@ def import_google_reviews_snapshot(
         cur.execute(
             """
             SELECT id FROM reviews
-            WHERE place_id = ? AND review_source = ?
+            WHERE place_id = %s AND review_source = %s
             """,
             (place_id, GOOGLE_REVIEW_SOURCE),
         )
@@ -325,7 +325,7 @@ def import_google_reviews_snapshot(
         if old_review_ids:
             from retrieval.embedding_store import embeddings_table
 
-            emb_ph = ','.join('?' * len(old_review_ids))
+            emb_ph = ','.join(['%s'] * len(old_review_ids))
             # Tabel vektor aktif (mis. review_embeddings_gemini), bukan nama lama yang di-hard-code.
             cur.execute(
                 f'DELETE FROM {embeddings_table()} WHERE review_id IN ({emb_ph})',
@@ -335,7 +335,7 @@ def import_google_reviews_snapshot(
         cur.execute(
             """
             DELETE FROM reviews
-            WHERE place_id = ? AND review_source = ?
+            WHERE place_id = %s AND review_source = %s
             """,
             (place_id, GOOGLE_REVIEW_SOURCE),
         )
@@ -371,7 +371,7 @@ def import_google_reviews_snapshot(
                     created_at, updated_at, review_source,
                     author_display_name, relative_time, external_publish_time
                 )
-                VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
                 (
@@ -404,7 +404,7 @@ def import_google_reviews_snapshot(
         fts_pending_place_ids.append(place_id)
 
         cur.execute(
-            'SELECT google_places_snapshot, rating, total_reviews FROM coffee_shops WHERE place_id = ?',
+            'SELECT google_places_snapshot, rating, total_reviews FROM coffee_shops WHERE place_id = %s',
             (place_id,),
         )
         row = cur.fetchone()
@@ -442,11 +442,11 @@ def import_google_reviews_snapshot(
         cur.execute(
             """
             UPDATE coffee_shops
-            SET rating = ?,
-                total_reviews = ?,
-                google_places_snapshot = ?::jsonb,
+            SET rating = %s,
+                total_reviews = %s,
+                google_places_snapshot = %s::jsonb,
                 updated_at = NOW()
-            WHERE place_id = ?
+            WHERE place_id = %s
             """,
             (
                 new_rating if new_rating is not None else 0,
@@ -518,7 +518,7 @@ def append_google_places_reviews(
     ensure_reviews_unified_schema(conn)
     cur = conn.cursor()
 
-    cur.execute('SELECT id FROM coffee_shops WHERE place_id = ?', (pid,))
+    cur.execute('SELECT id FROM coffee_shops WHERE place_id = %s', (pid,))
     shop_row = cur.fetchone()
     if not shop_row:
         if own_conn:
@@ -557,8 +557,8 @@ def append_google_places_reviews(
         cur.execute(
             """
             SELECT 1 FROM reviews
-            WHERE place_id = ? AND review_source = ?
-              AND author_display_name = ? AND external_publish_time IS NOT DISTINCT FROM ?
+            WHERE place_id = %s AND review_source = %s
+              AND author_display_name = %s AND external_publish_time IS NOT DISTINCT FROM %s
             """,
             (pid, GOOGLE_REVIEW_SOURCE, author, pub_int),
         )
@@ -575,7 +575,7 @@ def append_google_places_reviews(
                 created_at, updated_at, review_source,
                 author_display_name, relative_time, external_publish_time
             )
-            VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
             """,
             (

@@ -31,6 +31,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
+from core.config import env_flag as _env_flag
 from core.log import get_logger
 
 logger = get_logger('recommend')
@@ -48,13 +49,6 @@ _EXPANSION_GROUP_LIMITS: Dict[str, int] = {
 
 # Hash map RAM: pill_id → tuple frasa pendek (rata-rata ≤5). Dibangun sekali dari JSON.
 _PILL_EXPANSION_PHRASES_RAM: Dict[str, Tuple[str, ...]] = {}
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or '').strip().lower()
-    if not raw:
-        return default
-    return raw in ('1', 'true', 'yes', 'on')
 
 
 def query_expansion_enabled() -> bool:

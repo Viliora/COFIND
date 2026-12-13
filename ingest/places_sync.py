@@ -301,15 +301,15 @@ def import_facilities_json_to_db(conn, json_path: str | None = None) -> int:
         facilities = entry.get('facilities') or {}
         if not facilities:
             continue
-        cur.execute('SELECT 1 FROM coffee_shops WHERE place_id = ?', (place_id,))
+        cur.execute('SELECT 1 FROM coffee_shops WHERE place_id = %s', (place_id,))
         if not cur.fetchone():
             continue
         cur.execute(
             """
             UPDATE coffee_shops
-            SET facilities = ?::jsonb,
+            SET facilities = %s::jsonb,
                 updated_at = NOW()
-            WHERE place_id = ?
+            WHERE place_id = %s
             """,
             (json.dumps(facilities, ensure_ascii=False), place_id),
         )
@@ -328,7 +328,7 @@ def upsert_shop_google_metadata(
     cur.execute(
         """
         SELECT facilities, address, opening_hours_display, latitude, longitude
-        FROM coffee_shops WHERE place_id = ?
+        FROM coffee_shops WHERE place_id = %s
         """,
         (place_id,),
     )
@@ -377,22 +377,22 @@ def upsert_shop_google_metadata(
     cur.execute(
         """
         UPDATE coffee_shops
-        SET rating = ?,
-            total_reviews = ?,
-            price_level = ?,
-            phone = ?,
-            website = ?,
-            business_status = ?,
-            google_maps_url = ?,
-            address = ?,
-            opening_hours_display = ?,
-            latitude = ?,
-            longitude = ?,
-            facilities = ?::jsonb,
-            google_places_snapshot = ?::jsonb,
-            google_places_fetched_at = ?,
-            updated_at = ?
-        WHERE place_id = ?
+        SET rating = %s,
+            total_reviews = %s,
+            price_level = %s,
+            phone = %s,
+            website = %s,
+            business_status = %s,
+            google_maps_url = %s,
+            address = %s,
+            opening_hours_display = %s,
+            latitude = %s,
+            longitude = %s,
+            facilities = %s::jsonb,
+            google_places_snapshot = %s::jsonb,
+            google_places_fetched_at = %s,
+            updated_at = %s
+        WHERE place_id = %s
         """,
         (
             float(rating) if rating is not None else 0,

@@ -184,7 +184,7 @@ def _build_profiles_for_recommendation(place_ids, facilities_index=None, exclude
     conn = get_connection()
     try:
         cur = conn.cursor()
-        placeholders = ','.join('?' * len(target_ids))
+        placeholders = ','.join(['%s'] * len(target_ids))
         rows = cur.execute(
             f'SELECT place_id, name, rating, total_reviews, opening_hours_display '
             f'FROM coffee_shops WHERE place_id IN ({placeholders})',

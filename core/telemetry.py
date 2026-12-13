@@ -207,27 +207,7 @@ def ensure_pipeline_runs_table() -> bool:
 
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS recommendation_pipeline_runs (
-                id SERIAL PRIMARY KEY,
-                run_id TEXT NOT NULL UNIQUE,
-                user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                preferences_key TEXT,
-                status TEXT NOT NULL DEFAULT 'success',
-                delivered_count INTEGER NOT NULL DEFAULT 0,
-                total_ms REAL,
-                clause_sentiment_ms REAL,
-                rerank_backend TEXT,
-                clause_sentiment_mode TEXT,
-                metadata_prior_applied INTEGER DEFAULT 0,
-                metadata_penalized INTEGER DEFAULT 0,
-                llm_prompt_tokens INTEGER DEFAULT 0,
-                llm_completion_tokens INTEGER DEFAULT 0,
-                llm_total_tokens INTEGER DEFAULT 0,
-                snapshot_json TEXT,
-                created_at TIMESTAMPTZ DEFAULT NOW()
-            )
-        """)
+        # Tabel dibuat lewat scripts/ops/schema.sql; di sini hanya kolom hasil run yang ditambahkan.
         for column, sql_type in _RUN_OUTCOME_COLUMNS:
             cursor.execute(
                 'ALTER TABLE recommendation_pipeline_runs '
@@ -284,7 +264,7 @@ def record_pipeline_run(
                 metadata_prior_applied, metadata_penalized,
                 llm_prompt_tokens, llm_completion_tokens, llm_total_tokens,
                 snapshot_json, input_mode, query_text, outcome_reason, delivered_place_ids
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 run_id,
@@ -320,12 +300,8 @@ def record_pipeline_run(
 
 
 def _since_filter(days: int):
-    """Fragmen WHERE 'dalam N hari terakhir' beserta parameternya, untuk Postgres atau SQLite."""
-    from core.db import use_postgres
-
-    if use_postgres():
-        return "created_at >= NOW() - (%s * INTERVAL '1 day')", days
-    return "datetime(created_at) >= datetime('now', ?)", f'-{days} days'
+    """Fragmen WHERE 'dalam N hari terakhir' beserta parameternya."""
+    return "created_at >= NOW() - (%s * INTERVAL '1 day')", days
 
 
 def fetch_pipeline_dashboard_stats(days: int = 14) -> Dict[str, object]:

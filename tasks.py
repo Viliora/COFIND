@@ -15,7 +15,7 @@ def embed_review_task(review_id: int):
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute('SELECT review_text FROM reviews WHERE id = ?', (rid,))
+        cur.execute('SELECT review_text FROM reviews WHERE id = %s', (rid,))
         row = cur.fetchone()
     finally:
         conn.close()

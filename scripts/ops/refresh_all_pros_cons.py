@@ -30,7 +30,7 @@ def _list_shops(place_id: str | None) -> list[tuple[str, str]]:
     try:
         cur = conn.cursor()
         if place_id:
-            cur.execute('SELECT place_id, name FROM coffee_shops WHERE place_id = ?', (place_id,))
+            cur.execute('SELECT place_id, name FROM coffee_shops WHERE place_id = %s', (place_id,))
         else:
             cur.execute('SELECT place_id, name FROM coffee_shops ORDER BY name')
         rows = cur.fetchall() or []

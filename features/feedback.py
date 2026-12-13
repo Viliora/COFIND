@@ -29,8 +29,6 @@ VOTE_OPTIONS = ('helpful', 'not_helpful')
 # Satu vote per user + preferences_key untuk keseluruhan set rekomendasi di modal.
 SESSION_FEEDBACK_PLACE_ID = '__recommendation_session__'
 
-_TABLE_READY = False
-
 
 def preferences_key_from_pills(pills):
     """Kunci stabil: pill diurut abjad, dipisah '+'."""
@@ -58,87 +56,6 @@ def _normalize_pills(pills):
     return cleaned
 
 
-def ensure_recommendation_feedback_table():
-    """Buat tabel jika belum ada (idempotent)."""
-    global _TABLE_READY
-    if _TABLE_READY:
-        return True
-    conn = None
-    try:
-        from core.db import use_postgres
-
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        if use_postgres():
-            cursor.execute("""
-                CREATE TABLE IF NOT EXISTS recommendation_feedback (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    place_id TEXT NOT NULL,
-                    preferences_key TEXT NOT NULL,
-                    preferences_json TEXT NOT NULL,
-                    vote TEXT NOT NULL,
-                    reason TEXT,
-                    rank_position INTEGER,
-                    score REAL,
-                    created_at TIMESTAMPTZ DEFAULT NOW(),
-                    updated_at TIMESTAMPTZ DEFAULT NOW(),
-                    UNIQUE (user_id, place_id, preferences_key)
-                )
-            """)
-            cursor.execute("""
-                CREATE INDEX IF NOT EXISTS idx_rec_feedback_vote
-                ON recommendation_feedback (vote, preferences_key)
-            """)
-            cursor.execute("""
-                CREATE INDEX IF NOT EXISTS idx_rec_feedback_user
-                ON recommendation_feedback (user_id, preferences_key)
-            """)
-        else:
-            cursor.execute("""
-                CREATE TABLE IF NOT EXISTS recommendation_feedback (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER NOT NULL,
-                    place_id TEXT NOT NULL,
-                    preferences_key TEXT NOT NULL,
-                    preferences_json TEXT NOT NULL,
-                    vote TEXT NOT NULL,
-                    reason TEXT,
-                    rank_position INTEGER,
-                    score REAL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UNIQUE (user_id, place_id, preferences_key),
-                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-                )
-            """)
-            cursor.execute("""
-                CREATE INDEX IF NOT EXISTS idx_rec_feedback_vote
-                ON recommendation_feedback (vote, preferences_key)
-            """)
-            cursor.execute("""
-                CREATE INDEX IF NOT EXISTS idx_rec_feedback_user
-                ON recommendation_feedback (user_id, preferences_key)
-            """)
-        conn.commit()
-        _TABLE_READY = True
-        return True
-    except Exception as e:
-        logger.warning(f'ensure_recommendation_feedback_table: {e}')
-        try:
-            if conn:
-                conn.rollback()
-        except Exception:
-            pass
-        return False
-    finally:
-        if conn:
-            try:
-                conn.close()
-            except Exception:
-                pass
-
-
 def upsert_recommendation_feedback(
     user_id,
     place_id,
@@ -149,7 +66,6 @@ def upsert_recommendation_feedback(
     score=None,
 ):
     """Simpan atau perbarui feedback user untuk satu rekomendasi."""
-    ensure_recommendation_feedback_table()
     conn = None
     try:
         try:
@@ -194,7 +110,7 @@ def upsert_recommendation_feedback(
         existing = cursor.execute(
             """
             SELECT id FROM recommendation_feedback
-            WHERE user_id = ? AND place_id = ? AND preferences_key = ?
+            WHERE user_id = %s AND place_id = %s AND preferences_key = %s
             """,
             (user_id, place_id, prefs_key),
         ).fetchone()
@@ -204,9 +120,9 @@ def upsert_recommendation_feedback(
             cursor.execute(
                 """
                 UPDATE recommendation_feedback
-                SET vote = ?, reason = ?, rank_position = ?, score = ?,
-                    preferences_json = ?, updated_at = ?
-                WHERE id = ?
+                SET vote = %s, reason = %s, rank_position = %s, score = %s,
+                    preferences_json = %s, updated_at = %s
+                WHERE id = %s
                 """,
                 (vote, reason_text, rank_val, score_val, prefs_json, now, existing_id),
             )
@@ -217,7 +133,8 @@ def upsert_recommendation_feedback(
                 INSERT INTO recommendation_feedback (
                     user_id, place_id, preferences_key, preferences_json,
                     vote, reason, rank_position, score, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
                 """,
                 (
                     user_id,
@@ -232,7 +149,7 @@ def upsert_recommendation_feedback(
                     now,
                 ),
             )
-            feedback_id = getattr(cursor, 'lastrowid', None)
+            feedback_id = cursor.fetchone()[0]
 
         conn.commit()
         return {
@@ -269,7 +186,6 @@ def get_user_feedback_map(user_id, preferences, place_ids=None):
     Ambil map place_id -> feedback untuk user + set preferensi.
     Jika place_ids diberikan, hanya filter ke daftar itu.
     """
-    ensure_recommendation_feedback_table()
     conn = None
     try:
         try:
@@ -288,7 +204,7 @@ def get_user_feedback_map(user_id, preferences, place_ids=None):
             SELECT id, user_id, place_id, preferences_key, preferences_json,
                    vote, reason, rank_position, score, created_at, updated_at
             FROM recommendation_feedback
-            WHERE user_id = ? AND preferences_key = ?
+            WHERE user_id = %s AND preferences_key = %s
             """,
             (user_id, prefs_key),
         ).fetchall()
@@ -338,7 +254,6 @@ def get_feedback_evaluation_summary(preferences=None, limit=200):
     Ringkasan feedback untuk evaluasi sistem.
     Return counts + daftar recent not_helpful (berguna untuk analisis kualitas).
     """
-    ensure_recommendation_feedback_table()
     conn = None
     try:
         conn = get_db_connection()
@@ -350,7 +265,7 @@ def get_feedback_evaluation_summary(preferences=None, limit=200):
                 """
                 SELECT vote, COUNT(*) AS cnt
                 FROM recommendation_feedback
-                WHERE preferences_key = ?
+                WHERE preferences_key = %s
                 GROUP BY vote
                 """,
                 (prefs_key,),
@@ -379,9 +294,9 @@ def get_feedback_evaluation_summary(preferences=None, limit=200):
                 SELECT id, user_id, place_id, preferences_key, preferences_json,
                        vote, reason, rank_position, score, created_at, updated_at
                 FROM recommendation_feedback
-                WHERE preferences_key = ? AND vote = 'not_helpful'
+                WHERE preferences_key = %s AND vote = 'not_helpful'
                 ORDER BY updated_at DESC
-                LIMIT ?
+                LIMIT %s
                 """,
                 (prefs_key, int(limit)),
             ).fetchall()
@@ -393,7 +308,7 @@ def get_feedback_evaluation_summary(preferences=None, limit=200):
                 FROM recommendation_feedback
                 WHERE vote = 'not_helpful'
                 ORDER BY updated_at DESC
-                LIMIT ?
+                LIMIT %s
                 """,
                 (int(limit),),
             ).fetchall()

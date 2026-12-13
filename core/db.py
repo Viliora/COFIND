@@ -1,37 +1,26 @@
 """
 Backend database: Supabase (PostgreSQL).
 - DATABASE_URL (atau SUPABASE_DB_URL) wajib ter-set.
-- Kode aplikasi menulis SQL bergaya SQLite (placeholder `?`), lalu diadaptasi
-  ke sintaks Postgres oleh AdaptingCursor/AdaptingConnection di modul ini.
+- SQL ditulis langsung dalam sintaks Postgres (placeholder `%s`); tidak ada
+  penerjemahan. Untuk mengambil id baris baru, pakai `INSERT ... RETURNING id`.
+- `execute()` mengembalikan cursor itu sendiri, jadi `.execute(...).fetchone()` boleh dirantai.
 """
 
 from __future__ import annotations
 
 import os
-import re
 import threading
 import time
+from contextlib import contextmanager
 from typing import Any, List, Optional, Tuple
 
+import psycopg2
+import psycopg2.extensions
 from dotenv import load_dotenv
 
 load_dotenv()
 
 DATABASE_URL = (os.getenv('DATABASE_URL') or os.getenv('SUPABASE_DB_URL') or '').strip()
-
-# Tabel yang memakai SERIAL id dan kode membaca cursor.lastrowid setelah INSERT biasa.
-_INSERT_RETURNING_TABLES = frozenset(
-    {
-        'users',
-        'favorites',
-        'want_to_visit',
-        'reviews',
-        'coffee_shops',
-        'review_reports',
-        'recommendation_feedback',
-        'preference_suggestions',
-    }
-)
 
 
 def use_postgres() -> bool:
@@ -45,32 +34,6 @@ def sql_user_flag_true(column: str) -> str:
 
 def sql_user_flag_false(column: str) -> str:
     return f'COALESCE({column}, false) = false'
-
-
-def _adapt_sql_postgres(sql: str) -> str:
-    s = sql.replace('?', '%s')
-    s = s.replace("datetime('now')", 'NOW()')
-    s = s.replace('datetime("now")', 'NOW()')
-    s = re.sub(r'COALESCE\(rr\.status,\s*"pending"\)', "COALESCE(rr.status, 'pending')", s)
-    s = s.replace(', "")', ", ''")
-    s = s.replace(', ""))', ", ''))")
-    s = s.replace('LOWER(COALESCE(rr.status, "pending"))', "LOWER(COALESCE(rr.status, 'pending'))")
-
-    return s
-
-
-def _insert_table_for_returning(sql: str) -> Optional[str]:
-    m = re.search(r'INSERT\s+INTO\s+(\w+)', sql, re.IGNORECASE | re.DOTALL)
-    return m.group(1).lower() if m else None
-
-
-def _needs_returning_id(original_sql: str, adapted_sql: str) -> bool:
-    if 'INSERT OR' in original_sql.upper():
-        return False
-    if 'RETURNING' in adapted_sql.upper():
-        return False
-    table = _insert_table_for_returning(original_sql)
-    return bool(table and table in _INSERT_RETURNING_TABLES)
 
 
 def dict_from_row(cursor: Any, row: Any) -> Optional[dict]:
@@ -89,45 +52,12 @@ def dict_from_row(cursor: Any, row: Any) -> Optional[dict]:
     return dict(zip(cols, row))
 
 
-class AdaptingCursor:
-    def __init__(self, raw: Any):
-        self._cur = raw
-        self._last_insert_id: Optional[int] = None
+class Cursor(psycopg2.extensions.cursor):
+    """Cursor psycopg2 yang `execute()`-nya mengembalikan dirinya sendiri (bisa dirantai)."""
 
-    def execute(self, sql: str, params: Optional[tuple] = None):
-        params = params or ()
-        original = sql
-        sql_adapted = _adapt_sql_postgres(sql)
-        if _needs_returning_id(original, sql_adapted):
-            sql_adapted = sql_adapted.rstrip().rstrip(';') + ' RETURNING id'
-            self._cur.execute(sql_adapted, params)
-            row = self._cur.fetchone()
-            self._last_insert_id = int(row[0]) if row and row[0] is not None else None
-        else:
-            self._cur.execute(sql_adapted, params)
-            self._last_insert_id = None
+    def execute(self, query, vars=None):
+        super().execute(query, vars)
         return self
-
-    def executemany(self, sql: str, seq_of_params):
-        sql = _adapt_sql_postgres(sql)
-        return self._cur.executemany(sql, seq_of_params)
-
-    def fetchone(self):
-        return self._cur.fetchone()
-
-    def fetchall(self):
-        return self._cur.fetchall()
-
-    @property
-    def description(self):
-        return self._cur.description
-
-    @property
-    def lastrowid(self):
-        return self._last_insert_id
-
-    def __getattr__(self, name: str):
-        return getattr(self._cur, name)
 
 
 # --------------------------------------------------------------------------
@@ -206,7 +136,7 @@ def _pool_give(raw: Any) -> None:
     _discard(raw)
 
 
-class AdaptingConnection:
+class PooledConnection:
     def __init__(self, raw: Any):
         self._raw = raw
 
@@ -218,12 +148,11 @@ class AdaptingConnection:
         return self._raw.__exit__(exc_type, exc, tb)
 
     def cursor(self, *args, **kwargs):
-        return AdaptingCursor(self._raw.cursor(*args, **kwargs))
+        kwargs.setdefault('cursor_factory', Cursor)
+        return self._raw.cursor(*args, **kwargs)
 
     def execute(self, sql, params=None):
-        cur = self.cursor()
-        cur.execute(sql, params or ())
-        return cur
+        return self.cursor().execute(sql, params)
 
     def commit(self):
         return self._raw.commit()
@@ -269,10 +198,8 @@ def _is_transient_db_error(message: str) -> bool:
     )
 
 
-def get_connection() -> AdaptingConnection:
-    import time
+def get_connection() -> PooledConnection:
 
-    import psycopg2
     from psycopg2 import OperationalError
 
     if not DATABASE_URL:
@@ -285,15 +212,33 @@ def get_connection() -> AdaptingConnection:
     last_err: Optional[BaseException] = None
     pooled = _pool_take()
     if pooled is not None:
-        return AdaptingConnection(pooled)
+        return PooledConnection(pooled)
 
     for attempt in range(attempts):
         try:
             raw = psycopg2.connect(DATABASE_URL, connect_timeout=15)
-            return AdaptingConnection(raw)
+            return PooledConnection(raw)
         except OperationalError as e:
             last_err = e
             if not _is_transient_db_error(str(e)) or attempt >= attempts - 1:
                 raise
             time.sleep(min(10.0, 1.0 * (2**attempt)))
     raise last_err  # pragma: no cover
+
+
+@contextmanager
+def db_cursor():
+    """Buka koneksi + cursor; commit bila sukses, rollback bila error, koneksi selalu dikembalikan."""
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        yield cursor
+        conn.commit()
+    except BaseException:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        conn.close()

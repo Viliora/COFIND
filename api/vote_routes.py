@@ -108,7 +108,7 @@ def api_get_pros_cons(place_id):
         conn = get_connection()
         cursor = conn.cursor()
         shop_row = cursor.execute(
-            'SELECT name FROM coffee_shops WHERE place_id = ?', (place_id,)
+            'SELECT name FROM coffee_shops WHERE place_id = %s', (place_id,)
         ).fetchone()
         conn.close()
         shop_name = shop_row[0] if shop_row else place_id

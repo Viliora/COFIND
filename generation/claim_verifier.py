@@ -317,21 +317,43 @@ def verify_summary(
         ]
 
     kept: List[str] = []
-    for sentence, (status, keep) in zip(sentences, verdicts):
+    first_kept_index: Optional[int] = None
+    for index, (sentence, (status, keep)) in enumerate(zip(sentences, verdicts)):
         if status == FULL:
             kept.append(sentence)
+        elif status == PARTIAL and (prefix := trimmed_prefix(sentence, keep)):
+            kept.append(prefix)
+            stats['trimmed'] += 1
+            stats['trimmed_sentences'].append({'original': sentence, 'kept': prefix})
+        else:
+            stats['dropped'] += 1
+            stats['dropped_sentences'].append(sentence)
             continue
-        if status == PARTIAL:
-            prefix = trimmed_prefix(sentence, keep)
-            if prefix:
-                kept.append(prefix)
-                stats['trimmed'] += 1
-                stats['trimmed_sentences'].append({'original': sentence, 'kept': prefix})
-                continue
-        stats['dropped'] += 1
-        stats['dropped_sentences'].append(sentence)
+        if first_kept_index is None:
+            first_kept_index = index
+    if first_kept_index:
+        # Kalimat pembuka dibuang: kata sambung di awal sisa teks kehilangan rujukan
+        # ("Meski begitu, ..." tanpa kalimat sebelumnya).
+        kept[0] = drop_dangling_connector(kept[0])
     stats['ms'] = round((time.perf_counter() - t0) * 1000, 1)
     return ' '.join(kept).strip(), stats
+
+
+_LEADING_CONNECTOR_RE = re.compile(
+    r'^(?:(?:meski(?:pun)?|walau(?:pun)?|kendati)\s+(?:begitu|demikian)'
+    r'|namun(?:\s+demikian)?|(?:akan\s+)?tetapi|selain\s+itu|di\s+sisi\s+lain'
+    r'|bahkan|sementara\s+itu|tak\s+hanya\s+itu|ditambah\s+lagi|lalu|juga)\s*,\s*',
+    re.IGNORECASE,
+)
+
+
+def drop_dangling_connector(sentence: str) -> str:
+    """Buang kata sambung pembuka ("Selain itu, ...") dan kapitalkan huruf pertama sisanya."""
+    text = str(sentence or '')
+    stripped = _LEADING_CONNECTOR_RE.sub('', text, count=1)
+    if stripped == text or not stripped.strip():
+        return text
+    return stripped[:1].upper() + stripped[1:]
 
 
 def quote_only_summary(quotes: Iterable[str], shop_name: str = '') -> str:

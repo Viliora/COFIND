@@ -22,6 +22,8 @@ from typing import List, Sequence
 
 import numpy as np
 
+from core.config import env_int as _env_int
+
 DEFAULT_GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001'
 _TASK_BY_ROLE = {'query': 'RETRIEVAL_QUERY', 'passage': 'RETRIEVAL_DOCUMENT'}
 
@@ -33,14 +35,6 @@ def gemini_api_key() -> str:
         or os.getenv('GOOGLE_API_KEY')
         or ''
     ).strip()
-
-
-def _env_int(name: str, default: int, lo: int, hi: int) -> int:
-    try:
-        value = int((os.getenv(name) or '').strip() or default)
-    except ValueError:
-        return default
-    return max(lo, min(hi, value))
 
 
 class GeminiEmbedder:
@@ -56,7 +50,9 @@ class GeminiEmbedder:
         from google.genai import types
 
         # Satuan timeout di google-genai adalah milidetik.
-        timeout_ms = _env_int('COFIND_GEMINI_EMBED_TIMEOUT_SECONDS', 20, 3, 300) * 1000
+        timeout_ms = (
+            _env_int('COFIND_GEMINI_EMBED_TIMEOUT_SECONDS', 20, min_value=3, max_value=300) * 1000
+        )
         self._client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=timeout_ms))
         self.model = model
         self.dim = int(dim)
@@ -67,7 +63,7 @@ class GeminiEmbedder:
     def _embed_batch(self, texts: Sequence[str], task_type: str) -> List[List[float]]:
         from google.genai import types
 
-        retries = _env_int('COFIND_GEMINI_EMBED_RETRIES', 5, 0, 12)
+        retries = _env_int('COFIND_GEMINI_EMBED_RETRIES', 5, min_value=0, max_value=12)
         delay = 2.0
         for attempt in range(retries + 1):
             try:
@@ -102,7 +98,7 @@ class GeminiEmbedder:
         step = max(
             1,
             min(
-                _env_int('COFIND_GEMINI_EMBED_BATCH', 100, 1, 100),
+                _env_int('COFIND_GEMINI_EMBED_BATCH', 100, min_value=1, max_value=100),
                 int(batch_size) if batch_size else 100,
             ),
         )

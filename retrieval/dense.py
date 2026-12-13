@@ -36,6 +36,9 @@ import threading
 import time
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from core.config import env_flag as _env_flag
+from core.config import env_float as _env_float
+from core.config import env_int as _env_int
 from core.log import get_logger
 from core.vector_cache import PersistentCache, decode_vector, digest_key, encode_vector
 
@@ -86,35 +89,6 @@ _reference_lock = threading.Lock()
 # --------------------------------------------------------------------------
 # Konfigurasi
 # --------------------------------------------------------------------------
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or '').strip().lower()
-    if not raw:
-        return default
-    return raw in ('1', 'true', 'yes', 'on')
-
-
-def _env_int(name: str, default: int, *, min_value: int, max_value: int) -> int:
-    raw = (os.getenv(name) or '').strip()
-    if not raw:
-        return default
-    try:
-        value = int(raw)
-    except ValueError:
-        return default
-    return max(min_value, min(max_value, value))
-
-
-def _env_float(name: str, default: float, *, min_value: float, max_value: float) -> float:
-    raw = (os.getenv(name) or '').strip()
-    if not raw:
-        return default
-    try:
-        value = float(raw)
-    except ValueError:
-        return default
-    return max(min_value, min(max_value, value))
 
 
 def semantic_gate_enabled() -> bool:

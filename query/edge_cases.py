@@ -201,6 +201,27 @@ def _clean_keyword_list(items: object, *, limit: int = 8) -> List[str]:
     return out
 
 
+_QUOTE_MAX_CHARS = 60
+_CONSTRAINT_MAX_WORDS = 6
+
+
+def _quote_query(raw: str) -> str:
+    """Kueri user untuk dikutip di pesan (input sudah disanitasi: alfanumerik, spasi, koma)."""
+    text = re.sub(r'\s+', ' ', str(raw or '')).strip()
+    if len(text) <= _QUOTE_MAX_CHARS:
+        return text
+    return text[:_QUOTE_MAX_CHARS].rsplit(' ', 1)[0] + '…'
+
+
+def _user_facing_constraint(detail: str, raw: str) -> str:
+    """Frasa singkat dari LLM bila berbentuk frasa; kalimat penjelasan diganti kueri user."""
+    phrase = str(detail or '').strip()
+    is_sentence = phrase.endswith(('.', '!', '?'))
+    if phrase and not is_sentence and len(phrase.split()) <= _CONSTRAINT_MAX_WORDS:
+        return phrase
+    return _quote_query(raw)
+
+
 def query_handling_for_api(handling: Dict[str, object]) -> Dict[str, object]:
     """Envelope API: kelas + metadata PVQR untuk client/telemetri."""
     payload: Dict[str, object] = {
@@ -297,9 +318,9 @@ def merge_query_classification(
         }
         examples = ', '.join(f'"{s}"' for s in relaxed[:3])
         result['response_message'] = (
-            'Presuposis domain tidak terverifikasi — permintaan di luar konteks pencarian '
-            'coffee shop berbasis ulasan Cofind. '
-            f'Relaksasi query: coba reformulasi in-domain, misalnya {examples}, '
+            f'Kami belum menangkap kebutuhan coffee shop dari «{_quote_query(raw)}». '
+            'Cofind membantu mencari coffee shop di Pontianak berdasarkan ulasan pengunjung, '
+            f'jadi coba tulis apa yang Anda cari dari sebuah kafe, misalnya {examples}, '
             'atau pilih pill preferensi di atas.'
         )
         return result
@@ -323,10 +344,10 @@ def merge_query_classification(
         }
         examples = ', '.join(f'"{s}"' for s in relaxed[:3])
         result['response_message'] = (
-            'Abstention: permintaan ranking negatif tidak dijawab karena tidak ada bukti '
-            'grounded untuk superlatif komparatif pada dataset ulasan. '
-            f'Reformulasi (query relaxation) ke preferensi positif, misalnya {examples}, '
-            'atau gunakan pill preferensi.'
+            f'Cofind tidak menyusun daftar kafe terburuk seperti «{_quote_query(raw)}»: '
+            'ulasan yang tersedia terbatas, jadi penilaian seperti itu tidak akan adil. '
+            'Tulis saja yang ingin Anda temukan atau hindari (mis. "tidak berisik"), '
+            f'misalnya {examples}, atau pilih pill preferensi di atas.'
         )
         return result
 
@@ -350,17 +371,17 @@ def merge_query_classification(
             'Jelaskan hasil verifikasi, sorot rekomendasi dari query ter-relaksasi (constraint '
             'dihapus) yang tetap tergrounding pada kutipan ulasan.'
         )
+        shown = _user_facing_constraint(detail, raw)
         if alts:
             alt_phrase = ', '.join(alts[:4])
             result['response_message'] = (
-                f'Verifikasi presuposis: asumsi «{constraint}» tidak ditemukan pada data ulasan. '
-                f'Relaksasi query (constraint dropping) → pencarian dialihkan ke: {alt_phrase}. '
-                'Berikut rekomendasi dari query ter-relaksasi:'
+                f'Kami tidak menemukan «{shown}» di ulasan coffee shop mana pun, jadi '
+                f'pencarian dialihkan ke yang paling mendekati: {alt_phrase}.'
             )
         else:
             result['response_message'] = (
-                f'Verifikasi presuposis: asumsi «{constraint}» tidak ditemukan pada data ulasan. '
-                'Relaksasi query terbatas; berikut pilihan tematik terdekat yang tersedia:'
+                f'Kami tidak menemukan «{shown}» di ulasan coffee shop mana pun. '
+                'Berikut pilihan terdekat yang tersedia.'
             )
         return result
 

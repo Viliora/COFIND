@@ -16,7 +16,7 @@ import math
 import os
 import sys
 from pathlib import Path
-from typing import Dict, Iterable, List, Sequence
+from typing import Dict, Iterable, List, Optional, Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_JUDGMENTS = ROOT / 'data' / 'eval' / 'relevance_judgments.json'
@@ -128,13 +128,11 @@ def _candidates_from_retrieval() -> Dict[str, List[dict]]:
 
     load_dotenv(ROOT / '.env')
     from features.facilities import load_facilities_index
-    from query.pills import PILL_LABELS, PILL_MAPPING
-    from recommendation.pipeline import _split_preference_pills
     from recommendation.profiles import (
         _build_profiles_for_recommendation,
         _load_all_place_ids,
     )
-    from retrieval.hybrid import retrieval_top_k, retrieve_top_k, retrieve_top_k_by_text
+    from retrieval.hybrid import retrieval_top_k
 
     _eval_dir = ROOT / 'scripts' / 'eval'
     if str(_eval_dir) not in sys.path:
@@ -158,36 +156,50 @@ def _candidates_from_retrieval() -> Dict[str, List[dict]]:
     top_k = retrieval_top_k()
     out: Dict[str, List[dict]] = {}
     for item in query_items:
-        qid = str(item.get('id') or '')
-        route = item.get('route')
-        inp = item.get('input') or {}
-        if route == 'pill':
-            pills = inp.get('pills') or []
-            activity, attribute = _split_preference_pills(pills)
-            result = retrieve_top_k(
-                profiles,
-                pills,
-                pill_labels=PILL_LABELS,
-                pill_mapping=PILL_MAPPING,
-                quality_by_place=quality_by_place,
-                top_k=top_k,
-                activity_pills=activity,
-                attribute_pills=attribute,
-            )
-        elif route == 'free_text':
-            keywords = inp.get('keywords_mock') or []
-            dense = inp.get('dense_query_mock') or inp.get('query_text') or ''
-            result = retrieve_top_k_by_text(
-                profiles,
-                query_tokens=keywords,
-                dense_query_text=dense,
-                quality_by_place=quality_by_place,
-                top_k=top_k,
-            )
-        else:
-            continue
-        out[qid] = list(result.get('candidates') or [])
+        result = retrieve_eval_item(
+            item, profiles, quality_by_place=quality_by_place, top_k=top_k
+        )
+        if result is not None:
+            out[str(item.get('id') or '')] = list(result.get('candidates') or [])
     return out
+
+
+def retrieve_eval_item(
+    item: dict,
+    profiles: Sequence[dict],
+    *,
+    quality_by_place: Dict[str, float],
+    top_k: int,
+) -> Optional[dict]:
+    """Retrieval Fase 2 untuk satu kueri evaluasi (rute pill atau teks bebas)."""
+    from query.pills import PILL_LABELS, PILL_MAPPING
+    from recommendation.pipeline import _split_preference_pills
+    from retrieval.hybrid import retrieve_top_k, retrieve_top_k_by_text
+
+    route = item.get('route')
+    inp = item.get('input') or {}
+    if route == 'pill':
+        pills = inp.get('pills') or []
+        activity, attribute = _split_preference_pills(pills)
+        return retrieve_top_k(
+            profiles,
+            pills,
+            pill_labels=PILL_LABELS,
+            pill_mapping=PILL_MAPPING,
+            quality_by_place=quality_by_place,
+            top_k=top_k,
+            activity_pills=activity,
+            attribute_pills=attribute,
+        )
+    if route == 'free_text':
+        return retrieve_top_k_by_text(
+            profiles,
+            query_tokens=inp.get('keywords_mock') or [],
+            dense_query_text=inp.get('dense_query_mock') or inp.get('query_text') or '',
+            quality_by_place=quality_by_place,
+            top_k=top_k,
+        )
+    return None
 
 
 def _macro_avg(values: Iterable[float]) -> float:

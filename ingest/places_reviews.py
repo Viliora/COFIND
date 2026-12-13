@@ -65,7 +65,7 @@ def fetch_coffee_shops_from_db(
     """
     params: list[Any] = []
     if shop_ids:
-        placeholders = ','.join('?' * len(shop_ids))
+        placeholders = ','.join(['%s'] * len(shop_ids))
         sql = f"""
             SELECT place_id, name, address, rating, total_reviews
             FROM coffee_shops
@@ -77,11 +77,11 @@ def fetch_coffee_shops_from_db(
         sql = """
             SELECT place_id, name, address, rating, total_reviews
             FROM coffee_shops
-            WHERE place_id = ?
+            WHERE place_id = %s
         """
         params.append(place_id)
     if limit is not None and not place_id and not shop_ids:
-        sql += ' LIMIT ?'
+        sql += ' LIMIT %s'
         params.append(int(limit))
     elif limit is not None and place_id:
         pass

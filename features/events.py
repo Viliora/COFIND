@@ -161,7 +161,7 @@ def record_events(
         for event in events:
             cursor.execute(
                 'INSERT INTO app_events (event_name, user_id, anon_id, place_id, run_id, props) '
-                'VALUES (?, ?, ?, ?, ?, ?)',
+                'VALUES (%s, %s, %s, %s, %s, %s)',
                 (
                     event['event_name'],
                     user_id,
@@ -198,7 +198,7 @@ def count_events_since(hours: int = 24) -> Optional[int]:
         conn = get_connection()
         cursor = conn.cursor()
         row = cursor.execute(
-            "SELECT COUNT(*) FROM app_events WHERE created_at >= NOW() - (? * INTERVAL '1 hour')",
+            "SELECT COUNT(*) FROM app_events WHERE created_at >= NOW() - (%s * INTERVAL '1 hour')",
             (max(1, int(hours)),),
         ).fetchone()
         return int(row[0]) if row else 0

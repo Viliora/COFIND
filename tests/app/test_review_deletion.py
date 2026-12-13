@@ -88,7 +88,7 @@ class AdminReviewDeletionTests(unittest.TestCase):
         self.assertFalse(any(s.startswith('DELETE FROM review_reports') for s in statements))
         snapshot_idx = next(i for i, s in enumerate(statements) if 'review_text_snapshot' in s)
         close_idx = next(i for i, s in enumerate(statements) if "SET status = 'resolved'" in s)
-        delete_idx = statements.index('DELETE FROM reviews WHERE id = ?')
+        delete_idx = statements.index('DELETE FROM reviews WHERE id = %s')
         self.assertLess(snapshot_idx, delete_idx)
         self.assertLess(close_idx, delete_idx)
         close_params = self.sql_log[close_idx][1]
@@ -108,7 +108,7 @@ class AdminReviewDeletionTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200, resp.get_data(as_text=True))
         statements = self._statements()
         close_idx = next(i for i, s in enumerate(statements) if "SET status = 'resolved'" in s)
-        delete_reviews_idx = statements.index('DELETE FROM reviews WHERE user_id = ?')
+        delete_reviews_idx = statements.index('DELETE FROM reviews WHERE user_id = %s')
         self.assertLess(close_idx, delete_reviews_idx)
         self.assertEqual(self.sql_log[close_idx][1][1:], ['Akun penulis dihapus.', 11, 12, 13])
         self.refresh.assert_called_once_with(['p1', 'p2'])

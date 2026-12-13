@@ -65,7 +65,7 @@ def test_record_pipeline_run_stores_outcome_columns(monkeypatch):
         delivered_place_ids=['a', '', 'b'],
     )
     sql, params = conn.calls[0]
-    assert sql.count('?') == len(params) == 19
+    assert sql.count('%s') == len(params) == 19
     assert params[3] == 'blocked'
     assert params[15] == 'free_text'
     assert params[16] == 'x' * telemetry._QUERY_TEXT_MAX_CHARS

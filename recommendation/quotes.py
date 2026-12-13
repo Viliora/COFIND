@@ -8,7 +8,11 @@ import time
 
 from generation.evidence_verifier import lookup_verdict as lookup_evidence_verdict
 from generation.evidence_verifier import quote_key as clause_quote_key
-from generation.llm import llm_chat_completions_create, llm_is_available
+from generation.llm import (
+    get_last_llm_finish_reason,
+    llm_chat_completions_create,
+    llm_is_available,
+)
 from query.activity_lexicon import rejection_phrases
 from query.pills import PILL_LABELS
 from recommendation.config import (
@@ -758,6 +762,11 @@ def _build_modal_quote_summary(
         return fallback_summary
 
 
+_INTENT_OPENING_MAX_TOKENS = 512
+# Prompt mewajibkan awalan ini; keluaran lain (bahasa Inggris, serpihan) dianggap gagal.
+_INTENT_OPENING_PREFIX_RE = re.compile(r'^Anda\s+(?:sedang\s+)?mencari\b')
+
+
 def _build_user_intent_opening_deterministic(pill_labels, raw_query, search_keywords):
     """Kalimat pembuka tanpa LLM dari pill/kueri/keyword yang sudah terdeteksi."""
     labels = [str(x).strip() for x in (pill_labels or []) if str(x).strip()]
@@ -804,9 +813,14 @@ Kata kunci terdeteksi: {keyword_line}"""
                 },
                 {'role': 'user', 'content': prompt},
             ],
-            max_tokens=80,
+            # Model Gemini "thinking" menghitung token penalaran ke max_tokens; 80 token
+            # membuat jawaban terpotong jadi serpihan ("natural summary of.").
+            max_tokens=_INTENT_OPENING_MAX_TOKENS,
             temperature=0.2,
+            usage_stage='intent_opening',
         )
+        if get_last_llm_finish_reason() == 'length':
+            return fallback
         line = _normalize_whitespace(str(raw or '')).strip().strip('"').strip()
         if line.startswith('```') or '```' in line or line[:1] in '{[':
             return fallback
@@ -815,6 +829,8 @@ Kata kunci terdeteksi: {keyword_line}"""
             return fallback
         line = parts[0]
         if len(line) < 12 or len(line) > 260:
+            return fallback
+        if not _INTENT_OPENING_PREFIX_RE.match(line):
             return fallback
         if line[-1] not in '.!?':
             line += '.'

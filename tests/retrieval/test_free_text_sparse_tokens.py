@@ -18,6 +18,14 @@ def test_sparse_tokens_from_keywords_normalizes_slang():
     assert sparse_tokens_from_keywords(['wifi kencang']) == ['wifi', 'kencang']
 
 
+def test_sparse_tokens_drop_negated_words_per_phrase():
+    # Indeks FTS tidak menyimpan negasi: "berisik" akan menarik toko yang dikeluhkan bising.
+    assert sparse_tokens_from_keywords(['tidak berisik']) == []
+    assert sparse_tokens_from_keywords(['wifi kencang', 'ga berisik']) == ['wifi', 'kencang']
+    assert sparse_tokens_from_keywords(['tidak ramai', 'tenang']) == ['tenang']
+    assert sparse_tokens_from_keywords(['bebas asap rokok', 'ac']) == ['ac']
+
+
 def test_bm25_free_text_keyword_matches_normalized_corpus():
     profiles = [
         {

@@ -85,7 +85,7 @@ def main() -> int:
         if not place_id:
             continue
         exists = cur.execute(
-            'SELECT 1 FROM coffee_shops WHERE place_id = ?',
+            'SELECT 1 FROM coffee_shops WHERE place_id = %s',
             (place_id,),
         ).fetchone()
         if exists:
@@ -98,7 +98,7 @@ def main() -> int:
             INSERT INTO coffee_shops (
                 place_id, name, address, rating, total_reviews, created_at, updated_at,
                 latitude, longitude, google_maps_url, price_level, business_status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 place_id,
@@ -116,7 +116,7 @@ def main() -> int:
             ),
         )
         shop_row = cur.execute(
-            'SELECT id FROM coffee_shops WHERE place_id = ?',
+            'SELECT id FROM coffee_shops WHERE place_id = %s',
             (place_id,),
         ).fetchone()
         shop_id = shop_row[0] if shop_row else None
@@ -145,7 +145,7 @@ def main() -> int:
                     created_at, updated_at, review_source,
                     author_display_name, relative_time, external_publish_time
                 )
-                VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     shop_id,

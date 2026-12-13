@@ -1,5 +1,5 @@
 """
-Authentication utilities — SQLite lokal atau PostgreSQL (Supabase) lewat core.db.
+Autentikasi — PostgreSQL (Supabase) lewat core.db. Token sesi disimpan sebagai hash SHA-256.
 """
 
 import hashlib
@@ -56,6 +56,11 @@ def password_hash_needs_upgrade(password_hash: str) -> bool:
     return _password_hasher.check_needs_rehash(password_hash)
 
 
+def hash_token(token: str) -> str:
+    """SHA-256 (hex) dari token sesi. Database hanya menyimpan hash ini, bukan token aslinya."""
+    return hashlib.sha256((token or '').encode('utf-8')).hexdigest()
+
+
 def generate_token(length: int = 64) -> str:
     """Generate secure session token"""
     characters = string.ascii_letters + string.digits
@@ -76,12 +81,12 @@ def signup(email: str, username: str, password: str, full_name: str = '') -> dic
             cursor = conn.cursor()
 
             # Check if email already exists
-            cursor.execute('SELECT id FROM users WHERE email = ?', (email,))
+            cursor.execute('SELECT id FROM users WHERE email = %s', (email,))
             if cursor.fetchone():
                 return {'success': False, 'error': 'Email already registered'}
 
             # Check if username already exists
-            cursor.execute('SELECT id FROM users WHERE username = ?', (username,))
+            cursor.execute('SELECT id FROM users WHERE username = %s', (username,))
             if cursor.fetchone():
                 return {'success': False, 'error': 'Username already taken'}
 
@@ -90,18 +95,19 @@ def signup(email: str, username: str, password: str, full_name: str = '') -> dic
             cursor.execute(
                 """
                 INSERT INTO users (email, username, password_hash, is_admin, is_active)
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s)
+                RETURNING id
             """,
                 (email, username, password_hash, False, True),
             )
 
-            user_id = cursor.lastrowid
+            user_id = cursor.fetchone()[0]
 
             # Create user profile
             cursor.execute(
                 """
                 INSERT INTO user_profiles (user_id, full_name)
-                VALUES (?, ?)
+                VALUES (%s, %s)
             """,
                 (user_id, full_name),
             )
@@ -112,9 +118,9 @@ def signup(email: str, username: str, password: str, full_name: str = '') -> dic
             cursor.execute(
                 """
                 INSERT INTO sessions (user_id, token, expires_at)
-                VALUES (?, ?, ?)
+                VALUES (%s, %s, %s)
             """,
-                (user_id, token, expires_at.strftime('%Y-%m-%d %H:%M:%S')),
+                (user_id, hash_token(token), expires_at.strftime('%Y-%m-%d %H:%M:%S')),
             )
 
             # Get user info
@@ -123,7 +129,7 @@ def signup(email: str, username: str, password: str, full_name: str = '') -> dic
                 SELECT u.id, u.username, u.email, p.full_name
                 FROM users u
                 LEFT JOIN user_profiles p ON u.id = p.user_id
-                WHERE u.id = ?
+                WHERE u.id = %s
             """,
                 (user_id,),
             )
@@ -156,7 +162,7 @@ def login(email: str, password: str) -> dict:
                 SELECT u.id, u.email, u.username, u.password_hash, u.is_admin, p.full_name
                 FROM users u
                 LEFT JOIN user_profiles p ON u.id = p.user_id
-                WHERE u.email = ? AND CAST(u.is_active AS INTEGER) = 1
+                WHERE u.email = %s AND CAST(u.is_active AS INTEGER) = 1
             """,
                 (email,),
             )
@@ -174,7 +180,7 @@ def login(email: str, password: str) -> dict:
 
             if password_hash_needs_upgrade(password_hash):
                 cursor.execute(
-                    'UPDATE users SET password_hash = ? WHERE id = ?',
+                    'UPDATE users SET password_hash = %s WHERE id = %s',
                     (hash_password(password), user['id']),
                 )
 
@@ -184,9 +190,9 @@ def login(email: str, password: str) -> dict:
             cursor.execute(
                 """
                 INSERT INTO sessions (user_id, token, expires_at)
-                VALUES (?, ?, ?)
+                VALUES (%s, %s, %s)
             """,
-                (user['id'], token, expires_at.strftime('%Y-%m-%d %H:%M:%S')),
+                (user['id'], hash_token(token), expires_at.strftime('%Y-%m-%d %H:%M:%S')),
             )
 
         return {
@@ -216,10 +222,10 @@ def verify_token(token: str) -> dict:
                 FROM sessions s
                 JOIN users u ON s.user_id = u.id
                 LEFT JOIN user_profiles p ON u.id = p.user_id
-                WHERE s.token = ? AND s.expires_at > datetime('now')
+                WHERE s.token = %s AND s.expires_at > NOW()
                   AND CAST(u.is_active AS INTEGER) = 1
             """,
-                (token,),
+                (hash_token(token),),
             )
 
             row = cursor.fetchone()
@@ -238,7 +244,7 @@ def logout(token: str) -> dict:
     try:
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute('DELETE FROM sessions WHERE token = ?', (token,))
+            cursor.execute('DELETE FROM sessions WHERE token = %s', (hash_token(token),))
 
         return {'success': True}
     except Exception as e:
@@ -255,7 +261,7 @@ def get_user_by_id(user_id: int) -> dict:
                 SELECT u.id, u.username, u.email, u.is_admin, p.full_name, p.avatar_url, p.bio, p.phone
                 FROM users u
                 LEFT JOIN user_profiles p ON u.id = p.user_id
-                WHERE u.id = ? AND CAST(u.is_active AS INTEGER) = 1
+                WHERE u.id = %s AND CAST(u.is_active AS INTEGER) = 1
             """,
                 (user_id,),
             )
@@ -278,16 +284,16 @@ def update_user_profile(
         values = []
 
         if full_name is not None:
-            updates.append('full_name = ?')
+            updates.append('full_name = %s')
             values.append(full_name)
         if bio is not None:
-            updates.append('bio = ?')
+            updates.append('bio = %s')
             values.append(bio)
         if avatar_url is not None:
-            updates.append('avatar_url = ?')
+            updates.append('avatar_url = %s')
             values.append(avatar_url)
         if phone is not None:
-            updates.append('phone = ?')
+            updates.append('phone = %s')
             values.append(phone)
 
         if not updates:
@@ -298,7 +304,7 @@ def update_user_profile(
 
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            query = f'UPDATE user_profiles SET {", ".join(updates)} WHERE user_id = ?'
+            query = f'UPDATE user_profiles SET {", ".join(updates)} WHERE user_id = %s'
             cursor.execute(query, values)
 
         return {'success': True}
@@ -320,7 +326,7 @@ def update_password(user_id: int, old_password: str, new_password: str) -> dict:
             cursor = conn.cursor()
 
             # Get current password hash
-            cursor.execute('SELECT password_hash FROM users WHERE id = ?', (user_id,))
+            cursor.execute('SELECT password_hash FROM users WHERE id = %s', (user_id,))
             row = cursor.fetchone()
 
             if not row:
@@ -332,7 +338,7 @@ def update_password(user_id: int, old_password: str, new_password: str) -> dict:
 
             # Update to new password
             new_hash = hash_password(new_password)
-            cursor.execute('UPDATE users SET password_hash = ? WHERE id = ?', (new_hash, user_id))
+            cursor.execute('UPDATE users SET password_hash = %s WHERE id = %s', (new_hash, user_id))
 
         return {'success': True}
 

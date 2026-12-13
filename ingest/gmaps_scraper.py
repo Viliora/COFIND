@@ -71,7 +71,7 @@ def export_scraper_input(
     """
     params: list[Any] = []
     if shop_ids:
-        placeholders = ','.join('?' * len(shop_ids))
+        placeholders = ','.join(['%s'] * len(shop_ids))
         sql = f"""
             SELECT id, place_id, name, address, google_maps_url
             FROM coffee_shops
@@ -83,11 +83,11 @@ def export_scraper_input(
         sql = """
             SELECT id, place_id, name, address, google_maps_url
             FROM coffee_shops
-            WHERE place_id = ?
+            WHERE place_id = %s
         """
         params.append(place_id.strip())
     elif limit is not None:
-        sql += ' LIMIT ?'
+        sql += ' LIMIT %s'
         params.append(int(limit))
 
     conn = get_connection()
@@ -346,7 +346,7 @@ def apply_scraped_metadata_from_results(
         if not place_id:
             summary['skipped'] += 1
             continue
-        cur.execute('SELECT id FROM coffee_shops WHERE place_id = ?', (place_id,))
+        cur.execute('SELECT id FROM coffee_shops WHERE place_id = %s', (place_id,))
         if not cur.fetchone():
             summary['skipped'] += 1
             continue
@@ -374,17 +374,17 @@ def apply_scraped_metadata_from_results(
             cur.execute(
                 """
                 UPDATE coffee_shops
-                SET rating = COALESCE(?, rating),
-                    total_reviews = COALESCE(?, total_reviews),
-                    phone = COALESCE(?, phone),
-                    website = COALESCE(?, website),
-                    google_maps_url = COALESCE(?, google_maps_url),
-                    address = COALESCE(?, address),
-                    latitude = COALESCE(?, latitude),
-                    longitude = COALESCE(?, longitude),
-                    business_status = COALESCE(?, business_status),
+                SET rating = COALESCE(%s, rating),
+                    total_reviews = COALESCE(%s, total_reviews),
+                    phone = COALESCE(%s, phone),
+                    website = COALESCE(%s, website),
+                    google_maps_url = COALESCE(%s, google_maps_url),
+                    address = COALESCE(%s, address),
+                    latitude = COALESCE(%s, latitude),
+                    longitude = COALESCE(%s, longitude),
+                    business_status = COALESCE(%s, business_status),
                     updated_at = NOW()
-                WHERE place_id = ?
+                WHERE place_id = %s
                 """,
                 (
                     float(rating) if rating is not None else None,

@@ -29,7 +29,6 @@ from features.facilities import (
     load_facility_entry,
     save_facilities_entry,
 )
-from features.feedback import ensure_recommendation_feedback_table
 from features.reviews import ensure_review_report_snapshot_columns
 from generation.llm import GEMINI_MODEL, llm_is_available
 from retrieval.embedding_store import fetch_embedding_coverage_stats
@@ -63,7 +62,7 @@ def _close_reports_for_deleted_reviews(cursor, review_ids, note, *, with_snapsho
     ids = [int(i) for i in review_ids or [] if i is not None]
     if not ids:
         return
-    placeholders = ','.join('?' * len(ids))
+    placeholders = ','.join(['%s'] * len(ids))
     if with_snapshot:
         cursor.execute(
             f"""
@@ -80,8 +79,8 @@ def _close_reports_for_deleted_reviews(cursor, review_ids, note, *, with_snapsho
         f"""
         UPDATE review_reports
         SET status = 'resolved',
-            resolved_at = ?,
-            admin_notes = TRIM(COALESCE(admin_notes, '') || ' ' || ?)
+            resolved_at = %s,
+            admin_notes = TRIM(COALESCE(admin_notes, '') || ' ' || %s)
         WHERE review_id IN ({placeholders})
           AND LOWER(COALESCE(status, 'pending')) IN ('pending', 'reviewed')
         """,
@@ -158,7 +157,6 @@ def admin_dashboard():
             'unique_users': 0,
         }
         try:
-            ensure_recommendation_feedback_table()
             vote_map = _fetch_count_map(
                 """
                 SELECT vote AS key, COUNT(*) AS cnt
@@ -436,8 +434,8 @@ def admin_get_users():
 
         if search:
             where_clauses.append(
-                '(LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ? '
-                "OR LOWER(COALESCE(p.full_name, '')) LIKE ?)"
+                '(LOWER(u.username) LIKE %s OR LOWER(u.email) LIKE %s '
+                "OR LOWER(COALESCE(p.full_name, '')) LIKE %s)"
             )
             like = f'%{search}%'
             params.extend([like, like, like])
@@ -484,13 +482,13 @@ def admin_get_users():
         users = []
         for rd in row_dicts:
             review_count = cursor.execute(
-                'SELECT COUNT(*) FROM reviews WHERE user_id = ?', (rd['id'],)
+                'SELECT COUNT(*) FROM reviews WHERE user_id = %s', (rd['id'],)
             ).fetchone()[0]
             favorite_count = cursor.execute(
-                'SELECT COUNT(*) FROM favorites WHERE user_id = ?', (rd['id'],)
+                'SELECT COUNT(*) FROM favorites WHERE user_id = %s', (rd['id'],)
             ).fetchone()[0]
             want_count = cursor.execute(
-                'SELECT COUNT(*) FROM want_to_visit WHERE user_id = ?', (rd['id'],)
+                'SELECT COUNT(*) FROM want_to_visit WHERE user_id = %s', (rd['id'],)
             ).fetchone()[0]
             users.append(
                 {
@@ -541,7 +539,7 @@ def admin_update_user(user_id):
         conn = get_connection()
         cursor = conn.cursor()
 
-        existing = cursor.execute('SELECT id FROM users WHERE id = ?', (user_id,)).fetchone()
+        existing = cursor.execute('SELECT id FROM users WHERE id = %s', (user_id,)).fetchone()
         if not existing:
             conn.close()
             return jsonify({'status': 'error', 'message': 'User not found'}), 404
@@ -549,7 +547,7 @@ def admin_update_user(user_id):
         new_username = (data.get('username') or '').strip()
         if new_username:
             cursor.execute(
-                'UPDATE users SET username = ?, updated_at = ? WHERE id = ?',
+                'UPDATE users SET username = %s, updated_at = %s WHERE id = %s',
                 (
                     new_username,
                     datetime.utcnow().isoformat(),
@@ -567,7 +565,7 @@ def admin_update_user(user_id):
                     }
                 ), 400
             cursor.execute(
-                'UPDATE users SET is_admin = ?, updated_at = ? WHERE id = ?',
+                'UPDATE users SET is_admin = %s, updated_at = %s WHERE id = %s',
                 (
                     bool(data.get('is_admin')),
                     datetime.utcnow().isoformat(),
@@ -582,7 +580,7 @@ def admin_update_user(user_id):
                     {'status': 'error', 'message': 'Anda tidak dapat menonaktifkan akun sendiri.'}
                 ), 400
             cursor.execute(
-                'UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?',
+                'UPDATE users SET is_active = %s, updated_at = %s WHERE id = %s',
                 (
                     bool(data.get('is_active')),
                     datetime.utcnow().isoformat(),
@@ -596,11 +594,11 @@ def admin_update_user(user_id):
                 conn.close()
                 return jsonify({'status': 'error', 'message': 'Password minimal 6 karakter.'}), 400
             cursor.execute(
-                'UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?',
+                'UPDATE users SET password_hash = %s, updated_at = %s WHERE id = %s',
                 (hash_password(new_password), datetime.utcnow().isoformat(), user_id),
             )
             if user_id != admin_user.get('id'):
-                cursor.execute('DELETE FROM sessions WHERE user_id = ?', (user_id,))
+                cursor.execute('DELETE FROM sessions WHERE user_id = %s', (user_id,))
 
         conn.commit()
         conn.close()
@@ -644,16 +642,16 @@ def admin_create_user():
         conn = get_connection()
         cursor = conn.cursor()
 
-        if cursor.execute('SELECT id FROM users WHERE email = ?', (email,)).fetchone():
+        if cursor.execute('SELECT id FROM users WHERE email = %s', (email,)).fetchone():
             conn.close()
             return jsonify({'status': 'error', 'message': 'Email sudah terdaftar.'}), 400
-        if cursor.execute('SELECT id FROM users WHERE username = ?', (username,)).fetchone():
+        if cursor.execute('SELECT id FROM users WHERE username = %s', (username,)).fetchone():
             conn.close()
             return jsonify({'status': 'error', 'message': 'Username sudah digunakan.'}), 400
 
         pwd_hash = _hash_password(password)
         cursor.execute(
-            'INSERT INTO users (email, username, password_hash, is_admin, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO users (email, username, password_hash, is_admin, is_active, created_at, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id',
             (
                 email,
                 username,
@@ -664,9 +662,9 @@ def admin_create_user():
                 datetime.utcnow().isoformat(),
             ),
         )
-        user_id = cursor.lastrowid
+        user_id = cursor.fetchone()[0]
         cursor.execute(
-            'INSERT INTO user_profiles (user_id, full_name) VALUES (?, ?)',
+            'INSERT INTO user_profiles (user_id, full_name) VALUES (%s, %s)',
             (user_id, full_name or username),
         )
         conn.commit()
@@ -696,34 +694,34 @@ def admin_delete_user(user_id):
         conn = get_connection()
         cursor = conn.cursor()
 
-        existing = cursor.execute('SELECT id FROM users WHERE id = ?', (user_id,)).fetchone()
+        existing = cursor.execute('SELECT id FROM users WHERE id = %s', (user_id,)).fetchone()
         if not existing:
             conn.close()
             return jsonify({'status': 'error', 'message': 'User tidak ditemukan.'}), 404
 
         user_reviews = cursor.execute(
-            'SELECT id, place_id FROM reviews WHERE user_id = ?', (user_id,)
+            'SELECT id, place_id FROM reviews WHERE user_id = %s', (user_id,)
         ).fetchall()
         user_review_ids = [row[0] for row in user_reviews or []]
         touched_place_ids = sorted({row[1] for row in user_reviews or [] if row[1]})
 
-        cursor.execute('DELETE FROM sessions WHERE user_id = ?', (user_id,))
+        cursor.execute('DELETE FROM sessions WHERE user_id = %s', (user_id,))
         cursor.execute(
-            'UPDATE reviews SET liked_by = array_remove(liked_by, ?::bigint) WHERE ? = ANY(liked_by)',
+            'UPDATE reviews SET liked_by = array_remove(liked_by, %s::bigint) WHERE %s = ANY(liked_by)',
             (user_id, user_id),
         )
-        cursor.execute('DELETE FROM favorites WHERE user_id = ?', (user_id,))
-        cursor.execute('DELETE FROM want_to_visit WHERE user_id = ?', (user_id,))
-        cursor.execute('DELETE FROM review_reports WHERE reported_by_user_id = ?', (user_id,))
+        cursor.execute('DELETE FROM favorites WHERE user_id = %s', (user_id,))
+        cursor.execute('DELETE FROM want_to_visit WHERE user_id = %s', (user_id,))
+        cursor.execute('DELETE FROM review_reports WHERE reported_by_user_id = %s', (user_id,))
         _close_reports_for_deleted_reviews(
             cursor,
             user_review_ids,
             'Akun penulis dihapus.',
             with_snapshot=has_snapshot_columns,
         )
-        cursor.execute('DELETE FROM reviews WHERE user_id = ?', (user_id,))
-        cursor.execute('DELETE FROM user_profiles WHERE user_id = ?', (user_id,))
-        cursor.execute('DELETE FROM users WHERE id = ?', (user_id,))
+        cursor.execute('DELETE FROM reviews WHERE user_id = %s', (user_id,))
+        cursor.execute('DELETE FROM user_profiles WHERE user_id = %s', (user_id,))
+        cursor.execute('DELETE FROM users WHERE id = %s', (user_id,))
         conn.commit()
         conn.close()
 
@@ -753,7 +751,7 @@ def admin_get_shops():
         where_parts = []
         params = []
         if search:
-            where_parts.append('(LOWER(c.name) LIKE ? OR LOWER(c.address) LIKE ?)')
+            where_parts.append('(LOWER(c.name) LIKE %s OR LOWER(c.address) LIKE %s)')
             like = f'%{search}%'
             params.extend([like, like])
         if pros_cons_filter == 'missing':
@@ -831,7 +829,7 @@ def admin_refresh_shop_pros_cons(place_id):
         conn = get_connection()
         cursor = conn.cursor()
         shop_row = cursor.execute(
-            'SELECT name FROM coffee_shops WHERE place_id = ?',
+            'SELECT name FROM coffee_shops WHERE place_id = %s',
             (place_id,),
         ).fetchone()
         conn.close()
@@ -890,7 +888,7 @@ def admin_get_facility_entry(place_id):
         conn = get_connection()
         cursor = conn.cursor()
         shop_row = cursor.execute(
-            'SELECT name FROM coffee_shops WHERE place_id = ?', (place_id,)
+            'SELECT name FROM coffee_shops WHERE place_id = %s', (place_id,)
         ).fetchone()
         conn.close()
 
@@ -963,7 +961,7 @@ def admin_create_shop():
         cursor = conn.cursor()
 
         exists = cursor.execute(
-            'SELECT 1 FROM coffee_shops WHERE place_id = ?', (place_id,)
+            'SELECT 1 FROM coffee_shops WHERE place_id = %s', (place_id,)
         ).fetchone()
         if exists:
             conn.close()
@@ -975,9 +973,9 @@ def admin_create_shop():
             """
             INSERT INTO coffee_shops (
                 place_id, name, address, rating, total_reviews, created_at, updated_at,
-                map_embed_url, latitude, longitude, opening_hours_display,
+                latitude, longitude, opening_hours_display,
                 phone, website, google_maps_url, price_level, business_status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """,
             (
                 place_id,
@@ -987,7 +985,6 @@ def admin_create_shop():
                 fields['total_reviews'],
                 now,
                 now,
-                fields['map_embed_url'],
                 fields['latitude'],
                 fields['longitude'],
                 fields['opening_hours_display'],
@@ -1021,7 +1018,7 @@ def admin_update_shop(place_id):
         cursor = conn.cursor()
 
         existing = cursor.execute(
-            'SELECT id FROM coffee_shops WHERE place_id = ?', (place_id,)
+            'SELECT id FROM coffee_shops WHERE place_id = %s', (place_id,)
         ).fetchone()
         if not existing:
             conn.close()
@@ -1031,18 +1028,17 @@ def admin_update_shop(place_id):
         cursor.execute(
             """
             UPDATE coffee_shops
-            SET name = ?, address = ?, rating = ?, total_reviews = ?, map_embed_url = ?,
-                latitude = ?, longitude = ?, opening_hours_display = ?,
-                phone = ?, website = ?, google_maps_url = ?,
-                price_level = ?, business_status = ?, updated_at = ?
-            WHERE place_id = ?
+            SET name = %s, address = %s, rating = %s, total_reviews = %s,
+                latitude = %s, longitude = %s, opening_hours_display = %s,
+                phone = %s, website = %s, google_maps_url = %s,
+                price_level = %s, business_status = %s, updated_at = %s
+            WHERE place_id = %s
         """,
             (
                 fields['name'],
                 fields['address'],
                 fields['rating'],
                 fields['total_reviews'],
-                fields['map_embed_url'],
                 fields['latitude'],
                 fields['longitude'],
                 fields['opening_hours_display'],
@@ -1076,19 +1072,19 @@ def admin_delete_shop(place_id):
         cursor = conn.cursor()
 
         review_rows = cursor.execute(
-            'SELECT id FROM reviews WHERE place_id = ?', (place_id,)
+            'SELECT id FROM reviews WHERE place_id = %s', (place_id,)
         ).fetchall()
         review_ids = [row[0] for row in review_rows]
         if review_ids:
-            placeholders = ','.join('?' * len(review_ids))
+            placeholders = ','.join(['%s'] * len(review_ids))
             cursor.execute(
                 f'DELETE FROM review_reports WHERE review_id IN ({placeholders})', review_ids
             )
             cursor.execute(f'DELETE FROM reviews WHERE id IN ({placeholders})', review_ids)
 
-        cursor.execute('DELETE FROM favorites WHERE place_id = ?', (place_id,))
-        cursor.execute('DELETE FROM want_to_visit WHERE place_id = ?', (place_id,))
-        cursor.execute('DELETE FROM coffee_shops WHERE place_id = ?', (place_id,))
+        cursor.execute('DELETE FROM favorites WHERE place_id = %s', (place_id,))
+        cursor.execute('DELETE FROM want_to_visit WHERE place_id = %s', (place_id,))
+        cursor.execute('DELETE FROM coffee_shops WHERE place_id = %s', (place_id,))
 
         conn.commit()
         conn.close()
@@ -1118,16 +1114,16 @@ def admin_get_reviews():
         params = []
         if search:
             where_clauses.append(
-                "(LOWER(COALESCE(r.review_text, '')) LIKE ? "
-                "OR LOWER(COALESCE(u.username, '')) LIKE ? "
-                "OR LOWER(COALESCE(r.author_display_name, '')) LIKE ? "
-                "OR LOWER(COALESCE(c.name, '')) LIKE ?)"
+                "(LOWER(COALESCE(r.review_text, '')) LIKE %s "
+                "OR LOWER(COALESCE(u.username, '')) LIKE %s "
+                "OR LOWER(COALESCE(r.author_display_name, '')) LIKE %s "
+                "OR LOWER(COALESCE(c.name, '')) LIKE %s)"
             )
             like = f'%{search}%'
             params.extend([like, like, like, like])
 
         if place_id:
-            where_clauses.append('r.place_id = ?')
+            where_clauses.append('r.place_id = %s')
             params.append(place_id)
 
         where_sql = f'WHERE {" AND ".join(where_clauses)}' if where_clauses else ''
@@ -1165,7 +1161,7 @@ def admin_get_reviews():
         items = []
         for rd in row_dicts:
             like_count = cursor.execute(
-                'SELECT COALESCE(cardinality(liked_by), 0) FROM reviews WHERE id = ?', (rd['id'],)
+                'SELECT COALESCE(cardinality(liked_by), 0) FROM reviews WHERE id = %s', (rd['id'],)
             ).fetchone()[0]
             author = _review_author_display(rd)
             items.append(
@@ -1231,16 +1227,16 @@ def admin_get_review_reports():
 
         if search:
             where_clauses.append(
-                "(LOWER(COALESCE(rr.report_reason, '')) LIKE ? "
-                "OR LOWER(COALESCE(rr.report_text, '')) LIKE ? "
-                "OR LOWER(COALESCE(u.username, '')) LIKE ? "
-                "OR LOWER(COALESCE(c.name, '')) LIKE ?)"
+                "(LOWER(COALESCE(rr.report_reason, '')) LIKE %s "
+                "OR LOWER(COALESCE(rr.report_text, '')) LIKE %s "
+                "OR LOWER(COALESCE(u.username, '')) LIKE %s "
+                "OR LOWER(COALESCE(c.name, '')) LIKE %s)"
             )
             like = f'%{search}%'
             params.extend([like, like, like, like])
 
         if status_filter:
-            where_clauses.append("LOWER(COALESCE(rr.status, 'pending')) = ?")
+            where_clauses.append("LOWER(COALESCE(rr.status, 'pending')) = %s")
             params.append(status_filter)
 
         where_sql = f'WHERE {" AND ".join(where_clauses)}' if where_clauses else ''
@@ -1313,7 +1309,7 @@ def admin_update_review_report(report_id):
         cursor = conn.cursor()
 
         existing = cursor.execute(
-            'SELECT id FROM review_reports WHERE id = ?', (report_id,)
+            'SELECT id FROM review_reports WHERE id = %s', (report_id,)
         ).fetchone()
         if not existing:
             conn.close()
@@ -1327,8 +1323,8 @@ def admin_update_review_report(report_id):
         cursor.execute(
             """
             UPDATE review_reports
-            SET status = ?, admin_notes = ?, resolved_at = ?
-            WHERE id = ?
+            SET status = %s, admin_notes = %s, resolved_at = %s
+            WHERE id = %s
         """,
             (status, admin_notes or None, resolved_at, report_id),
         )
@@ -1353,7 +1349,7 @@ def admin_delete_review(review_id):
         cursor = conn.cursor()
 
         place_row = cursor.execute(
-            'SELECT place_id FROM reviews WHERE id = ?', (review_id,)
+            'SELECT place_id FROM reviews WHERE id = %s', (review_id,)
         ).fetchone()
         place_id = place_row[0] if place_row else None
 
@@ -1363,7 +1359,7 @@ def admin_delete_review(review_id):
             'Review dihapus admin.',
             with_snapshot=has_snapshot_columns,
         )
-        cursor.execute('DELETE FROM reviews WHERE id = ?', (review_id,))
+        cursor.execute('DELETE FROM reviews WHERE id = %s', (review_id,))
 
         conn.commit()
         conn.close()

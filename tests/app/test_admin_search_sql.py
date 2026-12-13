@@ -72,15 +72,15 @@ class AdminSearchSqlTests(unittest.TestCase):
     def test_users_search(self):
         self._search(
             '/api/admin/users?search=andi',
-            ["LOWER(COALESCE(p.full_name, '')) LIKE ?"],
+            ["LOWER(COALESCE(p.full_name, '')) LIKE %s"],
         )
 
     def test_reviews_search(self):
         self._search(
             '/api/admin/reviews?search=wifi',
             [
-                "LOWER(COALESCE(r.review_text, '')) LIKE ?",
-                "LOWER(COALESCE(c.name, '')) LIKE ?",
+                "LOWER(COALESCE(r.review_text, '')) LIKE %s",
+                "LOWER(COALESCE(c.name, '')) LIKE %s",
             ],
         )
 
@@ -88,8 +88,8 @@ class AdminSearchSqlTests(unittest.TestCase):
         self._search(
             '/api/admin/review-reports?search=spam&status=pending',
             [
-                "LOWER(COALESCE(rr.report_reason, '')) LIKE ?",
-                "LOWER(COALESCE(rr.status, 'pending')) = ?",
+                "LOWER(COALESCE(rr.report_reason, '')) LIKE %s",
+                "LOWER(COALESCE(rr.status, 'pending')) = %s",
             ],
         )
 

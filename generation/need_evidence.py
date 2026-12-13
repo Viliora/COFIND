@@ -40,11 +40,12 @@ Env:
 
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from core.config import env_float as _env_float
+from core.config import env_int as _env_int
 from core.log import get_logger
 from preprocessing.normalize import NEGATOR_FORMS
 
@@ -94,20 +95,6 @@ _GENERIC_NEED_WORDS = frozenset(
         'dengan',
     }
 )
-
-
-def _env_float(name: str, default: float) -> float:
-    try:
-        return float((os.getenv(name) or '').strip() or default)
-    except ValueError:
-        return default
-
-
-def _env_int(name: str, default: int) -> int:
-    try:
-        return int((os.getenv(name) or '').strip() or default)
-    except ValueError:
-        return default
 
 
 def need_topk() -> int:
@@ -433,10 +420,16 @@ def _need_candidates(
     candidates = []
     n_pos = n_neg = 0
     negated = is_negated_need(need)
+    unwanted = _unwanted_need_stems(need) if negated else frozenset()
     for idx, hit in hits.items():
-        if negated and hit['source'] == 'lexical':
-            polarity = _negated_need_lexical_polarity(hit['clause'])
-        else:
+        polarity = None
+        if negated:
+            # Hit semantik juga: embedding menyamakan "ada smoking" dengan "bebas rokok",
+            # dan sentimen klausa ("Tersedia ruangan smoking") bukan polaritas terhadap need.
+            polarity = _negated_need_clause_polarity(hit['clause'], unwanted)
+            if polarity is None and hit['source'] == 'lexical':
+                polarity = _negated_need_lexical_polarity(hit['clause'])
+        if polarity is None:
             polarity = clause_polarity(hit['clause'])
         if polarity == 'negative':
             n_neg += 1
@@ -589,6 +582,43 @@ def _negated_need_lexical_polarity(clause: str) -> str:
     from preprocessing.normalize import normalize_text_with_slang
 
     return 'positive' if _NEGATION_WORD_RE.search(normalize_text_with_slang(clause)) else 'negative'
+
+
+def _unwanted_need_stems(entry: Dict[str, object]) -> frozenset:
+    """
+    Hal yang TIDAK diinginkan need ternegasi: kata dalam lingkup negasi pada label, deskripsi,
+    dan terms ("bebas asap rokok" -> asap, rokok; "area non smoking" -> smoking).
+    """
+    from preprocessing.normalize import negated_content_words
+
+    out = set()
+    for phrase in (entry.get('label'), entry.get('query'), *(entry.get('terms') or ())):
+        for word in negated_content_words(str(phrase or '')):
+            if len(word) > 2 and word not in _GENERIC_NEED_WORDS:
+                out.add(_stem(word))
+    return frozenset(out)
+
+
+def _negated_need_clause_polarity(clause: str, unwanted: frozenset) -> Optional[str]:
+    """
+    Polaritas klausa terhadap need ternegasi: keluhan bila hal yang tidak diinginkan disebut
+    di luar lingkup negasi ("tersedia ruangan smoking"), dukungan bila setiap sebutannya
+    dinegasi ("area bebas smoking"). None bila klausa tidak menyebutnya ("suasana tenang").
+    """
+    if not unwanted:
+        return None
+    from preprocessing.normalize import REVIEW_NEGATION_TRIGGERS, query_words_with_negation
+
+    mentions = [
+        negated
+        for word, negated in query_words_with_negation(
+            clause, extra_triggers=REVIEW_NEGATION_TRIGGERS
+        )
+        if _stem(word) in unwanted
+    ]
+    if not mentions:
+        return None
+    return 'positive' if all(mentions) else 'negative'
 
 
 # --------------------------------------------------------------------------

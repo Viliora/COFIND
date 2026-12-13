@@ -272,6 +272,43 @@ def test_negated_need_lexical_mentions_are_complaints_not_strong(monkeypatch):
     assert not ne.has_strong_evidence(entry)
 
 
+SMOKE_FREE_NEED = {
+    'label': 'bebas asap rokok',
+    'query': 'ruangan bebas asap rokok atau area non smoking',
+    'terms': ['bebas rokok', 'non smoking'],
+}
+
+
+def test_unwanted_stems_come_from_negation_scope():
+    assert ne._unwanted_need_stems(SMOKE_FREE_NEED) == {'asap', 'rokok', 'smoking'}
+
+
+def test_negated_need_semantic_hits_judged_against_the_need(monkeypatch):
+    # Embedding menyamakan "ada ruangan smoking" dengan "bebas rokok"; sentimennya pun positif.
+    monkeypatch.setattr(semantic_match, 'model_available', lambda: True)
+    monkeypatch.setattr(
+        semantic_match, 'score_reviews_by_id', lambda q, items: ([0.1] * len(items), {})
+    )
+
+    def fake_match(reviews, terms, threshold=None, max_clauses=None):
+        return {
+            i: {'score': 0.89, 'clause': r['text'], 'term': terms[0]} for i, r in enumerate(reviews)
+        }, {}
+
+    monkeypatch.setattr(semantic_match, 'match_reviews', fake_match)
+    reviews = [
+        {'id': 1, 'rating': 5, 'text': 'Tersedia ruangan smoking indoor'},
+        {'id': 2, 'rating': 5, 'text': 'Area bebas smoking dikasi AC'},
+        {'id': 3, 'rating': 4, 'text': 'Ruang non smoking masih ada sedikit aroma asap rokok'},
+    ]
+    entry = ne.collect_need_evidence(reviews, ne.needs_from_intent([SMOKE_FREE_NEED]))[0]
+    polarity = {c['review_id']: c['polarity'] for c in entry['candidates']}
+    assert polarity == {1: 'negative', 2: 'positive', 3: 'negative'}  # 3: "asap rokok" tanpa negasi
+    # Klausa yang tidak menyebut hal yang tidak diinginkan kembali ke sentimen klausa.
+    unwanted = ne._unwanted_need_stems(SMOKE_FREE_NEED)
+    assert ne._negated_need_clause_polarity('Suasananya tenang dan sejuk', unwanted) is None
+
+
 def test_absence_sentence_with_membahas_and_negation_collision(monkeypatch):
     evidence, verdicts = _evidence_and_verdicts(monkeypatch)
     sentences = [

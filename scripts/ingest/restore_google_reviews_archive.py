@@ -81,8 +81,8 @@ def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
             cur.execute(
                 """
                 SELECT 1 FROM reviews
-                WHERE place_id = ? AND review_source = ?
-                  AND author_display_name = ? AND external_publish_time IS NOT DISTINCT FROM ?
+                WHERE place_id = %s AND review_source = %s
+                  AND author_display_name = %s AND external_publish_time IS NOT DISTINCT FROM %s
                 """,
                 (place_id, GOOGLE_REVIEW_SOURCE, author, pub_int),
             )
@@ -90,7 +90,7 @@ def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
                 skipped_dup += 1
                 continue
 
-            cur.execute('SELECT id FROM coffee_shops WHERE place_id = ?', (place_id,))
+            cur.execute('SELECT id FROM coffee_shops WHERE place_id = %s', (place_id,))
             shop_row = cur.fetchone()
             if not shop_row:
                 skipped_missing_shop += 1
@@ -119,7 +119,7 @@ def restore_archive(path: str | Path, *, dry_run: bool) -> dict:
                     created_at, updated_at, review_source,
                     author_display_name, relative_time, external_publish_time
                 )
-                VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
                 (

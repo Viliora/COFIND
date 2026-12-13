@@ -57,7 +57,7 @@ def get_user_vote(user_id, place_id):
             """
             SELECT id, user_id, place_id, rating, review_text, created_at, updated_at
             FROM reviews
-            WHERE user_id = ? AND (place_id = ? OR TRIM(place_id) = ?)
+            WHERE user_id = %s AND (place_id = %s OR TRIM(place_id) = %s)
               AND review_source = 'cofind'
             """,
             (user_id, trimmed_pid, trimmed_pid),
@@ -214,7 +214,7 @@ def get_vote_summaries_batch(place_ids, include_review_stars=True):
 
         conn = get_db_connection()
         cursor = conn.cursor()
-        placeholders = ','.join('?' * len(unique_ids))
+        placeholders = ','.join(['%s'] * len(unique_ids))
         rows = cursor.execute(
             f"""
             SELECT {_SUMMARY_COLUMNS}

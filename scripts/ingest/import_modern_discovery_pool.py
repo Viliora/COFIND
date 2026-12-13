@@ -80,7 +80,7 @@ def import_pool(
             continue
 
         exists = cursor.execute(
-            'SELECT 1 FROM coffee_shops WHERE place_id = ?',
+            'SELECT 1 FROM coffee_shops WHERE place_id = %s',
             (place_id,),
         ).fetchone()
         if exists:
@@ -111,9 +111,9 @@ def import_pool(
             """
             INSERT INTO coffee_shops (
                 place_id, name, address, rating, total_reviews, created_at, updated_at,
-                map_embed_url, latitude, longitude, opening_hours_display,
+                latitude, longitude, opening_hours_display,
                 phone, website, google_maps_url, price_level, business_status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 place_id,
@@ -123,7 +123,6 @@ def import_pool(
                 fields['total_reviews'],
                 now,
                 now,
-                fields['map_embed_url'],
                 fields['latitude'],
                 fields['longitude'],
                 fields['opening_hours_display'],

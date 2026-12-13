@@ -49,7 +49,7 @@ def _get_review_stats(cursor, place_id):
     rows = cursor.execute(
         f"""
         SELECT review_text FROM reviews
-        WHERE place_id = ?
+        WHERE place_id = %s
           AND review_text IS NOT NULL AND TRIM(review_text) != ''
           AND {source_filter}
         ORDER BY created_at DESC
@@ -58,7 +58,7 @@ def _get_review_stats(cursor, place_id):
     ).fetchall()
     texts = [str(r[0]).strip() for r in rows if str(r[0] or '').strip()]
     total_count = cursor.execute(
-        f'SELECT COUNT(*) FROM reviews WHERE place_id = ? AND {source_filter}',
+        f'SELECT COUNT(*) FROM reviews WHERE place_id = %s AND {source_filter}',
         (place_id,),
     ).fetchone()[0]
     return texts, total_count
@@ -117,7 +117,7 @@ Jawab HANYA JSON valid dengan format:
 
 def _get_meta(cursor, place_id):
     row = cursor.execute(
-        'SELECT place_id, last_generated_at, review_count_at_last_generation FROM shop_pros_cons_meta WHERE place_id = ?',
+        'SELECT place_id, last_generated_at, review_count_at_last_generation FROM shop_pros_cons_meta WHERE place_id = %s',
         (place_id,),
     ).fetchone()
     if not row:
@@ -157,7 +157,7 @@ def _should_refresh(meta, current_review_count):
 
 def _replace_points(cursor, place_id, point_type, new_texts):
     existing_rows = cursor.execute(
-        'SELECT id, text FROM shop_pros_cons WHERE place_id = ? AND point_type = ?',
+        'SELECT id, text FROM shop_pros_cons WHERE place_id = %s AND point_type = %s',
         (place_id, point_type),
     ).fetchall()
     existing_by_norm = {_normalize_text(r[1]): r[0] for r in existing_rows}
@@ -171,10 +171,10 @@ def _replace_points(cursor, place_id, point_type, new_texts):
             kept_ids.append(existing_id)
             continue
         cursor.execute(
-            'INSERT INTO shop_pros_cons (place_id, point_type, text, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+            'INSERT INTO shop_pros_cons (place_id, point_type, text, created_at, updated_at) VALUES (%s, %s, %s, %s, %s) RETURNING id',
             (place_id, point_type, text, now, now),
         )
-        kept_ids.append(cursor.lastrowid if hasattr(cursor, 'lastrowid') else None)
+        kept_ids.append(cursor.fetchone()[0])
 
     stale_ids = [
         rid
@@ -182,7 +182,7 @@ def _replace_points(cursor, place_id, point_type, new_texts):
         if norm not in {_normalize_text(t) for t in new_texts}
     ]
     if stale_ids:
-        placeholders = ','.join('?' * len(stale_ids))
+        placeholders = ','.join(['%s'] * len(stale_ids))
         cursor.execute(f'DELETE FROM shop_pros_cons WHERE id IN ({placeholders})', stale_ids)
 
 
@@ -200,11 +200,11 @@ def _empty_refresh_result():
 
 def _count_points(cursor, place_id):
     pro_count = cursor.execute(
-        "SELECT COUNT(*) FROM shop_pros_cons WHERE place_id = ? AND point_type = 'pro'",
+        "SELECT COUNT(*) FROM shop_pros_cons WHERE place_id = %s AND point_type = 'pro'",
         (place_id,),
     ).fetchone()[0]
     con_count = cursor.execute(
-        "SELECT COUNT(*) FROM shop_pros_cons WHERE place_id = ? AND point_type = 'con'",
+        "SELECT COUNT(*) FROM shop_pros_cons WHERE place_id = %s AND point_type = 'con'",
         (place_id,),
     ).fetchone()[0]
     return int(pro_count or 0), int(con_count or 0)
@@ -215,7 +215,7 @@ def fetch_pros_cons_stats_batch(cursor, place_ids):
     ids = [str(pid).strip() for pid in (place_ids or []) if str(pid).strip()]
     if not ids:
         return {}
-    placeholders = ','.join('?' * len(ids))
+    placeholders = ','.join(['%s'] * len(ids))
     stats = {
         pid: {
             'pros_cons_pro_count': 0,
@@ -331,12 +331,12 @@ def refresh_pros_cons(place_id, shop_name, *, force=False):
         now = datetime.utcnow().isoformat()
         if meta:
             cursor.execute(
-                'UPDATE shop_pros_cons_meta SET last_generated_at = ?, review_count_at_last_generation = ? WHERE place_id = ?',
+                'UPDATE shop_pros_cons_meta SET last_generated_at = %s, review_count_at_last_generation = %s WHERE place_id = %s',
                 (now, total_count, place_id),
             )
         else:
             cursor.execute(
-                'INSERT INTO shop_pros_cons_meta (place_id, last_generated_at, review_count_at_last_generation) VALUES (?, ?, ?)',
+                'INSERT INTO shop_pros_cons_meta (place_id, last_generated_at, review_count_at_last_generation) VALUES (%s, %s, %s)',
                 (place_id, now, total_count),
             )
         conn.commit()
@@ -379,7 +379,7 @@ def get_pros_cons(place_id, user_id=None):
     try:
         cursor = conn.cursor()
         rows = cursor.execute(
-            'SELECT id, point_type, text FROM shop_pros_cons WHERE place_id = ? ORDER BY id ASC',
+            'SELECT id, point_type, text FROM shop_pros_cons WHERE place_id = %s ORDER BY id ASC',
             (place_id,),
         ).fetchall()
         point_ids = [r[0] for r in rows]
@@ -388,7 +388,7 @@ def get_pros_cons(place_id, user_id=None):
         downvotes = {}
         user_votes = {}
         if point_ids:
-            placeholders = ','.join('?' * len(point_ids))
+            placeholders = ','.join(['%s'] * len(point_ids))
             vote_rows = cursor.execute(
                 f'SELECT point_id, vote_type, COUNT(*) FROM shop_pros_cons_votes '
                 f'WHERE point_id IN ({placeholders}) GROUP BY point_id, vote_type',
@@ -403,7 +403,7 @@ def get_pros_cons(place_id, user_id=None):
             if user_id:
                 my_vote_rows = cursor.execute(
                     f'SELECT point_id, vote_type FROM shop_pros_cons_votes '
-                    f'WHERE user_id = ? AND point_id IN ({placeholders})',
+                    f'WHERE user_id = %s AND point_id IN ({placeholders})',
                     [user_id] + point_ids,
                 ).fetchall()
                 user_votes = {pid: vtype for pid, vtype in my_vote_rows}
@@ -444,7 +444,7 @@ def get_top_voted_pros_batch(place_ids, limit=3):
     conn = get_db_connection()
     try:
         cursor = conn.cursor()
-        placeholders = ','.join('?' * len(unique_ids))
+        placeholders = ','.join(['%s'] * len(unique_ids))
         rows = cursor.execute(
             f"""
             SELECT id, place_id, text
@@ -459,7 +459,7 @@ def get_top_voted_pros_batch(place_ids, limit=3):
 
         point_ids = [r[0] for r in rows]
         upvotes, downvotes = {}, {}
-        vote_placeholders = ','.join('?' * len(point_ids))
+        vote_placeholders = ','.join(['%s'] * len(point_ids))
         vote_rows = cursor.execute(
             f"""
             SELECT point_id, vote_type, COUNT(*)
@@ -517,41 +517,41 @@ def toggle_pros_cons_vote(user_id, point_id, vote_type):
     try:
         cursor = conn.cursor()
         point = cursor.execute(
-            'SELECT id, place_id FROM shop_pros_cons WHERE id = ?', (point_id,)
+            'SELECT id, place_id FROM shop_pros_cons WHERE id = %s', (point_id,)
         ).fetchone()
         if not point:
             return {'success': False, 'error': 'Point not found'}
 
         existing = cursor.execute(
-            'SELECT vote_type FROM shop_pros_cons_votes WHERE user_id = ? AND point_id = ?',
+            'SELECT vote_type FROM shop_pros_cons_votes WHERE user_id = %s AND point_id = %s',
             (user_id, point_id),
         ).fetchone()
 
         if existing and existing[0] == vote_type:
             cursor.execute(
-                'DELETE FROM shop_pros_cons_votes WHERE user_id = ? AND point_id = ?',
+                'DELETE FROM shop_pros_cons_votes WHERE user_id = %s AND point_id = %s',
                 (user_id, point_id),
             )
             new_user_vote = None
         elif existing:
             cursor.execute(
-                'UPDATE shop_pros_cons_votes SET vote_type = ? WHERE user_id = ? AND point_id = ?',
+                'UPDATE shop_pros_cons_votes SET vote_type = %s WHERE user_id = %s AND point_id = %s',
                 (vote_type, user_id, point_id),
             )
             new_user_vote = vote_type
         else:
             cursor.execute(
-                'INSERT INTO shop_pros_cons_votes (point_id, user_id, vote_type) VALUES (?, ?, ?)',
+                'INSERT INTO shop_pros_cons_votes (point_id, user_id, vote_type) VALUES (%s, %s, %s)',
                 (point_id, user_id, vote_type),
             )
             new_user_vote = vote_type
 
         upvotes = cursor.execute(
-            "SELECT COUNT(*) FROM shop_pros_cons_votes WHERE point_id = ? AND vote_type = 'up'",
+            "SELECT COUNT(*) FROM shop_pros_cons_votes WHERE point_id = %s AND vote_type = 'up'",
             (point_id,),
         ).fetchone()[0]
         downvotes = cursor.execute(
-            "SELECT COUNT(*) FROM shop_pros_cons_votes WHERE point_id = ? AND vote_type = 'down'",
+            "SELECT COUNT(*) FROM shop_pros_cons_votes WHERE point_id = %s AND vote_type = 'down'",
             (point_id,),
         ).fetchone()[0]
 

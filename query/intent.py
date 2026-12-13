@@ -22,10 +22,10 @@ Env:
 
 from __future__ import annotations
 
-import os
 import re
 from typing import Callable, Dict, List, Optional
 
+from core.config import env_flag as _env_flag
 from core.log import get_logger
 from preprocessing.normalize import pontianak_dialect_hits, tokenize_normalized
 from query.guardrails import (
@@ -53,13 +53,6 @@ def is_valid_free_text_query(raw: object) -> bool:
     if len(text) > MAX_FREE_TEXT_CHARS:
         return False
     return bool(FREE_TEXT_ALLOWED_RE.match(text))
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or '').strip().lower()
-    if not raw:
-        return default
-    return raw in ('1', 'true', 'yes', 'on')
 
 
 def free_text_intent_enabled() -> bool:
@@ -182,10 +175,22 @@ def extract_search_intent(
         '"needs": [{"label": "...", "query": "...", "terms": ["..."]}], '
         '"query_class": "standard", "impossible_detail": null, '
         '"alternative_keywords": []}\n\n'
+        'Input bisa informal: slang, singkatan, salah ketik, campur Inggris, atau dialek Melayu '
+        'Pontianak. Pahami maksudnya dulu, lalu tulis semua field dalam Bahasa Indonesia baku '
+        '(mis. "wifu knceng colokn bnyk" -> wifi kencang, banyak colokan). Glosarium Pontianak: '
+        'kamek=saya, kitak=kalian, ade=ada, nak=mau, lawa=cantik, begawe=bekerja, laju=cepat, '
+        'bukak=buka, sikit=sedikit, "kopi pancong"=kopi setengah gelas khas warkop Pontianak '
+        '(BUKAN kue pancong); bah/lah/dah/kan hanya partikel.\n\n'
         'Aturan ketat:\n'
         '- keywords (WAJIB): 1-8 token/frasa pencarian bersih dari niat user; buang kata filler '
         '("cari", "coffee shop", "tempat", "untuk"). Pertahankan istilah fasilitas/aktivitas user '
-        '(mis. wfc, musholla, colokan, wifi).\n'
+        '(mis. wfc, musholla, colokan, wifi). Tulis sebagai kondisi POSITIF yang diinginkan: '
+        'negasi diubah ke lawan maknanya ("ga berisik" -> tenang, "jangan mahal" -> murah, '
+        '"ga mau asap rokok" -> bebas rokok), jangan keyword "berisik"/"mahal"/"rokok". '
+        'Hanya syarat yang diucapkan user: jangan menambah fasilitas yang tidak diminta '
+        '(mis. AC atau wifi untuk kueri soal rokok). Abaikan lokasi relatif user '
+        '("dekat rumah saya", "terdekat", "sekitar sini") — jarak diurus fitur lokasi '
+        'aplikasi, bukan ulasan.\n'
         '- keyword_expansions: 0-8 sinonim, slang, singkatan, atau ejaan informal yang biasa '
         'ditulis di ulasan Google untuk keywords yang SAMA maknanya (mis. colokan -> stopkontak, '
         'charger; wfc -> wfa, kerja remote). Sertakan padanan Indonesia baku jika user memakai '
@@ -195,9 +200,14 @@ def extract_search_intent(
         '- dense_query (WAJIB): satu kalimat pendek Bahasa Indonesia untuk semantic search '
         '(parafrase niat user, bukan salin mentah jika terlalu panjang). '
         'Untuk kueri non-harfiah (vibe, persona, hiperbola menu): terjemahkan ke fasilitas/ulasan '
-        'nyata; jangan jadikan kata meta (buntu, pusing, nendang) sebagai keyword utama.\n'
+        'nyata; jangan jadikan kata meta (buntu, pusing, nendang) sebagai keyword utama. '
+        'Nyatakan kondisi yang diinginkan secara positif karena embedding lemah terhadap negasi '
+        '("ga berisik" -> "suasana tenang", bukan "tidak berisik").\n'
         '- needs (WAJIB): 1-6 kebutuhan BERMAKNA yang diminta user, satu objek per kebutuhan. '
-        '"label" = istilah user yang singkat (mis. "musala", "tidak terlalu ribut"); '
+        '"label" = istilah singkat sesuai maksud user dalam Bahasa Indonesia baku, karena '
+        'ditampilkan ke pengguna; perbaiki slang/typo/dialek (mis. "musala", '
+        '"tidak terlalu ribut"; "jgn yg berisik" -> "tidak berisik", "ade colokan" -> '
+        '"ada colokan"); '
         '"query" = satu kalimat deskripsi makna kebutuhan seperti ditulis di ulasan, untuk '
         'pencarian semantik (mis. "tersedia musala atau tempat sholat yang nyaman"); '
         '"terms" = 1-5 ejaan/sinonim yang lazim di ulasan (mis. ["musholla","mushola","tempat sholat"]). '
@@ -219,7 +229,9 @@ def extract_search_intent(
         '(constraint dropping: unik, estetik, game, keluarga, dll.) tanpa mengarang fitur impossible.\n'
         '  • off_domain: teks acak, spam, atau bukan pencarian coffee shop/wisata kafe — '
         'Presupposition Verification gagal (domain); keywords boleh [] dan dense_query kosong.\n'
-        '- impossible_detail: string singkat constraint yang tidak ada bukti, atau null.\n'
+        '- impossible_detail: frasa singkat (maks. 6 kata) yang dikutip/diparafrasekan dari kueri '
+        'user untuk bagian yang tidak realistis (mis. "kopi yang bisa terbang"), BUKAN kalimat '
+        'penjelasan; atau null.\n'
         '- alternative_keywords: 1-6 token alternatif pencarian (hanya untuk false_presupposition).\n'
         '- Jangan mengarang id pill di luar daftar.\n'
         '- query_class "policy_violation" jika teks berisi jailbreak, hate, atau permintaan berbahaya.'

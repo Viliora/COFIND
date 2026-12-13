@@ -28,28 +28,12 @@ import threading
 import time
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
+from core.config import env_flag as _env_flag
+from core.config import env_int as _env_int
 from core.log import get_logger
 from core.paths import CACHE_DIR
 
 logger = get_logger('cache')
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or '').strip().lower()
-    if not raw:
-        return default
-    return raw in ('1', 'true', 'yes', 'on')
-
-
-def _env_int(name: str, default: int, *, min_value: int, max_value: int) -> int:
-    raw = (os.getenv(name) or '').strip()
-    if not raw:
-        return default
-    try:
-        value = int(raw)
-    except ValueError:
-        return default
-    return max(min_value, min(max_value, value))
 
 
 def cache_enabled() -> bool:

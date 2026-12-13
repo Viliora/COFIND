@@ -32,6 +32,7 @@ import re
 import time
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
+from core.config import env_flag as _env_flag
 from core.log import get_logger
 
 logger = get_logger('evidence_verifier')
@@ -41,13 +42,6 @@ LABEL_CAVEAT = 'caveat'
 LABEL_IRRELEVANT = 'irrelevant'
 
 _MIN_FRAGMENT_CHARS = 24
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    raw = (os.getenv(name) or '').strip().lower()
-    if not raw:
-        return default
-    return raw in ('1', 'true', 'yes', 'on')
 
 
 def evidence_verifier_enabled() -> bool:
