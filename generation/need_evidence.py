@@ -752,7 +752,7 @@ def _short_clause(text: str, limit: int = 90) -> str:
 
 
 def coverage_sentence(entry: Dict[str, object], verdict: Dict[str, object]) -> str:
-    label = entry['label']
+    label = mid_sentence_label(entry['label'])
     cands = {c['id']: c for c in entry.get('candidates') or []}
     picked = [cands[e] for e in verdict.get('evidence') or [] if e in cands]
     pos = next((c for c in picked if c['polarity'] != 'negative'), None) or next(
@@ -787,9 +787,17 @@ def coverage_sentence(entry: Dict[str, object], verdict: Dict[str, object]) -> s
     return ''
 
 
+def mid_sentence_label(label: object) -> str:
+    """Label need di tengah kalimat: "Kursi empuk" -> "kursi empuk"; akronim ("AC") tetap."""
+    text = str(label or '').strip()
+    if len(text) >= 2 and text[0].isupper() and text[1].islower():
+        return text[0].lower() + text[1:]
+    return text
+
+
 def join_labels(labels: Sequence[str]) -> str:
     """'a', 'a dan b', 'a, b dan c'."""
-    labels = [str(x) for x in labels if str(x or '').strip()]
+    labels = [mid_sentence_label(x) for x in labels if str(x or '').strip()]
     if len(labels) <= 1:
         return labels[0] if labels else ''
     return ', '.join(labels[:-1]) + f' dan {labels[-1]}'
@@ -887,7 +895,7 @@ def need_coverage_for_api(
 
 
 def _join_labels(labels: Sequence[str]) -> str:
-    labels = [str(label) for label in labels if str(label or '').strip()]
+    labels = [mid_sentence_label(label) for label in labels if str(label or '').strip()]
     if not labels:
         return ''
     if len(labels) == 1:
@@ -1361,6 +1369,26 @@ def _cited_support_tokens(cited: List[str], ctx: _CitationContext) -> set:
     return support
 
 
+_FACT_VARIANT_MAX_EXTRA = 3
+# Fakta pendek tidak diberi toleransi: "buka" ~ "bukan", "jam" ~ "jamur".
+_FACT_VARIANT_MIN_LEN = 5
+
+
+def _fact_supported(token: str, allowed: set) -> bool:
+    """
+    Fakta ada di konteks, termasuk varian ejaan ulasan dengan akhiran tambahan
+    ("indoorny" untuk indoor, "parkiran" untuk parkir).
+    """
+    if token in allowed:
+        return True
+    if len(token) < _FACT_VARIANT_MIN_LEN:
+        return False
+    return any(
+        word.startswith(token) and len(word) - len(token) <= _FACT_VARIANT_MAX_EXTRA
+        for word in allowed
+    )
+
+
 def _judge_sentence(item: object, text: str, ctx: _CitationContext) -> _SentenceCheck:
     """Terapkan aturan cek sitasi berurutan pada satu kalimat ringkasan."""
     low = text.lower()
@@ -1375,7 +1403,9 @@ def _judge_sentence(item: object, text: str, ctx: _CitationContext) -> _Sentence
 
     if any(toks <= tokens for _nid, toks in ctx.absent_tokens):
         return _SentenceCheck('absent_need_claim')
-    unsupported = (tokens & _FACT_TOKENS) - ctx.allowed_fact
+    unsupported = {
+        tok for tok in tokens & _FACT_TOKENS if not _fact_supported(tok, ctx.allowed_fact)
+    }
     if unsupported:
         return _SentenceCheck('unsupported_fact', ','.join(sorted(unsupported)))
     if not cited:

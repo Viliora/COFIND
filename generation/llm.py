@@ -56,7 +56,7 @@ LLM_TIMEOUT_SECONDS = _timeout_seconds()
 # Model Gemini "thinking" menghitung token penalaran ke max_tokens; 1024 sering habis
 # sebelum JSON summary selesai (finish_reason=length, completion ~35 token).
 GEMINI_SUMMARY_MAX_TOKENS = int(os.getenv('GEMINI_SUMMARY_MAX_TOKENS', '2048'))
-# Berlaku untuk semua panggilan Gemini (intent, summary, Claim Verifier): tanpa ini
+# Berlaku untuk semua panggilan Gemini (intent, summary, intent opening): tanpa ini
 # token penalaran menghabiskan max_tokens dan JSON terpotong. Kosongkan untuk mematikan.
 GEMINI_REASONING_EFFORT = (os.getenv('GEMINI_REASONING_EFFORT', 'low') or '').strip().lower()
 _GEMINI_SUMMARY_STAGES = ('summary', 'summary_retry', 'summary_json_repair')

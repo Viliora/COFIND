@@ -646,8 +646,6 @@ def _record_run_metrics(
     """Lengkapi stage_ms, hitung degradasi, lalu tulis log JSON + baris telemetri DB."""
     stage_ms['summary_llm_count'] = summary_stats.get('summary_llm_count')
     stage_ms['summary_fallback_count'] = summary_stats.get('summary_fallback_count')
-    claim_verification = summary_stats.get('claim_verification') or {}
-    stage_ms['claim_verify_ms'] = claim_verification.get('ms')
     stage_ms['total_ms'] = round((time.perf_counter() - request_t0) * 1000, 1)
     token_usage = summarize_llm_usage()
     stage_ms['llm_prompt_tokens'] = token_usage.get('prompt_tokens')
@@ -699,7 +697,7 @@ def _record_run_metrics(
         f'Selesai: {len(recommendations)} rekomendasi dikirim ke client '
         f'(run_id={run_id}, llm_tokens={token_usage.get("total_tokens")})'
     )
-    return token_usage, degradation, claim_verification
+    return token_usage, degradation
 
 
 def _record_unfinished_run(
@@ -783,7 +781,6 @@ def _build_result_body(
     rerank_backend,
     curation_telemetry,
     evidence_verification_telemetry,
-    claim_verification,
     summary_stats,
 ):
     """Body JSON respons sukses: rekomendasi + telemetri pipeline untuk UI dan admin."""
@@ -808,7 +805,6 @@ def _build_result_body(
                 evidence_verifier_config(),
                 **evidence_verification_telemetry,
             ),
-            'claim_verification': claim_verification,
             'need_coverage': summary_stats.get('need_coverage') or {},
             'citation_check': summary_stats.get('citation_check') or {},
             'semantic': dict(
@@ -902,7 +898,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
                Ranking kandidat = skor RRF; bukan total_score legacy.
                Top COFIND_RETRIEVAL_TOP_K toko; aktivitas+fasilitas query unified (daftar leksikal aktivitas ikut RRF).
       Fase 3 — Urutan RRF + Response Curation (generation/curation.py): kandidat teratas diringkas
-               LLM bertahap, Claim Verifier membuang klaim tanpa bukti, lalu hanya toko yang
+               LLM bertahap, cek sitasi membuang klaim tanpa bukti, lalu hanya toko yang
                terbukti mendukung kebutuhan pengguna yang lolos (1 sampai MAX_REC toko).
 
       Feedback thumbs (helpful / not_helpful) disimpan via API feedback ke DB untuk
@@ -1067,7 +1063,7 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         stage_ms['llm_summary_ms'] = round(
             (time.perf_counter() - curation_t0) * 1000 - prepare_ms, 1
         )
-        token_usage, degradation, claim_verification = _record_run_metrics(
+        token_usage, degradation = _record_run_metrics(
             run_id=pipeline_run_id,
             user_id=user_id,
             valid_pills=valid_pills,
@@ -1108,7 +1104,6 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
             rerank_backend=rerank_backend,
             curation_telemetry=curation_telemetry,
             evidence_verification_telemetry=evidence_verification_telemetry,
-            claim_verification=claim_verification,
             summary_stats=summary_stats,
         )
         yield ('result', (result_body, 200))

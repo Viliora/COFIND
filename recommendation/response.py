@@ -34,7 +34,6 @@ from recommendation.summary import (
     _llm_summaries_for_shops,
     _make_query_support_predicate,
     _merge_citation_stats,
-    _verify_summary_claims,
 )
 from recommendation.summary_parse import (
     _finalize_summary_parts,
@@ -399,9 +398,7 @@ def _generate_llm_review_summary(
         top_shops, generated_summary_map, pills, search_keywords, user_intent_line, citation_stats
     )
 
-    summaries_by_pid, verify_stats = _verify_summary_claims(top_shops, summaries_by_pid)
-
-    # Guard berjalan SETELAH Claim Verifier: kalimatnya berasal dari data sistem, ditandai
+    # Guard berjalan setelah cek sitasi: kalimatnya berasal dari data sistem, ditandai
     # `need_guard_sentences` dan dikecualikan dari penilaian Faithfulness (RAGAS).
     guard_total, override_total = _apply_need_guard(top_shops, summaries_by_pid, llm_needs_by_pid)
     if need_stats.get('enabled'):
@@ -409,7 +406,6 @@ def _generate_llm_review_summary(
 
     summary_stats = {
         **(summary_stats or {}),
-        'claim_verification': verify_stats,
         'need_coverage': need_stats,
         'citation_check': citation_stats,
     }

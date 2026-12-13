@@ -503,3 +503,18 @@ def test_citation_check_embedding_unavailable_or_failing(monkeypatch):
     kept, stats, dropped = _run_citations(monkeypatch, failing)
     assert (kept, dropped) == (_KEPT_BASE, _DROPPED_BASE)
     assert stats == _citation_stats(2, 5, expected_reasons, 2)
+
+
+def test_fact_token_accepts_review_spelling_variants():
+    assert ne._fact_supported('indoor', {'indoorny', 'sejuk'})
+    assert ne._fact_supported('parkir', {'parkiran'})
+    # Fakta pendek tanpa toleransi: "buka" bukan "bukan", "jam" bukan "jamur".
+    assert not ne._fact_supported('buka', {'bukan'})
+    assert not ne._fact_supported('jam', {'jamur'})
+    assert not ne._fact_supported('indoor', {'outdoor'})
+
+
+def test_guard_label_lowercased_mid_sentence_but_acronyms_kept():
+    assert ne.mid_sentence_label('Kursi empuk') == 'kursi empuk'
+    assert ne.mid_sentence_label('AC dingin') == 'AC dingin'
+    assert ne.join_labels(['Ruangan dingin', 'wifi']) == 'ruangan dingin dan wifi'

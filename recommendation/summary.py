@@ -1,4 +1,4 @@
-"""Ringkasan per toko: panggilan LLM, Claim Verifier, dan fallback deterministik."""
+"""Ringkasan per toko: panggilan LLM, cek sitasi, dan fallback deterministik."""
 
 from __future__ import annotations
 
@@ -248,92 +248,6 @@ def _merge_citation_stats(total, shop, part):
             'dropped_texts': part.get('dropped_texts') or [],
         }
     )
-
-
-def _verify_summary_claims(top_shops, summaries_by_pid):
-    """
-    Claim Verifier: buang kalimat yang tidak didukung kutipan ulasan yang di-retrieve.
-
-    Berjalan paralel per toko setelah ringkasan jadi; prompt dan temperatur ringkasan
-    tidak disentuh, kalimat yang lolos tidak ditulis ulang.
-    """
-    from generation.claim_verifier import (
-        claim_verifier_enabled,
-        quote_only_summary,
-        verifier_context_quotes,
-        verify_summary,
-    )
-
-    agg = {
-        'enabled': claim_verifier_enabled(),
-        'shops': 0,
-        'checked': 0,
-        'dropped': 0,
-        'trimmed': 0,
-        'fallback_lexical': 0,
-        'fallback_quote_only': 0,
-        'ms': 0.0,
-        'per_shop': [],
-    }
-    if not agg['enabled'] or not top_shops:
-        return summaries_by_pid, agg
-
-    t0 = time.perf_counter()
-
-    def _one(shop):
-        evidence = shop.get('evidence')
-        quotes = verifier_context_quotes(evidence or {})
-        if isinstance(evidence, dict):
-            # Bekukan konteks: export RAGAS menilai daftar kutipan yang persis sama.
-            evidence['faithfulness_contexts'] = list(quotes)
-        summary = summaries_by_pid.get(shop['place_id']) or ''
-        kept, stats = verify_summary(summary, quotes, shop.get('name') or '')
-        used_fallback = False
-        if not kept and summary:
-            kept = quote_only_summary(quotes, shop.get('name') or '')
-            used_fallback = bool(kept)
-        return shop, kept, stats, used_fallback
-
-    out = dict(summaries_by_pid)
-    from concurrent.futures import ThreadPoolExecutor
-
-    workers = max(1, min(3, len(top_shops)))
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(
-            pool.map(
-                lambda s: contextvars.copy_context().run(_one, s),
-                top_shops,
-            )
-        )
-    for shop, kept, stats, used_fallback in results:
-        out[shop['place_id']] = kept
-        agg['shops'] += 1
-        agg['checked'] += stats.get('checked', 0)
-        agg['dropped'] += stats.get('dropped', 0)
-        agg['trimmed'] += stats.get('trimmed', 0)
-        agg['fallback_lexical'] += int(stats.get('method') == 'lexical_fallback')
-        agg['fallback_quote_only'] += int(used_fallback)
-        agg['per_shop'].append(
-            {
-                'place_id': shop['place_id'],
-                'name': shop.get('name'),
-                'method': stats.get('method'),
-                'checked': stats.get('checked', 0),
-                'dropped': stats.get('dropped', 0),
-                'trimmed': stats.get('trimmed', 0),
-                'dropped_sentences': stats.get('dropped_sentences', []),
-                'trimmed_sentences': stats.get('trimmed_sentences', []),
-                'quote_only_fallback': used_fallback,
-            }
-        )
-        if stats.get('dropped') or stats.get('trimmed'):
-            LOG_RECOMMEND.info(
-                f'ClaimVerifier: {shop.get("name")} buang {stats["dropped"]}, '
-                f'pangkas {stats.get("trimmed", 0)} dari {stats["checked"]} kalimat '
-                f'({stats.get("method")})'
-            )
-    agg['ms'] = round((time.perf_counter() - t0) * 1000, 1)
-    return out, agg
 
 
 def _log_summary_llm_response(shop_name, raw, *, usage=None, label=''):

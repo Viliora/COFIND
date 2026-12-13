@@ -26,7 +26,7 @@ Orkestrasi utama: [`recommendation/pipeline.py`](../recommendation/pipeline.py) 
 | Bukti & kutipan | `recommendation/evidence.py`, `recommendation/quotes.py` |
 | Evidence Verifier Fase 2b | `generation/evidence_verifier.py` |
 | Bukti per kebutuhan, cek sitasi | `generation/need_evidence.py` |
-| Response Curation Fase 3 | `generation/curation.py`, `generation/claim_verifier.py` (opsional) |
+| Response Curation Fase 3 | `generation/curation.py` |
 | Summary LLM | `generation/grounding.py` |
 
 ### Env aktif (subset)
@@ -34,7 +34,7 @@ Orkestrasi utama: [`recommendation/pipeline.py`](../recommendation/pipeline.py) 
 | Env | Fungsi |
 |-----|--------|
 | `COFIND_RRF_K`, `COFIND_RRF_POOL_SIZE`, `COFIND_RETRIEVAL_TOP_K` | Retrieval |
-| `COFIND_CURATION_POOL`, `COFIND_CLAIM_VERIFIER`, `COFIND_MIN_QUOTE_WORDS` | Fase 3 Response Curation |
+| `COFIND_CURATION_POOL`, `COFIND_MIN_QUOTE_WORDS` | Fase 3 Response Curation |
 | `COFIND_NEED_TOPK`, `COFIND_NEED_CLAUSE_MIN_SIM`, `COFIND_NEED_STRONG_SIM`, `COFIND_NEED_MAX`, `COFIND_CITATION_MIN_SIM` | Need evidence + cek sitasi |
 | `COFIND_INTENT_MIN_CANDIDATES` | Fallback lajur tunggal (ablasi sparse/dense) |
 | `COFIND_EVIDENCE_VERIFIER`, `COFIND_EVIDENCE_POOL`, `COFIND_EVIDENCE_MIN_SIMILARITY` | Evidence Verifier |
@@ -145,7 +145,7 @@ Setelah aturan normalisasi berubah, jalankan ulang `python scripts/ops/backfill_
 
 **Generasi bersitasi menggantikan Claim Verifier LLM.** Step 5 mengembalikan `{"needs":[...], "sentences":[{"text","evidence":["c1"],"need":["n1"]}]}` dalam satu panggilan. `check_sentence_citations` (deterministik) membuang kalimat yang: tidak merujuk klausa valid; isinya tidak tertelusur ke klausa yang dirujuk (kata isi bersama atau embedding ≥ `COFIND_CITATION_MIN_SIM`); menyebut fakta konkret (harga, jam, fasilitas) yang tidak ada di klausa/kebutuhan/profil; mengklaim need yang tidak dibahas ulasan; atau menyatakan "belum ada ulasan" untuk need yang punya bukti. Kalimat ketiadaan yang jujur untuk need `tidak_dibahas` dipertahankan. Bila kalimat pembuka atau >1/3 kalimat dibuang, ringkasan di-retry sekali dengan umpan balik kalimat yang dibuang. Telemetri: `llm_pipeline.citation_check`.
 
-Alasan Claim Verifier LLM tidak dipakai di produksi: (1) satu panggilan LLM tambahan per toko; (2) prompt-nya menilai klaim ketiadaan sebagai "tidak didukung", sehingga kalimat jujur "belum ada ulasan soal X" dibuang; (3) verdict per need sudah divalidasi data. Celah yang tersisa (klaim bebas di luar kebutuhan) ditutup cek sitasi tanpa biaya LLM.
+Alasan Claim Verifier LLM dihapus (13 Desember 2026): (1) satu panggilan LLM tambahan per toko; (2) prompt-nya menilai klaim ketiadaan sebagai "tidak didukung", sehingga kalimat jujur "belum ada ulasan soal X" dibuang; (3) verdict per need sudah divalidasi data. (4) verifikatornya terlalu ketat sehingga kalimat berbukti ikut dibuang atau dipangkas, dan ringkasan kehilangan kalimat pembuka. Celah yang tersisa (klaim bebas di luar kebutuhan) ditutup cek sitasi tanpa biaya LLM.
 
 **Evaluasi** (`scripts/eval/need_coverage_eval.py`, 135 sel gold, draf Claude belum diverifikasi):
 
@@ -177,6 +177,6 @@ Kalibrasi parameter: [`docs/kalibrasi-parameter.md`](kalibrasi-parameter.md).
 ## Tes terkait
 
 - `python -m pytest tests -q -p no:cacheprovider`
-- `tests/generation/test_response_curation.py`, `tests/generation/test_claim_verifier.py` — seleksi 1–3 toko dan verifikasi klaim
+- `tests/generation/test_response_curation.py`, `tests/generation/test_faithfulness_context.py` — seleksi 1–3 toko dan konteks kutipan
 - `tests/generation/test_need_evidence.py`, `tests/evaluation/test_need_gold.py` — bukti per need, cek sitasi, skema gold + metrik
 - `tests/app/test_api_characterization.py` — daftar route, guard admin, respons JSON/SSE rekomendasi

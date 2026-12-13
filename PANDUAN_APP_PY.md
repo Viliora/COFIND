@@ -34,7 +34,7 @@ flowchart LR
 | `preprocessing/` | Normalisasi teks (slang, dialek Pontianak) |
 | `query/` | Pemahaman kueri: kamus pill, guardrail teks bebas, orchestrator, intent LLM |
 | `retrieval/` | BM25, embedding, pgvector, hybrid RRF |
-| `generation/` | Panggilan LLM, need-evidence, Evidence Verifier, Claim Verifier, Response Curation |
+| `generation/` | Panggilan LLM, need-evidence, Evidence Verifier, Response Curation |
 | `features/` | Fitur aplikasi di luar metode: akun, ulasan, favorit, vote, fasilitas, feedback |
 | `core/` | Infrastruktur: env, logging, koneksi DB, Redis, cache vektor, telemetri |
 
@@ -172,9 +172,8 @@ teratas (`COFIND_CURATION_POOL`) per batch:
 1. **Precheck leksikal** (`recommendation/response._prepare_curation_candidate`): buang
    toko yang kutipannya justru menolak aktivitas (mis. "tidak cocok untuk kerja").
 2. **Ringkasan LLM** per toko (`recommendation/summary.py`, prompt di `summary_prompt.py`).
-3. **Cek sitasi kebutuhan** (`generation/need_evidence.check_sentence_citations`) dan
-   **Claim Verifier** (`generation/claim_verifier.verify_summary`): kalimat yang tidak
-   didukung kutipan dibuang atau dipangkas.
+3. **Cek sitasi kebutuhan** (`generation/need_evidence.check_sentence_citations`): kalimat yang
+   tidak tertelusur ke klausa ulasan yang dirujuknya dibuang.
 4. **Seleksi** (`curate_entries`): toko lolos hanya bila ringkasan akhir masih ada dan kutipan
    yang tersisa mendukung kebutuhan pengguna.
 5. Bila kurang dari 3 toko lolos, batch berikutnya mengisi dari pool.
@@ -255,7 +254,7 @@ kegagalan flush tidak menggagalkan respons.
 2. `PILL_MAPPING` di `query/pills.py` (lapis aktivitas vs fasilitas).
 3. `retrieve_top_k` dan `reciprocal_rank_fusion` di `retrieval/hybrid.py`.
 4. `run_batched_curation` di `generation/curation.py`.
-5. `verify_summary` di `generation/claim_verifier.py` dan `check_sentence_citations` di `generation/need_evidence.py`.
+5. `check_sentence_citations` di `generation/need_evidence.py`.
 
 Tes per tahap ada di `tests/<tahap>/` (lihat [`tests/README.md`](tests/README.md)); setiap
 tahap bisa ditunjukkan langsung saat sidang dengan `scripts/demo_bab4/`.

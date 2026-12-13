@@ -31,7 +31,7 @@ def _entry(pid, quotes, summary='Ringkasan terverifikasi.', contexts=None, needs
         'explanation': summary,
         'supporting_evidence': {
             'modal_display_quotes': [{'quote': q} for q in quotes],
-            'faithfulness_contexts': list(contexts or []),
+            'summary_context_quotes': list(contexts or []),
         },
     }
     if needs is not None:
@@ -209,33 +209,15 @@ class ConfigAndStatsTests(unittest.TestCase):
                 {
                     'summary_llm_count': 3,
                     'summary_fallback_count': 0,
-                    'claim_verification': {
-                        'enabled': True,
-                        'shops': 3,
-                        'checked': 8,
-                        'dropped': 2,
-                        'ms': 10.0,
-                        'per_shop': [{'place_id': 'a'}],
-                    },
                 },
                 {
                     'summary_llm_count': 1,
                     'summary_fallback_count': 1,
-                    'claim_verification': {
-                        'enabled': True,
-                        'shops': 1,
-                        'checked': 2,
-                        'dropped': 1,
-                        'ms': 5.5,
-                        'per_shop': [{'place_id': 'd'}],
-                    },
                 },
             ]
         )
         self.assertEqual((merged['summary_llm_count'], merged['summary_fallback_count']), (4, 1))
-        cv = merged['claim_verification']
-        self.assertEqual((cv['shops'], cv['checked'], cv['dropped'], cv['ms']), (4, 10, 3, 15.5))
-        self.assertEqual([r['place_id'] for r in cv['per_shop']], ['a', 'd'])
+        self.assertNotIn('claim_verification', merged)
 
 
 class BatchedCurationTests(unittest.TestCase):

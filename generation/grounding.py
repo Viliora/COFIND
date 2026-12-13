@@ -5,7 +5,6 @@ Fase 3 produksi: urutan RRF + Response Curation (`generation/curation.py`), buka
 
 Env:
   COFIND_LLM_GROUNDING_CHECK        grounding kutipan summary (default: true)
-  COFIND_CLAIM_VERIFIER             buang kalimat summary tanpa bukti kutipan (default: true)
 """
 
 from __future__ import annotations
@@ -38,7 +37,6 @@ def pipeline_config() -> Dict[str, object]:
 
     return {
         'grounding_check': grounding_check_enabled(),
-        'claim_verifier': _env_flag('COFIND_CLAIM_VERIFIER', True),
         'curation_pool': curation_pool_size(),
     }
 

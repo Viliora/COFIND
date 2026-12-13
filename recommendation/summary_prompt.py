@@ -189,7 +189,7 @@ def _shop_summary_data_block(shop, pills, search_keywords, *, prefer_gemini=Fals
         quote_limit = 5 if prefer_gemini else 4
     quote_char_limit = 260 if prefer_gemini else 220
     supplement = supplemental_coverage_lines(shop, pills)
-    # Catat konteks yang dilihat LLM: konteks cek sitasi / Claim Verifier + retrieved_contexts RAGAS.
+    # Catat konteks yang dilihat LLM: konteks cek sitasi + retrieved_contexts RAGAS.
     if isinstance(shop.get('evidence'), dict):
         context_texts = [
             _normalize_whitespace(str((row or {}).get('quote') or (row or {}).get('text') or ''))

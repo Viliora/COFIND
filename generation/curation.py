@@ -7,7 +7,7 @@ bukti ulasan, tanpa model tambahan:
 
   1. precheck (sebelum ringkasan LLM, murni leksikal): toko yang kutipannya menolak aktivitas
      yang diminta dibuang supaya tidak membuang panggilan LLM.
-  2. curate (setelah ringkasan + cek sitasi / Claim Verifier opsional): toko lolos bila ringkasan akhirnya masih ada
+  2. curate (setelah ringkasan + cek sitasi): toko lolos bila ringkasan akhirnya masih ada
      dan kutipan/konteks yang selamat mendukung kebutuhan pengguna:
        - pill aktivitas  -> ada kutipan dengan sinyal aktivitas;
        - pill fasilitas  -> ada ulasan yang menyebut fasilitas (sadar negasi; "buka 24 jam"
@@ -66,8 +66,8 @@ def _quote_text(row: Any) -> str:
 
 
 def entry_evidence_texts(entry: Dict[str, Any]) -> List[str]:
-    """Teks bukti satu rekomendasi: kutipan tampil + konteks yang dipakai Claim Verifier."""
-    from generation.claim_verifier import faithfulness_context_quotes
+    """Teks bukti satu rekomendasi: kutipan tampil + konteks yang dilihat LLM ringkasan."""
+    from generation.faithfulness_context import faithfulness_context_quotes
 
     evidence = entry.get('supporting_evidence') or {}
     texts: List[str] = []
@@ -194,34 +194,9 @@ def curate_entries(
 def merge_summary_stats(parts: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     """Gabungkan statistik ringkasan dari beberapa batch."""
     merged: Dict[str, Any] = {'summary_llm_count': 0, 'summary_fallback_count': 0}
-    cv: Dict[str, Any] = {
-        'enabled': False,
-        'shops': 0,
-        'checked': 0,
-        'dropped': 0,
-        'trimmed': 0,
-        'fallback_lexical': 0,
-        'fallback_quote_only': 0,
-        'ms': 0.0,
-        'per_shop': [],
-    }
     for stats in parts:
         for key in ('summary_llm_count', 'summary_fallback_count'):
             merged[key] += int((stats or {}).get(key) or 0)
-        part = (stats or {}).get('claim_verification') or {}
-        cv['enabled'] = cv['enabled'] or bool(part.get('enabled'))
-        for key in (
-            'shops',
-            'checked',
-            'dropped',
-            'trimmed',
-            'fallback_lexical',
-            'fallback_quote_only',
-        ):
-            cv[key] += int(part.get(key) or 0)
-        cv['ms'] = round(cv['ms'] + float(part.get('ms') or 0.0), 1)
-        cv['per_shop'].extend(part.get('per_shop') or [])
-    merged['claim_verification'] = cv
     need: Dict[str, Any] = {}
     for stats in parts:
         part = (stats or {}).get('need_coverage') or {}

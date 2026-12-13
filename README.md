@@ -19,7 +19,7 @@ diperiksa terhadap kutipan ulasan.
 | Fase 2: hybrid | `retrieval/` | `hybrid.py` (`retrieve_top_k`, `reciprocal_rank_fusion`, k = 60) |
 | Fase 3: bukti | `generation/`, `recommendation/` | `need_evidence.py`, `evidence_verifier.py`, `recommendation/evidence.py` |
 | Fase 3: ringkasan | `generation/`, `recommendation/` | `llm.py` (Gemini), `summary.py`, `summary_prompt.py`, `summary_parse.py` |
-| Fase 3: verifikasi klaim | `generation/` | `claim_verifier.py` (`verify_summary`) |
+| Fase 3: cek sitasi | `generation/` | `need_evidence.py` (`check_sentence_citations`) |
 | Fase 3: kurasi respons | `generation/`, `recommendation/` | `curation.py`, `recommendation/response.py` |
 
 ## Peta folder

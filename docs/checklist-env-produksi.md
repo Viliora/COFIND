@@ -93,7 +93,6 @@ pencarian dense kosong atau error dimensi.
 | `COFIND_SEMANTIC_MAX_CLAUSES` | `70` |
 | `COFIND_SEMANTIC_ENCODE_BUDGET` | `2000` |
 | `COFIND_COVERAGE_SEMANTIC_MIN` | `0.65` |
-| `COFIND_CLAIM_VERIFIER` | `false` |
 
 ### A6. Runtime dan Celery
 
