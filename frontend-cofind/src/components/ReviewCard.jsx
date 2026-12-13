@@ -199,7 +199,6 @@ const ReviewCard = ({
 
     setLoading(true);
     try {
-      console.log('[ReviewCard] Updating review:', review.id);
       
       const response = await fetch(`${API_BASE}/api/reviews/${review.id}`, {
         method: 'PUT',
@@ -229,7 +228,6 @@ const ReviewCard = ({
         return;
       }
 
-      console.log('[ReviewCard] ✅ Review updated successfully:', updatedReview.id);
       
       setSuccess('Review berhasil diperbarui!');
       
@@ -241,7 +239,6 @@ const ReviewCard = ({
             ...updatedReview,
             profiles: review.profiles
           });
-          console.log('[ReviewCard] ✅ onUpdate callback executed');
         } catch (callbackError) {
           console.error('[ReviewCard] Error in onUpdate callback:', callbackError);
         }
@@ -274,7 +271,6 @@ const ReviewCard = ({
     if (onDelete) onDelete(review.id);
 
     try {
-      console.log('[ReviewCard] Deleting review:', review.id);
 
       const response = await fetch(`${API_BASE}/api/reviews/${review.id}`, {
         method: 'DELETE',
@@ -289,7 +285,6 @@ const ReviewCard = ({
         return;
       }
 
-      console.log('[ReviewCard] ✅ Review deleted successfully');
     } catch (err) {
       console.error('[ReviewCard] ❌ Delete exception:', err);
       onDeleteFailed?.(review.id);

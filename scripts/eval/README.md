@@ -46,7 +46,7 @@ python scripts/eval/ragas_eval.py --use-ragas
 # Export dari kueri uji (DB + pipeline), lalu nilai
 python scripts/eval/export_ragas_dataset.py --dry-run
 python scripts/eval/export_ragas_dataset.py --limit 18
-python scripts/eval/ragas_eval.py --dataset data/eval/ragas_cases.jsonl --use-ragas
+python scripts/eval/ragas_eval.py --dataset data/eval/ragas_cases_40.jsonl --use-ragas
 ```
 
 Hasil yang dikutip skripsi: `data/eval/ragas_report_faithfulness_10q.json` (10 kueri,

@@ -2,7 +2,7 @@
 
 **Legenda:** nilai **default kode** vs **nilai skripsi (dev)** setelah tuning pada [`data/eval/relevance_judgments.json`](../data/eval/relevance_judgments.json). Deployment production tidak diverifikasi dari repo.
 
-**Dihapus dari jalur ranking (legacy):** `COFIND_HYBRID_*`, `COFIND_METADATA_*`, `COFIND_LLM_RERANK*`, LLM rerank, fusi metadata di hybrid.
+**Tidak dipakai di jalur ranking:** `COFIND_HYBRID_*`, `COFIND_METADATA_*`, `COFIND_LLM_RERANK*`, LLM rerank, fusi metadata di hybrid.
 
 ---
 
@@ -12,13 +12,14 @@
 |----------------|--------|--------------|---------|------|---------------------|----------|
 | RRF constant `k` | `retrieval/hybrid.py` | 60 | `COFIND_RRF_K` | Kontribusi rank tail | 40–80 (Cormack et al. 2009) | `scripts/eval/relevance_metrics.py` |
 | RRF pool size | `retrieval/hybrid.py` | 50 | `COFIND_RRF_POOL_SIZE` | Lebar union kandidat | 30–100 | Snapshot golden |
-| Blend RRF norm : quality | `retrieval/hybrid.py` | **0.9 : 0.1** | — | Geser urutan dalam pool | 0.05–0.15 quality | Ablation manual |
+| Bobot kualitas toko | `retrieval/hybrid.py` | **0 (RRF murni)** | `COFIND_RETRIEVAL_QUALITY_WEIGHT` | Bila > 0: blend RRF ternormalisasi dengan skor kualitas toko | 0–0.15 | Ablation manual |
 | Top-K retrieval | `retrieval/hybrid.py` | 7 | `COFIND_RETRIEVAL_TOP_K` | Pool ke Fase 3 | 5–10 | Latency vs recall |
 | Dense max reviews | `retrieval/hybrid.py` | 20 | `COFIND_DENSE_MAX_REVIEWS` | Ulasan di-encode pada jalur cadangan non-pgvector | 15–40 | Telemetry dense |
 | ANN top-K | `retrieval/hybrid.py` | 300 | `COFIND_ANN_TOP_K` | Recall dense | 200–500 | `dense.ann_reviews` |
 | Agregasi skor dense | `retrieval/hybrid.py` | topk_decay | `COFIND_DENSE_AGGREGATE` | Satu ulasan kebetulan tidak cukup mengangkat toko | max / topk_decay | `scripts/eval/dense_aggregate_ablation.py` |
 | k ulasan dense per toko | `retrieval/hybrid.py` | 5 | `COFIND_DENSE_TOP_K` | nDCG@7 tertinggi pada ablation | 1–10 | `dense.dense_top_k`, `data/eval/dense_aggregate_ablation.json` |
 | Vektor per kalimat | `retrieval/embedding_store.py` | true | `COFIND_DENSE_CHUNKS` | Skor ulasan = jarak kalimat terdekat (tabel `*_sentences`) | ulasan / kalimat / klausa | **kalimat**, `data/eval/embedding_granularity_experiment.json` |
+| Ambang makna klausa | `retrieval/dense.py` | **0,82** | `COFIND_SEMANTIC_THRESHOLD` | Gerbang makna dan Evidence Verifier: klausa di bawah ambang tidak dianggap bukti | — | Nilai empiris untuk embedding Gemini; **belum dikalibrasi formal** dengan data berlabel |
 | Ambang dense | `retrieval/hybrid.py` | 0 (mati) | `COFIND_DENSE_MIN_SIM` | Toko di bawah ambang keluar dari lajur dense saja | 0 / 0,65–0,75 | **0**, label manual §G |
 
 **Sumber nilai skripsi (dev):** label manual 169 pasangan ([`data/eval/relevance_judgments_manual.json`](../data/eval/relevance_judgments_manual.json)), hasil analisis varian di [`data/eval/manual_eval_report.json`](../data/eval/manual_eval_report.json) (skrip pembuatnya, `compare_variants.py`, sudah dihapus; ada di tag `skripsi-bab4`). Lihat §G.
@@ -60,7 +61,7 @@ python scripts/eval/dense_vs_hybrid_ablation.py --k 7 30
 python scripts/eval/dense_aggregate_ablation.py
 ```
 
-Skrip ablation memakai `--k 7 30` agar metrik @7 tidak terpotong bila `.env` produksi memakai `COFIND_RETRIEVAL_TOP_K` lebih kecil. Skrip tuning lama (`threshold_tuning.py`, `compare_variants.py`) sudah dihapus; ada di tag `skripsi-bab4`.
+Skrip ablation memakai `--k 7 30` agar metrik @7 tidak terpotong bila `.env` produksi memakai `COFIND_RETRIEVAL_TOP_K` lebih kecil.
 
 ---
 
@@ -91,6 +92,43 @@ Skrip ablation memakai `--k 7 30` agar metrik @7 tidak terpotong bila `.env` pro
   vektornya hampir separuh (2.928 vs 5.077). Belum diuji di pipeline hybrid lengkap.
 
 **Catatan.** Satu penilai (tanpa kappa antar-penilai); Recall dihitung relatif terhadap pool; kombinasi vektor per klausa + RRF k di luar pool punya 1–3 toko tak berlabel di top-7 (dihitung 0).
+
+---
+
+## H. Lajur sparse dan skor seri RRF (13 Desember 2026)
+
+Skrip: `scripts/eval/sparse_lane_ablation.py` → [`data/eval/sparse_lane_ablation.json`](../data/eval/sparse_lane_ablation.json).
+Katalog aktif 12 toko, 18 kueri, label manual §G. Uji berpasangan memakai nilai harapan per kueri atas
+30 urutan profil acak, karena urutan `SELECT` tanpa `ORDER BY` tidak dijamin stabil. Statistiknya
+bootstrap CI95 dan uji permutasi (10.000, seed 13).
+
+**Cakupan label.** Hanya 96 dari 216 pasangan (kueri, toko) yang berlabel, karena pool §G dibuat saat
+katalog 20 toko. Toko tanpa label dihitung 0 (standar). Versi *condensed* (Sakai 2007) membuang toko
+tanpa label. Ada 36 pasangan tanpa label yang masuk top-5 salah satu varian; inilah yang perlu
+dilabeli agar perbandingan bebas bias pooling.
+
+| Varian (hybrid) | nDCG@3 | nDCG@5 | cond. nDCG@3 | judged@3 |
+|---|---|---|---|---|
+| FTS + seri urutan masukan (produksi lama), harapan atas urutan acak | 0,742 | 0,786 | 0,807 | 0,875 |
+| FTS + seri peringkat rata-rata (**produksi baru**) | 0,776 | 0,816 | 0,828 | 0,889 |
+| FTS tanpa deduplikasi token + rata-rata | 0,793 | 0,826 | 0,827 | 0,907 |
+| BM25 per ulasan + rata-rata | 0,667 | 0,732 | 0,796 | 0,815 |
+| Dense saja | 0,758 | 0,750 | 0,840 | 0,833 |
+| Urutan acak | 0,323 | 0,379 | 0,726 | 0,448 |
+
+Hasil:
+
+- **Peringkat rata-rata untuk skor seri dipakai** (`COFIND_RRF_TIES=average`, default).
+  - Dibanding produksi lama: nDCG@5 +0,030, CI95 [+0,011; +0,051], p = 0,008. Untuk nDCG@3: +0,034, CI95 [+0,001; +0,072], p = 0,09.
+  - Pada produksi lama, 46% top-3 berubah hanya karena urutan baris tabel berubah, dan nDCG@3 berkisar 0,688–0,824. Dengan peringkat rata-rata, hasilnya identik untuk semua urutan.
+  - Angka produksi lama pada urutan baris saat ini (nDCG@3 0,841) adalah kebetulan. Toko di urutan awal (Upz, KOKOTUKU, Haruna) juga paling sering berlabel relevan.
+- **BM25 per ulasan tidak dipakai.** Dibanding FTS + rata-rata: nDCG@3 −0,109, CI95 [−0,220; −0,014], p = 0,047. nDCG@5 −0,084, p = 0,039.
+  - BM25 memakai OR, jadi lajurnya memuat 4–12 toko (median 12), sedangkan FTS (AND untuk token inti) memuat median 6.
+  - Dengan k = 60 di 12 toko, masuk atau tidaknya toko ke lajur lebih menentukan daripada peringkat di dalam lajur. Akibatnya, efek filter FTS hilang.
+  - Versi *condensed* hanya −0,032 (tidak signifikan), jadi sebagian selisih bisa jadi bias pooling.
+- **FTS tanpa deduplikasi** hanya +0,017 nDCG@3 (p = 0,46) dan butuh backfill ulang `review_tsv`, jadi belum diterapkan.
+- **Latensi lajur sparse** (median per kueri): FTS 122 ms, BM25 memori 27 ms. Lajur berjalan paralel dengan dense.
+- **Hybrid vs dense saja:** belum berbeda signifikan (nDCG@5 +0,066, p = 0,12).
 
 ---
 

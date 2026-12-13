@@ -11,6 +11,7 @@ Env:
   COFIND_PGVECTOR_DIM           dimensi keluaran (default 768 untuk provider ini)
   COFIND_GEMINI_EMBED_BATCH     teks per request API (default 100, maks 100)
   COFIND_GEMINI_EMBED_RETRIES   percobaan ulang saat 429/5xx (default 5)
+  COFIND_GEMINI_EMBED_TIMEOUT_SECONDS   batas tunggu satu request embedding (default 20)
 """
 
 from __future__ import annotations
@@ -52,8 +53,11 @@ class GeminiEmbedder:
         if not key:
             raise RuntimeError('GEMINI_API_KEY wajib untuk COFIND_EMBEDDING_PROVIDER=gemini')
         from google import genai
+        from google.genai import types
 
-        self._client = genai.Client(api_key=key)
+        # Satuan timeout di google-genai adalah milidetik.
+        timeout_ms = _env_int('COFIND_GEMINI_EMBED_TIMEOUT_SECONDS', 20, 3, 300) * 1000
+        self._client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=timeout_ms))
         self.model = model
         self.dim = int(dim)
 

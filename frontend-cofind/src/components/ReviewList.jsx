@@ -144,7 +144,7 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
       // PASTIKAN loading selalu di-reset
       setLoading(false);
     }
-  }, [placeId, isAuthenticated, user]);
+  }, [placeId, user]);
   
   // Initial fetch — hanya setelah auth siap dan user login
   useEffect(() => {
@@ -174,7 +174,6 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
   useEffect(() => {
     if (!newReview?.id) return;
     
-    console.log('[ReviewList] ✅ New review received from prop:', newReview.id);
     
     setReviews(prev => {
       const exists = prev.some(r => r.id === newReview.id);
@@ -200,7 +199,6 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
   const handleDelete = useCallback((reviewId) => {
     if (!reviewId) return;
 
-    console.log('[ReviewList] handleDelete called for:', reviewId);
 
     setReviews((prev) => {
       const removed = prev.find((r) => r.id === reviewId);
@@ -254,7 +252,6 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
   const handleUpdate = useCallback((updatedReview) => {
     if (!updatedReview?.id) return;
     
-    console.log('[ReviewList] handleUpdate called for:', updatedReview.id);
     
     // Optimistic update: update immediately
     setReviews(prev => prev.map(r =>
@@ -263,11 +260,7 @@ const ReviewList = ({ placeId, shopName, newReview, onReviewSubmitted, layout = 
     
     // Refetch untuk sync dengan database (non-blocking)
     setTimeout(() => {
-      fetchReviews(false).then(result => {
-        if (result.success) {
-          console.log('[ReviewList] ✅ Refetch after update successful');
-        }
-      }).catch(err => {
+      fetchReviews(false).catch(err => {
         console.warn('[ReviewList] ⚠️ Refetch after update failed:', err);
       });
     }, 500);

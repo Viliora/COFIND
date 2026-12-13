@@ -70,8 +70,17 @@ SELECT COUNT(*) AS reviews FROM reviews WHERE review_text IS NOT NULL;
 
 ## 3. Sparse: Postgres FTS (`review_tsv`)
 
-Jalur sparse produksi memakai BM25 lewat PostgreSQL full-text search pada kolom agregat per toko
-(alternatifnya BM25 memori `rank_bm25` per ulasan).
+Jalur sparse produksi memakai PostgreSQL full-text search pada kolom agregat per toko:
+pencocokan `@@` (semua token inti, atau salah satu token ekspansi) lalu `ts_rank_cd`. Ini
+**bukan BM25**: `ts_rank_cd` adalah cover density (Clarke dkk. 2000) tanpa IDF. Karena token
+dokumen dideduplikasi saat refresh, setiap kata hanya punya satu posisi, sehingga kueri satu kata
+memberi skor sama (0,1) ke semua toko yang cocok. Nilai lajur ini terutama berasal dari
+filter pencocokannya. Skor seri diberi peringkat rata-rata di RRF (`COFIND_RRF_TIES=average`),
+jadi urutan baris tabel tidak ikut menentukan hasil.
+
+Alternatif BM25 memori `rank_bm25` per ulasan (`COFIND_BM25_UNIT=review`) diuji dan **lebih
+buruk** (nDCG@3 −0,109, p = 0,047): pencocokannya OR, jadi hampir semua toko masuk lajur dan efek
+filternya hilang. Lihat [kalibrasi-parameter.md §H](./kalibrasi-parameter.md).
 
 | Env | Nilai |
 |---|---|

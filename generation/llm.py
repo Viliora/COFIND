@@ -6,6 +6,7 @@ Lingkungan:
   GEMINI_MODEL — default gemini-3.8-flash
   GEMINI_PROJECT_ID — opsional (logging / dokumentasi)
   COFIND_LLM_* — retries, backoff, batas token, temperature default
+  COFIND_LLM_TIMEOUT_SECONDS — batas tunggu satu panggilan Gemini (default 45)
 
 Jika panggilan Gemini gagal (quota, 429, dll.), exception diteruskan ke pemanggil
 (yang memakai fallback deterministik); tidak ada provider LLM cadangan.
@@ -39,6 +40,18 @@ _DEFAULT_TEMPERATURE = float(os.getenv('COFIND_LLM_DEFAULT_TEMPERATURE', '0.2'))
 _DEFAULT_TOP_P = float(os.getenv('COFIND_LLM_DEFAULT_TOP_P', '0.9'))
 _MAX_RETRIES = max(0, int(os.getenv('COFIND_LLM_MAX_RETRIES', '1')))
 _BACKOFF_FACTOR = float(os.getenv('COFIND_LLM_BACKOFF_FACTOR', '0.8'))
+
+
+def _timeout_seconds() -> float:
+    try:
+        value = float((os.getenv('COFIND_LLM_TIMEOUT_SECONDS') or '').strip() or 45)
+    except ValueError:
+        return 45.0
+    return max(5.0, value)
+
+
+# Tanpa batas, satu panggilan yang menggantung menahan thread gunicorn sampai worker di-timeout.
+LLM_TIMEOUT_SECONDS = _timeout_seconds()
 # Model Gemini "thinking" menghitung token penalaran ke max_tokens; 1024 sering habis
 # sebelum JSON summary selesai (finish_reason=length, completion ~35 token).
 GEMINI_SUMMARY_MAX_TOKENS = int(os.getenv('GEMINI_SUMMARY_MAX_TOKENS', '2048'))
@@ -103,7 +116,8 @@ if GEMINI_API_KEY:
         gemini_client = OpenAI(
             base_url=_GEMINI_OPENAI_BASE,
             api_key=GEMINI_API_KEY,
-            timeout=None,
+            timeout=LLM_TIMEOUT_SECONDS,
+            max_retries=0,  # retry diatur _call_with_retry, supaya hanya ada satu lapis
         )
         logger.info(
             f'LLM: Google AI Studio ({GEMINI_MODEL}'
@@ -130,6 +144,24 @@ def _normalize_top_p(value: float) -> float:
     return max(0.1, min(1.0, float(value)))
 
 
+_RETRYABLE_STATUS = frozenset({408, 429})
+_RETRYABLE_ERROR_NAMES = frozenset({'APITimeoutError', 'APIConnectionError'})
+
+
+def _is_retryable_error(err: Exception) -> bool:
+    """True untuk kegagalan sementara: timeout/koneksi, 408, 429, dan 5xx.
+
+    Error 4xx lain (mis. 400 permintaan salah, 401 kunci salah) tidak akan sembuh dengan
+    diulang, jadi langsung diteruskan ke pemanggil.
+    """
+    code = _error_code(err)
+    if code is not None:
+        return code in _RETRYABLE_STATUS or code >= 500
+    if isinstance(err, (TimeoutError, ConnectionError)):
+        return True
+    return any(cls.__name__ in _RETRYABLE_ERROR_NAMES for cls in type(err).__mro__)
+
+
 def _call_with_retry(func, *args, **kwargs):
     last_err = None
     for attempt in range(_MAX_RETRIES + 1):
@@ -137,7 +169,7 @@ def _call_with_retry(func, *args, **kwargs):
             return func(*args, **kwargs)
         except Exception as err:
             last_err = err
-            if attempt >= _MAX_RETRIES:
+            if attempt >= _MAX_RETRIES or not _is_retryable_error(err):
                 break
             sleep_s = max(0.0, _BACKOFF_FACTOR * (2**attempt))
             time.sleep(sleep_s)

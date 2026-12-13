@@ -26,6 +26,8 @@ export default defineConfig([
       // argsIgnorePattern: `as: Component` dipakai sebagai tag JSX, yang tidak
       // terdeteksi aturan bawaan tanpa eslint-plugin-react.
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }],
+      // Log debug tidak boleh tersisa di produksi; kegagalan nyata cukup lewat warn/error.
+      'no-console': ['error', { allow: ['warn', 'error'] }],
     },
   },
 ])

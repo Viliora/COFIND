@@ -482,17 +482,14 @@ const Navbar = () => {
                         onClick={async () => {
                           setUserDropdownOpen(false);
                           try {
-                            console.log('[Navbar] Logging out - force clearing all storage...');
                             
                             // CRITICAL: Force clear ALL storage FIRST before signOut
                             try {
                               // Clear ALL localStorage keys
                               localStorage.clear();
-                              console.log('[Navbar] ✅ localStorage cleared');
                               
                               // Clear ALL sessionStorage keys
                               sessionStorage.clear();
-                              console.log('[Navbar] ✅ sessionStorage cleared');
                               
                               // Also try to clear IndexedDB if accessible
                               if ('indexedDB' in window) {
@@ -510,7 +507,6 @@ const Navbar = () => {
                                       }
                                     })
                                   );
-                                  console.log('[Navbar] ✅ IndexedDB cleared');
                                 } catch (idbError) {
                                   console.warn('[Navbar] ⚠️ Error clearing IndexedDB:', idbError);
                                 }
@@ -524,15 +520,12 @@ const Navbar = () => {
                               const result = await signOut();
                               if (result?.error) {
                                 console.error('[Navbar] Error signing out:', result.error);
-                              } else {
-                                console.log('[Navbar] Sign out successful');
                               }
                             } catch (signOutError) {
                               console.warn('[Navbar] ⚠️ Error during signOut (non-critical):', signOutError);
                             }
                             
                             // Navigate to login page after logout
-                            console.log('[Navbar] ✅ All storage cleared, navigating to login...');
                             navigate('/login');
                           } catch (error) {
                             console.error('[Navbar] Error during logout:', error);
@@ -540,7 +533,6 @@ const Navbar = () => {
                             try {
                               localStorage.clear();
                               sessionStorage.clear();
-                              console.log('[Navbar] ✅ Emergency: Storage cleared, navigating to login...');
                             } catch (e) {
                               console.error('[Navbar] ❌ Failed to clear storage:', e);
                             }
@@ -738,17 +730,14 @@ const Navbar = () => {
                       onClick={async () => {
                         setMobileMenuOpen(false);
                         try {
-                          console.log('[Navbar] Logging out - force clearing all storage...');
                           
                           // CRITICAL: Force clear ALL storage FIRST before signOut
                           try {
                             // Clear ALL localStorage keys
                             localStorage.clear();
-                            console.log('[Navbar] ✅ localStorage cleared');
                             
                             // Clear ALL sessionStorage keys
                             sessionStorage.clear();
-                            console.log('[Navbar] ✅ sessionStorage cleared');
                             
                             // Also try to clear IndexedDB if accessible
                             if ('indexedDB' in window) {
@@ -766,7 +755,6 @@ const Navbar = () => {
                                     }
                                   })
                                 );
-                                console.log('[Navbar] ✅ IndexedDB cleared');
                               } catch (idbError) {
                                 console.warn('[Navbar] ⚠️ Error clearing IndexedDB:', idbError);
                               }
@@ -780,15 +768,12 @@ const Navbar = () => {
                             const result = await signOut();
                             if (result?.error) {
                               console.error('[Navbar] Error signing out:', result.error);
-                            } else {
-                              console.log('[Navbar] Sign out successful');
                             }
                           } catch (signOutError) {
                             console.warn('[Navbar] ⚠️ Error during signOut (non-critical):', signOutError);
                           }
                           
                           // Navigate to login page after logout
-                          console.log('[Navbar Mobile] ✅ All storage cleared, navigating to login...');
                           setMobileMenuOpen(false); // Close mobile menu
                           navigate('/login');
                         } catch (error) {
@@ -797,7 +782,6 @@ const Navbar = () => {
                           try {
                             localStorage.clear();
                             sessionStorage.clear();
-                            console.log('[Navbar Mobile] ✅ Emergency: Storage cleared, navigating to login...');
                           } catch (e) {
                             console.error('[Navbar Mobile] ❌ Failed to clear storage:', e);
                           }

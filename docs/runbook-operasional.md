@@ -162,7 +162,7 @@ Request rekomendasi: telemetry `bm25_backend: postgres`.
 
 ## 5. Pemanasan cache semantik
 
-Tidak ada langkah terpisah. Cache embedding (memori → Redis → file `cache/`) terisi otomatis saat request berjalan. Skrip lama `warm_semantic_cache.py` (era model lokal E5) sudah dihapus.
+Tidak ada langkah terpisah. Cache embedding (memori → Redis → file `cache/`) terisi otomatis saat request berjalan.
 
 ---
 
@@ -203,10 +203,9 @@ Target: beberapa milidetik per round-trip bila satu region.
 
 Evidence Verifier (`generation/evidence_verifier.py`) menilai kutipan saat request memakai embedding
 (model + cache vektor gerbang makna) dan aturan leksikal. Tidak ada tabel atau
-cache yang perlu diisi sebelumnya. Skrip lama `warm_clause_sentiment_cache.py` dan
-`warm_review_absa_metadata.py` sudah dihapus; tabel `clause_aspect_sentiments` sudah di-drop.
+cache yang perlu diisi sebelumnya.
 
-Catatan: Query Intent Classifier dan skrip `intent_routing_ablation.py` sudah dihapus; retrieval selalu hybrid. Untuk membandingkan sparse/dense/hybrid gunakan `scripts/eval/dense_vs_hybrid_ablation.py`.
+Catatan: retrieval selalu hybrid (tanpa router strategi per kueri). Untuk membandingkan sparse/dense/hybrid gunakan `scripts/eval/dense_vs_hybrid_ablation.py`.
 
 ---
 
@@ -295,7 +294,6 @@ Evaluasi: label relevansi di `data/eval/` memuat toko yang bisa sudah dihapus. S
 
 - Satu baris `reviews` (`review_source = 'cofind'`) per pengguna per toko, dijamin oleh indeks unik `idx_reviews_cofind_user_place`.
 - `rating` (bintang 1–5) **wajib**; `review_text` **opsional** (kosong = hanya memberi rating).
-- Entri hanya memuat `rating` dan `review_text`. Kolom `presence`, `best_for`, `pelayanan`, `kebersihan`, `kenyamanan`, `harga` sudah dihapus dari `reviews` (juga dari kode, UI, dan flag `COFIND_RECOMMEND_USE_OVERALL_EXPERIENCE`).
+- Entri hanya memuat `rating` dan `review_text`.
 - Entri hanya-rating tidak tampil di daftar ulasan dan tidak masuk corpus teks pipeline (filter `_has_review_text_sql`).
-- Data rating lama dipindahkan satu kali dari `shop_votes` (36 entri). Skrip migrasinya sudah dihapus karena tugasnya selesai.
-- Tabel `shop_votes` sudah dihapus dari database (nilai lama presence/best_for/slider ikut hilang).
+- Penilaian pengguna hanya tersimpan di tabel `reviews`; tidak ada tabel `shop_votes`.

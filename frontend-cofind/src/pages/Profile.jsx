@@ -10,6 +10,7 @@ import { authService } from '../services/authService';
 const Profile = () => {
   const { userId: urlUserId } = useParams();
   const { user, profile, refreshProfile, signOut, isAuthenticated } = useAuth();
+  const userId = user?.id;
   const navigate = useNavigate();
   const [profileLoading, setProfileLoading] = useState(false);
   const [viewProfile, setViewProfile] = useState(null);
@@ -105,11 +106,11 @@ const Profile = () => {
 
   // Load stats for "my profile" (when no urlUserId, use current user)
   useEffect(() => {
-    if (!user || !isMyProfile) return;
+    if (!userId || !isMyProfile) return;
 
     const loadMyStats = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/users/${user.id}/profile`);
+        const res = await fetch(`${API_BASE}/api/users/${userId}/profile`);
         const data = await res.json();
         if (data.status === 'success' && data.profile) {
           setStats((s) => ({
@@ -124,7 +125,7 @@ const Profile = () => {
     };
 
     loadMyStats();
-  }, [user?.id, isMyProfile]);
+  }, [userId, isMyProfile]);
 
   // Tampilan profil orang lain (read-only)
   if (urlUserId && !isMyProfile) {

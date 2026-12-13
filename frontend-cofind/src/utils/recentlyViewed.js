@@ -39,7 +39,6 @@ export function addToRecentlyViewed(shop) {
     
     // Simpan ke localStorage
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    console.log('[RecentlyViewed] Added:', shop.name, 'Total:', updated.length);
   } catch (error) {
     console.error('[RecentlyViewed] Error saving to localStorage:', error);
   }
@@ -68,7 +67,6 @@ export function getRecentlyViewed() {
 export function clearRecentlyViewed() {
   try {
     localStorage.removeItem(STORAGE_KEY);
-    console.log('[RecentlyViewed] Cleared all');
   } catch (error) {
     console.error('[RecentlyViewed] Error clearing:', error);
   }
@@ -83,7 +81,6 @@ export function removeFromRecentlyViewed(placeId) {
     const existing = getRecentlyViewed();
     const filtered = existing.filter(item => item.place_id !== placeId);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
-    console.log('[RecentlyViewed] Removed:', placeId);
   } catch (error) {
     console.error('[RecentlyViewed] Error removing item:', error);
   }

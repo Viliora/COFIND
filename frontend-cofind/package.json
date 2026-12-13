@@ -9,13 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
-    "test:e2e:ci": "cross-env CI=1 playwright test",
-    "test:e2e:ui": "playwright test --ui",
-    "preview": "vite preview",
-    "init-tailwind": "tailwindcss init -p",
-    "open": "start http://localhost:5173",
-    "open:backend": "start http://localhost:5000"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.0.0",
@@ -28,12 +22,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",
-    "@playwright/test": "^1.52.0",
     "@types/react": "^18.0.0",
     "@types/react-dom": "^18.0.0",
     "@vitejs/plugin-react": "^5.0.4",
     "autoprefixer": "^10.4.21",
-    "cross-env": "^7.0.3",
     "eslint": "^9.36.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.22",

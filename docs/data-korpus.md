@@ -92,5 +92,4 @@ Toko dengan ≥ 1 ulasan: 20.
 | Butu Kopi | 6 | 1 | 2 | 8 | 10 | 27 |
 | House of Le Gita | 3 | 1 | 3 | 10 | 10 | 27 |
 
-Tabel di atas adalah snapshot; skrip ekspornya sudah dihapus saat perapian repo (ada di tag
-`skripsi-bab4`).
+Tabel di atas adalah snapshot per 2026-11-23 dari tabel `reviews`.

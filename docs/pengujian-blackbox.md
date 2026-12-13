@@ -1,6 +1,6 @@
 # Pengujian Blackbox Cofind
 
-Uji dari sisi pengguna. Session **Guest**, **User**, **Admin**. Isi **Hasil Pengujian** dan **Kesimpulan** saat sudah diuji manual.
+Uji dari sisi pengguna. Session **Guest**, **User**, **Admin**.
 
 ## Tabel
 

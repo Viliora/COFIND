@@ -87,7 +87,7 @@ Setiap rujukan di bawah diperiksa lewat pencarian (judul, penulis, venue, tahun,
 
 ### C. Routing strategi pencarian (dihapus)
 
-Query Intent Classifier sudah dihapus dari sistem; pipeline selalu memakai hybrid. Landasan Adaptive-RAG (Jeong dkk., 2024) tidak lagi dipakai sebagai dasar klaim. Perbandingan sparse/dense/hybrid tetap tercakup oleh ablasi retrieval.
+Sistem tidak memakai router strategi per kueri; pipeline selalu memakai hybrid, sehingga Adaptive-RAG (Jeong dkk., 2024) bukan dasar klaim. Perbandingan sparse/dense/hybrid tetap tercakup oleh ablasi retrieval.
 
 ### D. Kualitas jawaban RAG (reference-free)
 

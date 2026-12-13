@@ -1,6 +1,6 @@
 # Langkah perbaikan RLS & auth (Cofind)
 
-Masalah inti: **policy `auth.uid() = user_id` hanya valid untuk Supabase Auth + kolom `user_id uuid`**. Cofind memakai **Flask JWT + `public.users.id` (bigint) + tabel `sessions`**, sehingga template RLS Supabase **tidak otomatis berlaku**.
+Masalah inti: **policy `auth.uid() = user_id` hanya valid untuk Supabase Auth + kolom `user_id uuid`**. Cofind memakai **token sesi acak (64 karakter, berlaku 30 hari) yang disimpan di tabel `sessions`, diverifikasi `features/auth.py`, dan `public.users.id` (bigint)**, sehingga template RLS Supabase **tidak otomatis berlaku**.
 
 Migrasi skema **`003_schema_consistency_rls.sql`** sudah merapikan tipe/FK dan RLS katalog publik. Bagian **RLS per-user** butuh keputusan arsitektur di bawah.
 
@@ -43,7 +43,7 @@ Migrasi skema **`003_schema_consistency_rls.sql`** sudah merapikan tipe/FK dan R
    - Tes app: login, favorit, review, rekomendasi — semua lewat Flask.
 
 6. **Dokumentasi skripsi**
-   - Tulis: *Keamanan akses data user diimplementasi di lapisan API (JWT + otorisasi Flask); RLS Postgres aktif sebagai defense-in-depth untuk akses langsung PostgREST.*
+   - Tulis: *Keamanan akses data user diimplementasi di lapisan API (token sesi di tabel `sessions` + otorisasi Flask); RLS Postgres aktif sebagai defense-in-depth untuk akses langsung PostgREST.*
 
 **Selesai jalur A** — tidak ada langkah wajib lagi untuk “per-user RLS” kecuali Anda pindah ke Jalur B.
 

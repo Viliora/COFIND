@@ -43,7 +43,6 @@ export function useShopDetail(placeIdFromRoute) {
 
         try {
           const detailUrl = `${API_BASE}/api/coffeeshops/place/${encodeURIComponent(placeIdFromRoute)}`;
-          console.log('[ShopDetail] Fetching from backend:', detailUrl);
 
           const response = await fetch(detailUrl);
 

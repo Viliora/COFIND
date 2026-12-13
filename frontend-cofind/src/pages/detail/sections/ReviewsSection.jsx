@@ -30,7 +30,6 @@ export default function ReviewsSection({ shop, newReview, onReviewSubmitted }) {
             behavior: 'smooth'
           });
 
-          console.log('[ShopDetail] Scrolled to review form after login');
 
           // Bersihkan state agar tidak menggulir lagi saat refresh.
           if (location.state?.scrollToReview) {

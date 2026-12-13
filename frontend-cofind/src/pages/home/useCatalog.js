@@ -137,7 +137,6 @@ export function useCatalog(authLoading) {
       const timer = setTimeout(() => {
         preloadFeaturedImages(featuredShops)
           .then(() => {
-            console.log('[ShopList] Featured images preloaded successfully');
           })
           .catch((err) => {
             console.warn('[ShopList] Some featured images failed to preload:', err);

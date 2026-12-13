@@ -16,18 +16,13 @@ export function registerServiceWorker() {
   // Di development mode, unregister service worker yang ada dan tidak register yang baru
   // Ini memungkinkan Hot Module Replacement (HMR) bekerja tanpa refresh
   if (isDevelopment) {
-    console.log('[SW Register] Development mode detected - Service Worker disabled untuk HMR');
     
     // Aggressively unregister service worker yang mungkin sudah terdaftar
     if ('serviceWorker' in navigator) {
       const hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.getRegistrations().then((registrations) => {
         registrations.forEach((registration) => {
-          registration.unregister().then((success) => {
-            if (success) {
-              console.log('[SW Register] Service Worker unregistered untuk development mode');
-            }
-          });
+          registration.unregister();
         });
       }).then(() => {
         // If a SW was controlling the page, reload once to drop control
@@ -43,12 +38,10 @@ export function registerServiceWorker() {
         caches.keys().then((cacheNames) => {
           return Promise.all(
             cacheNames.map((cacheName) => {
-              console.log('[SW Register] Clearing cache:', cacheName);
               return caches.delete(cacheName);
             })
           );
         }).then(() => {
-          console.log('[SW Register] All caches cleared for development mode');
         });
       }
       
@@ -70,7 +63,6 @@ export function registerServiceWorker() {
       navigator.serviceWorker
         .register('/sw.js')
         .then((registration) => {
-          console.log('[SW Register] Service Worker berhasil didaftarkan:', registration.scope);
 
           // Track lifecycle events
           trackServiceWorkerLifecycle(registration);
@@ -84,7 +76,6 @@ export function registerServiceWorker() {
 
     // Listen untuk service worker updates
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      console.log('[SW Register] Service Worker controller changed');
       // Di production, bisa auto-reload atau tampilkan notification
       // Untuk development, jangan auto-reload karena HMR sudah handle
     });
@@ -100,27 +91,20 @@ function trackServiceWorkerLifecycle(registration) {
   // Installed state
   registration.addEventListener('updatefound', () => {
     const newWorker = registration.installing;
-    console.log('[SW Lifecycle] Service Worker baru ditemukan');
 
     newWorker.addEventListener('statechange', () => {
       switch (newWorker.state) {
         case 'installed':
           if (navigator.serviceWorker.controller) {
-            console.log('[SW Lifecycle] Service Worker baru tersedia (update)');
             // Bisa menampilkan notifikasi ke user untuk update
             showUpdateAvailableNotification();
-          } else {
-            console.log('[SW Lifecycle] Service Worker terpasang untuk pertama kali');
           }
           break;
         case 'activating':
-          console.log('[SW Lifecycle] Service Worker sedang mengaktifkan...');
           break;
         case 'activated':
-          console.log('[SW Lifecycle] Service Worker telah aktif');
           break;
         case 'redundant':
-          console.log('[SW Lifecycle] Service Worker menjadi redundant');
           break;
       }
     });
@@ -151,7 +135,6 @@ function showUpdateAvailableNotification() {
 
   // Skip notification di development mode
   if (isDevelopment) {
-    console.log('[SW Register] Update available (development mode - HMR will handle)');
     return;
   }
 
@@ -170,7 +153,6 @@ export function unregisterServiceWorker() {
     navigator.serviceWorker.ready
       .then((registration) => {
         registration.unregister();
-        console.log('[SW Register] Service Worker di-unregister');
       })
       .catch((error) => {
         console.error('[SW Register] Error unregistering Service Worker:', error);

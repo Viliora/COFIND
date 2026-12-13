@@ -31,30 +31,24 @@ function AuthProvider({ children }) {
       isInitializingRef.current = true;
 
       try {
-        console.log('[Auth] Initializing with local backend...');
 
         // Get token from localStorage
         const token = authService.getToken();
-        console.log('[Auth] Token found:', !!token);
 
         if (token) {
           // Verify token and get user
-          console.log('[Auth] Verifying token...');
           const result = await authService.verifySession();
 
           if (isMountedRef.current) {
             if (result.valid && result.user) {
-              console.log('[Auth] ✅ User restored from token:', result.user.username);
               setUser(result.user);
               setProfile(result.user);
             } else {
-              console.log('[Auth] ❌ Token invalid or expired');
               setUser(null);
               setProfile(null);
             }
           }
         } else {
-          console.log('[Auth] No token found, starting as guest');
           setUser(null);
           setProfile(null);
         }
@@ -83,7 +77,6 @@ function AuthProvider({ children }) {
   // Sign up
   const signUp = useCallback(async (username, password, fullName = '') => {
     try {
-      console.log('[Auth] Signing up:', { username });
 
       // Validate input
       if (!username || username.length < 3) {
@@ -122,7 +115,6 @@ function AuthProvider({ children }) {
   // Sign in
   const signIn = useCallback(async (username, password) => {
     try {
-      console.log('[Auth] Signing in:', { username });
 
       // Convert username to email if needed
       const email = username.includes('@')
@@ -157,7 +149,6 @@ function AuthProvider({ children }) {
   // Sign out
   const signOut = useCallback(async () => {
     try {
-      console.log('[Auth] Signing out...');
 
       // Call backend logout
       await authService.logout();
@@ -168,7 +159,6 @@ function AuthProvider({ children }) {
         setProfile(null);
       }
 
-      console.log('[Auth] ✅ Signed out');
       return { error: null };
     } catch (error) {
       console.error('[Auth] SignOut error:', error);
@@ -184,7 +174,6 @@ function AuthProvider({ children }) {
   // Update profile
   const updateProfile = useCallback(async (updates) => {
     try {
-      console.log('[Auth] Updating profile...');
 
       const result = await authService.updateProfile(updates);
 
@@ -208,7 +197,6 @@ function AuthProvider({ children }) {
   // Update password
   const updatePassword = useCallback(async (newPassword) => {
     try {
-      console.log('[Auth] Updating password...');
 
       const result = await authService.updatePassword(null, newPassword);
 

@@ -27,13 +27,11 @@ const STATIC_ASSETS = [
 // LIFECYCLE: INSTALLATION
 // ============================================
 self.addEventListener('install', (event) => {
-  console.log('[Service Worker] Installing version', CACHE_VERSION);
   
   event.waitUntil(
     // Pre-cache shell assets terlebih dahulu untuk instant loading
     caches.open(CACHE_SHELL)
       .then((cache) => {
-        console.log('[Service Worker] Pre-caching shell assets');
         return cache.addAll(SHELL_ASSETS).catch(err => {
           console.warn('[Service Worker] Some shell assets failed to cache:', err);
         });
@@ -42,14 +40,12 @@ self.addEventListener('install', (event) => {
         // Pre-cache static assets
         return caches.open(CACHE_STATIC)
           .then((cache) => {
-            console.log('[Service Worker] Pre-caching static assets');
             return cache.addAll(STATIC_ASSETS).catch(err => {
               console.warn('[Service Worker] Some static assets failed to cache:', err);
             });
           });
       })
       .then(() => {
-        console.log('[Service Worker] Installation complete');
         return self.skipWaiting(); // Aktifkan segera
       })
       .catch((error) => {
@@ -62,7 +58,6 @@ self.addEventListener('install', (event) => {
 // LIFECYCLE: ACTIVATION
 // ============================================
 self.addEventListener('activate', (event) => {
-  console.log('[Service Worker] Activating version', CACHE_VERSION);
   
   // Hanya aset tampilan yang boleh dipertahankan.
   const validCaches = [
@@ -77,7 +72,6 @@ self.addEventListener('activate', (event) => {
           return Promise.all(
             cacheNames.map((cacheName) => {
               if (cacheName.startsWith('cofind-') && !validCaches.includes(cacheName)) {
-                console.log('[Service Worker] Removing unused/old cache:', cacheName);
                 return caches.delete(cacheName);
               }
               return Promise.resolve();
@@ -88,7 +82,6 @@ self.addEventListener('activate', (event) => {
       self.clients.claim()
     ])
     .then(() => {
-      console.log('[Service Worker] Activation complete');
       // Broadcast ke semua clients bahwa SW sudah aktif
       return self.clients.matchAll().then(clients => {
         clients.forEach(client => {
@@ -106,7 +99,6 @@ self.addEventListener('activate', (event) => {
 // EVENT: MESSAGE (Communication dengan App)
 // ============================================
 self.addEventListener('message', (event) => {
-  console.log('[Service Worker] Message received:', event.data);
   
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
@@ -189,7 +181,6 @@ async function cacheFirstStrategy(request, cacheName) {
     const cachedResponse = await cache.match(request);
     
     if (cachedResponse) {
-      console.log('[Service Worker] Cache First - Serving from cache:', request.url);
       return cachedResponse;
     }
     
@@ -239,7 +230,6 @@ async function networkOnlyStrategyForHTML(request) {
           cache: 'no-store',
         }));
         if (resp && resp.ok) {
-          console.log('[Service Worker] SPA shell fallback:', path, 'for', request.url);
           return withNoCacheHeaders(resp);
         }
       } catch (err) {
@@ -250,7 +240,6 @@ async function networkOnlyStrategyForHTML(request) {
   };
 
   try {
-    console.log('[Service Worker] Network Only (HTML):', request.url);
 
     // Jangan manipulasi URL/header agresif — itu sering memecah navigasi "Open in new tab".
     const networkResponse = await fetch(request, { cache: 'no-store' });
@@ -291,7 +280,6 @@ async function networkOnlyStrategyForHTML(request) {
 // NETWORK ONLY: Always fetch from network, no caching (for API requests)
 async function networkOnlyStrategy(request) {
   try {
-    console.log('[Service Worker] Network Only - Fetching from network (NO CACHE):', request.url);
     
     // Check if this is a Supabase request
     const url = new URL(request.url);
@@ -431,7 +419,6 @@ function isExternalImageRequest(request) {
 // EVENT: PUSH (Push Notifications)
 // ============================================
 self.addEventListener('push', (event) => {
-  console.log('[Service Worker] Push notification received:', event);
   
   let notificationData = {
     title: 'Cofind',
@@ -475,7 +462,6 @@ self.addEventListener('push', (event) => {
 // EVENT: NOTIFICATION CLICK
 // ============================================
 self.addEventListener('notificationclick', (event) => {
-  console.log('[Service Worker] Notification clicked:', event);
   
   event.notification.close();
   

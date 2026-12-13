@@ -91,9 +91,7 @@ export const preloadFeaturedImages = (featuredShops) => {
     .filter(shop => shop.photos && shop.photos.length > 0)
     .map(shop => shop.photos[0]);
   
-  return preloadImages(imageUrls, (progress) => {
-    console.log(`[Image Preload] Featured images: ${progress.loaded}/${progress.total} (${progress.percentage}%)`);
-  });
+  return preloadImages(imageUrls);
 };
 
 /**

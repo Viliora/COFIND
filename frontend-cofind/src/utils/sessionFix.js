@@ -17,11 +17,6 @@ export async function clearOldServiceWorkerCaches() {
 
     for (const cacheName of oldVersions) {
       await caches.delete(cacheName);
-      console.log('[Session Fix] Deleted old cache:', cacheName);
-    }
-
-    if (oldVersions.length > 0) {
-      console.log('[Session Fix] Cleared', oldVersions.length, 'old service worker caches');
     }
   } catch (error) {
     console.error('[Session Fix] Error clearing old caches:', error);
@@ -46,7 +41,6 @@ export function setAggressiveCacheControl() {
       sessionStorage.setItem('page_unload_time', Date.now().toString());
     });
 
-    console.log('[Session Fix] Aggressive cache control enabled');
   } catch (error) {
     console.error('[Session Fix] Error setting cache control:', error);
   }
@@ -64,14 +58,6 @@ export function detectBackForwardCache() {
       }
     });
 
-    // pagehide event untuk cleanup
-    window.addEventListener('pagehide', (event) => {
-      if (event.persisted) {
-        console.log('[Session Fix] Page might enter bfcache');
-      }
-    });
-
-    console.log('[Session Fix] Back-forward cache detector enabled');
   } catch (error) {
     console.error('[Session Fix] Error setting up bfcache detector:', error);
   }
@@ -80,7 +66,6 @@ export function detectBackForwardCache() {
 // Main initialization - call this di App.jsx useEffect
 export function initializeSessionFix() {
   try {
-    console.log('[Session Fix] Initializing session persistence fixes...');
 
     // 1. Clear old caches
     clearOldServiceWorkerCaches().catch(err =>
@@ -93,7 +78,6 @@ export function initializeSessionFix() {
     // 3. Detect back-forward cache issues
     detectBackForwardCache();
 
-    console.log('[Session Fix] Initialization complete');
   } catch (error) {
     console.error('[Session Fix] Fatal error during initialization:', error);
   }

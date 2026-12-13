@@ -57,6 +57,8 @@ pencarian dense kosong atau error dimensi.
 | `GEMINI_MODEL` | `gemini-3.8-flash` |
 | `COFIND_LLM_MAX_RETRIES` | `1` |
 | `COFIND_LLM_BACKOFF_FACTOR` | `0.8` |
+| `COFIND_LLM_TIMEOUT_SECONDS` | `45` (batas tunggu satu panggilan Gemini) |
+| `COFIND_GEMINI_EMBED_TIMEOUT_SECONDS` | `20` (batas tunggu satu request embedding) |
 | `COFIND_LLM_MAX_CHAT_TOKENS_CAP` | salin dari `.env` |
 | `COFIND_MODAL_QUOTE_LLM` | `false` |
 
@@ -69,6 +71,7 @@ pencarian dense kosong atau error dimensi.
 | `COFIND_BM25_UNIT` | `shop` |
 | `COFIND_RRF_K` | `60` |
 | `COFIND_RRF_POOL_SIZE` | `20` |
+| `COFIND_RRF_TIES` | `average` (default; boleh tidak diset) |
 | `COFIND_RETRIEVAL_TOP_K` | `5` (sama dengan pool curation; toko urutan 4-5 menggantikan toko yang gugur karena kebutuhan user tidak dibahas ulasan) |
 | `COFIND_RETRIEVAL_QUALITY_WEIGHT` | `0` |
 | `COFIND_ANN_TOP_K` | `300` |
@@ -137,9 +140,9 @@ Semua `VITE_*` terlihat publik di browser, jadi jangan isi rahasia apa pun.
 
 ## D. Di luar environment variable (tetap perlu dicek)
 
-- [ ] Migrasi pgvector 004 dan 005 sudah dijalankan di Supabase
+- [ ] Migrasi pgvector 004, 005, dan 006 sudah dijalankan di Supabase
 - [ ] Backfill embedding selesai (`backfill_review_embeddings.py`, plus `--chunks`)
-- [ ] `scripts/backfill_shop_review_tsv.py` sudah dijalankan (dibutuhkan `COFIND_BM25_BACKEND=postgres`)
+- [ ] `scripts/ops/backfill_shop_review_tsv.py` sudah dijalankan (dibutuhkan `COFIND_BM25_BACKEND=postgres`)
 - [ ] RLS dan auth Supabase dicek (`docs/rls-dan-auth-langkah-perbaikan.md`)
 - [ ] Start command service **worker** di Railway diganti ke `celery -A celery_app.celery_app worker --loglevel=info --concurrency=1`, dan health check path dikosongkan
 

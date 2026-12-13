@@ -178,7 +178,7 @@ const ICONS = {
 };
 
 /** Peta nilai atribut fasilitas → kunci ikon SVG. */
-export const FACILITY_ICON_BY_VALUE = {
+const FACILITY_ICON_BY_VALUE = {
   suasana_tenang: 'quiet',
   area_outdoor: 'outdoor',
   ruangan_dingin: 'ac',

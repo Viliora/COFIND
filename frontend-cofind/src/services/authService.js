@@ -54,7 +54,6 @@ class AuthService {
   // Sign Up
   async signup(email, username, password, fullName = '') {
     try {
-      console.log('[AuthService] Signing up:', { email, username });
       
       const result = await this.apiCall('/api/auth/signup', {
         method: 'POST',
@@ -69,7 +68,6 @@ class AuthService {
       if (result.status === 'success') {
         this.setToken(result.token);
         this.user = result.user;
-        console.log('[AuthService] ✅ Signup successful:', this.user.username);
         return { success: true, user: this.user };
       }
 
@@ -83,7 +81,6 @@ class AuthService {
   // Login
   async login(email, password) {
     try {
-      console.log('[AuthService] Logging in:', { email });
       
       const result = await this.apiCall('/api/auth/login', {
         method: 'POST',
@@ -93,7 +90,6 @@ class AuthService {
       if (result.status === 'success') {
         this.setToken(result.token);
         this.user = result.user;
-        console.log('[AuthService] ✅ Login successful:', this.user.username);
         return { success: true, user: this.user };
       }
 
@@ -108,11 +104,9 @@ class AuthService {
   async verifySession() {
     try {
       if (!this.token) {
-        console.log('[AuthService] No token found');
         return { valid: false, user: null };
       }
 
-      console.log('[AuthService] Verifying token...');
       
       const result = await this.apiCall('/api/auth/verify', {
         method: 'POST',
@@ -121,11 +115,9 @@ class AuthService {
 
       if (result.status === 'success') {
         this.user = result.user;
-        console.log('[AuthService] ✅ Token valid:', this.user.username);
         return { valid: true, user: this.user };
       }
 
-      console.log('[AuthService] ❌ Token invalid');
       this.logout();
       return { valid: false, user: null };
     } catch (error) {
@@ -161,7 +153,6 @@ class AuthService {
   // Update Profile
   async updateProfile(updates) {
     try {
-      console.log('[AuthService] Updating profile...');
       
       const result = await this.apiCall('/api/auth/update-profile', {
         method: 'PUT',
@@ -170,7 +161,6 @@ class AuthService {
 
       if (result.status === 'success') {
         this.user = result.user;
-        console.log('[AuthService] ✅ Profile updated');
         return { success: true, user: this.user };
       }
 
@@ -184,7 +174,6 @@ class AuthService {
   // Update Password
   async updatePassword(oldPassword, newPassword) {
     try {
-      console.log('[AuthService] Updating password...');
       
       const result = await this.apiCall('/api/auth/update-password', {
         method: 'PUT',
@@ -195,7 +184,6 @@ class AuthService {
       });
 
       if (result.status === 'success') {
-        console.log('[AuthService] ✅ Password updated');
         return { success: true };
       }
 
@@ -209,7 +197,6 @@ class AuthService {
   // Logout
   async logout() {
     try {
-      console.log('[AuthService] Logging out...');
       
       if (this.token) {
         await this.apiCall('/api/auth/logout', {
@@ -220,7 +207,6 @@ class AuthService {
 
       this.clearToken();
       this.user = null;
-      console.log('[AuthService] ✅ Logged out');
       return { success: true };
     } catch (error) {
       console.error('[AuthService] Logout error:', error);
@@ -234,7 +220,6 @@ class AuthService {
   setToken(token) {
     this.token = token;
     localStorage.setItem('auth_token', token);
-    console.log('[AuthService] Token saved to localStorage');
   }
 
   getToken() {
@@ -254,7 +239,6 @@ class AuthService {
   clearToken() {
     this.token = null;
     localStorage.removeItem('auth_token');
-    console.log('[AuthService] Token cleared');
   }
 
   isAuthenticated() {

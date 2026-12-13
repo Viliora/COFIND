@@ -9,7 +9,8 @@ import { SpeedInsights } from '@vercel/speed-insights/react';
 import { registerServiceWorker } from './utils/sw-register';
 import ErrorBoundary from './components/ErrorBoundary';
 
-// Suppress React DevTools warning
+// Suppress React DevTools warning (hanya mode dev; sengaja membungkus console.info)
+/* eslint-disable no-console */
 if (import.meta.env.DEV) {
   console.info = (function(original) {
     return function(...args) {
@@ -20,6 +21,7 @@ if (import.meta.env.DEV) {
     };
   })(console.info);
 }
+/* eslint-enable no-console */
 
 // Register Service Worker
 registerServiceWorker();
