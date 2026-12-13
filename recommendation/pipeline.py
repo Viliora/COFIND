@@ -859,6 +859,31 @@ def _release_request_state(
         LOG_METRIC.debug(f'Gagal menulis metrik akhir: {metric_err}')
 
 
+def _stream_curation(scored_candidates, query, retrieved, activity_pills, attribute_pills):
+    """
+    Jalankan curation bertahap sambil meneruskan event progress ('rerank', 'summary').
+    Mengembalikan (lewat `yield from`) dict hasil curation.
+    """
+    curation_gen = _start_curation(
+        scored_candidates, query, retrieved, activity_pills, attribute_pills
+    )
+    progress_sent = False
+    while True:
+        try:
+            _event, batch_size = next(curation_gen)
+        except StopIteration as done:
+            outcome = done.value
+            break
+        if not progress_sent:
+            yield _recommendation_progress('rerank', shortlisted=batch_size)
+            progress_sent = True
+        LOG_RECOMMEND.info(f'Step 5: generate summary untuk {batch_size} shop...')
+        yield _recommendation_progress('summary', shortlisted=batch_size)
+    if not progress_sent:
+        yield _recommendation_progress('rerank', shortlisted=0)
+    return outcome
+
+
 def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
     """
     Pipeline RAG 3 fase. Dua jalur input SALING EKSKLUSIF per request:
@@ -1017,27 +1042,13 @@ def recommendation_pipeline_events(prefs, _auth_user, query_text=''):
         rerank_backend = 'rrf'
         rerank_telemetry = {}
         curation_t0 = time.perf_counter()
-        curation_gen = _start_curation(
+        outcome = yield from _stream_curation(
             scored_candidates, query, retrieved, activity_pills, attribute_pills
         )
-        progress_sent = False
-        while True:
-            try:
-                _event, batch_size = next(curation_gen)
-            except StopIteration as done:
-                outcome = done.value
-                break
-            if not progress_sent:
-                yield _recommendation_progress('rerank', shortlisted=batch_size)
-                progress_sent = True
-            LOG_RECOMMEND.info(f'Step 5: generate summary untuk {batch_size} shop...')
-            yield _recommendation_progress('summary', shortlisted=batch_size)
         recommendations = outcome['recommendations']
         summary_stats = outcome['summary_stats']
         curation_telemetry = outcome['telemetry']
         prepare_ms = _log_curation(curation_telemetry, recommendations, stage_ms, rerank_backend)
-        if not progress_sent:
-            yield _recommendation_progress('rerank', shortlisted=0)
 
         if not recommendations:
             unfinished('empty', 'curation_dropped_all')

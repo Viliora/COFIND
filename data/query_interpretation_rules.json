@@ -44,7 +44,7 @@
         "sandaran", "empuk", "dingin", "indoor", "luas", "keluarga", "tenang"
       ],
       "dense_query": "coffee shop kursi nyaman sandaran bagus ruangan adem indoor cocok duduk lama",
-      "attribute_pill_hints": ["ruangan_dingin", "suasana_tenang", "smoking_area"],
+      "attribute_pill_hints": ["ruangan_dingin", "suasana_tenang"],
       "activity_pill_hints": ["keluarga", "hangout", "meeting"]
     },
     {

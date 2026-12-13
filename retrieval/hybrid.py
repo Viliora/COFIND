@@ -11,8 +11,9 @@ PILL_MAPPING dipakai sebagai TEKS QUERY, bukan gerbang lolos/gugur:
 Review yang memparafrase preferensi tetap bisa unggul lewat cosine similarity.
 Env (RRF aktif):
   COFIND_RRF_K / COFIND_RRF_POOL_SIZE — konstanta RRF dan lebar pool per daftar
+  COFIND_RRF_TIES                  average | order: peringkat skor seri dalam satu lajur (default: average)
   COFIND_RETRIEVAL_TOP_K           default 7 (pool Fase 2; output user tetap ≤3 MAX_REC)
-  COFIND_BM25_UNIT                 review | shop (default: review)
+  COFIND_BM25_UNIT                 review | shop (default: review; produksi: shop = FTS Postgres)
   COFIND_BM25_REVIEW_AGGREGATE     max | sum_top (default: sum_top)
   COFIND_BM25_REVIEW_TOP_N         untuk sum_top (default: 3)
   COFIND_DENSE_MAX_REVIEWS         ulasan per toko untuk max-pool dense fallback (default: 20)
@@ -34,11 +35,17 @@ import contextvars
 import os
 import re
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from core.log import get_logger
-from preprocessing.normalize import NEGATOR_FORMS, normalize_text_with_slang, tokenize_normalized
+from preprocessing.normalize import (
+    NEGATOR_FORMS,
+    normalize_text_with_slang,
+    strip_negated_tokens,
+    tokenize_normalized,
+)
 from preprocessing.review_text import review_match_text, tokenize_review_for_match
 from query.activity_lexicon import (
     ACTIVITY_PILL_KEYS,
@@ -619,6 +626,10 @@ def sparse_tokens_from_keywords(keywords: Sequence[str]) -> List[str]:
     """
     Token sparse dari keyword free text (frasa LLM / mock eval).
     Pakai tokenize_for_match yang sama dengan korpus ulasan BM25 (slang, colokan→stopkontak, wfc→work from cafe).
+
+    Kata dalam lingkup negasi dibuang per frasa ("tidak berisik" -> []): indeks FTS
+    produksi tidak menyimpan negasi, jadi token "berisik" justru menarik toko yang
+    ulasannya mengeluhkan bising. Makna negasinya tetap dibawa lajur dense dan needs.
     """
     phrases = [str(k).strip() for k in (keywords or []) if str(k or '').strip()]
     if not phrases:
@@ -627,8 +638,13 @@ def sparse_tokens_from_keywords(keywords: Sequence[str]) -> List[str]:
         [],
         lambda _pill: [],
         search_keywords=phrases,
-        tokenize_fn=tokenize_for_match,
+        tokenize_fn=_tokenize_affirmed,
     )
+
+
+def _tokenize_affirmed(value: str) -> List[str]:
+    """tokenize_for_match tanpa kata yang dinegasi (beserta pemicunya)."""
+    return strip_negated_tokens(tokenize_for_match(value))
 
 
 def build_sparse_query_tokens(
@@ -1012,6 +1028,18 @@ def rrf_pool_size() -> int:
     return _env_int('COFIND_RRF_POOL_SIZE', 50, min_value=5, max_value=500)
 
 
+def rrf_tie_mode() -> str:
+    """
+    Peringkat untuk skor seri dalam satu lajur RRF.
+
+    ``average`` (default): toko dengan skor sama mendapat rata-rata posisi yang mereka
+    tempati (fractional ranking), jadi urutan muat profil tidak ikut menentukan skor RRF.
+    ``order``: perilaku lama, rank = urutan masukan; hanya untuk ablasi.
+    """
+    raw = (os.getenv('COFIND_RRF_TIES') or 'average').strip().lower()
+    return 'order' if raw == 'order' else 'average'
+
+
 def score_bm25_for_hybrid_retrieval(
     profiles: Sequence[dict],
     query_tokens: Sequence[str],
@@ -1068,35 +1096,85 @@ def score_bm25_for_hybrid_retrieval(
 
 
 def reciprocal_rank_fusion(
-    ranked_lists: Sequence[Sequence[str]],
+    ranked_lists: Sequence[Union[Sequence[str], Mapping]],
     *,
     k: Optional[int] = None,
 ) -> Dict[str, float]:
     """
-    RRF: RRFscore(d) = sum_r 1/(k + rank_r(d)).
-    `ranked_lists` = daftar peringkat terpisah (mis. BM25 sparse vs dense/ANN).
+    RRF (Cormack, Clarke & Büttcher 2009): RRFscore(d) = sum_r 1/(k + rank_r(d)).
+
+    Tiap lajur berupa daftar place_id terurut (rank = posisi, mulai 1) atau mapping
+    place_id -> rank. Mapping dipakai untuk skor seri: semua anggota kelompok seri
+    mendapat rank yang sama, bisa pecahan (mis. 2.5; lihat ``_tie_aware_ranks``).
     """
     k_value = k if k is not None else rrf_k_constant()
     scores: Dict[str, float] = {}
     for ranked in ranked_lists or []:
-        for rank, doc_id in enumerate(ranked or [], start=1):
+        if isinstance(ranked, Mapping):
+            pairs = ranked.items()
+        else:
+            pairs = ((doc_id, rank) for rank, doc_id in enumerate(ranked or [], start=1))
+        for doc_id, rank in pairs:
             key = str(doc_id or '').strip()
             if not key:
                 continue
-            scores[key] = scores.get(key, 0.0) + 1.0 / (k_value + rank)
+            scores[key] = scores.get(key, 0.0) + 1.0 / (k_value + float(rank))
     return dict(sorted(scores.items(), key=lambda kv: -kv[1]))
 
 
-def _rrf_ranked_place_ids(
+def _score_key(value: object) -> float:
+    """Kunci pembanding skor; pembulatan mencegah galat floating point memecah skor seri."""
+    return round(float(value or 0.0), 9)
+
+
+def _tie_aware_ranks(
+    ordered: Sequence[str],
+    key_of: Callable[[str], object],
+    pool_size: int,
+) -> Dict[str, float]:
+    """
+    place_id -> rank (mulai 1) untuk daftar yang sudah terurut menurun menurut ``key_of``.
+
+    Mode ``average``: anggota kelompok seri mendapat rata-rata posisi yang mereka tempati,
+    mis. tiga toko seri di posisi 1-3 semuanya rank 2. Kelompok seri yang dimulai di dalam
+    pool diikutkan utuh, jadi batas pool tidak memotong seri secara sembarang.
+    Mode ``order``: rank = posisi (perilaku lama).
+    """
+    if pool_size <= 0:
+        return {}
+    if rrf_tie_mode() == 'order':
+        return {pid: float(pos) for pos, pid in enumerate(ordered[:pool_size], start=1)}
+    ranks: Dict[str, float] = {}
+    total = len(ordered)
+    start = 0
+    while start < total and start < pool_size:
+        key = key_of(ordered[start])
+        end = start
+        while end + 1 < total and key_of(ordered[end + 1]) == key:
+            end += 1
+        shared_rank = (start + end) / 2.0 + 1.0
+        for pid in ordered[start : end + 1]:
+            ranks[pid] = shared_rank
+        start = end + 1
+    return ranks
+
+
+def _lane_ranks(
     raw_scores: Dict[str, float],
     profiles_by_pid: Dict[str, dict],
     pool_size: int,
-) -> List[str]:
-    ranked = sorted(
+) -> Dict[str, float]:
+    """Peringkat satu lajur dari skor mentah; toko dengan skor ≈ 0 tidak masuk lajur."""
+
+    def key_of(pid: str) -> float:
+        return _score_key(raw_scores.get(pid))
+
+    ordered = sorted(
         (pid for pid in profiles_by_pid if float(raw_scores.get(pid) or 0.0) > 1e-9),
-        key=lambda pid: -float(raw_scores.get(pid) or 0.0),
+        key=key_of,
+        reverse=True,
     )
-    return ranked[:pool_size]
+    return _tie_aware_ranks(ordered, key_of, pool_size)
 
 
 def _resolve_retrieval_mode(
@@ -1200,13 +1278,13 @@ def _run_lanes(
     return bm25_raw, dense_raw, lanes_run
 
 
-def _dense_rank_list(
+def _dense_lane_ranks(
     raw: Dict[str, float],
     profiles_by_pid: Dict[str, dict],
     pool_size: int,
     telemetry: Dict[str, object],
-) -> List[str]:
-    """Daftar peringkat dense setelah ambang kemiripan minimum (bila diaktifkan)."""
+) -> Dict[str, float]:
+    """Peringkat lajur dense setelah ambang kemiripan minimum (bila diaktifkan)."""
     # Ambang hanya menyaring daftar peringkat dense; skor mentah tetap dilaporkan di
     # score_detail, dan lajur BM25/aktivitas/atribut tidak tersentuh.
     floor = dense_min_similarity()
@@ -1217,7 +1295,7 @@ def _dense_rank_list(
             1 for s in raw.values() if 1e-9 < float(s or 0.0) < floor
         )
         raw = kept
-    return _rrf_ranked_place_ids(raw, profiles_by_pid, pool_size)
+    return _lane_ranks(raw, profiles_by_pid, pool_size)
 
 
 def _record_strategy(
@@ -1240,14 +1318,14 @@ def _record_strategy(
     return effective_mode
 
 
-def _activity_rank_list(
+def _activity_lane_ranks(
     profiles_by_pid: Dict[str, dict],
     activity_tokens: Sequence[str],
     activity_phrases: Sequence[str],
     activity_matcher: dict,
     pool_size: int,
     telemetry: Dict[str, object],
-) -> List[str]:
+) -> Dict[str, float]:
     """Lajur aktivitas: toko dengan bukti aktivitas di ulasan, diurutkan skor leksikal."""
     lex_scores: Dict[str, float] = {}
     for pid, profile in profiles_by_pid.items():
@@ -1265,18 +1343,22 @@ def _activity_rank_list(
             activity_tokens,
             activity_matcher=activity_matcher,
         )
-    lex_rank_list = sorted(lex_scores, key=lambda p: -lex_scores[p])[:pool_size]
-    telemetry['activity_lex_matched'] = len(lex_rank_list)
-    return lex_rank_list
+
+    def key_of(pid: str) -> float:
+        return _score_key(lex_scores[pid])
+
+    ranks = _tie_aware_ranks(sorted(lex_scores, key=key_of, reverse=True), key_of, pool_size)
+    telemetry['activity_lex_matched'] = len(ranks)
+    return ranks
 
 
-def _attribute_rank_list(
+def _attribute_lane_ranks(
     profiles_by_pid: Dict[str, dict],
     attribute_pills: Sequence[str],
     pill_mapping: Optional[Dict[str, dict]],
     pool_size: int,
     telemetry: Dict[str, object],
-) -> List[str]:
+) -> Dict[str, float]:
     """Lajur atribut: toko dengan bukti fasilitas yang diminta, setara lajur aktivitas."""
     # Bukti dari ulasan; untuk 24 jam juga dari jam buka profil.
     attr_scores, attr_hits = attribute_evidence_scores(
@@ -1284,12 +1366,14 @@ def _attribute_rank_list(
         attribute_pills,
         pill_mapping or {},
     )
-    attr_rank_list = sorted(
-        attr_scores,
-        key=lambda p: (-attr_scores[p], -attr_hits.get(p, 0)),
-    )[:pool_size]
-    telemetry['attribute_lane_matched'] = len(attr_rank_list)
-    return attr_rank_list
+
+    # Cakupan sama dipecah jumlah ulasan berbukti; seri hanya bila keduanya sama.
+    def key_of(pid: str) -> Tuple[float, int]:
+        return (_score_key(attr_scores[pid]), int(attr_hits.get(pid, 0)))
+
+    ranks = _tie_aware_ranks(sorted(attr_scores, key=key_of, reverse=True), key_of, pool_size)
+    telemetry['attribute_lane_matched'] = len(ranks)
+    return ranks
 
 
 def _build_scored_candidates(
@@ -1408,6 +1492,7 @@ def _hybrid_retrieve_rrf_core(
     telemetry.setdefault('mode', 'hybrid_rrf')
     telemetry.setdefault('rrf_k', rrf_k_constant())
     telemetry.setdefault('rrf_pool_size', pool_size)
+    telemetry.setdefault('rrf_ties', rrf_tie_mode())
     telemetry['activity_rrf'] = use_activity_rrf and mode != MODE_DENSE
     telemetry['retrieval_strategy_requested'] = normalize_mode(retrieval_mode)
 
@@ -1430,30 +1515,30 @@ def _hybrid_retrieve_rrf_core(
         )
 
     bm25_raw, dense_raw, lanes_run = _run_lanes(mode, run_bm25, run_dense, telemetry)
-    bm25_rank_list = _rrf_ranked_place_ids(bm25_raw, profiles_by_pid, pool_size)
-    dense_rank_list = _dense_rank_list(dense_raw, profiles_by_pid, pool_size, telemetry)
+    bm25_ranks = _lane_ranks(bm25_raw, profiles_by_pid, pool_size)
+    dense_ranks = _dense_lane_ranks(dense_raw, profiles_by_pid, pool_size, telemetry)
 
     # 3. Pengaman akurasi: lajur tunggal yang terlalu sedikit kandidat → lengkapi lajur lain.
     min_candidates = min(intent_min_candidates(limit), len(profiles_by_pid) or 0)
     fallback = False
-    if mode == MODE_SPARSE and len(bm25_rank_list) < min_candidates:
+    if mode == MODE_SPARSE and len(bm25_ranks) < min_candidates:
         dense_raw = run_dense()
-        dense_rank_list = _dense_rank_list(dense_raw, profiles_by_pid, pool_size, telemetry)
+        dense_ranks = _dense_lane_ranks(dense_raw, profiles_by_pid, pool_size, telemetry)
         lanes_run.append('dense')
         fallback = True
-    elif mode == MODE_DENSE and len(dense_rank_list) < min_candidates:
+    elif mode == MODE_DENSE and len(dense_ranks) < min_candidates:
         bm25_raw = run_bm25()
-        bm25_rank_list = _rrf_ranked_place_ids(bm25_raw, profiles_by_pid, pool_size)
+        bm25_ranks = _lane_ranks(bm25_raw, profiles_by_pid, pool_size)
         lanes_run.append('bm25')
         fallback = True
     effective_mode = _record_strategy(mode, fallback, lanes_run, min_candidates, telemetry)
-    telemetry['bm25_matched'] = len(bm25_rank_list)
-    telemetry['dense_matched'] = len(dense_rank_list)
+    telemetry['bm25_matched'] = len(bm25_ranks)
+    telemetry['dense_matched'] = len(dense_ranks)
 
     # 4. Lajur tambahan: aktivitas (leksikal) dan atribut (fasilitas).
-    rank_lists: List[Sequence[str]] = [lst for lst in (bm25_rank_list, dense_rank_list) if lst]
+    lane_ranks: List[Dict[str, float]] = [r for r in (bm25_ranks, dense_ranks) if r]
     if use_activity_rrf and act_matcher and effective_mode != MODE_DENSE:
-        lex_rank_list = _activity_rank_list(
+        activity_ranks = _activity_lane_ranks(
             profiles_by_pid,
             list(activity_tokens_for_gate or []),
             list(activity_phrase_list or []),
@@ -1461,17 +1546,17 @@ def _hybrid_retrieve_rrf_core(
             pool_size,
             telemetry,
         )
-        if lex_rank_list:
-            rank_lists.append(lex_rank_list)
+        if activity_ranks:
+            lane_ranks.append(activity_ranks)
     if attribute_pills:
-        attr_rank_list = _attribute_rank_list(
+        attribute_ranks = _attribute_lane_ranks(
             profiles_by_pid, attribute_pills, pill_mapping, pool_size, telemetry
         )
-        if attr_rank_list:
-            rank_lists.append(attr_rank_list)
+        if attribute_ranks:
+            lane_ranks.append(attribute_ranks)
 
     # 5. Fusi RRF lalu rakit kandidat.
-    rrf_scores = reciprocal_rank_fusion(rank_lists)
+    rrf_scores = reciprocal_rank_fusion(lane_ranks)
     telemetry['rrf_candidates'] = len(rrf_scores)
     scored = _build_scored_candidates(
         rrf_scores,
