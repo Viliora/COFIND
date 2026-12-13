@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import Blueprint, jsonify, request
 
@@ -96,294 +96,320 @@ LOG_API = get_logger('api')
 LOG_ADMIN = get_logger('admin')
 
 
+def _normalize_activity_created_at(value):
+    """Samakan created_at ke ISO string agar aman untuk sort + JSON."""
+    if value is None:
+        return ''
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return str(value)
+
+
+def _safe_int(value, default=0):
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        LOG_API.exception('admin_dashboard gagal')
+        return default
+
+
+def _fetch_count_map(cursor, sql, params=()):
+    rows = cursor.execute(sql, params).fetchall()
+    result = {}
+    for row in rows or []:
+        rd = dict_from_row(cursor, row) or {}
+        key = rd.get('key')
+        if key is None and len(row) >= 2:
+            key = row[0]
+        result[str(key or '')] = _safe_int(
+            rd.get('cnt') if 'cnt' in rd else (row[1] if len(row) > 1 else 0)
+        )
+    return result
+
+
+def _dashboard_stats(cursor):
+    """Angka ringkasan utama (kartu di atas dashboard)."""
+    coffee_shop_count = cursor.execute('SELECT COUNT(*) FROM coffee_shops').fetchone()[0]
+    return {
+        'total_users': cursor.execute('SELECT COUNT(*) FROM users').fetchone()[0],
+        'total_coffee_shops': coffee_shop_count,
+        'total_facilities': coffee_shop_count,
+        'total_reviews': cursor.execute('SELECT COUNT(*) FROM reviews').fetchone()[0],
+        'total_review_reports': cursor.execute('SELECT COUNT(*) FROM review_reports').fetchone()[0],
+        'pending_reports': cursor.execute(
+            "SELECT COUNT(*) FROM review_reports WHERE LOWER(COALESCE(status, 'pending')) = 'pending'"
+        ).fetchone()[0],
+    }
+
+
+def _dashboard_recommendation_feedback(cursor):
+    """Feedback rekomendasi LLM (helpful / not_helpful)."""
+    feedback = {
+        'helpful': 0,
+        'not_helpful': 0,
+        'total': 0,
+        'helpful_rate': None,
+        'unique_users': 0,
+    }
+    try:
+        vote_map = _fetch_count_map(
+            cursor,
+            """
+            SELECT vote AS key, COUNT(*) AS cnt
+            FROM recommendation_feedback
+            GROUP BY vote
+            """,
+        )
+        feedback['helpful'] = vote_map.get('helpful', 0)
+        feedback['not_helpful'] = vote_map.get('not_helpful', 0)
+        feedback['total'] = feedback['helpful'] + feedback['not_helpful']
+        if feedback['total'] > 0:
+            feedback['helpful_rate'] = round(100.0 * feedback['helpful'] / feedback['total'], 1)
+        feedback['unique_users'] = _safe_int(
+            cursor.execute(
+                'SELECT COUNT(DISTINCT user_id) FROM recommendation_feedback'
+            ).fetchone()[0]
+        )
+    except Exception as fb_err:
+        LOG_ADMIN.warning(f'dashboard recommendation_feedback: {fb_err}')
+    return feedback
+
+
+def _dashboard_feedback_by_preference(cursor):
+    result = []
+    try:
+        pref_rows = cursor.execute(
+            """
+            SELECT preferences_key,
+                   SUM(CASE WHEN vote = 'helpful' THEN 1 ELSE 0 END) AS helpful,
+                   SUM(CASE WHEN vote = 'not_helpful' THEN 1 ELSE 0 END) AS not_helpful,
+                   COUNT(*) AS total
+            FROM recommendation_feedback
+            GROUP BY preferences_key
+            ORDER BY total DESC
+            LIMIT 24
+            """
+        ).fetchall()
+        retired_pills = frozenset({'bersantai'})
+        for row in pref_rows or []:
+            rd = dict_from_row(cursor, row) or {}
+            preferences_key = rd.get('preferences_key') or '(kosong)'
+            key_pills = {
+                part.strip().lower() for part in str(preferences_key).split('+') if part.strip()
+            }
+            if key_pills & retired_pills:
+                continue
+            result.append(
+                {
+                    'preferences_key': preferences_key,
+                    'helpful': _safe_int(rd.get('helpful')),
+                    'not_helpful': _safe_int(rd.get('not_helpful')),
+                    'total': _safe_int(rd.get('total')),
+                }
+            )
+            if len(result) >= 8:
+                break
+    except Exception as pref_err:
+        LOG_ADMIN.warning(f'dashboard feedback_by_preference: {pref_err}')
+    return result
+
+
+def _dashboard_top_contributors(cursor):
+    """Kontribusi user terhadap pengayaan coffee shop (review)."""
+    result = []
+    try:
+        contrib_rows = cursor.execute(
+            f"""
+            SELECT u.id AS user_id,
+                   u.username,
+                   COUNT(r.id) AS review_count,
+                   COUNT(DISTINCT r.place_id) AS shop_count
+            FROM users u
+            INNER JOIN reviews r ON r.user_id = u.id
+            WHERE {sql_user_flag_false('u.is_admin')}
+            GROUP BY u.id, u.username
+            ORDER BY review_count DESC
+            LIMIT 8
+            """
+        ).fetchall()
+        for row in contrib_rows or []:
+            rd = dict_from_row(cursor, row) or {}
+            result.append(
+                {
+                    'user_id': rd.get('user_id'),
+                    'username': rd.get('username') or 'Anonim',
+                    'review_count': _safe_int(rd.get('review_count')),
+                    'photo_count': 0,
+                    'shop_count': _safe_int(rd.get('shop_count')),
+                }
+            )
+    except Exception as contrib_err:
+        LOG_ADMIN.warning(f'dashboard top_contributors: {contrib_err}')
+    return result
+
+
+def _dashboard_most_reviewed_shops(cursor):
+    result = []
+    try:
+        shop_rows = cursor.execute(
+            """
+            SELECT c.place_id,
+                   c.name AS shop_name,
+                   COUNT(r.id) AS review_count,
+                   COUNT(DISTINCT r.user_id) AS unique_reviewers
+            FROM coffee_shops c
+            INNER JOIN reviews r ON r.place_id = c.place_id
+            GROUP BY c.place_id, c.name
+            ORDER BY review_count DESC
+            LIMIT 8
+            """
+        ).fetchall()
+        for row in shop_rows or []:
+            rd = dict_from_row(cursor, row) or {}
+            result.append(
+                {
+                    'place_id': rd.get('place_id'),
+                    'shop_name': rd.get('shop_name') or rd.get('place_id') or 'Coffee Shop',
+                    'review_count': _safe_int(rd.get('review_count')),
+                    'unique_reviewers': _safe_int(rd.get('unique_reviewers')),
+                }
+            )
+    except Exception as shop_err:
+        LOG_ADMIN.warning(f'dashboard most_reviewed_shops: {shop_err}')
+    return result
+
+
+def _dashboard_reviews_trend(cursor):
+    """Jumlah review per hari selama 14 hari terakhir."""
+    result = []
+    try:
+        trend_rows = cursor.execute(
+            """
+            SELECT TO_CHAR(DATE(created_at), 'YYYY-MM-DD') AS day_key,
+                   COUNT(*) AS cnt
+            FROM reviews
+            WHERE created_at >= (CURRENT_DATE - INTERVAL '13 days')
+            GROUP BY DATE(created_at)
+            ORDER BY DATE(created_at)
+            """
+        ).fetchall()
+        trend_map = {}
+        for row in trend_rows or []:
+            rd = dict_from_row(cursor, row) or {}
+            day_key = str(rd.get('day_key') or (row[0] if row else '') or '')[:10]
+            trend_map[day_key] = _safe_int(
+                rd.get('cnt') if 'cnt' in rd else (row[1] if len(row) > 1 else 0)
+            )
+
+        today = datetime.utcnow().date()
+        for offset in range(13, -1, -1):
+            day = today - timedelta(days=offset)
+            key = day.isoformat()
+            result.append(
+                {
+                    'date': key,
+                    'label': day.strftime('%d/%m'),
+                    'count': trend_map.get(key, 0),
+                }
+            )
+    except Exception as trend_err:
+        LOG_ADMIN.warning(f'dashboard reviews_trend: {trend_err}')
+    return result
+
+
+def _dashboard_recent_activity(cursor):
+    """Ringkasan aktivitas terbaru (hanya review & laporan), maksimal 6 item."""
+    activities = []
+
+    recent_reviews = cursor.execute(f"""
+        SELECT r.id, {REVIEW_AUTHOR_COALESCE_SQL} AS username, c.name AS shop_name, r.created_at
+        FROM reviews r
+        LEFT JOIN users u ON u.id = r.user_id
+        LEFT JOIN user_profiles p ON p.user_id = u.id
+        LEFT JOIN coffee_shops c ON c.place_id = r.place_id
+        ORDER BY r.created_at DESC
+        LIMIT 5
+    """).fetchall()
+    for row in recent_reviews:
+        rd = dict_from_row(cursor, row)
+        activities.append(
+            {
+                'type': 'review',
+                'title': f'Review baru untuk {rd["shop_name"] or "Coffee Shop"}',
+                'description': f'Oleh {rd.get("username") or "Anonim"}',
+                'created_at': _normalize_activity_created_at(rd['created_at']),
+            }
+        )
+
+    recent_reports = cursor.execute("""
+        SELECT rr.id, rr.report_reason, rr.status, rr.created_at, c.name AS shop_name
+        FROM review_reports rr
+        LEFT JOIN reviews r ON r.id = rr.review_id
+        LEFT JOIN coffee_shops c ON c.place_id = r.place_id
+        ORDER BY rr.created_at DESC
+        LIMIT 5
+    """).fetchall()
+    for row in recent_reports:
+        rd = dict_from_row(cursor, row)
+        activities.append(
+            {
+                'type': 'report',
+                'title': f'Laporan review: {rd["report_reason"] or "Tanpa alasan"}',
+                'description': f'{rd["shop_name"] or "Coffee Shop"} • status {rd["status"] or "pending"}',
+                'created_at': _normalize_activity_created_at(rd['created_at']),
+            }
+        )
+
+    return sorted(activities, key=lambda item: item.get('created_at') or '', reverse=True)[:6]
+
+
+_MISSING = object()
+
+
+def _dashboard_optional(label, fetch, default):
+    """Jalankan `fetch()`; bila gagal, catat peringatan dan pakai `default`."""
+    try:
+        return fetch()
+    except Exception as err:
+        LOG_ADMIN.warning(f'dashboard {label}: {err}')
+        return default
+
+
 @bp.route('/api/admin/dashboard', methods=['GET'])
 def admin_dashboard():
     admin_user, error_response = require_admin()
     if error_response:
         return error_response
 
-    def _normalize_activity_created_at(value):
-        """Samakan created_at ke ISO string agar aman untuk sort + JSON."""
-        if value is None:
-            return ''
-        if isinstance(value, datetime):
-            return value.isoformat()
-        return str(value)
-
-    def _safe_int(value, default=0):
-        try:
-            return int(value or 0)
-        except (TypeError, ValueError):
-            LOG_API.exception('admin_dashboard gagal')
-            return default
-
-    def _fetch_count_map(sql, params=()):
-        rows = cursor.execute(sql, params).fetchall()
-        result = {}
-        for row in rows or []:
-            rd = dict_from_row(cursor, row) or {}
-            key = rd.get('key')
-            if key is None and len(row) >= 2:
-                key = row[0]
-            result[str(key or '')] = _safe_int(
-                rd.get('cnt') if 'cnt' in rd else (row[1] if len(row) > 1 else 0)
-            )
-        return result
-
     try:
         conn = get_connection()
         cursor = conn.cursor()
 
-        coffee_shop_count = cursor.execute('SELECT COUNT(*) FROM coffee_shops').fetchone()[0]
-        stats = {
-            'total_users': cursor.execute('SELECT COUNT(*) FROM users').fetchone()[0],
-            'total_coffee_shops': coffee_shop_count,
-            'total_facilities': coffee_shop_count,
-            'total_reviews': cursor.execute('SELECT COUNT(*) FROM reviews').fetchone()[0],
-            'total_review_reports': cursor.execute(
-                'SELECT COUNT(*) FROM review_reports'
-            ).fetchone()[0],
-            'pending_reports': cursor.execute(
-                "SELECT COUNT(*) FROM review_reports WHERE LOWER(COALESCE(status, 'pending')) = 'pending'"
-            ).fetchone()[0],
-        }
+        stats = _dashboard_stats(cursor)
+        recommendation_feedback = _dashboard_recommendation_feedback(cursor)
+        feedback_by_preference = _dashboard_feedback_by_preference(cursor)
+        top_contributors = _dashboard_top_contributors(cursor)
+        most_reviewed_shops = _dashboard_most_reviewed_shops(cursor)
+        reviews_trend = _dashboard_reviews_trend(cursor)
+        activities = _dashboard_recent_activity(cursor)
 
-        # --- Feedback rekomendasi LLM (helpful / not_helpful) ---
-        recommendation_feedback = {
-            'helpful': 0,
-            'not_helpful': 0,
-            'total': 0,
-            'helpful_rate': None,
-            'unique_users': 0,
-        }
-        try:
-            vote_map = _fetch_count_map(
-                """
-                SELECT vote AS key, COUNT(*) AS cnt
-                FROM recommendation_feedback
-                GROUP BY vote
-                """
-            )
-            recommendation_feedback['helpful'] = vote_map.get('helpful', 0)
-            recommendation_feedback['not_helpful'] = vote_map.get('not_helpful', 0)
-            recommendation_feedback['total'] = (
-                recommendation_feedback['helpful'] + recommendation_feedback['not_helpful']
-            )
-            if recommendation_feedback['total'] > 0:
-                recommendation_feedback['helpful_rate'] = round(
-                    100.0 * recommendation_feedback['helpful'] / recommendation_feedback['total'],
-                    1,
-                )
-            recommendation_feedback['unique_users'] = _safe_int(
-                cursor.execute(
-                    'SELECT COUNT(DISTINCT user_id) FROM recommendation_feedback'
-                ).fetchone()[0]
-            )
-        except Exception as fb_err:
-            LOG_ADMIN.warning(f'dashboard recommendation_feedback: {fb_err}')
+        pipeline_telemetry = _dashboard_optional(
+            'pipeline_telemetry', lambda: fetch_pipeline_dashboard_stats(days=14), {}
+        )
+        pill_demand = _dashboard_optional(
+            'pill_demand', lambda: fetch_pill_demand_stats(days=14), {}
+        )
 
-        feedback_by_preference = []
-        try:
-            pref_rows = cursor.execute(
-                """
-                SELECT preferences_key,
-                       SUM(CASE WHEN vote = 'helpful' THEN 1 ELSE 0 END) AS helpful,
-                       SUM(CASE WHEN vote = 'not_helpful' THEN 1 ELSE 0 END) AS not_helpful,
-                       COUNT(*) AS total
-                FROM recommendation_feedback
-                GROUP BY preferences_key
-                ORDER BY total DESC
-                LIMIT 24
-                """
-            ).fetchall()
-            retired_pills = frozenset({'bersantai'})
-            for row in pref_rows or []:
-                rd = dict_from_row(cursor, row) or {}
-                preferences_key = rd.get('preferences_key') or '(kosong)'
-                key_pills = {
-                    part.strip().lower() for part in str(preferences_key).split('+') if part.strip()
-                }
-                if key_pills & retired_pills:
-                    continue
-                feedback_by_preference.append(
-                    {
-                        'preferences_key': preferences_key,
-                        'helpful': _safe_int(rd.get('helpful')),
-                        'not_helpful': _safe_int(rd.get('not_helpful')),
-                        'total': _safe_int(rd.get('total')),
-                    }
-                )
-                if len(feedback_by_preference) >= 8:
-                    break
-        except Exception as pref_err:
-            LOG_ADMIN.warning(f'dashboard feedback_by_preference: {pref_err}')
-
-        # --- Kontribusi user terhadap pengayaan coffee shop (review + foto) ---
-        top_contributors = []
-        try:
-            contrib_rows = cursor.execute(
-                f"""
-                SELECT u.id AS user_id,
-                       u.username,
-                       COUNT(r.id) AS review_count,
-                       COUNT(DISTINCT r.place_id) AS shop_count
-                FROM users u
-                INNER JOIN reviews r ON r.user_id = u.id
-                WHERE {sql_user_flag_false('u.is_admin')}
-                GROUP BY u.id, u.username
-                ORDER BY review_count DESC
-                LIMIT 8
-                """
-            ).fetchall()
-            for row in contrib_rows or []:
-                rd = dict_from_row(cursor, row) or {}
-                top_contributors.append(
-                    {
-                        'user_id': rd.get('user_id'),
-                        'username': rd.get('username') or 'Anonim',
-                        'review_count': _safe_int(rd.get('review_count')),
-                        'photo_count': 0,
-                        'shop_count': _safe_int(rd.get('shop_count')),
-                    }
-                )
-        except Exception as contrib_err:
-            LOG_ADMIN.warning(f'dashboard top_contributors: {contrib_err}')
-
-        most_reviewed_shops = []
-        try:
-            shop_rows = cursor.execute(
-                """
-                SELECT c.place_id,
-                       c.name AS shop_name,
-                       COUNT(r.id) AS review_count,
-                       COUNT(DISTINCT r.user_id) AS unique_reviewers
-                FROM coffee_shops c
-                INNER JOIN reviews r ON r.place_id = c.place_id
-                GROUP BY c.place_id, c.name
-                ORDER BY review_count DESC
-                LIMIT 8
-                """
-            ).fetchall()
-            for row in shop_rows or []:
-                rd = dict_from_row(cursor, row) or {}
-                most_reviewed_shops.append(
-                    {
-                        'place_id': rd.get('place_id'),
-                        'shop_name': rd.get('shop_name') or rd.get('place_id') or 'Coffee Shop',
-                        'review_count': _safe_int(rd.get('review_count')),
-                        'unique_reviewers': _safe_int(rd.get('unique_reviewers')),
-                    }
-                )
-        except Exception as shop_err:
-            LOG_ADMIN.warning(f'dashboard most_reviewed_shops: {shop_err}')
-
-        # --- Tren review 14 hari terakhir ---
-        reviews_trend = []
-        try:
-            trend_rows = cursor.execute(
-                """
-                SELECT TO_CHAR(DATE(created_at), 'YYYY-MM-DD') AS day_key,
-                       COUNT(*) AS cnt
-                FROM reviews
-                WHERE created_at >= (CURRENT_DATE - INTERVAL '13 days')
-                GROUP BY DATE(created_at)
-                ORDER BY DATE(created_at)
-                """
-            ).fetchall()
-            trend_map = {}
-            for row in trend_rows or []:
-                rd = dict_from_row(cursor, row) or {}
-                day_key = str(rd.get('day_key') or (row[0] if row else '') or '')[:10]
-                trend_map[day_key] = _safe_int(
-                    rd.get('cnt') if 'cnt' in rd else (row[1] if len(row) > 1 else 0)
-                )
-
-            from datetime import timedelta
-
-            today = datetime.utcnow().date()
-            for offset in range(13, -1, -1):
-                day = today - timedelta(days=offset)
-                key = day.isoformat()
-                reviews_trend.append(
-                    {
-                        'date': key,
-                        'label': day.strftime('%d/%m'),
-                        'count': trend_map.get(key, 0),
-                    }
-                )
-        except Exception as trend_err:
-            LOG_ADMIN.warning(f'dashboard reviews_trend: {trend_err}')
-
-        # --- Ringkasan aktivitas (hanya review & laporan; user baru tidak ditonjolkan) ---
-        activities = []
-
-        recent_reviews = cursor.execute(f"""
-            SELECT r.id, {REVIEW_AUTHOR_COALESCE_SQL} AS username, c.name AS shop_name, r.created_at
-            FROM reviews r
-            LEFT JOIN users u ON u.id = r.user_id
-            LEFT JOIN user_profiles p ON p.user_id = u.id
-            LEFT JOIN coffee_shops c ON c.place_id = r.place_id
-            ORDER BY r.created_at DESC
-            LIMIT 5
-        """).fetchall()
-        for row in recent_reviews:
-            rd = dict_from_row(cursor, row)
-            activities.append(
-                {
-                    'type': 'review',
-                    'title': f'Review baru untuk {rd["shop_name"] or "Coffee Shop"}',
-                    'description': f'Oleh {rd.get("username") or "Anonim"}',
-                    'created_at': _normalize_activity_created_at(rd['created_at']),
-                }
-            )
-
-        recent_reports = cursor.execute("""
-            SELECT rr.id, rr.report_reason, rr.status, rr.created_at, c.name AS shop_name
-            FROM review_reports rr
-            LEFT JOIN reviews r ON r.id = rr.review_id
-            LEFT JOIN coffee_shops c ON c.place_id = r.place_id
-            ORDER BY rr.created_at DESC
-            LIMIT 5
-        """).fetchall()
-        for row in recent_reports:
-            rd = dict_from_row(cursor, row)
-            activities.append(
-                {
-                    'type': 'report',
-                    'title': f'Laporan review: {rd["report_reason"] or "Tanpa alasan"}',
-                    'description': f'{rd["shop_name"] or "Coffee Shop"} • status {rd["status"] or "pending"}',
-                    'created_at': _normalize_activity_created_at(rd['created_at']),
-                }
-            )
-
-        activities = sorted(
-            activities, key=lambda item: item.get('created_at') or '', reverse=True
-        )[:6]
-
-        pipeline_telemetry = {}
-        try:
-            pipeline_telemetry = fetch_pipeline_dashboard_stats(days=14)
-        except Exception as pipe_err:
-            LOG_ADMIN.warning(f'dashboard pipeline_telemetry: {pipe_err}')
-
-        pill_demand = {}
-        try:
-            pill_demand = fetch_pill_demand_stats(days=14)
-        except Exception as pill_err:
-            LOG_ADMIN.warning(f'dashboard pill_demand: {pill_err}')
-
-        try:
+        def _events_24h():
             from features.events import count_events_since
 
-            stats['events_24h'] = count_events_since(hours=24)
-        except Exception as events_err:
-            LOG_ADMIN.warning(f'dashboard events_24h: {events_err}')
+            return count_events_since(hours=24)
 
-        embedding_stats = {}
-        try:
-            embedding_stats = fetch_embedding_coverage_stats()
-        except Exception as emb_err:
-            LOG_ADMIN.warning(f'dashboard embedding_stats: {emb_err}')
+        events_24h = _dashboard_optional('events_24h', _events_24h, _MISSING)
+        if events_24h is not _MISSING:
+            stats['events_24h'] = events_24h
+
+        embedding_stats = _dashboard_optional('embedding_stats', fetch_embedding_coverage_stats, {})
 
         conn.close()
 
