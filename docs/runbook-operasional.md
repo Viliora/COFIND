@@ -121,7 +121,7 @@ python -m ingest.places_reviews --api new -o data/google_reviews_snapshot.json
 ## 4. Impor ulasan snapshot → database
 
 **Skrip:** `ingest/import_snapshot.py`  
-**Modul:** `ingest/snapshot_import.py` (default `data/google_reviews_snapshot.json`)
+**Modul:** `ingest/review_snapshot.py` (default `data/google_reviews_snapshot.json`)
 
 ```bash
 python -m ingest.import_snapshot

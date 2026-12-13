@@ -26,6 +26,9 @@ sys.path.insert(0, str(ROOT))
 
 load_dotenv(ROOT / '.env')
 
+from ingest.review_snapshot import (  # noqa: E402
+    import_google_reviews_snapshot,
+)
 from ingest.searchapi_reviews import (  # noqa: E402
     DEFAULT_MAX_REVIEWS_PER_SHOP,
     DEFAULT_OUTPUT_PATH,
@@ -35,9 +38,6 @@ from ingest.searchapi_reviews import (  # noqa: E402
     _load_shops,
     build_searchapi_snapshot,
     plan_searchapi_fetch,
-)
-from ingest.snapshot_import import (  # noqa: E402
-    import_google_reviews_snapshot,
 )
 
 
@@ -95,7 +95,7 @@ def main() -> int:
     parser.add_argument(
         '--import-db',
         action='store_true',
-        help='Setelah --run, impor ke DB via google_reviews_snapshot_import',
+        help='Setelah --run, impor ke DB via ingest.review_snapshot',
     )
     parser.add_argument('--json', action='store_true', help='Dry-run: keluarkan rencana JSON')
     args = parser.parse_args()

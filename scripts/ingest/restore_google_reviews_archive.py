@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 
 from core.db import get_connection  # noqa: E402
-from ingest.snapshot_import import (  # noqa: E402
+from ingest.review_snapshot import (  # noqa: E402
     GOOGLE_REVIEW_SOURCE,
     _publish_time_to_created_at,
     ensure_reviews_unified_schema,

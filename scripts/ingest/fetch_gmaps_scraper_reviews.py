@@ -42,7 +42,7 @@ from ingest.gmaps_scraper import (  # noqa: E402
     convert_results_to_snapshot,
     export_scraper_input,
 )
-from ingest.snapshot_import import (  # noqa: E402
+from ingest.review_snapshot import (  # noqa: E402
     DEFAULT_SNAPSHOT_PATH,
     import_google_reviews_snapshot,
 )

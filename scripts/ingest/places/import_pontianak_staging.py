@@ -68,7 +68,7 @@ def main() -> int:
         return 0
 
     from core.db import get_connection
-    from ingest.snapshot_import import (
+    from ingest.review_snapshot import (
         GOOGLE_REVIEW_SOURCE,
         ensure_reviews_unified_schema,
         trim_review_for_storage,

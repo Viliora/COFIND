@@ -157,7 +157,7 @@ def _startup_db_migrations_with_retry(*, rounds: int = 4) -> None:
 
     from core.db import get_connection
     from ingest.places_sync import ensure_coffee_shop_google_columns
-    from ingest.snapshot_import import ensure_reviews_unified_schema
+    from ingest.review_snapshot import ensure_reviews_unified_schema
     from retrieval.embedding_store import ensure_review_embedding_vector_dim
     from retrieval.search_store import ensure_coffee_shop_search_columns
 

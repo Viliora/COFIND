@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from ingest.snapshot_import import (
+from ingest.review_snapshot import (
     DEFAULT_SNAPSHOT_PATH,
     import_google_reviews_snapshot,
 )
