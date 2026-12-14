@@ -53,6 +53,10 @@ python scripts/ingest/places/append_pontianak_supplement.py --fetch-target 35
 
 ## 3. Distribusi ulasan per bintang
 
+> **Usang.** Tabel di bagian ini berasal dari katalog lama (20 toko, 795 ulasan). Per 13 Desember 2026
+> katalog aktif berisi 12 toko dan 1.111 ulasan. Buat ulang tabel dari basis data sebelum dikutip di
+> skripsi.
+
 Snapshot 2026-11-23. Sumber: tabel `reviews`, rating dibulatkan 1–5, hanya `review_source`
 `cofind` dan `google_places` (selaras pipeline rekomendasi). Ulasan diambil dengan pembatasan
 jumlah per tingkat bintang (maks 10 per bintang per toko), sehingga distribusi ini bukan

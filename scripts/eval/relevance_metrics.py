@@ -123,7 +123,6 @@ def _candidates_from_retrieval() -> Dict[str, List[dict]]:
     """Kandidat lengkap (place_id + score_detail) per query golden."""
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    os.environ.setdefault('COFIND_ABSA_ENABLED', 'false')
     from dotenv import load_dotenv
 
     load_dotenv(ROOT / '.env')
@@ -156,9 +155,7 @@ def _candidates_from_retrieval() -> Dict[str, List[dict]]:
     top_k = retrieval_top_k()
     out: Dict[str, List[dict]] = {}
     for item in query_items:
-        result = retrieve_eval_item(
-            item, profiles, quality_by_place=quality_by_place, top_k=top_k
-        )
+        result = retrieve_eval_item(item, profiles, quality_by_place=quality_by_place, top_k=top_k)
         if result is not None:
             out[str(item.get('id') or '')] = list(result.get('candidates') or [])
     return out

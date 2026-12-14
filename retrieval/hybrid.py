@@ -13,14 +13,17 @@ Env (RRF aktif):
   COFIND_RRF_K / COFIND_RRF_POOL_SIZE — konstanta RRF dan lebar pool per daftar
   COFIND_RRF_TIES                  average | order: peringkat skor seri dalam satu lajur (default: average)
   COFIND_RETRIEVAL_TOP_K           default 7 (pool Fase 2; output user tetap ≤3 MAX_REC)
-  COFIND_BM25_UNIT                 review | shop (default: review; produksi: shop = FTS Postgres)
+  COFIND_BM25_BACKEND              memory | postgres (default: memory; lihat retrieval/fts.py)
+  COFIND_BM25_UNIT                 review | shop (default: review). FTS Postgres (ts_rank_cd, bukan
+                                   BM25) hanya dipakai bila unit=shop DAN backend=postgres (produksi)
   COFIND_BM25_REVIEW_AGGREGATE     max | sum_top (default: sum_top)
   COFIND_BM25_REVIEW_TOP_N         untuk sum_top (default: 3)
   COFIND_DENSE_MAX_REVIEWS         ulasan per toko untuk max-pool dense fallback (default: 20)
   COFIND_DENSE_USE_ANN             ANN pgvector scoped place_id (default: on if pgvector)
   COFIND_ANN_TOP_K                 review rows fetched by ANN bila agregasi max (default: 300)
-  COFIND_DENSE_AGGREGATE           max | topk_decay (skor dense per toko; lihat aggregate_shop_similarities)
-  COFIND_DENSE_TOP_K               k ulasan teratas per toko untuk topk_decay (default: 5)
+  COFIND_DENSE_AGGREGATE           topk_mean | max | topk_decay (skor dense per toko, default: topk_mean;
+                                   lihat aggregate_shop_similarities)
+  COFIND_DENSE_TOP_K               k ulasan teratas per toko untuk topk_mean / topk_decay (default: 5)
   COFIND_RETRIEVAL_PARALLEL        jalankan lajur BM25 dan dense bersamaan pada hybrid (default: true)
   COFIND_DENSE_MIN_SIM             ambang skor dense per toko untuk daftar peringkat dense (default: 0 = mati)
   COFIND_DENSE_CHUNKS              lajur dense memakai vektor per kalimat (retrieval.embedding_store; default: true)
@@ -192,12 +195,13 @@ def ann_top_k() -> int:
     return _env_int('COFIND_ANN_TOP_K', 300, min_value=10, max_value=5000)
 
 
-DENSE_AGGREGATE_MODES = ('max', 'topk_decay')
+DENSE_AGGREGATE_MODES = ('topk_mean', 'max', 'topk_decay')
+DEFAULT_DENSE_AGGREGATE = 'topk_mean'
 
 
 def dense_aggregate_mode() -> str:
-    raw = (os.getenv('COFIND_DENSE_AGGREGATE') or 'topk_decay').strip().lower()
-    return raw if raw in DENSE_AGGREGATE_MODES else 'topk_decay'
+    raw = (os.getenv('COFIND_DENSE_AGGREGATE') or DEFAULT_DENSE_AGGREGATE).strip().lower()
+    return raw if raw in DENSE_AGGREGATE_MODES else DEFAULT_DENSE_AGGREGATE
 
 
 def dense_top_k() -> int:
@@ -214,11 +218,14 @@ def aggregate_shop_similarities(
     """
     Skor dense per toko dari kemiripan ulasan-ulasannya.
 
+    - ``topk_mean`` (default): k-max average pooling (Li dkk., 2023, PARADE §1 dan Gbr. 1a),
+      yaitu rata-rata kemiripan m ulasan teratas dengan m = min(jumlah ulasan, k). Semua
+      ulasan berbobot sama; bentuk khusus Pers. (1) Birch (Akkalyoncu Yilmaz dkk., 2019)
+      dengan w_i seragam. Slot kosong tidak ikut dihitung (di-mask, seperti PARADE §4.3),
+      jadi toko dengan ulasan < k dirata-rata atas ulasan yang ada.
     - ``max``: kemiripan tertinggi saja (satu ulasan kebetulan cocok bisa mengangkat toko).
-    - ``topk_decay``: rata-rata berbobot k ulasan teratas, bobot 1/i (1; 0,5; 0,33; ...),
-      dibagi jumlah bobot k slot. Slot kosong (toko dengan ulasan < k) bernilai 0, sehingga
-      bukti tipis menurunkan skor. Satu ulasan kuat tetap bernilai, tetapi toko dengan
-      beberapa ulasan pendukung unggul.
+    - ``topk_decay`` (ablasi): rata-rata berbobot k ulasan teratas, bobot 1/i, dibagi jumlah
+      bobot k slot; slot kosong bernilai 0.
     """
     mode = mode or dense_aggregate_mode()
     k = max(1, int(k or dense_top_k()))
@@ -230,6 +237,10 @@ def aggregate_shop_similarities(
             continue
         if mode == 'max':
             out[pid] = values[0]
+            continue
+        if mode == 'topk_mean':
+            top = values[:k]  # m = min(n, k)
+            out[pid] = sum(top) / len(top)
             continue
         weights = [1.0 / (i + 1) for i in range(k)]
         total = sum(w * v for w, v in zip(weights, values[:k]))
@@ -725,7 +736,7 @@ def _score_shops_dense_maxpool(
 ) -> Tuple[Dict[str, float], Dict[str, object]]:
     """
     Skor dense per toko dari cosine ulasan-ulasannya (fallback non-ANN), diagregasi
-    dengan aggregate_shop_similarities (max atau top-k berbobot).
+    dengan aggregate_shop_similarities (rata-rata top-k, max, atau top-k berbobot).
     Paling banyak `dense_max_reviews` ulasan per toko yang di-encode.
     `primary_tokens` (biasanya token aktivitas) diutamakan saat memilih ulasan.
     """
@@ -1047,8 +1058,9 @@ def score_bm25_for_hybrid_retrieval(
     expansion_tokens: Optional[Sequence[str]] = None,
 ) -> Tuple[Dict[str, float], Dict[str, object]]:
     """
-    Skor BM25 sparse untuk Fase 2: default per-ulasan + agregasi ke toko.
-    Postgres FTS hanya dipakai bila COFIND_BM25_UNIT=shop.
+    Skor lajur sparse untuk Fase 2: default BM25 per-ulasan + agregasi ke toko.
+    Postgres FTS (ts_rank_cd per toko, bukan BM25) hanya dipakai bila COFIND_BM25_UNIT=shop
+    dan COFIND_BM25_BACKEND=postgres.
 
     `expansion_tokens`: BM25 memory (bobot rendah) atau Postgres FTS (OR pada tsquery).
     """

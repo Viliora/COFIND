@@ -26,7 +26,6 @@ from generation.evidence_verifier import (
 )
 from generation.llm import (
     GEMINI_MODEL,
-    GEMINI_SUMMARY_MAX_TOKENS,
     LLM_BACKEND,
     llm_is_available,
 )
@@ -61,57 +60,8 @@ register_blueprints(app)
 # Database: lihat core/db.py (Supabase Postgres via DATABASE_URL / SUPABASE_DB_URL)
 # Urutan akhir = skor RRF + Response Curation (lihat generation/curation.py); tanpa reranker.
 COFIND_RERANK_BACKEND = 'rrf'
-COFIND_DEV_LLM_STRICT = os.getenv('COFIND_DEV_LLM_STRICT', 'false').strip().lower() in (
-    '1',
-    'true',
-    'yes',
-    'on',
-)
-# Modal quote summary: default deterministik (tanpa LLM per toko). Set true untuk LLM.
-COFIND_MODAL_QUOTE_LLM = os.getenv('COFIND_MODAL_QUOTE_LLM', 'false').strip().lower() in (
-    '1',
-    'true',
-    'yes',
-    'on',
-)
-COFIND_SUMMARY_MIN_CHARS = max(
-    40,
-    int(os.getenv('COFIND_SUMMARY_MIN_CHARS', '120') or '120'),
-)
-COFIND_SUMMARY_MIN_SENTENCES = 2
-COFIND_SUMMARY_GEMINI_RETRY = os.getenv(
-    'COFIND_SUMMARY_GEMINI_RETRY',
-    'true',
-).strip().lower() in ('1', 'true', 'yes', 'on')
-# Gemini: single_shot=true = tanpa retry; default false + COFIND_SUMMARY_GEMINI_RETRY = hingga 2 retry
-COFIND_SUMMARY_GEMINI_SINGLE_SHOT = os.getenv(
-    'COFIND_SUMMARY_GEMINI_SINGLE_SHOT',
-    'false',
-).strip().lower() in ('1', 'true', 'yes', 'on')
-COFIND_SUMMARY_DEBUG_LOG = os.getenv(
-    'COFIND_SUMMARY_DEBUG_LOG',
-    'true',
-).strip().lower() in ('1', 'true', 'yes', 'on')
-COFIND_SUMMARY_MAX_TOKENS = max(
-    256,
-    # 480 (bukan 400): instruksi cakupan kebutuhan menambah 1 klausa wajib di
-    # paragraf, ruang ekstra agar kalimat
-    # terakhir tidak terpotong sebelum tanda baca penutup.
-    int(os.getenv('COFIND_SUMMARY_MAX_TOKENS', '480') or '480'),
-)
-COFIND_SUMMARY_GEMINI_MAX_TOKENS = max(
-    COFIND_SUMMARY_MAX_TOKENS,
-    int(
-        os.getenv('GEMINI_SUMMARY_MAX_TOKENS', str(GEMINI_SUMMARY_MAX_TOKENS))
-        or GEMINI_SUMMARY_MAX_TOKENS
-    ),
-)
-COFIND_RECOMMEND_VERBOSE = os.getenv('COFIND_RECOMMEND_VERBOSE', 'false').strip().lower() in (
-    '1',
-    'true',
-    'yes',
-    'on',
-)
+# Konfigurasi ringkasan & kutipan (COFIND_SUMMARY_*, COFIND_MODAL_QUOTE_LLM, dll.)
+# ada di recommendation/config.py.
 # Muat model embedding saat startup (thread terpisah) supaya request rekomendasi
 # pertama tidak menanggung waktu load model. Default off untuk dev lokal.
 COFIND_SEMANTIC_PRELOAD = os.getenv('COFIND_SEMANTIC_PRELOAD', 'false').strip().lower() in (
@@ -383,6 +333,17 @@ def health_check():
 import threading as _threading
 
 _threading.Thread(target=_warm_catalog_cache, name='cofind-catalog-warm', daemon=True).start()
+
+# Coba ulang vektor ulasan yang gagal dibuat saat ulasan disimpan (jeda:
+# COFIND_EMBEDDING_REPAIR_INTERVAL_SECONDS, 0 = mati). Kunci advisory Postgres memastikan
+# hanya satu worker gunicorn yang bekerja per putaran.
+try:
+    from retrieval.embedding_store import start_embedding_repair_loop
+
+    if start_embedding_repair_loop():
+        LOG_STARTUP.info('Perbaikan embedding otomatis aktif.')
+except Exception as _repair_err:
+    LOG_STARTUP.warning('Perbaikan embedding otomatis gagal dimulai: %s', _repair_err)
 
 if __name__ == '__main__':
     # Jalankan app secara langsung untuk pengembangan

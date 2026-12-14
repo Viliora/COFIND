@@ -16,7 +16,7 @@
 | Top-K retrieval | `retrieval/hybrid.py` | 7 | `COFIND_RETRIEVAL_TOP_K` | Pool ke Fase 3 | 5–10 | Latency vs recall |
 | Dense max reviews | `retrieval/hybrid.py` | 20 | `COFIND_DENSE_MAX_REVIEWS` | Ulasan di-encode pada jalur cadangan non-pgvector | 15–40 | Telemetry dense |
 | ANN top-K | `retrieval/hybrid.py` | 300 | `COFIND_ANN_TOP_K` | Recall dense | 200–500 | `dense.ann_reviews` |
-| Agregasi skor dense | `retrieval/hybrid.py` | topk_decay | `COFIND_DENSE_AGGREGATE` | Satu ulasan kebetulan tidak cukup mengangkat toko | max / topk_decay | `scripts/eval/dense_aggregate_ablation.py` |
+| Agregasi skor dense | `retrieval/hybrid.py` | topk_mean (k-max average pooling, Li dkk. 2023; rata-rata min(n, k) ulasan teratas) | `COFIND_DENSE_AGGREGATE` | Satu ulasan kebetulan tidak cukup mengangkat toko; bobot seragam tanpa parameter tambahan | topk_mean / max / topk_decay (ablasi) | `scripts/eval/dense_aggregate_ablation.py` |
 | k ulasan dense per toko | `retrieval/hybrid.py` | 5 | `COFIND_DENSE_TOP_K` | nDCG@7 tertinggi pada ablation | 1–10 | `dense.dense_top_k`, `data/eval/dense_aggregate_ablation.json` |
 | Vektor per kalimat | `retrieval/embedding_store.py` | true | `COFIND_DENSE_CHUNKS` | Skor ulasan = jarak kalimat terdekat (tabel `*_sentences`) | ulasan / kalimat / klausa | **kalimat**, `data/eval/embedding_granularity_experiment.json` |
 | Ambang makna klausa | `retrieval/dense.py` | **0,82** | `COFIND_SEMANTIC_THRESHOLD` | Gerbang makna dan Evidence Verifier: klausa di bawah ambang tidak dianggap bukti | — | Nilai empiris untuk embedding Gemini; **belum dikalibrasi formal** dengan data berlabel |
@@ -38,15 +38,46 @@
 
 ## C. Semantic / embedding (dense)
 
-| Nama Parameter | Lokasi | Default | Env | Validasi |
-|---
+| Nama Parameter | Lokasi | Default kode | Env | Efek | Validasi |
+|----------------|--------|--------------|-----|------|----------|
+| Provider / model embedding | `retrieval/dense.py` | gemini / `gemini-embedding-001` | `COFIND_EMBEDDING_PROVIDER`, `COFIND_EMBEDDING_MODEL` | Ruang vektor untuk semua ambang di bawah | Dimensi harus sama dengan kolom vektor |
+| Dimensi vektor | `retrieval/dense.py`, `retrieval/embedding_store.py` | 768 | `COFIND_PGVECTOR_DIM` | Ukuran kolom pgvector | `ensure_review_embedding_vector_dim` |
+| Penyimpanan vektor | `retrieval/embedding_store.py` | `cache` (kode dan `.env.example`); produksi `pgvector` | `COFIND_EMBEDDING_STORE` | `pgvector` mengaktifkan jalur ANN per kalimat; `cache` memakai jalur cadangan per ulasan | Lihat [arsitektur-rag.md](arsitektur-rag.md) temuan C2 |
+| ANN pgvector | `retrieval/hybrid.py` | mengikuti store | `COFIND_DENSE_USE_ANN` | *k* kalimat terdekat per toko, jarak eksak | Telemetri `dense.pool`, `dense.fallback` |
+| Gerbang makna | `retrieval/dense.py` | true | `COFIND_SEMANTIC_GATE` | Kecocokan semantik untuk bukti kutipan | Telemetri `semantic_telemetry` |
+| Klausa maks. per toko / budget encode per request / batch | `retrieval/dense.py` | 80 / 1500 / 32 | `COFIND_SEMANTIC_MAX_CLAUSES`, `COFIND_SEMANTIC_ENCODE_BUDGET`, `COFIND_SEMANTIC_BATCH_SIZE` | Batas biaya dan latensi | Keputusan rekayasa |
+| Ambang cakupan semantik | `recommendation/stats.py` | 0,65 | `COFIND_COVERAGE_SEMANTIC_MIN` | Kecocokan semantik di bawah nilai ini tidak menandai pill sebagai tercakup | **Belum dikalibrasi** |
+| Batas skor semantik | `retrieval/dense.py` | 0,6 | `COFIND_SEMANTIC_SCORE_CAP` | **Tidak dipakai** di perhitungan mana pun; hanya dilaporkan di konfigurasi | Kandidat dihapus |
+
+Ambang makna klausa (`COFIND_SEMANTIC_THRESHOLD`, 0,82) ada di §A.
+
+---
+
+## D. Evidence Verifier, bukti per kebutuhan, dan cek sitasi (Fase 2b–3)
+
+| Nama Parameter | Lokasi | Default kode | Env | Efek | Validasi |
+|----------------|--------|--------------|-----|------|----------|
+| Evidence Verifier | `generation/evidence_verifier.py` | true | `COFIND_EVIDENCE_VERIFIER` | Kutipan dipilah menjadi supporting / caveat / irrelevant | `tests/generation/test_evidence_verifier.py` |
+| Pool diverifikasi | `generation/evidence_verifier.py` | 6 | `COFIND_EVIDENCE_POOL` | Kandidat teratas yang diverifikasi | Lebih besar dari pool curation (5) dan TOP_K produksi (5); lihat [arsitektur-rag.md](arsitektur-rag.md) temuan A6 |
+| Ambang relevansi verifier | `generation/evidence_verifier.py` | = `COFIND_SEMANTIC_THRESHOLD` (0,82) | `COFIND_EVIDENCE_MIN_SIMILARITY` | Kutipan di bawah ambang menjadi `irrelevant` | **Belum dikalibrasi** |
+| Klausa kandidat per kebutuhan | `generation/need_evidence.py` | 8 (2–20) | `COFIND_NEED_TOPK` | Klausa yang dinilai per kebutuhan | Keputusan rekayasa |
+| Ambang klausa kebutuhan | `generation/need_evidence.py` | 0,85 | `COFIND_NEED_CLAUSE_MIN_SIM` | Klausa di bawah ambang bukan bukti kebutuhan | Gold set kebutuhan berstatus `draft_claude`, belum diverifikasi manusia |
+| Ambang bukti kuat | `generation/need_evidence.py` | 0,92 | `COFIND_NEED_STRONG_SIM` | Di atas nilai ini data mengoreksi verdict LLM "tidak dibahas" | Sama dengan baris di atas |
+| Jumlah kebutuhan maks. | `generation/need_evidence.py` | 6 (1–10) | `COFIND_NEED_MAX` | Batas kebutuhan per kueri | Keputusan rekayasa |
+| Ambang sitasi | `generation/need_evidence.py` | 0,72 | `COFIND_CITATION_MIN_SIM` | Kalimat ringkasan yang tidak mirip klausa rujukannya dibuang | **Belum dikalibrasi** |
+| Kandidat minimum lajur tunggal | `retrieval/modes.py` | 3 | `COFIND_INTENT_MIN_CANDIDATES` | Mode ablasi `sparse`/`dense` dilengkapi lajur lain bila kandidat kurang | Telemetri `strategy_fallback` |
+
+Semua ambang di §C dan §D, ditambah 0,82 di §A, berada di ruang embedding yang sama tetapi dipilih
+terpisah. Rencana kalibrasi dengan label yang sudah ada ada di [arsitektur-rag.md](arsitektur-rag.md) §5.
+
+---
 
 ## E. Free text & operasional
 
 | Parameter | Default | Env | Catatan |
 |-----------|---------|-----|---------|
 | Free text intent | true | `COFIND_FREE_TEXT_INTENT` | Keywords untuk RRF |
-| Legacy coverage env | — | `COFIND_COVERAGE_*` | **Tidak dibaca** jalur RAG; tetap di `.env.example` sebagai dokumentasi |
+| Legacy coverage env | — | `COFIND_COVERAGE_*` | Tidak dibaca jalur RAG, **kecuali** `COFIND_COVERAGE_SEMANTIC_MIN` (lihat §C), yang dipakai `recommendation/stats.py` saat menyusun bukti |
 
 Summary LLM, cache vektor, logging: lihat `.env.example` § operasional.
 

@@ -25,7 +25,6 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # root repo
 _SLANG_JSON_PATH = os.path.join(_ROOT, 'data', 'indonesia_slang_map.json')
 _PONTIANAK_MELAYU_JSON_PATH = os.path.join(_ROOT, 'data', 'pontianak_melayu_map.json')
 
-# Domain coffee shop / fasilitas — prioritas tertinggi.
 DOMAIN_CANONICAL_REPLACEMENTS: Dict[str, str] = {
     'wi fi': 'wifi',
     'wi-fi': 'wifi',

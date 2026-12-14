@@ -51,6 +51,56 @@ def test_topk_decay_order_of_input_does_not_matter():
     assert a == b
 
 
+def test_default_mode_is_topk_mean(monkeypatch):
+    from retrieval.hybrid import dense_aggregate_mode
+
+    monkeypatch.delenv('COFIND_DENSE_AGGREGATE', raising=False)
+    assert dense_aggregate_mode() == 'topk_mean'
+    monkeypatch.setenv('COFIND_DENSE_AGGREGATE', 'tidak_dikenal')
+    assert dense_aggregate_mode() == 'topk_mean'
+    monkeypatch.setenv('COFIND_DENSE_AGGREGATE', 'topk_decay')
+    assert dense_aggregate_mode() == 'topk_decay'
+
+
+def test_topk_mean_is_plain_average_of_top_k():
+    scores = aggregate_shop_similarities(
+        {'a': [0.80, 0.78, 0.76, 0.75, 0.74]}, mode='topk_mean', k=5
+    )
+    assert abs(scores['a'] - 0.766) < 1e-9
+
+
+def test_topk_mean_ignores_reviews_beyond_k():
+    scores = aggregate_shop_similarities(
+        {'a': [0.9, 0.8, 0.7, 0.6, 0.5, 0.1, 0.1, 0.1]}, mode='topk_mean', k=5
+    )
+    assert abs(scores['a'] - 0.7) < 1e-9
+
+
+def test_topk_mean_divides_by_available_reviews_when_fewer_than_k():
+    # m = min(n, k): 3 ulasan dirata-rata atas 3, bukan 5.
+    scores = aggregate_shop_similarities(
+        {'tiga_ulasan': [0.82, 0.80, 0.79], 'satu_ulasan': [0.9], 'tanpa_ulasan': []},
+        mode='topk_mean',
+        k=5,
+    )
+    assert abs(scores['tiga_ulasan'] - 2.41 / 3) < 1e-9
+    assert abs(scores['satu_ulasan'] - 0.9) < 1e-9
+    assert scores['tanpa_ulasan'] == 0.0
+
+
+def test_topk_mean_prefers_consistent_support_and_ignores_input_order():
+    scores = aggregate_shop_similarities(SIMS, mode='topk_mean', k=3)
+    assert _ranked(scores)[0] == CONSISTENT
+    a = aggregate_shop_similarities({'x': [0.6, 0.9, 0.7]}, mode='topk_mean', k=3)
+    b = aggregate_shop_similarities({'x': [0.9, 0.7, 0.6]}, mode='topk_mean', k=3)
+    assert a == b
+
+
+def test_topk_mean_equal_values_give_that_value():
+    scores = aggregate_shop_similarities({'e': [0.72] * 5}, mode='topk_mean', k=5)
+    assert abs(scores['e'] - 0.72) < 1e-9
+
+
 def test_ann_per_place_k_uses_exact_per_shop_ranking():
     from retrieval import embedding_store as store
 

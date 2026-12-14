@@ -1,4 +1,13 @@
-"""Skor BM25/sparse via Postgres FTS per toko (kandidat terbatas)."""
+"""
+Skor lajur sparse via Postgres FTS per toko (kandidat terbatas).
+
+Bukan BM25: skornya ``ts_rank_cd`` (cover density) atas kolom ``coffee_shops.review_tsv``.
+Kolom itu dibangun dari token unik metadata + semua ulasan toko (dideduplikasi, lihat
+retrieval/search_store.py), sehingga frekuensi kata tidak ikut dihitung: lajur ini praktis
+menilai ada/tidaknya token kueri di toko. Aktif bila COFIND_BM25_BACKEND=postgres dan
+COFIND_BM25_UNIT=shop; selain itu lajur sparse memakai BM25 in-memory per ulasan
+(retrieval/bm25.py).
+"""
 
 from __future__ import annotations
 

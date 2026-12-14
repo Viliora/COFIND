@@ -293,7 +293,6 @@ def main() -> int:
     if str(_dir) not in sys.path:
         sys.path.insert(0, str(_dir))
 
-    os.environ.setdefault('COFIND_ABSA_ENABLED', 'false')
     os.environ['COFIND_RETRIEVAL_TOP_K'] = str(args.top_k)
     os.environ.setdefault('COFIND_DENSE_USE_ANN', 'false')
     os.environ.setdefault('COFIND_BM25_BACKEND', 'memory')

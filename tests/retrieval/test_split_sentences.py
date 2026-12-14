@@ -1,6 +1,6 @@
 """Pemisah kalimat (satuan vektor lajur dense): hanya tanda baca kuat yang memecah."""
 
-from retrieval.dense import clean_clause_for_embedding, review_embedding_chunks, split_sentences
+from retrieval.dense import clean_text_for_embedding, review_embedding_chunks, split_sentences
 
 
 def test_contrast_word_and_comma_do_not_split():
@@ -38,5 +38,5 @@ def test_embedding_chunks_are_sentences():
 
 def test_embedding_chunks_fall_back_to_canonical_text():
     # Satu kata tidak lolos filter kalimat (< 2 token) tetapi tetap punya vektor.
-    assert review_embedding_chunks('Mantapp!') == [clean_clause_for_embedding('Mantapp!')]
+    assert review_embedding_chunks('Mantapp!') == [clean_text_for_embedding('Mantapp!')]
     assert review_embedding_chunks('ok') == []

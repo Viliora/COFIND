@@ -23,7 +23,7 @@ Langkah per kueri:
   4. toko diurutkan, lalu dinilai dengan label relevansi manual (nDCG, Recall, MRR).
 
 Hanya lajur dense yang diukur, tanpa BM25/RRF, supaya beda hasil berasal dari granularitas
-saja. Semua satuan dinormalisasi sama (clean_clause_for_embedding) dan batas karakter
+saja. Semua satuan dinormalisasi sama (clean_text_for_embedding) dan batas karakter
 dinaikkan agar ulasan panjang tidak terpotong pada varian review. Vektor di-cache
 (core.vector_cache), jadi menjalankan ulang tidak memanggil API embedding lagi.
 
@@ -81,10 +81,10 @@ def _dense_query_text(item: dict) -> str:
 
 
 def _unit_splitters() -> Dict[str, Callable[[str], List[str]]]:
-    from retrieval.dense import clean_clause_for_embedding, split_clauses, split_sentences
+    from retrieval.dense import clean_text_for_embedding, split_clauses, split_sentences
 
     def whole(text: str) -> List[str]:
-        canon = clean_clause_for_embedding(text)
+        canon = clean_text_for_embedding(text)
         return [canon] if len(canon) >= 6 else []
 
     def with_fallback(split: Callable[[str], List[str]]) -> Callable[[str], List[str]]:
@@ -101,7 +101,7 @@ def _unit_splitters() -> Dict[str, Callable[[str], List[str]]]:
 
 def _build_units(profiles: Sequence[dict]) -> Dict[str, dict]:
     """granularity -> {'reviews': [(place_id, [unit, ...])], 'stats': {...}}."""
-    from retrieval.dense import clean_clause_for_embedding
+    from retrieval.dense import clean_text_for_embedding
     from retrieval.hybrid import review_text
 
     splitters = _unit_splitters()
@@ -116,7 +116,7 @@ def _build_units(profiles: Sequence[dict]) -> Dict[str, dict]:
                 if not text:
                     continue
                 # Normalisasi sama untuk semua satuan dan simetris dengan kueri.
-                units = [clean_clause_for_embedding(u) for u in split(text)]
+                units = [clean_text_for_embedding(u) for u in split(text)]
                 units = [u for u in units if u]
                 if units:
                     reviews.append((pid, units))
@@ -153,9 +153,9 @@ def _embed_units(units_by_gran: Dict[str, dict]) -> Dict[str, object]:
 
 
 def _vector_for(vectors: Dict[str, object], text: str):
-    from retrieval.dense import _clean_clause, review_embed_max_chars
+    from retrieval.dense import _clean_segment, review_embed_max_chars
 
-    return vectors.get(_clean_clause(text, limit=review_embed_max_chars()))
+    return vectors.get(_clean_segment(text, limit=review_embed_max_chars()))
 
 
 def _shop_scores(

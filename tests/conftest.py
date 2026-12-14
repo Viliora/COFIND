@@ -17,6 +17,12 @@ if REPO_ROOT not in sys.path:
 
 # Pembatas laju mati secara default di tes; tes khusus (test_rate_limit.py) menyalakannya.
 os.environ.setdefault('COFIND_RATE_LIMIT_ENABLED', 'false')
+# Tahap LLM cascade polaritas mati secara default: .env developer memuat GEMINI_API_KEY,
+# dan tes tidak boleh memanggil Gemini. tests/generation/test_polarity_judge.py menyalakannya
+# dengan LLM tiruan.
+os.environ.setdefault('COFIND_POLARITY_LLM', 'false')
+# Thread perbaikan embedding berkala (app.py) menulis ke basis data; jangan jalan di tes.
+os.environ.setdefault('COFIND_EMBEDDING_REPAIR_INTERVAL_SECONDS', '0')
 
 # Isolasi dari tuning lokal di .env: banyak modul memanggil load_dotenv() saat
 # import dan membaca COFIND_* sekali di level modul, sehingga nilai .env developer

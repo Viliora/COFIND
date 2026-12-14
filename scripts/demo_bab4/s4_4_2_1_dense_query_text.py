@@ -25,7 +25,13 @@ from _common import (
 
 def main() -> int:
     from query.pills import PILL_LABELS, PILL_MAPPING
-    from retrieval.dense import _embedding_encode_text, _uses_e5_prefix
+    from retrieval.dense import (
+        _embedding_encode_text,
+        _uses_e5_prefix,
+        embedding_provider,
+        model_name,
+    )
+    from retrieval.embedding import _TASK_BY_ROLE
     from retrieval.hybrid import build_dense_query_text
 
     parser = argparse.ArgumentParser(description='Inspeksi sub bab 4.4.2.1.')
@@ -54,11 +60,18 @@ def main() -> int:
         kv('kueri mentah', bundle.raw_query)
         kv('dense_query (LLM)', bundle.dense_text)
 
-    section('B. Awalan model E5 saat encoding')
-    kv('model memakai awalan query:/passage:', _uses_e5_prefix())
-    sample = bundle.dense_text or 'cocok buat kerja'
-    kv('passage (ulasan)', _embedding_encode_text(sample[:80], role='passage'))
-    kv('query (kueri)', _embedding_encode_text(sample[:80], role='query'))
+    section('B. Pembeda peran kueri vs ulasan saat encoding')
+    kv('provider embedding', embedding_provider())
+    kv('model', model_name())
+    if embedding_provider() == 'gemini':
+        # Gemini membedakan peran lewat parameter task_type, bukan awalan teks.
+        kv('task_type ulasan', _TASK_BY_ROLE['passage'])
+        kv('task_type kueri', _TASK_BY_ROLE['query'])
+    else:
+        kv('model memakai awalan query:/passage: (E5)', _uses_e5_prefix())
+        sample = bundle.dense_text or 'cocok buat kerja'
+        kv('passage (ulasan)', _embedding_encode_text(sample[:80], role='passage'))
+        kv('query (kueri)', _embedding_encode_text(sample[:80], role='query'))
     print()
     print(line('='))
     return 0

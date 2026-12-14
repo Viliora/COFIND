@@ -16,7 +16,7 @@ import numpy as np
 
 from core.db import get_connection
 from core.log import get_logger
-from retrieval.dense import clean_clause_for_embedding, embed_texts, model_name
+from retrieval.dense import clean_text_for_embedding, embed_texts, model_name
 
 logger = get_logger('semantic')
 
@@ -25,9 +25,10 @@ PGVECTOR_DIM = int(os.getenv('COFIND_PGVECTOR_DIM', '768'))
 
 def embeddings_table() -> str:
     """
-    Nama tabel vektor ulasan. Produksi: review_embeddings_gemini (set COFIND_REVIEW_EMBEDDINGS_TABLE
-    bersama COFIND_PGVECTOR_DIM=768). Default review_embeddings (E5-384) hanya untuk instalasi
-    baru tanpa env; tabel E5 lama di basis data produksi sudah dihapus.
+    Nama tabel vektor ulasan (default: review_embeddings_gemini, vektor gemini-embedding-001
+    berdimensi 768 sesuai default COFIND_PGVECTOR_DIM). COFIND_REVIEW_EMBEDDINGS_TABLE hanya
+    perlu diisi bila memakai tabel lain; nama yang bukan identifier SQL valid jatuh ke default.
+    Tabel E5-384 lama (review_embeddings) sudah dihapus dari basis data produksi.
     """
     raw = (os.getenv('COFIND_REVIEW_EMBEDDINGS_TABLE') or 'review_embeddings_gemini').strip()
     return raw if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', raw) else 'review_embeddings_gemini'
@@ -95,7 +96,7 @@ MIN_EMBEDDABLE_CHARS = 6
 
 
 def canonical_embedding_text(review_text: str) -> str:
-    return clean_clause_for_embedding(review_text or '')
+    return clean_text_for_embedding(review_text or '')
 
 
 def is_embeddable(canonical_text: str) -> bool:
@@ -138,8 +139,8 @@ def upsert_review_embedding(review_id: int, review_text: str) -> bool:
         delete_review_embedding(review_id)
         return False
     vectors = embed_texts([canon])
-    # embed_texts re-_clean_clause input; ujung truncate bisa punya ./- yang di-strip.
-    lookup = clean_clause_for_embedding(canon)
+    # embed_texts re-_clean_segment input; ujung truncate bisa punya ./- yang di-strip.
+    lookup = clean_text_for_embedding(canon)
     vec = vectors.get(lookup)
     if vec is None:
         vec = vectors.get(canon)
@@ -192,7 +193,7 @@ def upsert_review_chunk_embeddings(review_id: int, review_text: str) -> bool:
 
     canon = canonical_embedding_text(review_text)
     chunks = review_embedding_chunks(review_text) if is_embeddable(canon) else []
-    keys = [clean_clause_for_embedding(c) for c in chunks]
+    keys = [clean_text_for_embedding(c) for c in chunks]
     keys = [k for k in keys if k]
     vectors: Dict[str, Any] = {}
     if keys:
@@ -374,7 +375,10 @@ def schedule_review_embedding_after_write(review_id: int, review_text: str) -> N
         try:
             from tasks import embed_review_task
 
-            embed_review_task.delay(int(review_id))
+            # retry=False + ignore_result: bila Redis mati, gagal cepat lalu jatuh ke jalur
+            # sinkron. Dengan .delay() biasa, request simpan ulasan tertahan ±60 detik karena
+            # Celery mencoba ulang koneksi broker dan result backend.
+            embed_review_task.apply_async(args=[int(review_id)], retry=False, ignore_result=True)
             return
         except Exception as err:
             logger.warning(
@@ -385,54 +389,222 @@ def schedule_review_embedding_after_write(review_id: int, review_text: str) -> N
     sync_review_embedding_after_write(review_id, review_text)
 
 
+_VectorState = Tuple[Optional[str], Optional[str]]  # (source_text_hash, model_id) atau (None, None)
+
+
+def _vector_status(state: _VectorState, canon: str, model_id: str) -> str:
+    """'missing' | 'stale' | 'ok' untuk satu ulasan di satu tabel vektor."""
+    stored_hash, stored_model = state
+    if stored_hash is None:
+        return 'missing'
+    if stored_hash != source_text_hash(canon) or stored_model != model_id:
+        return 'stale'
+    return 'ok'
+
+
+def _fetch_review_vector_states() -> List[Tuple[int, str, _VectorState, Optional[_VectorState]]]:
+    """
+    Satu baris per ulasan ber-teks yang bisa di-embed: (id, teks, status tabel per ulasan,
+    status tabel per kalimat). Status tabel per kalimat None bila COFIND_DENSE_CHUNKS mati.
+    Tabel per kalimat menyimpan hash dan model yang sama di setiap potongan, jadi DISTINCT
+    menghasilkan satu baris per ulasan (atau lebih bila penulisan setengah jadi: dianggap basi).
+    """
+    chunks = dense_chunks_enabled()
+    sentence_cols = ', s.source_text_hash, s.model_id, s.n_variants' if chunks else ''
+    sentence_join = (
+        'LEFT JOIN (SELECT review_id, MIN(source_text_hash) AS source_text_hash, '
+        'MIN(model_id) AS model_id, '
+        'COUNT(DISTINCT (source_text_hash, model_id)) AS n_variants '
+        f'FROM {chunk_embeddings_table()} GROUP BY review_id) s ON s.review_id = r.id '
+        if chunks
+        else ''
+    )
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f'SELECT r.id, r.review_text, e.source_text_hash, e.model_id{sentence_cols} '
+            f'FROM reviews r LEFT JOIN {embeddings_table()} e ON e.review_id = r.id '
+            f'{sentence_join}'
+            "WHERE COALESCE(TRIM(r.review_text), '') <> '' ORDER BY r.id ASC"
+        )
+        rows = cur.fetchall() or []
+    finally:
+        conn.close()
+
+    out = []
+    for row in rows:
+        text = str(row[1] or '')
+        if not is_embeddable(canonical_embedding_text(text)):
+            continue
+        sentence_state: Optional[_VectorState] = None
+        if chunks:
+            # Potongan dengan hash/model campuran = tulisan setengah jadi; paksa jadi basi.
+            mixed = row[6] is not None and int(row[6]) > 1
+            sentence_state = (('mixed' if mixed else row[4]), row[5])
+        out.append((int(row[0]), text, (row[2], row[3]), sentence_state))
+    return out
+
+
 def fetch_embedding_coverage_stats() -> Dict[str, Any]:
-    """Hitung coverage review_embeddings vs ulasan yang bisa di-embed."""
+    """
+    Cakupan vektor terhadap ulasan yang bisa di-embed, untuk tabel per ulasan dan (bila
+    COFIND_DENSE_CHUNKS aktif) tabel per kalimat yang dipakai lajur dense.
+    """
     store_mode = embedding_store_mode()
     model_id = model_name()
-    embedded_count = 0
     latest_updated_at = None
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute(f'SELECT COUNT(*) FROM {embeddings_table()}')
-        row = cur.fetchone()
-        embedded_count = int(row[0] if row else 0)
         cur.execute(f'SELECT MAX(updated_at) FROM {embeddings_table()}')
         row = cur.fetchone()
         if row and row[0] is not None:
             latest_updated_at = str(row[0])
-        cur.execute(
-            'SELECT r.review_text, e.source_text_hash, e.model_id FROM reviews r '
-            f'LEFT JOIN {embeddings_table()} e ON e.review_id = r.id '
-            'WHERE r.review_text IS NOT NULL'
-        )
-        review_rows = cur.fetchall()
     finally:
         conn.close()
 
-    embeddable_count = 0
-    stale_count = 0
-    for text, stored_hash, stored_model in review_rows:
-        canon = canonical_embedding_text(text or '')
-        if not is_embeddable(canon):
-            continue
-        embeddable_count += 1
-        if stored_hash is not None and (
-            stored_hash != source_text_hash(canon) or stored_model != model_id
-        ):
-            stale_count += 1
-    ratio = float(embedded_count) / float(embeddable_count) if embeddable_count > 0 else None
-    return {
+    states = _fetch_review_vector_states()
+    embeddable_count = len(states)
+
+    def _summary(statuses: List[str]) -> Dict[str, Any]:
+        embedded = sum(1 for s in statuses if s != 'missing')
+        ratio = float(embedded) / float(embeddable_count) if embeddable_count > 0 else None
+        return {
+            'embedded_count': embedded,
+            'stale_count': sum(1 for s in statuses if s == 'stale'),
+            'coverage_ratio': round(ratio, 4) if ratio is not None else None,
+            'coverage_percent': round(100.0 * ratio, 1) if ratio is not None else None,
+        }
+
+    review_summary = _summary(
+        [_vector_status(st, canonical_embedding_text(text), model_id) for _, text, st, _ in states]
+    )
+    out: Dict[str, Any] = {
         'store_mode': store_mode,
         'model_id': model_id,
         'pgvector_dim': PGVECTOR_DIM,
         'embeddable_count': embeddable_count,
-        'embedded_count': embedded_count,
-        'stale_count': stale_count,
-        'coverage_ratio': round(ratio, 4) if ratio is not None else None,
-        'coverage_percent': round(100.0 * ratio, 1) if ratio is not None else None,
+        **review_summary,
         'latest_updated_at': latest_updated_at,
+        'sentence_chunks_enabled': dense_chunks_enabled(),
     }
+    if dense_chunks_enabled():
+        sentence_summary = _summary(
+            [
+                _vector_status(sst, canonical_embedding_text(text), model_id)
+                for _, text, _, sst in states
+                if sst is not None
+            ]
+        )
+        out['sentence_table'] = chunk_embeddings_table()
+        out.update({f'sentence_{k}': v for k, v in sentence_summary.items()})
+    return out
+
+
+def find_reviews_needing_embedding(limit: Optional[int] = None) -> List[Tuple[int, str]]:
+    """
+    Ulasan yang vektornya hilang atau basi di tabel per ulasan atau per kalimat. Terjadi bila
+    pembuatan vektor gagal saat ulasan disimpan (mis. API embedding sedang gagal) atau tugas
+    Celery tidak pernah dijalankan.
+    """
+    model_id = model_name()
+    out: List[Tuple[int, str]] = []
+    for rid, text, review_state, sentence_state in _fetch_review_vector_states():
+        canon = canonical_embedding_text(text)
+        needs = _vector_status(review_state, canon, model_id) != 'ok'
+        if not needs and sentence_state is not None:
+            needs = _vector_status(sentence_state, canon, model_id) != 'ok'
+        if needs:
+            out.append((rid, text))
+            if limit is not None and len(out) >= int(limit):
+                break
+    return out
+
+
+# Kunci advisory Postgres supaya hanya satu proses (gunicorn punya beberapa worker) yang
+# memperbaiki vektor pada satu waktu. Angka bebas, cukup unik untuk aplikasi ini.
+_REPAIR_ADVISORY_LOCK_KEY = 72_010_001
+
+
+def repair_missing_embeddings(limit: int = 50) -> Dict[str, Any]:
+    """
+    Buat ulang vektor yang hilang atau basi, paling banyak `limit` ulasan per panggilan.
+    Selalu sinkron (dipanggil dari thread latar, bukan dari request), jadi tidak bergantung
+    pada Celery. Bila proses lain sedang memperbaiki, panggilan ini dilewati.
+    """
+    if not use_pgvector_store() or review_embeddings_deferred():
+        return {'status': 'skipped', 'reason': 'store_not_pgvector_or_deferred'}
+    lock_conn = get_connection()
+    try:
+        cur = lock_conn.cursor()
+        cur.execute('SELECT pg_try_advisory_lock(%s)', (_REPAIR_ADVISORY_LOCK_KEY,))
+        row = cur.fetchone()
+        if not row or not row[0]:
+            return {'status': 'skipped', 'reason': 'locked_by_other_process'}
+        try:
+            targets = find_reviews_needing_embedding(limit=limit)
+            ok = failed = 0
+            for rid, text in targets:
+                try:
+                    if upsert_review_embedding(rid, text):
+                        ok += 1
+                    else:
+                        failed += 1
+                except Exception as err:
+                    failed += 1
+                    logger.warning('repair embedding review %s gagal: %s', rid, err)
+            if targets:
+                logger.info(
+                    'Perbaikan embedding: %s ulasan diproses, %s berhasil, %s gagal',
+                    len(targets),
+                    ok,
+                    failed,
+                )
+            return {'status': 'done', 'found': len(targets), 'repaired': ok, 'failed': failed}
+        finally:
+            cur.execute('SELECT pg_advisory_unlock(%s)', (_REPAIR_ADVISORY_LOCK_KEY,))
+            lock_conn.commit()
+    finally:
+        lock_conn.close()
+
+
+def embedding_repair_interval_seconds() -> int:
+    """Jeda antar-putaran perbaikan otomatis. 0 = mati."""
+    try:
+        return max(0, int(os.getenv('COFIND_EMBEDDING_REPAIR_INTERVAL_SECONDS', '600')))
+    except ValueError:
+        return 600
+
+
+_REPAIR_THREAD: Optional[threading.Thread] = None
+
+
+def start_embedding_repair_loop(initial_delay_seconds: float = 60.0) -> bool:
+    """
+    Jalankan perbaikan vektor berkala di thread daemon. Pembuatan vektor saat ulasan disimpan
+    hanya dicoba sekali; loop ini mencoba ulang ulasan yang gagal sehingga backfill manual
+    tidak diperlukan. Mengembalikan True bila thread dimulai.
+    """
+    global _REPAIR_THREAD
+    interval = embedding_repair_interval_seconds()
+    if interval <= 0 or not use_pgvector_store():
+        return False
+    if _REPAIR_THREAD is not None and _REPAIR_THREAD.is_alive():
+        return False
+
+    def _loop() -> None:
+        time.sleep(max(0.0, float(initial_delay_seconds)))
+        while True:
+            try:
+                repair_missing_embeddings()
+            except Exception as err:
+                logger.warning('Putaran perbaikan embedding gagal: %s', err)
+            time.sleep(interval)
+
+    _REPAIR_THREAD = threading.Thread(target=_loop, name='cofind-embedding-repair', daemon=True)
+    _REPAIR_THREAD.start()
+    return True
 
 
 def ann_search_reviews(
