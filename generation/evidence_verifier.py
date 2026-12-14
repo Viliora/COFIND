@@ -6,16 +6,19 @@ Pengganti clause aspect sentiment (ABSA IndoBERT per klausa × pill), dengan dua
 1. **Relevansi** (apakah kutipan membahas kebutuhan pengguna), ditambah kecocokan kata
    kunci preferensi: cosine embedding (kebutuhan, kutipan) memakai model dan cache vektor
    yang sama dengan gerbang makna; satu panggilan batch per request. Kebutuhan bisa berupa label pill atau teks bebas, jadi jalur teks bebas ikut terlayani.
-2. **Polaritas** (apakah kutipan memuji atau mengeluhkan aspek itu). Sumbernya aturan
-   leksikal yang sudah teruji: `generation.aspect_sentiment.review_sentiment_for_pill` untuk
-   pill, dan `generation.weakness` (keluhan dekat kata kunci) untuk teks bebas.
+2. **Polaritas** (apakah kutipan memuji atau mengeluhkan aspek itu), secara bertingkat:
+   aturan leksikal dulu (`generation.aspect_sentiment.review_sentiment_for_pill` untuk pill,
+   `generation.weakness` untuk teks bebas), lalu kutipan berlabel ``supporting`` diperiksa
+   ulang LLM (`generation.polarity_judge`). LLM hanya boleh menurunkan: supporting → caveat
+   atau irrelevant; caveat/irrelevant dari aturan leksikal tidak pernah dikirim ke LLM.
 
 Keputusan per kutipan:
   - keluhan terhadap aspek yang diminta → ``caveat``
   - relevan tanpa keluhan                → ``supporting``
   - tidak relevan                        → ``irrelevant`` (dibuang dari bukti)
 
-Tidak ada panggilan LLM dan tidak ada tabel offline. Verdict dikunci dengan teks kutipan
+Maksimal satu panggilan LLM per request (tahap cascade), tanpa tabel offline. LLM mati
+atau gagal → label aturan leksikal dipakai apa adanya. Verdict dikunci dengan teks kutipan
 yang dinormalisasi; `lookup_verdict` juga mencocokkan potongan kutipan, sehingga kutipan
 yang dipotong ulang di Fase 3 tetap mendapat verdict.
 
@@ -70,6 +73,7 @@ def min_similarity() -> float:
 
 
 def verifier_config() -> Dict[str, object]:
+    from generation.polarity_judge import polarity_llm_enabled
     from retrieval.dense import model_name
 
     model, threshold = model_name(), min_similarity()
@@ -79,7 +83,7 @@ def verifier_config() -> Dict[str, object]:
         'relevance_backend': 'embedding',
         'relevance_model': model,
         'relevance_threshold': threshold,
-        'polarity': 'lexical_rules',
+        'polarity': ('lexical_rules+llm_downgrade' if polarity_llm_enabled() else 'lexical_rules'),
     }
 
 
@@ -206,10 +210,47 @@ def verify_quotes(
             'relevance': None if score is None else round(float(score), 4),
             'clause': '',
             'source': 'evidence_verifier',
+            'text': text,
         }
-        telemetry[label] = int(telemetry[label]) + 1
+
+    telemetry['polarity_judge'] = _downgrade_supporting_with_llm(verdicts, need)
+    for verdict in verdicts.values():
+        verdict.pop('text', None)
+        telemetry[verdict['label']] = int(telemetry[verdict['label']]) + 1
     telemetry['verdicts'] = len(verdicts)
     return verdicts, telemetry
+
+
+def _downgrade_supporting_with_llm(verdicts: Dict[str, dict], need: str) -> Dict[str, object]:
+    """
+    Tahap kedua cascade: kutipan ``supporting`` diperiksa ulang LLM. "keluhan" → caveat,
+    "tidak_membahas" → irrelevant. caveat/irrelevant tidak dikirim dan tidak pernah naik.
+    """
+    from generation.polarity_judge import (
+        ACTION_DROP,
+        ACTION_NEGATIVE,
+        downgrade_action,
+        judge_clauses,
+    )
+
+    items = [
+        {'key': key, 'need': need, 'clause': verdict['text']}
+        for key, verdict in verdicts.items()
+        if verdict['label'] == LABEL_SUPPORTING
+    ]
+    labels, judge_telemetry = judge_clauses(items)
+    for key, llm_label in labels.items():
+        action = downgrade_action(llm_label)
+        verdict = verdicts.get(key)
+        if action is None or verdict is None or verdict['label'] != LABEL_SUPPORTING:
+            continue
+        if action == ACTION_NEGATIVE:
+            verdict['label'] = LABEL_CAVEAT
+            verdict['polarity'] = 'negative'
+        elif action == ACTION_DROP:
+            verdict['label'] = LABEL_IRRELEVANT
+        verdict['source'] = 'evidence_verifier+llm'
+    return judge_telemetry
 
 
 def _relevance_scores(

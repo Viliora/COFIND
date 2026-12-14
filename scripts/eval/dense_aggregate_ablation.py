@@ -3,6 +3,7 @@
 Bandingkan agregasi skor dense per toko (COFIND_DENSE_AGGREGATE) pada judgments yang ada.
 
   max          : kemiripan ulasan tertinggi (satu ulasan kebetulan bisa mengangkat toko)
+  topk_mean@k  : rata-rata m ulasan teratas, m = min(jumlah ulasan, k) (default sistem)
   topk_decay@k : rata-rata berbobot 1/i atas k ulasan teratas per toko (ANN per toko)
 
 Pipeline yang diukur: BM25 + dense -> RRF (pembantu dari activity_gate_ablation.py).
@@ -23,6 +24,8 @@ OUT = ROOT / 'data' / 'eval' / 'dense_aggregate_ablation.json'
 
 VARIANTS = (
     ('max', 'max', 3),
+    ('topk_mean@3', 'topk_mean', 3),
+    ('topk_mean@5', 'topk_mean', 5),
     ('topk_decay@2', 'topk_decay', 2),
     ('topk_decay@3', 'topk_decay', 3),
     ('topk_decay@5', 'topk_decay', 5),

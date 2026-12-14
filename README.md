@@ -76,7 +76,6 @@ frontend-cofind/src/
       sections/, modals/
     Admin.jsx             panel admin
     admin/                hook per area (dashboard, user, toko, ulasan) + sections/, modals/
-    *.test.jsx            tes karakterisasi halaman (snapshot DOM + urutan panggilan API)
   components/             komponen bersama (kartu toko, peta, modal rekomendasi, ui/, admin/)
   services/               klien API: auth, admin, stream SSE rekomendasi, cache katalog
   context/                AuthContext (sesi login)
@@ -135,6 +134,7 @@ npx vitest run                             # termasuk snapshot halaman Admin, Be
 ## Dokumen
 
 - [`PANDUAN_APP_PY.md`](PANDUAN_APP_PY.md): penjelasan alur dari request sampai respons
+- [`docs/arsitektur-rag.md`](docs/arsitektur-rag.md): pemetaan komponen ke taksonomi RAG Huang & Huang (2026), status dasar tiap aturan, dan arah pengembangan
 - [`docs/recommendation-pipeline.md`](docs/recommendation-pipeline.md): pipeline rekomendasi (Fase 1–3, RRF, bukti per kebutuhan)
 - [`docs/infrastruktur-data.md`](docs/infrastruktur-data.md): cache, vektor pgvector, dan sparse FTS
 - [`docs/data-korpus.md`](docs/data-korpus.md): pemilihan toko dan distribusi ulasan

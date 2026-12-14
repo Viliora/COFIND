@@ -77,7 +77,7 @@ pencarian dense kosong atau error dimensi.
 | `COFIND_RETRIEVAL_QUALITY_WEIGHT` | `0` |
 | `COFIND_ANN_TOP_K` | `300` |
 | `COFIND_DENSE_USE_ANN` | `true` |
-| `COFIND_DENSE_AGGREGATE` | `topk_decay` |
+| `COFIND_DENSE_AGGREGATE` | `topk_mean` (default; boleh tidak diset) |
 | `COFIND_DENSE_TOP_K` | `5` |
 | `COFIND_DENSE_MAX_REVIEWS` | `25` |
 | `COFIND_DENSE_MIN_SIM` | `0` |
@@ -105,7 +105,8 @@ pencarian dense kosong atau error dimensi.
 | `COFIND_SUMMARY_TASK_TIME_LIMIT_SECONDS` | `300` | |
 | `COFIND_SUMMARY_TASK_SOFT_TIME_LIMIT_SECONDS` | `240` | |
 | `COFIND_JOB_RESULT_TTL_SECONDS` | `3600` | |
-| `COFIND_EMBEDDING_ASYNC` | `true` bila ingin embed ulasan baru lewat Celery | Wajib ada worker + `REDIS_URL` |
+| `COFIND_EMBEDDING_ASYNC` | `true` bila ingin embed ulasan baru lewat Celery | Wajib ada worker + `REDIS_URL`  Worker harus di-deploy dari commit yang memuat perbaikan `sys.path` di `celery_app.py`; sebelum itu task gagal `No module named 'retrieval'` |
+| `COFIND_EMBEDDING_REPAIR_INTERVAL_SECONDS` | `600` (default) | Jeda thread web yang membuat ulang vektor hilang/basi; `0` = mati |
 
 ---
 
@@ -144,7 +145,8 @@ Semua `VITE_*` terlihat publik di browser, jadi jangan isi rahasia apa pun.
 - [ ] Backfill embedding selesai (`backfill_review_embeddings.py`, plus `--chunks`)
 - [ ] `scripts/ops/backfill_shop_review_tsv.py` sudah dijalankan (dibutuhkan `COFIND_BM25_BACKEND=postgres`)
 - [ ] RLS dan auth Supabase dicek (`docs/rls-dan-auth-langkah-perbaikan.md`)
-- [ ] Start command service **worker** di Railway diganti ke `celery -A celery_app.celery_app worker --loglevel=info --concurrency=1`, dan health check path dikosongkan
+- [ ] Service **worker** di Railway memakai config file `/railway.worker.toml` (Settings > Config-as-code). Mengganti start command lewat dashboard saja tidak cukup, karena `railway.toml` di root menimpa setelan dashboard
+- [ ] `data/review_vocab.txt` ter-commit (dibaca `slang_normalize.py`; bila hilang, koreksi huruf berulang berperilaku beda dari lokal)
 
 ## E. Verifikasi setelah deploy
 

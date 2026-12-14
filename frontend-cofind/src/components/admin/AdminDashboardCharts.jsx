@@ -261,22 +261,34 @@ function SystemStatus({ charts, system, stats }) {
   const redis = cache
     ? { value: cache.redis_ok ? 'Terhubung' : 'Tidak terhubung', tone: cache.redis_ok ? good : bad }
     : { value: 'Tidak diketahui' };
-  const stale = embedding.stale_count || 0;
+  const warn = 'text-amber-700 dark:text-amber-400';
+  const coverageRow = (label, percent, embedded) => ({
+    label,
+    value:
+      percent != null
+        ? `${formatPercent(percent)} (${formatNumber(embedded)} / ${formatNumber(embedding.embeddable_count)})`
+        : '—',
+    tone: percent != null && percent < 100 ? warn : undefined,
+  });
+  const stale = (embedding.stale_count || 0) + (embedding.sentence_stale_count || 0);
 
   const rows = [
     { label: 'LLM (Gemini)', ...llm },
     { label: 'Cache Redis', ...redis },
-    {
-      label: 'Cakupan embedding',
-      value:
-        embedding.coverage_percent != null
-          ? `${formatPercent(embedding.coverage_percent)} (${formatNumber(embedding.embedded_count)} / ${formatNumber(embedding.embeddable_count)})`
-          : '—',
-    },
+    coverageRow('Embedding per ulasan', embedding.coverage_percent, embedding.embedded_count),
+    ...(embedding.sentence_chunks_enabled
+      ? [
+          coverageRow(
+            'Embedding per kalimat (lajur dense)',
+            embedding.sentence_coverage_percent,
+            embedding.sentence_embedded_count,
+          ),
+        ]
+      : []),
     {
       label: 'Embedding basi',
       value: formatNumber(stale),
-      tone: stale > 0 ? 'text-amber-700 dark:text-amber-400' : undefined,
+      tone: stale > 0 ? warn : undefined,
     },
     { label: 'Model embedding', value: embedding.model_id || '—' },
     {
@@ -288,7 +300,7 @@ function SystemStatus({ charts, system, stats }) {
   return (
     <ChartCard
       title="Kesehatan layanan"
-      description="Embedding yang basi perlu dibuat ulang agar pencarian semantik tetap akurat."
+      description="Embedding yang hilang atau basi dibuat ulang otomatis setiap 10 menit."
     >
       <MetricList rows={rows} />
     </ChartCard>

@@ -150,7 +150,7 @@ Pipeline selalu memakai mode **hybrid**; mode `sparse`/`dense` hanya untuk ablat
 | Lajur | Isi | File |
 |---|---|---|
 | Sparse | BM25 level ulasan, agregasi `sum_top` 3 ulasan terbaik per toko | `retrieval/bm25.py` |
-| Dense | Cosine kueri vs vektor ulasan (pgvector), agregasi `topk_decay` k = 5 | `retrieval/dense.py`, `embedding_store.py` |
+| Dense | Cosine kueri vs vektor ulasan (pgvector), agregasi `topk_mean` (rata-rata min(n, 5) ulasan teratas) | `retrieval/dense.py`, `embedding_store.py` |
 | Aktivitas / atribut | Daftar peringkat leksikal per pill (ikut RRF, bukan penyaring) | `retrieval/hybrid.py` |
 
 Semua lajur digabung dengan **Reciprocal Rank Fusion**, `score = Σ 1/(k + rank)` dengan
@@ -231,7 +231,7 @@ Ringkasan **tidak** di-cache supaya teks selalu mengikuti kueri.
 | `COFIND_RRF_K` | 60 | Konstanta RRF |
 | `COFIND_RETRIEVAL_TOP_K` | 7 | Pool kandidat Fase 2 |
 | `COFIND_CURATION_POOL` | 5 | Kandidat yang diproses curation |
-| `COFIND_DENSE_AGGREGATE` / `COFIND_DENSE_TOP_K` | `topk_decay` / 5 | Agregasi skor dense per toko |
+| `COFIND_DENSE_AGGREGATE` / `COFIND_DENSE_TOP_K` | `topk_mean` / 5 | Agregasi skor dense per toko |
 | `COFIND_DENSE_CHUNKS` | true | Vektor per kalimat untuk lajur dense (tabel `*_sentences`) |
 | `COFIND_SEMANTIC_THRESHOLD` | 0,82 | Ambang kecocokan makna kutipan |
 | `COFIND_EMBEDDING_PROVIDER` | `local` | `gemini` untuk konfigurasi skripsi |

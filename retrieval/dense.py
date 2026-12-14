@@ -16,15 +16,16 @@ jadi review yang sama tidak pernah di-encode dua kali.
 
 Env:
   COFIND_SEMANTIC_GATE             aktifkan gerbang makna (default: true)
-  COFIND_EMBEDDING_MODEL           model sentence-transformers
-                                   (default: intfloat/multilingual-e5-small)
+  COFIND_EMBEDDING_PROVIDER        "gemini" (gemini-embedding-001, default; lihat
+                                   retrieval/embedding.py) atau "local" (sentence-transformers)
+  COFIND_EMBEDDING_MODEL           nama model (default: gemini-embedding-001; provider local:
+                                   intfloat/multilingual-e5-small)
   COFIND_SEMANTIC_THRESHOLD        ambang cosine similarity 0..1 (default: 0.82)
   COFIND_SEMANTIC_MAX_CLAUSES      batas klausa yang di-encode per toko (default: 80)
   COFIND_SEMANTIC_BATCH_SIZE       batch encode (default: 32)
   COFIND_SEMANTIC_SCORE_CAP        batas kontribusi sinyal semantik ke skor (default: 0.6)
-  COFIND_EMBEDDING_DEVICE          paksa device torch, mis. "cpu" (default: auto)
-  COFIND_EMBEDDING_PROVIDER        "local" (sentence-transformers, default) atau "gemini"
-                                   (gemini-embedding-001, lihat retrieval/embedding.py)
+  COFIND_EMBEDDING_DEVICE          paksa device torch untuk provider local, mis. "cpu"
+                                   (default: auto)
 """
 
 from __future__ import annotations
@@ -42,12 +43,13 @@ from core.config import env_int as _env_int
 from core.log import get_logger
 from core.vector_cache import PersistentCache, decode_vector, digest_key, encode_vector
 
-DEFAULT_MODEL = 'intfloat/multilingual-e5-small'
+# Model untuk provider local (sentence-transformers); provider default adalah gemini.
+DEFAULT_LOCAL_MODEL = 'intfloat/multilingual-e5-small'
 
 logger = get_logger('semantic')
 
-_MIN_CLAUSE_TOKENS = 2
-_MAX_CLAUSE_CHARS = 350
+_MIN_SEGMENT_TOKENS = 2
+_MAX_SEGMENT_CHARS = 350
 # Pemisahan pada koma hanya untuk potongan yang cukup panjang; frasa pendek
 # seperti "adem, nyaman" justru lebih jelas bila dibiarkan utuh.
 _COMMA_SPLIT_MIN_TOKENS = 4
@@ -107,7 +109,9 @@ def model_name() -> str:
         return (
             os.getenv('COFIND_EMBEDDING_MODEL') or DEFAULT_GEMINI_EMBEDDING_MODEL
         ).strip() or DEFAULT_GEMINI_EMBEDDING_MODEL
-    return (os.getenv('COFIND_EMBEDDING_MODEL') or DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    return (
+        os.getenv('COFIND_EMBEDDING_MODEL') or DEFAULT_LOCAL_MODEL
+    ).strip() or DEFAULT_LOCAL_MODEL
 
 
 def similarity_threshold() -> float:
@@ -264,27 +268,27 @@ def model_available() -> bool:
 
 def review_embed_max_chars() -> int:
     """
-    Batas karakter teks yang di-encode (vektor per ulasan dan kueri). Terpisah dari batas
-    klausa (_MAX_CLAUSE_CHARS) karena klausa sudah dipecah per kalimat/koma sebelum dipotong.
-    Default = batas klausa, jadi perilaku tidak berubah kecuali env diisi.
+    Batas karakter teks yang di-encode (vektor per kalimat, per ulasan, dan kueri). Terpisah
+    dari batas potongan (_MAX_SEGMENT_CHARS) karena potongan sudah dipecah per kalimat/klausa
+    sebelum dipotong. Default = batas potongan, jadi perilaku tidak berubah kecuali env diisi.
     """
     return _env_int(
-        'COFIND_REVIEW_EMBED_MAX_CHARS', _MAX_CLAUSE_CHARS, min_value=100, max_value=4000
+        'COFIND_REVIEW_EMBED_MAX_CHARS', _MAX_SEGMENT_CHARS, min_value=100, max_value=4000
     )
 
 
-def clean_clause_for_embedding(value: str) -> str:
+def clean_text_for_embedding(value: str) -> str:
     """
     Teks yang di-embed (query dan chunk, simetris): normalisasi ringan (format, whitespace/
     tanda baca, huruf kecil, huruf berulang) lalu dipotong. Tanpa kamus slang.
     """
     from preprocessing.normalize import normalize_for_embedding
 
-    return _clean_clause(normalize_for_embedding(value), limit=review_embed_max_chars())
+    return _clean_segment(normalize_for_embedding(value), limit=review_embed_max_chars())
 
 
-def _clean_clause(value: str, limit: Optional[int] = None) -> str:
-    cap = _MAX_CLAUSE_CHARS if limit is None else limit
+def _clean_segment(value: str, limit: Optional[int] = None) -> str:
+    cap = _MAX_SEGMENT_CHARS if limit is None else limit
     # Potong dulu, baru buang tanda baca tepi: kebalikannya meninggalkan tanda baca di ujung
     # potongan yang terbuang pada pemanggilan kedua (kunci vektor tidak cocok / tidak idempoten).
     cleaned = re.sub(r'\s+', ' ', str(value or '')).strip()[:cap]
@@ -319,9 +323,9 @@ def split_sentences(text: object, *, limit: Optional[int] = None) -> List[str]:
     sentences: List[str] = []
     seen = set()
     for sentence in _SENTENCE_SPLIT_RE.split(raw):
-        cleaned = _clean_clause(sentence)
+        cleaned = _clean_segment(sentence)
         cleaned = cleaned.replace(_DOT_PLACEHOLDER, '.').replace(_COMMA_PLACEHOLDER, ',')
-        if _token_count(cleaned) < _MIN_CLAUSE_TOKENS or not _HAS_WORD_RE.search(cleaned):
+        if _token_count(cleaned) < _MIN_SEGMENT_TOKENS or not _HAS_WORD_RE.search(cleaned):
             continue
         key = cleaned.lower()
         if key in seen:
@@ -353,14 +357,14 @@ def split_clauses(text: object, *, limit: Optional[int] = None) -> List[str]:
     seen = set()
 
     def push(candidate: str) -> None:
-        cleaned = _clean_clause(candidate)
+        cleaned = _clean_segment(candidate)
         stripped = _LEADING_CONJ_RE.sub('', cleaned, count=1).strip()
         # Lepas kata sambung hanya bila sisanya masih klausa utuh; "walaupun mahal"
         # tetap dipertahankan karena "mahal" saja terlalu pendek.
-        if _token_count(stripped) >= _MIN_CLAUSE_TOKENS:
+        if _token_count(stripped) >= _MIN_SEGMENT_TOKENS:
             cleaned = stripped
         cleaned = cleaned.replace(_DOT_PLACEHOLDER, '.').replace(_COMMA_PLACEHOLDER, ',')
-        if _token_count(cleaned) < _MIN_CLAUSE_TOKENS or not _HAS_WORD_RE.search(cleaned):
+        if _token_count(cleaned) < _MIN_SEGMENT_TOKENS or not _HAS_WORD_RE.search(cleaned):
             return
         key = cleaned.lower()
         if key in seen:
@@ -369,11 +373,11 @@ def split_clauses(text: object, *, limit: Optional[int] = None) -> List[str]:
         clauses.append(cleaned)
 
     for sentence in _SENTENCE_SPLIT_RE.split(raw):
-        sentence = _clean_clause(sentence)
+        sentence = _clean_segment(sentence)
         if not sentence:
             continue
         for part in _CONTRAST_SPLIT_RE.split(sentence):
-            part = _clean_clause(part)
+            part = _clean_segment(part)
             if not part:
                 continue
             if ',' in part and _token_count(part) >= _COMMA_SPLIT_MIN_TOKENS:
@@ -398,7 +402,7 @@ def review_embedding_chunks(text: object) -> List[str]:
     sentences = split_sentences(text)
     if sentences:
         return sentences
-    canon = clean_clause_for_embedding(str(text or ''))
+    canon = clean_text_for_embedding(str(text or ''))
     return [canon] if len(canon) >= 6 else []
 
 
@@ -413,7 +417,7 @@ def _uses_e5_prefix() -> bool:
 
 
 def _embedding_encode_text(text: str, *, role: str = 'passage') -> str:
-    """E5: query untuk kueri, passage untuk dokumen/klausa ulasan."""
+    """Awalan E5 (query:/passage:) hanya untuk model E5 di provider local; Gemini tanpa awalan."""
     if _uses_e5_prefix():
         prefix = 'query' if role == 'query' else 'passage'
         return f'{prefix}: {text}'
@@ -440,7 +444,7 @@ def embed_texts(texts: Sequence[str], *, role: str = 'passage') -> Dict[str, obj
     seen = set()
     embed_cap = review_embed_max_chars()
     for text in texts or []:
-        cleaned = _clean_clause(text, limit=embed_cap)
+        cleaned = _clean_segment(text, limit=embed_cap)
         if not cleaned:
             continue
         key = cleaned.lower()
@@ -536,7 +540,7 @@ def prefetch_review_vectors(review_lists: Sequence[Sequence[object]]) -> Dict[st
             review.get('text') or review.get('review_text') if isinstance(review, dict) else review
         )
         for clause in split_clauses(text):
-            cleaned = _clean_clause(clause)
+            cleaned = _clean_segment(clause)
             if not cleaned or cleaned.lower() in seen:
                 continue
             seen.add(cleaned.lower())
@@ -556,7 +560,7 @@ def reference_embeddings(terms: Sequence[str]):
     cleaned = []
     seen = set()
     for term in terms or []:
-        text = _clean_clause(term)
+        text = _clean_segment(term)
         if not text:
             continue
         key = text.lower()
@@ -612,7 +616,7 @@ def _embed_query_vector(query_text: str):
     import numpy as np
 
     vectors = embed_texts([query_text], role='query')
-    key = clean_clause_for_embedding(query_text)
+    key = clean_text_for_embedding(query_text)
     vec = vectors.get(key)
     if vec is None:
         return None, key
@@ -725,8 +729,8 @@ def score_documents(
 
     import numpy as np
 
-    cleaned_docs = [clean_clause_for_embedding(doc) for doc in documents]
-    query_key = clean_clause_for_embedding(query_text)
+    cleaned_docs = [clean_text_for_embedding(doc) for doc in documents]
+    query_key = clean_text_for_embedding(query_text)
     query_vec = embed_texts([query_text], role='query').get(query_key)
     if query_vec is None:
         telemetry['skipped'] = 'query_encode_failed'

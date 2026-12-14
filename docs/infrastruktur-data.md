@@ -31,11 +31,18 @@ Gemini memakai task type.
 
 - **Tulis:** CRUD di `features.reviews` memanggil `schedule_review_embedding_after_write` saat
   `COFIND_EMBEDDING_STORE=pgvector` (sinkron, atau Celery bila `COFIND_EMBEDDING_ASYNC=true`).
+- **Perbaikan otomatis:** pembuatan vektor saat simpan hanya dicoba sekali (Celery: 3 kali ulang berjeda
+  60 detik). Thread `cofind-embedding-repair` di `app.py` (`start_embedding_repair_loop`) setiap
+  `COFIND_EMBEDDING_REPAIR_INTERVAL_SECONDS` (default 600, `0` = mati) membuat ulang vektor yang hilang
+  atau basi di tabel per ulasan dan per kalimat, maksimal 50 ulasan per putaran. Kunci advisory Postgres
+  memastikan hanya satu worker gunicorn yang bekerja. Backfill manual hanya untuk ganti model atau migrasi.
+- **Redis mati saat mode async:** pengantrean gagal cepat (`retry=False`, connect timeout 3 detik) lalu
+  jatuh ke embedding sinkron.
 - **Baca per ID:** `retrieval.dense.score_reviews_by_id` memuat vektor dari Postgres dan hanya meng-encode kueri.
 - **Baca Fase 2 (ANN):** `retrieval.hybrid.score_shops_dense` memakai `ann_search_reviews` bila
   `COFIND_DENSE_USE_ANN` aktif: *k* ulasan terdekat **per toko** (`COFIND_DENSE_TOP_K`, default 5)
-  pada himpunan `place_id` Fase 1, lalu agregasi `topk_decay` (`COFIND_DENSE_AGGREGATE`, bobot
-  1, 1/2, 1/3, ...). Dengan `COFIND_DENSE_CHUNKS=true`, skor sebuah ulasan adalah skor
+  pada himpunan `place_id` Fase 1, lalu agregasi `topk_mean` (`COFIND_DENSE_AGGREGATE`: rata-rata
+  min(n, k) ulasan teratas, bobot seragam). Dengan `COFIND_DENSE_CHUNKS=true`, skor sebuah ulasan adalah skor
   kalimat terdekatnya.
 - **Mengapa bukan HNSW global:** SQL menggabungkan tabel embedding dengan `reviews`, memfilter
   `place_id IN (...)`, memakai jarak cosine eksak dengan `ROW_NUMBER()` per toko. HNSW dengan
@@ -56,6 +63,7 @@ Gemini memakai task type.
    `--chunks --refresh-stale` dengan `DATABASE_URL` produksi. Uji dulu dengan `--dry-run --refresh-stale`
    (target: tanpa vektor dan basi = 0).
 4. Opsional: `COFIND_EMBEDDING_ASYNC=true` dengan worker Celery yang menjalankan `cofind.embed_review_task`.
+   Cek worker: `GET /health/deep` → `celery_worker_ok`.
 5. Pantau: latensi hybrid, `ann_usage_rate`, dan cakupan embedding di dashboard admin
    (`/api/admin/dashboard` → `charts.embedding_stats`, `GET /api/admin/embedding-stats`).
 6. Ganti model (`COFIND_EMBEDDING_MODEL`): jalankan ulang backfill; `model_id` dan

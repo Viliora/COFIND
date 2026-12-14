@@ -144,13 +144,13 @@ class IdempotencyTests(unittest.TestCase):
         self.assertNotIn('!!', out)
         self.assertEqual(normalize_for_embedding(out), out)
 
-    def test_clean_clause_for_embedding_idempotent_when_truncated(self):
-        from retrieval.dense import clean_clause_for_embedding
+    def test_clean_text_for_embedding_idempotent_when_truncated(self):
+        from retrieval.dense import clean_text_for_embedding
 
         text = ('kopinya enak sekali dan tempatnya nyaman. ' * 20) + 'antrian mengular.'
-        once = clean_clause_for_embedding(text)
+        once = clean_text_for_embedding(text)
         self.assertLessEqual(len(once), 350)
-        self.assertEqual(clean_clause_for_embedding(once), once)
+        self.assertEqual(clean_text_for_embedding(once), once)
 
     def test_embedding_normalization_is_idempotent(self):
         raw = 'Enak!!!\nTempatnya  nyaman 😍 banyakkkk, Rp 15.000'

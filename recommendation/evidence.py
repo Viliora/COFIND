@@ -242,7 +242,9 @@ def _pick_sentiment_review_quotes(
     """
     Pilih kutipan positif dan catatan kurang positif dari review asli.
     Positive selalu diprioritaskan; negative hanya dipakai sebagai catatan jujur bila ada.
-    Pembagian positif/negatif mengandalkan rating bintang ulasan; caveat ABSA ditangani Fase 2b.
+    Pembagian positif/negatif di sini hanya memakai rating bintang ulasan (>= 4 positif,
+    <= 3 negatif). Caveat per aspek (keluhan terhadap kebutuhan user) ditentukan terpisah oleh
+    Evidence Verifier (generation/evidence_verifier.py) di Fase 2.
     """
     if not reviews:
         return [], []

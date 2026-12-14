@@ -216,10 +216,14 @@ def _attach_need_evidence(top_shops, needs):
     """
     Hitung bukti semantik per need untuk tiap toko (paralel, sekali per toko).
     Hasil disimpan di shop['evidence']['need_evidence'].
+
+    Setelah semua toko terkumpul, polaritas klausa diperiksa ulang dengan cascade
+    (`refine_need_polarity`: satu panggilan LLM yang hanya boleh menurunkan positif),
+    sebelum ringkasan LLM, verdict, kutipan modal, dan curation membacanya.
     """
     if not needs or not top_shops:
         return {'enabled': False}
-    from generation.need_evidence import collect_need_evidence, need_config
+    from generation.need_evidence import collect_need_evidence, need_config, refine_need_polarity
 
     t0 = time.perf_counter()
 
@@ -240,6 +244,9 @@ def _attach_need_evidence(top_shops, needs):
     workers = max(1, min(3, len(top_shops)))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(lambda s: contextvars.copy_context().run(_one, s), top_shops))
+    polarity_stats = refine_need_polarity(
+        [(shop.get('evidence') or {}).get('need_evidence') or [] for shop in top_shops]
+    )
     for shop in top_shops:
         rows = (shop.get('evidence') or {}).get('need_evidence') or []
         LOG_RECOMMEND.info(
@@ -250,6 +257,7 @@ def _attach_need_evidence(top_shops, needs):
         **need_config(),
         'enabled': True,
         'needs': [n.get('label') for n in needs],
+        'polarity_judge': polarity_stats,
         'ms': round((time.perf_counter() - t0) * 1000, 1),
     }
 

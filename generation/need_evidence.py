@@ -11,7 +11,10 @@ terlalu ribut" berubah menjadi token "ribut". Modul ini memahami kebutuhan lewat
   2. Saring ulasan per need dengan vektor ulasan pgvector (`score_reviews_by_id`),
      lalu lokalisasi klausa paling mirip (`match_reviews`, embedding per klausa).
   3. Union dengan pencocokan leksikal (jaring pengaman, bukan syarat).
-  4. Polaritas per klausa dengan aturan leksikal (keluhan / ketiadaan).
+  4. Polaritas per klausa secara bertingkat (cascade): aturan leksikal dulu (keluhan /
+     ketiadaan); klausa tampil yang menurut aturan positif diperiksa ulang LLM
+     (`refine_need_polarity`, `generation.polarity_judge`). LLM hanya boleh menurunkan
+     (positif → keluhan / dibuang), tidak pernah menaikkan keluhan menjadi dukungan.
   5. Verdict data per need: didukung / dikeluhkan / campuran / tidak_dibahas.
 
 Verdict akhir dinilai LLM ringkasan (satu panggilan yang sama), lalu divalidasi
@@ -528,6 +531,64 @@ def data_verdict(entry: Dict[str, object]) -> str:
     if n_pos and not n_neg:
         return VERDICT_SUPPORTED
     return VERDICT_MIXED if n_neg * 3 >= n_pos else VERDICT_SUPPORTED
+
+
+def refine_need_polarity(
+    need_evidence_per_shop: Sequence[Sequence[Dict[str, object]]],
+) -> Dict[str, object]:
+    """
+    Tahap kedua cascade polaritas untuk beberapa toko sekaligus (satu panggilan LLM).
+
+    Hanya kandidat TAMPIL yang menurut aturan leksikal bukan keluhan yang dikirim ke
+    `polarity_judge`. Jawaban "keluhan" → polaritas negatif; "tidak_membahas" → kandidat
+    dibuang. Hitungan n_pos/n_neg/n_reviews dan `data_verdict` disesuaikan di tempat.
+    Kandidat negatif tidak pernah dikirim dan tidak pernah berubah. Entri yang sudah
+    diperiksa ditandai `polarity_refined` supaya batch curation berikutnya tidak mengulang.
+    """
+    from generation.polarity_judge import (
+        ACTION_DROP,
+        ACTION_NEGATIVE,
+        downgrade_action,
+        judge_clauses,
+    )
+
+    items = []
+    entries_by_key: Dict[Tuple[int, int, str], Dict[str, object]] = {}
+    for shop_idx, need_evidence in enumerate(need_evidence_per_shop or ()):
+        for entry_idx, entry in enumerate(need_evidence or ()):
+            if entry.get('polarity_refined'):
+                continue
+            entry['polarity_refined'] = True
+            need = f'{entry.get("label")} (maksud: {entry.get("query")})'
+            for cand in entry.get('candidates') or []:
+                if cand.get('polarity') == 'negative':
+                    continue
+                key = (shop_idx, entry_idx, str(cand.get('id')))
+                entries_by_key[key] = entry
+                items.append({'key': key, 'need': need, 'clause': cand.get('clause') or ''})
+
+    labels, telemetry = judge_clauses(items)
+    touched = []
+    for key, label in labels.items():
+        action = downgrade_action(label)
+        entry = entries_by_key.get(key)
+        if action is None or entry is None:
+            continue
+        cand = next((c for c in entry.get('candidates') or [] if str(c.get('id')) == key[2]), None)
+        if cand is None:
+            continue
+        entry['n_pos'] = max(0, int(entry.get('n_pos') or 0) - 1)
+        if action == ACTION_NEGATIVE:
+            cand['polarity'] = 'negative'
+            cand['polarity_source'] = 'llm'
+            entry['n_neg'] = int(entry.get('n_neg') or 0) + 1
+        elif action == ACTION_DROP:
+            entry['candidates'] = [c for c in entry['candidates'] if c is not cand]
+            entry['n_reviews'] = max(0, int(entry.get('n_reviews') or 0) - 1)
+        touched.append(entry)
+    for entry in touched:
+        entry['data_verdict'] = data_verdict(entry)
+    return telemetry
 
 
 def has_strong_evidence(entry: Dict[str, object]) -> bool:

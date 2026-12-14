@@ -74,7 +74,7 @@ def show_dense_index(profile: dict, limit: int) -> None:
         source_text_hash,
     )
 
-    section('C. Indeks dense (pgvector, model E5, kemiripan kosinus)')
+    section('C. Indeks dense (pgvector, embedding Gemini, kemiripan kosinus)')
     stats = fetch_embedding_coverage_stats()
     kv('mode penyimpanan', embedding_store_mode())
     kv('model', stats.get('model_id'))

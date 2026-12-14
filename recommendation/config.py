@@ -50,6 +50,8 @@ COFIND_SUMMARY_DEBUG_LOG = os.getenv('COFIND_SUMMARY_DEBUG_LOG', 'true').strip()
 
 COFIND_SUMMARY_MAX_TOKENS = max(
     256,
+    # 480 (bukan 400): instruksi cakupan kebutuhan menambah 1 klausa wajib di paragraf;
+    # ruang ekstra agar kalimat terakhir tidak terpotong sebelum tanda baca penutup.
     int(os.getenv('COFIND_SUMMARY_MAX_TOKENS', '480') or '480'),
 )
 
